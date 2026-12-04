@@ -133,6 +133,13 @@ def installers():
           "GetOwner([Security.Principal.SecurityIdentifier])" in ps1 and "SetAccessRuleProtection($true, $false)" in ps1
           and "AreAccessRulesProtected" in ps1 and "/inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F'" not in ps1
           and "icacls $p /reset" not in ps1 and "Get-Acl -" not in ps1 and "Set-Acl -" not in ps1)
+    import glob
+    mods = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "console", "*.py"))
+                  if not os.path.basename(f).startswith("test_"))
+    for name in ("deploy_console.sh", "install/install.sh", "install/install.ps1"):
+        text = open(os.path.join(ROOT, name), encoding="utf-8-sig").read()
+        miss = [m for m in mods if m not in text]
+        check(f"{name} 會複製主控台的每一支模組（漏一支就裝不起來）", not miss, miss)
     pwsh = shutil.which("pwsh") or shutil.which("powershell")
     if pwsh:
         r = subprocess.run([pwsh, "-NoProfile", "-File", os.path.join(ROOT, "install", "install.ps1"), "-JoinCode", "abc"],
