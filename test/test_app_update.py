@@ -101,10 +101,10 @@ U.release_asset("2026.12.1")
 check("  沒放權杖：不帶 Authorization", AUTH and AUTH[-1][1] is None, AUTH)
 tdir = tempfile.mkdtemp()
 with open(os.path.join(tdir, "github-token"), "w", encoding="utf-8") as fh:
-    fh.write(" ghs_test \n")
+    fh.write(" ghs_" + "x" * 400 + " \n")       # GitHub 的權杖可以超過三百個字元
 AUTH.clear()
 U.release_asset("2026.12.1", U.gh_token(tdir))
-check("  狀態資料夾放了權杖：只在問發行頁時帶上", AUTH == [("/repos/guessleej/xConsole/releases/tags/v2026.12.1", "Bearer ghs_test")]
+check("  狀態資料夾放了權杖（長的也整個讀）：只在問發行頁時帶上", AUTH == [("/repos/guessleej/xConsole/releases/tags/v2026.12.1", "Bearer ghs_" + "x" * 400)]
       and U.gh_token(tempfile.mkdtemp()) is None, AUTH)
 
 

@@ -64,7 +64,7 @@ def gh_token(status_dir):
     """狀態資料夾裡放了 github-token（只放唯讀的公開權杖）就帶上：一小時 5,000 次，不帶時同一個出口一小時只有 60 次。"""
     try:
         with open(os.path.join(status_dir, "github-token"), encoding="utf-8") as fh:
-            return fh.read(200).strip() or None
+            return fh.read(4096).strip() or None
     except OSError:
         return None
 
