@@ -636,6 +636,95 @@ def mem_kind():
     return _MEM_KIND["val"]
 
 
+_PROC_CPU = {}
+
+
+def proc_cpu_seconds(pid):
+    """這個行程累計用了多少CPU秒（使用者＋核心）。拿不到回None。"""
+    if not pid:
+        return None
+    if OS == "linux":
+        text = load_text(f"/proc/{int(pid)}/stat") or ""
+        f = text.rsplit(")", 1)[-1].split()
+        if len(f) < 13:
+            return None
+        return (int(f[11]) + int(f[12])) / (os.sysconf("SC_CLK_TCK") or 100)
+    if OS == "windows":
+        import ctypes
+        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))      # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
+        try:
+            t = [ctypes.c_ulonglong() for _ in range(4)]
+            if not ctypes.windll.kernel32.GetProcessTimes(h, *[ctypes.byref(x) for x in t]):
+                return None
+            return (t[2].value + t[3].value) / 1e7                         # 100奈秒為單位：核心＋使用者
+        finally:
+            ctypes.windll.kernel32.CloseHandle(h)
+    _, out, _ = sh(["ps", "-o", "cputime=", "-p", str(int(pid))], timeout=5)
+    return cputime_seconds(out.strip())
+
+
+def cputime_seconds(text):
+    """ps的cputime（「1:02.50」、「1:02:03」、「2-03:04:05」）→ 秒。"""
+    m = re.fullmatch(r"(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)", text or "")
+    if not m:
+        return None
+    d, h, mi, se = m.groups()
+    return int(d or 0) * 86400 + int(h or 0) * 3600 + int(mi) * 60 + float(se)
+
+
+def cpu_pct(prev, cur, cores):
+    """兩次取樣(CPU秒, 牆上時間) → 占整台CPU的百分比（跟工作管理員一樣，多核心加起來是100%）。"""
+    if not prev or not cur or prev[0] is None or cur[0] is None or cur[1] <= prev[1]:
+        return None
+    return round(max(0.0, min(100.0, 100.0 * (cur[0] - prev[0]) / (cur[1] - prev[1]) / max(1, cores or 1))), 1)
+
+
+def proc_cpu_pct(pid):
+    """跟上一次查這個行程時相比的CPU使用率；第一次查還沒有前一筆，回None（監測頁每2秒查一次，下一輪就有）。"""
+    now = (proc_cpu_seconds(pid), time.monotonic())
+    prev = _PROC_CPU.get(pid)
+    _PROC_CPU[pid] = now
+    return cpu_pct(prev, now, os.cpu_count())
+
+
+def gpu_why(g, os_name=None, smi=None):
+    """這張卡的使用率為什麼讀不到：講人話，不只寫「—」。"""
+    os_name = os_name or OS
+    name = (g.get("name") or "").lower()
+    if g.get("manual"):
+        return "這張是在這台的設定手動指定的，讀不到即時使用率"
+    if g.get("vendor") == "intel" or "intel" in name:
+        return "Intel顯示卡的驅動沒有提供使用率"
+    if os_name == "darwin":
+        return "這版macOS沒有回報GPU使用率"
+    if os_name == "windows" and "nvidia" not in name:
+        return "Windows上的AMD／Intel顯示卡沒有提供使用率（顯示記憶體用量照常讀得到）"
+    if os_name == "linux" and "amd" in name:
+        return ("讀gpu_busy_percent的權限不足" if smi == "denied"
+                else "驅動沒有提供gpu_busy_percent（較舊的核心或驅動）")
+    return "nvidia-smi對這張卡回報N/A（驅動或這張卡不提供）"
+
+
+def gpu_note(gpus, override=None, smi_path=None, smi_cards=None):
+    """一張顯示卡都沒讀到時，說明是哪一種情況。"""
+    if gpus:
+        return None
+    if override == "cpu":
+        return "這台設成只用CPU，不讀顯示卡"
+    if smi_path and not smi_cards:
+        return "有nvidia-smi但讀不到卡：NVIDIA驅動可能沒載入，或代理的帳號沒有權限"
+    return "沒有偵測到顯示卡：找不到nvidia-smi，也讀不到AMD／Intel的驅動資訊；有顯示卡的話到這台的設定手動指定"
+
+
+def _amd_busy_denied():
+    for f in glob.glob("/sys/class/drm/card*/device/gpu_busy_percent"):
+        if not os.access(f, os.R_OK):
+            return True
+    return False
+
+
 def live_stats():
     """監測頁與執行頁每2秒要的數字。只讀：不重算池子、不量速度，比/state輕很多。"""
     reg = registry()
@@ -647,8 +736,10 @@ def live_stats():
             continue
         state = unit_state(s["unit"])
         busy = state in ("active", "activating")
+        pid = _unit_pid(s["unit"]) if busy else None
         slots.append({"id": s["id"], "role": s.get("role"), "model": s.get("model"), "state": state, "busy": busy,
-                      "ram_gib": unit_rss_gib(s["unit"]) if busy else 0.0})
+                      "ram_gib": unit_rss_gib(s["unit"]) if busy else 0.0, "cpu_pct": proc_cpu_pct(pid) if pid else None})
+    smi = "denied" if OS == "linux" and _amd_busy_denied() else None
     return {
         "ts": time.time(),
         "cpu": {"usage": cpu_usage(), "cores": os.cpu_count(), "name": cpu_name() or None,
@@ -656,8 +747,10 @@ def live_stats():
         "ram": {"total_gib": round(ms["total"] / GIB, 1), "used_gib": round((ms["total"] - ms["avail"]) / GIB, 1),
                 "kind": mem_kind()},
         "gpus": [{"id": g.get("id"), "name": g.get("name"), "use": g.get("use"), "temp": g.get("temp"), "power": g.get("power"),
-                  "total_gib": round((g.get("vram_total") or 0) / GIB, 1), "used_gib": round((g.get("vram_used") or 0) / GIB, 1)}
+                  "total_gib": round((g.get("vram_total") or 0) / GIB, 1), "used_gib": round((g.get("vram_used") or 0) / GIB, 1),
+                  "why": gpu_why(g, smi=smi) if g.get("use") is None else None}
                  for g in gpus],
+        "gpu_note": gpu_note(gpus, gpu_override(), shutil.which("nvidia-smi"), bool(probe_nvidia()) if not gpus else None),
         "slots": slots,
     }
 
@@ -1463,7 +1556,7 @@ class Supervisor:
             raise ValueError(f"讀不到 {m['cfg']}")
         reg = registry()
         argv = llama_argv(raw, reg)
-        env = llama_launch_env(raw["exe"], reg, raw.get("gpus"))
+        env = llama_launch_env(raw["exe"], reg, raw.get("gpus"), raw.get("safe_level") or 0)
         kw = ({"creationflags": 0x08000000 | 0x00000200} if OS == "windows"     # 不開視窗＋自己一個行程群組
               else {"start_new_session": True})
         win_crt_fill(os.path.dirname(raw["exe"]))      # 舊版裝的引擎沒補過執行階段：啟動前補
@@ -1557,7 +1650,7 @@ class Supervisor:
 
     def _crashed(self, unit, st, now):
         st["fails"] = [t for t in st.get("fails", []) if now - t < self.WINDOW] + [now]
-        if len(st["fails"]) >= self.BURST:
+        if len(st["fails"]) >= self.BURST or not auto_restart_on():
             st.update(failed=True, want=False, restart_at=None)
         else:
             st["restart_at"] = now + self.RESTART_SEC
@@ -1666,6 +1759,7 @@ def unit_scope(unit):
 
 
 def sysctl(unit, verb, timeout=200):
+    note_intent(unit, verb)
     if not SYSTEMD:
         try:
             return SUP.ctl(unit_name(unit), verb)
@@ -1862,9 +1956,28 @@ def slot_state(slot, reg, hw):
         "critical": slot.get("critical", False), "note": slot.get("note", ""),
         "watchdog": None if busy else watchdog_notes().get(slot["id"]),
         "gen": gen_state(slot["id"]) if active else None,     # ok=False：模型清單回得來，但實際請它生字回錯誤
+        **_slot_actual(slot, cfg, hw, active),
+        "crash": crash_public(slot["id"]) if slot.get("kind") == "llama" else None,
         # 換得回 Strata 的欄位：本來就是 Strata，或現在跑 llama.cpp 但還留著 Strata 的設定
         "has_strata": slot.get("kind") == "strata" or bool((slot.get("engines") or {}).get("strata")),
     }
+
+
+def _slot_actual(slot, cfg, hw, active):
+    """跑著的llama.cpp欄位：載入後的實際放法、跟規劃不一樣時的警告、現在用的效能選項與兼容等級。"""
+    if slot.get("kind") != "llama" or not active or not slot.get("config"):
+        return {"actual": None, "actual_warn": [], "perf": None}
+    raw = load_json(slot["config"], {}) or {}
+    eff = effective_perf(raw)
+    cards = ((hw or {}).get("gpu") or {}).get("gpus") or []
+    ids = {str(x) for x in slot.get("gpu_ids") or []}
+    use = [g for g in cards if (not ids or str(g.get("id")) in ids) and g.get("vram_total")]
+    pct = max((100.0 * (g.get("vram_used") or 0) / g["vram_total"] for g in use), default=None)
+    mm = registry()["machine"].get("memory_model", "discrete")
+    cpu = registry()["machine"].get("gpu_override") == "cpu"
+    actual = slot.get("actual")
+    return {"actual": actual, "perf": {k: eff[k] for k in ("fa", "kv", "spec", "level")},
+            "actual_warn": actual_warnings(actual, bool(cards), pct, cpu, mm == "discrete") if actual else []}
 
 
 # ---------------------------------------------------------------- 可換的模型
@@ -2134,11 +2247,69 @@ def _model_bytes(path):
         return 0
 
 
+def path_removable(path):
+    """模型放在隨身碟或外接硬碟上（讀取慢、拔掉就沒了）。認不出來回None。"""
+    real = os.path.realpath(path or "")
+    try:
+        if OS == "windows":
+            import ctypes
+            return ctypes.windll.kernel32.GetDriveTypeW(real[:3]) == 2       # DRIVE_REMOVABLE
+        if OS == "darwin":
+            if not real.startswith("/Volumes/"):
+                return False
+            import plistlib
+            vol = "/".join(real.split("/")[:3])
+            rc, out, _ = sh(["diskutil", "info", "-plist", vol], timeout=15)
+            info = plistlib.loads(out.encode()) if rc == 0 else {}
+            return info.get("Internal") is False or info.get("RemovableMedia") is True
+        best = ("", "")
+        for line in (load_text("/proc/mounts") or "").splitlines():
+            f = line.split()
+            mnt = f[1].replace("\\040", " ") if len(f) > 1 else ""
+            if mnt and (real == mnt or real.startswith(mnt.rstrip("/") + "/")) and len(mnt) > len(best[0]):
+                best = (mnt, f[0])
+        return linux_removable(best[1]) if best[1].startswith("/dev/") else None
+    except Exception:  # noqa: BLE001認不出來就不提醒
+        return None
+
+
+def linux_removable(dev, base="/sys/class/block"):
+    """Linux的裝置是不是可移除或接在USB上。分割區往上找整顆碟。"""
+    name = os.path.basename(os.path.realpath(dev))
+    for cand in (name, re.sub(r"p?\d+$", "", name)):
+        node = os.path.join(base, cand)
+        if not os.path.exists(node):
+            continue
+        if (load_text(os.path.join(node, "removable")) or "").strip() == "1":
+            return True
+        return "/usb" in os.path.realpath(node)
+    return None
+
+
+SLOW_READ_BPS = 80 * 1024 * 1024
+
+
+def slow_load_hint(stage, pct, read_bps, elapsed, hdd=None, removable=None):
+    """載入偏慢的原因，講人話。只在讀權重那一段判斷。"""
+    if stage != "read":
+        return ""
+    if removable:
+        return "模型放在隨身碟或外接硬碟上，讀取比內建的SSD慢很多；常用的模型建議搬到內建的SSD。"
+    if hdd:
+        return "模型放在機械硬碟上，讀取慢；建議到「模型 › 存放區」把存放區改到SSD，以後載入只要十幾秒。"
+    if elapsed > 20 and read_bps is not None and read_bps < SLOW_READ_BPS and (pct or 0) < 95:
+        return (f"讀取每秒只有{read_bps / 1e6:.0f} MB，偏慢：可能是外接或網路磁碟，或防毒軟體正在掃描模型檔"
+                "（把模型資料夾加進防毒軟體的排除清單就會快）。")
+    return ""
+
+
 def _load_begin(slot_id, model_path, log_path, unit, port):
     with _LOAD_LOCK:
         _LOAD[slot_id] = {"state": "loading", "t0": time.time(), "t1": None, "model": model_path,
                           "total": _model_bytes(model_path or ""), "log": log_path, "log_off": None,
-                          "unit": unit, "port": port, "message": "", "since": None, "stage": "prepare"}
+                          "unit": unit, "port": port, "message": "", "since": None, "stage": "prepare",
+                          "hdd": store_hdd(os.path.dirname(model_path)) if model_path else None,
+                          "removable": path_removable(model_path) if model_path else None}
 
 
 def _load_mark(slot_id):
@@ -2273,6 +2444,11 @@ def load_progress(rec, pid=None, read_bytes=None, rss_gib=None, log_text="", rea
         out.update(pct=100.0 if stage == "done" else max(out["pct"] or 0, 99.0), read_gib=out["total_gib"])
     if stage == "read" and out["pct"] and out["pct"] >= 2:
         out["eta_sec"] = round(elapsed * (100 - out["pct"]) / out["pct"])
+    read_for = now - (rec.get("since") or rec["t0"])
+    if stage == "read" and got is not None and read_for > 1:
+        out["read_mbps"] = round(min(got, total or got) / read_for / 1e6, 1)
+    out["hint"] = slow_load_hint(stage, out["pct"], out["read_mbps"] * 1e6 if out.get("read_mbps") is not None else None,
+                                 read_for, rec.get("hdd"), rec.get("removable"))
     up_gib, up_bps = rec.get("upload_gib") or 0, rec.get("upload_bps") or 0
     if stage == "read" and up_gib and up_bps and (out["pct"] or 0) >= 99:
         # 用硬碟執行：檔案讀完之後還要從映射搬進 GPU，這段看不到位元組進度，照實測速度估
@@ -2572,7 +2748,8 @@ RUN_CTX = (8192, 16384, 32768, 65536, 131072)
 def run_options(slot, raw):
     """執行設定頁：每一種上下文長度載下去放不放得下（用准入同一條公式試算，不動真的設定）。"""
     cfg = slot_config(slot) or {}
-    prof = _profile_cached(raw.get("model", "")) or {}
+    eff = effective_perf(raw)
+    prof = kv_scaled(_profile_cached(raw.get("model", "")) or {}, eff["kv"], eff["fa"])   # 每種上下文都照現在的KV精度試算
     par = int(cfg.get("parallel") or 1)
     top = prof.get("ctx_train") or max(RUN_CTX)
     out = []
@@ -2903,23 +3080,75 @@ def api_settings(slot_id, body, force=False):
     return 200, out
 
 
-def llama_args_get(model_id):
-    """執行頁「高階：啟動引數」：這顆模型的自訂引數；有欄位正在用它跑時，附上完整的啟動指令。"""
+# 「填入目前全部參數」時拿掉的：主控台管的模型、監聽位址、埠、名稱、看圖元件、金鑰檔，以及一定要帶的 --jinja
+MANAGED_ARGS = {"-m", "--model", "--host", "--port", "--alias", "--mmproj", "--api-key-file"}
+
+
+def editable_args(argv):
+    """完整的啟動參數 → 自訂引數框能收的那些（拿掉程式本身與主控台管的參數）。"""
+    out, skip = [], False
+    for t in argv[1:]:
+        if skip:
+            skip = False
+            continue
+        if t in MANAGED_ARGS:
+            skip = True
+            continue
+        if t != "--jinja":
+            out.append(str(t))
+    return out
+
+
+def llama_preview_raw(m, reg, opts):
+    """還沒啟動時「會用什麼參數啟動」：照執行頁選的上下文與效能選項，用跟換模型同一套放法算出設定檔。"""
+    exe = llama_server_exe(reg)
+    if not exe:
+        return None
+    key = os.path.abspath(m["path"])
+    saved = (reg.get("llama_perf") or {}).get(key) or {}
+    fa = opts.get("fa") if opts.get("fa") in ("on", "off", "auto") else saved.get("fa")
+    kv = opts.get("kv") if opts.get("kv") in KV_TYPES else saved.get("kv") or "f16"
+    spec = opts.get("spec") if opts.get("spec") in (*SPEC_MODES, "off") else saved.get("spec")
+    spec = None if spec == "off" else spec
+    level = int((reg.get("llama_safe_levels") or {}).get(key) or 0)
+    eff = effective_perf({"fa": fa, "kv": kv, "spec": spec, "safe_level": level})
+    mk = kv_scaled(m, eff["kv"], eff["fa"])
+    ctx = int(opts.get("ctx") or 32768)
+    if m.get("ctx_train"):
+        ctx = min(ctx, int(m["ctx_train"]))
+    ctx = max(2048, ctx)
+    sl = next((x for x in reg["slots"] if x.get("kind") == "llama" and x.get("config")), None)
+    port = ((slot_config(sl) or {}).get("port") if sl else None) or MODEL_PORTS[0]
+    lay = llama_layout(mk, reg["machine"], pools(reg, hardware())["gpus"], sl.get("gpu_ids") if sl else None, ctx, 1, 0.0)
+    return {"engine": "llama", "exe": exe, "model": m["path"], "mmproj": m.get("mmproj"),
+            "host": "127.0.0.1" if DESKTOP_AGENT else "0.0.0.0", "port": int(port), "ctx": ctx, "parallel": 1,
+            "alias": _slug(f"{m['name']}-{m['quant']}" if m.get("quant") else m["name"]),
+            "ngl": lay["ngl"], "cpu_moe": lay["cpu_moe"] or None, "fa": fa, "kv": kv, "spec": spec, "safe_level": level}
+
+
+def llama_args_get(model_id, opts=None):
+    """執行頁「高階：啟動引數」：這顆模型的自訂引數與完整的啟動指令。有欄位正在用它跑時是那一份；
+    還沒跑時照執行頁現在選的上下文與效能選項算一份「按下啟動會用的」。"""
     reg = registry()
     _, models, _ = scan_gguf(reg)
     m = next((x for x in models if x["id"] == model_id), None)
     if not m:
         return 404, {"error": "存放區裡沒有這顆"}
     toks = llama_custom_args({"model": m["path"]}, reg)
-    cmd = None
+    raw, running = None, False
     for sl in reg["slots"]:
         if sl.get("kind") == "llama" and sl.get("config"):
-            raw = load_json(sl["config"], {}) or {}
-            if os.path.abspath(raw.get("model") or "") == os.path.abspath(m["path"]) and raw.get("exe"):
-                cmd = llama_cmd_text(raw, reg)
+            r = load_json(sl["config"], {}) or {}
+            if os.path.abspath(r.get("model") or "") == os.path.abspath(m["path"]) and r.get("exe"):
+                raw, running = r, _alive(sl)
                 break
+    if raw is None or (not running and opts):
+        raw = llama_preview_raw(m, reg, opts or {})
+    cmd = llama_cmd_text(raw, reg) if raw else None
     return 200, {"model": model_id, "args": " ".join(shlex.quote(t) for t in toks),
                  "auto_layers_off": bool({t.split("=", 1)[0] for t in toks} & LLAMA_AUTO_LAYERS), "cmd": cmd,
+                 "running": running, "preview": bool(raw) and not running,
+                 "fill": " ".join(shlex.quote(t) for t in editable_args(llama_argv(raw, reg))) if raw else "",
                  "allowed": sorted(LLAMA_ARG_OK)}
 
 
@@ -3248,6 +3477,8 @@ def gguf_profile(meta):
     return {"arch": arch, "meta_name": name, "ctx_train": _num(g("context_length", 0)) or None,
             "kv_full_bpt": full_b, "kv_swa_bpt": swa_b, "swa_window": swa if swa_b else 0,
             "layers": n_layer, "cn_origin": any(c in low for c in CN_ORIGIN),
+            # 模型自己帶MTP預測層（nextn）：可以用MTP推測解碼
+            "mtp": _num(g("nextn_predict_layers", 0)) > 0,
             # 對話樣板認得enable_thinking：每次請求帶chat_template_kwargs就能開關思考，不必重新載入
             "thinking": isinstance(tpl, str) and "enable_thinking" in tpl}
 
@@ -3278,6 +3509,7 @@ def weight_profile(parts):
     skip = (sizes.get("token_embd.weight", 0) if "output.weight" in sizes else 0) + sizes.get("per_layer_token_embd.weight", 0)
     active = total - exp_b - skip + (exp_b * used / n_exp if n_exp else exp_b)
     return {"active_frac": round(active / total, 4), "moe": bool(n_exp and exp_b), "expert_layers": layers,
+            "experts": n_exp or None, "experts_used": used or None,
             "expert_used_frac": round(used / n_exp, 4) if n_exp else None,
             "expert_layer_frac": round(exp_b / layers / total, 6) if layers else 0.0}
 
@@ -3839,14 +4071,89 @@ def llama_globs():
 
 
 GPU_LIBS = (("CUDA", "ggml-cuda"), ("ROCm", "ggml-hip"), ("Vulkan", "ggml-vulkan"), ("Metal", "ggml-metal"))
+CPU_BACKEND = "只有 CPU"          # llama_backend 認不出 GPU 函式庫時回這個，畫面也照這個字顯示
 
 
 def llama_backend(exe):
     try:
         libs = os.listdir(os.path.dirname(exe))
     except OSError:
-        return "只有 CPU"
-    return next((b for b, key in GPU_LIBS if any(key in x for x in libs)), "只有 CPU")
+        return CPU_BACKEND
+    return next((b for b, key in GPU_LIBS if any(key in x for x in libs)), CPU_BACKEND)
+
+
+BLACKWELL_RX = re.compile(r"blackwell|\bgb10\b|gb20\d|dgx spark|\bb[123]00\b|rtx\s*50[5-9]0|rtx\s*pro\s*\d{4}\b(?=.*blackwell)", re.I)
+
+
+def engine_cuda_version(exe):
+    """這支llama-server是用哪一版CUDA編的：(主, 次)，次版本認不出來是None；不是CUDA版回None。
+    官方預編譯的資料夾名稱帶版本（win-cuda-12.4-x64）；在這台編的看CMakeCache；Windows再看cudart64_NN.dll。"""
+    if not exe:
+        return None
+    m = re.search(r"cuda-(\d+)\.(\d+)", exe.replace("\\", "/"), re.I)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    d = os.path.dirname(exe)
+    for cache in (os.path.join(d, "..", "CMakeCache.txt"), os.path.join(d, "..", "..", "CMakeCache.txt")):
+        mm = re.search(r"CMAKE_CUDA_COMPILER_VERSION:\w+=(\d+)\.(\d+)", load_text(cache) or "")
+        if mm:
+            return int(mm.group(1)), int(mm.group(2))
+    try:
+        libs = os.listdir(d)
+    except OSError:
+        return None
+    for x in libs:
+        mm = re.fullmatch(r"cudart64_(\d+)\.dll", x, re.I)
+        if mm:
+            return int(mm.group(1)), None
+    return None
+
+
+def engine_gpu_warn(nv_names, other_gpu, backend, cuda_ver, driver_major, cpu_forced=False):
+    """推理引擎的版本跟這台的顯示卡配不配。回[{"code", "title", "text"}]，畫面照著顯示並給「重新安裝推理引擎」。"""
+    if cpu_forced or not backend:
+        return []
+    out = []
+    if nv_names and backend == "CUDA" and cuda_ver and any(BLACKWELL_RX.search(n) for n in nv_names) \
+            and (cuda_ver[0] < 12 or (cuda_ver[0] == 12 and cuda_ver[1] is not None and cuda_ver[1] < 8)):
+        out.append({"code": "blackwell_cuda", "title": "這張顯示卡要新版推理引擎",
+                    "text": f"{nv_names[0]}是Blackwell架構，要用CUDA 12.8以上編的推理引擎；現在裝的是CUDA "
+                            f"{cuda_ver[0]}.{cuda_ver[1] if cuda_ver[1] is not None else 'x'}版，載入模型會失敗。重新安裝會自動挑對的版本。"})
+    if nv_names and backend == "Vulkan":
+        out.append({"code": "nvidia_vulkan", "title": "可以換成更快的CUDA版引擎",
+                    "text": (f"{nv_names[0]}用CUDA版比Vulkan版快也比較穩；驅動（{driver_major}）已經夠新，重新安裝會換成CUDA版。"
+                             if driver_major and driver_major >= 580 else
+                             f"{nv_names[0]}現在用的是Vulkan版。把NVIDIA驅動更新到580以上，再重新安裝推理引擎，就會換成更快的CUDA版。")})
+    if (nv_names or other_gpu) and backend == CPU_BACKEND:
+        out.append({"code": "cpu_engine", "title": "推理引擎用不上顯示卡",
+                    "text": "這台有顯示卡，但裝的推理引擎是只用CPU的版本，模型會跑得很慢。重新安裝推理引擎會依顯示卡挑加速方式。"})
+    return out
+
+
+_ENGINE_WARN = {"at": 0.0, "key": None, "val": []}
+
+
+def nvidia_driver_major():
+    _, out, _ = sh(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], timeout=15)
+    m = re.match(r"(\d+)", (out or "").strip())
+    return int(m.group(1)) if m else None
+
+
+def engine_warnings(reg=None):
+    """每15秒的狀態要帶，查一次要跑nvidia-smi與llama-server --version：快取五分鐘，換了引擎就重查。"""
+    reg = reg or registry()
+    exe = llama_server_exe(reg)
+    key = (exe, os.path.getmtime(exe) if exe and os.path.exists(exe) else 0, reg["machine"].get("gpu_override") == "cpu")
+    if _ENGINE_WARN["key"] == key and time.time() - _ENGINE_WARN["at"] < 300:
+        return _ENGINE_WARN["val"]
+    val = []
+    if exe:
+        nv = [g["name"] for g in probe_nvidia() or []]
+        other = bool(not nv and (probe_amd_sysfs() or probe_intel_sysfs() or probe_win_adapters()))
+        val = engine_gpu_warn(nv, other, llama_backend(exe), engine_cuda_version(exe),
+                              nvidia_driver_major() if nv else None, key[2])
+    _ENGINE_WARN.update(at=time.time(), key=key, val=val)
+    return val
 
 
 def llama_server_exe(reg=None):
@@ -3859,7 +4166,8 @@ def llama_server_exe(reg=None):
     for cand in llama_globs():
         rc, out, err = exe_version(cand)
         ver = llama_build_no(cand, out + err)
-        score = ver + (10 ** 6 if llama_backend(cand) != "只有 CPU" else 0)
+        gpu_build = llama_backend(cand) != CPU_BACKEND
+        score = ver + (10 ** 6 if gpu_build != (reg["machine"].get("gpu_override") == "cpu") else 0)
         if rc == 0 and score > best_ver:
             best, best_ver = cand, score
     return best
@@ -3873,8 +4181,11 @@ def llama_config(path):
     par = int(raw.get("parallel", 1) or 1)
     ctx = int(raw.get("ctx", 4096) or 4096)
     # kv_worst 用「每 token 位元組 × 上下文 × 並行」：滑動視窗層折算成「每條序列」平均每 token 的位元組
+    eff = effective_perf(raw)
     per = (prof.get("kv_full_bpt", 0) + prof.get("kv_swa_bpt", 0) * min(1.0, (prof.get("swa_window") or ctx) / ctx)) if prof else None
-    return {"max_context": ctx, "kv": "f16", "kv_grow": False, "parallel": par,
+    if per:
+        per *= kv_factor(eff["kv"], eff["fa"])
+    return {"max_context": ctx, "kv": eff["kv"], "kv_grow": False, "parallel": par,
             "expert_cache": None, "resident_budget_gib": 0.0, "fit_max_tokens": False,
             "port": raw.get("port"), "model_name": raw.get("alias"), "exe": raw.get("exe"),
             "kv_bytes_per_cell": int(per) if per else None,
@@ -3922,12 +4233,113 @@ LLAMA_ARG_OK = {
     "--cache-reuse", "--defrag-thold", "-dt", "--no-warmup", "--reasoning-budget", "--reasoning-format", "--chat-template",
     "--draft-max", "--draft-min", "--draft-p-min", "--spec-replace", "--override-kv", "--slot-prompt-similarity", "-sps",
     "--context-shift", "--no-context-shift", "--cache-ram", "-cram", "--threads-http", "--load-mode",
+    "--spec-type", "--spec-ngram-mod-n-match", "--spec-ngram-mod-n-min", "--spec-ngram-mod-n-max", "--spec-draft-n-max",
+    "--reasoning", "--fit", "--fit-target", "-dev", "--device",
 }
 # 自己寫了這些，自動分層就讓位（對應的自動參數不加）
 LLAMA_AUTO_LAYERS = {"-ngl", "--n-gpu-layers", "--gpu-layers", "-ot", "--override-tensor", "--n-cpu-moe", "-ncmoe",
                      "--cpu-moe", "-cmoe", "-ts", "--tensor-split"}
 LLAMA_AUTO_CTX = {"-c", "--ctx-size"}
 LLAMA_VAL_RX = re.compile(r"[\w.,:=+*\\\[\]()|^$?{}<> -]{1,200}")
+
+
+# ---- 執行頁的效能選項：Flash Attention、KV快取精度、推測解碼
+KV_TYPES = ("f16", "q8_0", "q4_0")
+# 每32個值一個區塊：f16佔64位元組、q8_0佔34、q4_0佔18。跟console/recommend.py的KV_FACTOR一致
+KV_FACTOR = {"f16": 1.0, "q8_0": 34 / 64, "q4_0": 18 / 64}
+SPEC_MODES = ("mtp", "ngram")
+SPEC_ARGS = {"mtp": ["--spec-type", "draft-mtp"],
+             "ngram": ["--spec-type", "ngram-mod", "--spec-ngram-mod-n-match", "24",
+                       "--spec-ngram-mod-n-min", "48", "--spec-ngram-mod-n-max", "64"]}
+SPEC_HELP_KEY = {"mtp": "draft-mtp", "ngram": "ngram-mod"}
+# 兼容模式：顯示卡計算出錯時一級一級往保守設定退。每一級都包含前面幾級
+SAFE_LEVELS = {1: "KV快取不量化、關掉推測解碼", 2: "再關掉Flash Attention", 3: "再關掉CUDA Graphs與Vulkan矩陣加速",
+               4: "再不載看圖元件", 5: "再改用cuBLAS計算、調小批次"}
+SAFE_MAX = max(SAFE_LEVELS)
+SAFE_ENV = {3: {"GGML_CUDA_DISABLE_GRAPHS": "1", "GGML_VK_DISABLE_COOPMAT": "1", "GGML_VK_DISABLE_COOPMAT2": "1"},
+            5: {"GGML_CUDA_FORCE_CUBLAS": "1", "GGML_VK_DISABLE_INTEGER_DOT_PRODUCT": "1"}}
+
+
+def kv_factor(kv, fa=None):
+    """KV快取精度換成「每token位元組」的倍數（f16＝1）。Flash Attention關掉時llama.cpp只能量化K，V維持f16。"""
+    f = KV_FACTOR.get(kv or "f16", 1.0)
+    return (f + (f if fa != "off" else 1.0)) / 2
+
+
+def kv_scaled(prof, kv, fa=None):
+    """照KV精度縮放模型的每token KV位元組：准入試算、分層規劃、執行頁的KV數字都吃這一份。"""
+    k = kv_factor(kv, fa)
+    if k == 1.0 or not prof:
+        return prof
+    return {**prof, "kv_full_bpt": (prof.get("kv_full_bpt") or 0) * k, "kv_swa_bpt": (prof.get("kv_swa_bpt") or 0) * k}
+
+
+def check_perf(fa, kv, spec):
+    """網頁送來的效能選項。回錯誤字串或None；None的欄位代表沿用上次的設定。"""
+    if fa not in (None, "on", "off", "auto"):
+        return "Flash Attention只能是on、off或auto"
+    if kv not in (None, *KV_TYPES):
+        return "KV快取精度只能是f16、q8_0、q4_0"
+    if spec not in (None, "", "off", *SPEC_MODES):
+        return "推測解碼只能是off、mtp、ngram"
+    return None
+
+
+def effective_perf(raw):
+    """設定檔的效能選項套上兼容模式之後，實際啟動用的值。"""
+    lv = max(0, min(SAFE_MAX, int(raw.get("safe_level") or 0)))
+    fa = raw.get("fa") if raw.get("fa") in ("on", "off") else None
+    kv = raw.get("kv") if raw.get("kv") in KV_TYPES else "f16"
+    spec = raw.get("spec") if raw.get("spec") in SPEC_MODES else None
+    if lv >= 1:
+        kv, spec = "f16", None
+    if lv >= 2:
+        fa = "off"
+    env = {}
+    for n, e in SAFE_ENV.items():
+        if lv >= n:
+            env.update(e)
+    return {"fa": fa, "kv": kv, "spec": spec, "level": lv, "mmproj": lv < 4, "small_batch": lv >= 5, "env": env}
+
+
+def fa_args(exe, mode):
+    """Flash Attention的寫法跟著llama.cpp版本走：新版 -fa on|off|auto，舊版 -fa是開關（不帶值）。"""
+    text = _llama_help(exe)
+    if "--flash-attn" in text and not re.search(r"--flash-attn\s+\[?(?:on|FA)", text):
+        return ["-fa"] if mode == "on" else []
+    return ["-fa", mode]
+
+
+def engine_spec_modes(exe):
+    """這支引擎支援哪幾種推測解碼（看 --help有沒有那個寫法）。"""
+    text = _llama_help(exe) if exe else ""
+    return [k for k in SPEC_MODES if SPEC_HELP_KEY[k] in text]
+
+
+def model_spec_modes(prof, engine_modes):
+    """這顆模型能用的推測解碼：MTP要模型自己帶MTP預測層，n-gram每顆都能用。"""
+    return [k for k in engine_modes if k != "mtp" or (prof or {}).get("mtp")]
+
+
+def perf_args(raw, eff, custom_flags):
+    """效能選項與兼容模式要加的參數。自訂引數寫了同一項就用自訂的。"""
+    exe = raw["exe"]
+    out = []
+    if not custom_flags & {"-fa", "--flash-attn"}:
+        if eff["fa"] == "off":
+            out += fa_args(exe, "off")
+        elif eff["fa"] == "on" or eff["kv"] != "f16":
+            out += fa_args(exe, "on")              # 量化V一定要開Flash Attention
+    if eff["kv"] != "f16":
+        if not custom_flags & {"-ctk", "--cache-type-k"}:
+            out += ["-ctk", eff["kv"]]
+        if eff["fa"] != "off" and not custom_flags & {"-ctv", "--cache-type-v"}:
+            out += ["-ctv", eff["kv"]]
+    if eff["spec"] and not custom_flags & {"--spec-type"} and SPEC_HELP_KEY[eff["spec"]] in _llama_help(exe):
+        out += SPEC_ARGS[eff["spec"]]
+    if eff["small_batch"] and not custom_flags & {"-ub", "--ubatch-size", "-b", "--batch-size"}:
+        out += ["-ub", "256"]
+    return out
 
 
 def parse_llama_args(text):
@@ -3971,15 +4383,20 @@ def llama_argv(raw, reg=None):
     # fit：多張卡又要把專家搬到系統記憶體時，交給 llama.cpp 的 --fit 依每張卡當下實際剩多少去分。
     # 自己帶 --n-cpu-moe 只會搬「前幾層」，那幾層全在第一張卡，後面那張一點都沒變輕（2× 48 GB 換 118B MoE 實測爆在卡 1）
     use_fit = bool(raw.get("fit")) and not own_layers and "--fit" in _llama_help(raw["exe"])
+    eff = effective_perf(raw)
+    # 這台設成只用CPU（例：顯示卡驅動壞了，按過「改用CPU版引擎」）：不放任何層到顯示卡
+    cpu_only = reg["machine"].get("gpu_override") == "cpu"
     argv = [raw["exe"], "-m", raw["model"], "--host", raw.get("host", "0.0.0.0"), "--port", str(raw["port"])]
     if not own_ctx:
         argv += ["-c", str(ctx * par)]
     if not flags & {"-np", "--parallel"}:
         argv += ["-np", str(par)]
     if not own_layers and not use_fit:
-        argv += ["-ngl", str(raw.get("ngl", 999))]
+        argv += ["-ngl", "0" if cpu_only else str(raw.get("ngl", 999))]
+    if cpu_only and not flags & {"-dev", "--device"} and "--device" in _llama_help(raw["exe"]):
+        argv += ["--device", "none"]
     argv += ["--alias", raw["alias"], "--jinja"]
-    if raw.get("mmproj"):
+    if raw.get("mmproj") and eff["mmproj"]:
         argv += ["--mmproj", raw["mmproj"]]
     if raw.get("cpu_moe") and not own_layers and not use_fit:
         argv += ["--n-cpu-moe", str(int(raw["cpu_moe"]))]
@@ -3994,6 +4411,7 @@ def llama_argv(raw, reg=None):
     if not raw.get("mmap", False) and not flags & {"--mmap", "--no-mmap", "--load-mode"}:
         # 統一記憶體機開 mmap 會多一份頁快取，系統記憶體那塊先爆
         argv += no_mmap_args(raw["exe"])
+    argv += perf_args(raw, eff, flags)
     extra = [str(x) for x in reg["machine"].get("llama_args") or [] if isinstance(x, (str, int))]
     if raw.get("disk"):
         # 用硬碟執行：准入沒有把權重算進記憶體，這時再關掉檔案映射或鎖住記憶體，權重就變成丟不掉的記憶體、會把機器吃爆
@@ -4061,12 +4479,13 @@ def no_mmap_args(exe):
     return ["--load-mode", "none"] if "--load-mode" in text else ["--no-mmap"]
 
 
-def llama_launch_env(exe, reg=None, gpus=None):
+def llama_launch_env(exe, reg=None, gpus=None, safe_level=0):
     """llama-server 執行時的環境：登錄檔的 llama_env，加上執行檔目錄放進 LD_LIBRARY_PATH。啟動與偵測版本共用。
-    欄位綁了卡就再加上綁卡的變數（蓋過 llama_env 裡同名的設定）。"""
+    欄位綁了卡就再加上綁卡的變數（蓋過llama_env裡同名的設定）；兼容模式要關的加速也在這裡關。"""
     reg = reg or registry()
     env = {**os.environ, **{str(k): str(v) for k, v in (reg["machine"].get("llama_env") or {}).items()}}
     env.update(visible_env(gpus))
+    env.update(effective_perf({"safe_level": safe_level})["env"])
     lib = os.path.dirname(exe)
     # 執行檔旁邊的函式庫：Linux 靠 LD_LIBRARY_PATH；Windows 找 DLL 會看 PATH；macOS 的預編譯版用 @rpath，不必設
     var = {"linux": "LD_LIBRARY_PATH", "windows": "PATH"}.get(OS)
@@ -4082,7 +4501,7 @@ def launch_llama(cfg_path):
         raise SystemExit(f"讀不到 {cfg_path}")
     reg = registry()
     argv = llama_argv(raw, reg)
-    os.execvpe(argv[0], argv, llama_launch_env(raw["exe"], reg, raw.get("gpus")))
+    os.execvpe(argv[0], argv, llama_launch_env(raw["exe"], reg, raw.get("gpus"), raw.get("safe_level") or 0))
 
 
 def llama_unit(slot_id):
@@ -4102,7 +4521,8 @@ def ensure_llama_unit(slot_id, cfg_path):
     body = (f"[Unit]\nDescription=xConsole 欄位 {slot_id}：llama.cpp\nAfter=network.target\n\n"
             f"[Service]\nType=simple\nEnvironment=\"HOME={HOME}\"\n"
             f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-llama {cfg_path}\n"
-            f"Restart=on-failure\nRestartSec=10\nStandardOutput=append:{engine_file(slot_id, '-llama.log')}\n"
+            f"Restart={'on-failure' if auto_restart_on() else 'no'}\nRestartSec=10\n"
+            f"StandardOutput=append:{engine_file(slot_id, '-llama.log')}\n"
             f"StandardError=inherit\n\n[Install]\nWantedBy=default.target\n")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if load_text(path) != body:
@@ -4174,14 +4594,252 @@ def slow_load_reason(slot_id, waited):
     return f"等了 {int(waited // 60)} 分鐘還沒載完，卡在「{where}」"
 
 
+# ---- 啟動失敗給一鍵修復：照記錄判斷是引擎太舊、引擎一啟動就退出（驅動或執行階段不合），還是NVIDIA卡裝了Vulkan版
+ENGINE_OLD_RX = re.compile(r"unknown (?:model )?architecture|wrong number of tensors|check_tensor_dims|unknown argument|"
+                           r"error: invalid argument|unknown pre-tokenizer", re.I)
+ENGINE_CRASH_RX = re.compile(r"0xc0000135|error while loading shared libraries|cuda driver version is insufficient|"
+                             r"no cuda-capable device|ggml_cuda_init: failed|cudaGetDeviceCount|illegal instruction|"
+                             r"vk::|vulkan.*(?:error|failed)|hipErrorNoBinaryForGpu|rocBLAS error|0xc000001d", re.I)
+
+
+def launch_fixes(text, backend, nvidia, cpu_forced=False):
+    """啟動失敗時畫面要給哪幾個修復按鈕：update_engine更新推理引擎、cpu_engine改用CPU版引擎、reinstall重新安裝。"""
+    text = text or ""
+    if ENGINE_OLD_RX.search(text):
+        return ["update_engine"]
+    out = []
+    if nvidia and backend == "Vulkan":
+        out.append("reinstall")
+    if ENGINE_CRASH_RX.search(text):
+        out += [x for x in ("update_engine", "cpu_engine") if not (x == "cpu_engine" and (cpu_forced or backend == CPU_BACKEND))]
+    return out
+
+
+# ---- 載入後比對實際：從llama.cpp的記錄讀出放進顯示卡的層數、上下文、有沒有用上推測解碼
+OFFLOAD_RX = re.compile(r"offloaded (\d+)/(\d+) layers to GPU")
+NCTX_RX = re.compile(r"llama_context: n_ctx\s*=\s*(\d+)")
+FIT_RX = re.compile(r"common_fit_params|fitting params to free memory", re.I)
+SPEC_LOG_RX = re.compile(r"\bspeculative\b|draft-mtp|ngram-mod", re.I)
+
+
+def actual_from_log(text):
+    """llama.cpp啟動記錄 → 實際放法。讀不到的欄位回None。"""
+    text = text or ""
+    off = OFFLOAD_RX.findall(text)
+    nctx = NCTX_RX.findall(text)
+    return {"gpu_layers": int(off[-1][0]) if off else None, "total_layers": int(off[-1][1]) if off else None,
+            "ctx": int(nctx[-1]) if nctx else None, "auto_fit": bool(FIT_RX.search(text)),
+            "spec_seen": bool(SPEC_LOG_RX.search(text))}
+
+
+VRAM_FULL_PCT = 97
+
+
+def actual_warnings(actual, has_gpu, vram_pct=None, cpu_forced=False, discrete=True):
+    """載入後的實際狀況跟規劃不一樣時要講的話：顯示記憶體快滿、沒用上顯示卡、有幾層放不進顯示卡。"""
+    a = actual or {}
+    gl, tl, planned = a.get("gpu_layers"), a.get("total_layers"), a.get("planned_ngl")
+    out = []
+    if discrete and vram_pct is not None and vram_pct >= VRAM_FULL_PCT:
+        out.append({"code": "vram_full", "level": "bad",
+                    "text": f"顯示記憶體用到{vram_pct:.0f}%，快滿了：NVIDIA卡會把放不下的部分挪到共用的系統記憶體，生成速度可能掉到十分之一。"
+                            "關掉其他占顯示記憶體的程式（瀏覽器硬體加速、畫圖、遊戲），或把上下文調小、換小一號的量化再重新載入。"})
+    if cpu_forced:
+        return out
+    if has_gpu and gl == 0:
+        out.append({"code": "no_gpu", "level": "bad",
+                    "text": "這次載入沒有用上顯示卡，模型全部在CPU與系統記憶體跑，速度會很慢。"
+                            "先更新或重新安裝推理引擎；還是一樣的話，更新顯示卡驅動後重開機。"})
+    elif gl is not None and tl and gl < tl:
+        n = tl - gl
+        if planned is not None and planned < tl:
+            out.append({"code": "planned_cpu", "level": "info",
+                        "text": f"照規劃有{n}層放在系統記憶體（顯示卡放不下），所以會比全部放進顯示卡慢。"})
+        else:
+            out.append({"code": "layers_short", "level": "warn",
+                        "text": f"有{n}層放不進顯示卡、在系統記憶體跑，速度會明顯變慢。關掉占顯示記憶體的程式、把上下文調小，"
+                                "或換小一號的量化，就能全部放進顯示卡。"})
+    return out
+
+
+# ---- 崩潰處理：模型行程意外退出時記下原因，照開關自動重啟；顯示卡計算出錯一級一級退到兼容模式
+CRASH_FILE = os.path.join(STATE_DIR, "crashes.json")
+CRASH_WINDOW, CRASH_MAX = 600, 3              # 10分鐘內最多自動重啟3次，再當就停下來，不要一直重開
+CRASH_EVERY = 3
+CRASH_SHOW = 24 * 3600                        # 畫面上留一天
+GPU_ERR_RX = re.compile(r"illegal memory access|device lost|devicelost|cuda error|hip error|rocm error|"
+                        r"unspecified launch failure|ggml_assert|vk_error|vk::Result", re.I)
+_CRASH_LOCK = threading.Lock()
+_CRASH_SEEN = {}                              # 服務 → 上一輪看到的行程編號
+_INTENT = {}                                  # 服務 → 主控台自己最後一次啟停它的時間
+
+
+def note_intent(unit, verb):
+    if verb.split()[0] in ("stop", "restart", "start", "kill"):
+        _INTENT[unit] = time.time()
+
+
+def auto_restart_on(reg=None):
+    return (reg or registry())["machine"].get("auto_restart", True) is not False
+
+
+def crash_classify(text):
+    """意外退出前的記錄 → 是不是顯示卡計算出錯、給人看的原因。"""
+    gpu = bool(GPU_ERR_RX.search(text or ""))
+    reason = llama_fail_hint(text) or last_log_line(text)
+    return {"gpu_error": gpu, "reason": LOG_KEYISH_RX.sub(r"\1[已遮罩]", reason)[:300]}
+
+
+def crash_decide(recent, now, auto, gpu_error, level):
+    """這次意外退出怎麼處理。recent：這個欄位之前自動重啟的時間。回(動作, 之後用的兼容等級)。
+    動作：safe_restart降一級兼容模式重啟、restart照原設定重啟、given_up停下來、stopped自動重啟關著所以不重啟。"""
+    nxt = min(SAFE_MAX, level + 1) if gpu_error else level
+    if not auto:
+        return "stopped", nxt
+    if gpu_error:
+        return ("given_up", level) if level >= SAFE_MAX else ("safe_restart", nxt)
+    if sum(1 for t in recent if now - t < CRASH_WINDOW) >= CRASH_MAX:
+        return "given_up", level
+    return "restart", level
+
+
+def crash_events(slot_id=None):
+    data = load_json(CRASH_FILE, {}) or {}
+    return data if slot_id is None else list(data.get(slot_id) or [])
+
+
+def crash_record(slot_id, ev):
+    with _CRASH_LOCK:
+        data = crash_events()
+        data[slot_id] = (list(data.get(slot_id) or []) + [ev])[-10:]
+        save_json(CRASH_FILE, data)
+
+
+def crash_clear(slot_id):
+    """使用者按了關閉，或模型重新換上成功：畫面上不再掛著這次的崩潰。紀錄留著，自動重啟的次數照算。"""
+    with _CRASH_LOCK:
+        data = crash_events()
+        if data.get(slot_id):
+            for ev in data[slot_id]:
+                ev["dismissed"] = True
+            save_json(CRASH_FILE, data)
+    return 200, {"ok": True}
+
+
+def crash_public(slot_id, now=None):
+    """畫面要顯示的最近一次崩潰：一天內、還沒被關掉的。"""
+    now = now or time.time()
+    evs = [e for e in crash_events(slot_id) if now - e.get("at", 0) < CRASH_SHOW]
+    if not evs or evs[-1].get("dismissed"):
+        return None
+    ev = dict(evs[-1])
+    ev["level_text"] = SAFE_LEVELS.get(ev.get("level") or 0, "")
+    return ev
+
+
+def remember_safe_level(model_path, level):
+    with REG_LOCK:
+        r = registry()
+        d = r.setdefault("llama_safe_levels", {})
+        key = os.path.abspath(model_path or "")
+        if level:
+            d[key] = int(level)
+        else:
+            d.pop(key, None)
+        save_json(REGISTRY, r)
+
+
+def safe_reset(model_id):
+    """「恢復一般模式」：這顆模型不再用兼容模式，下次啟動生效。"""
+    _, models, _ = scan_gguf()
+    m = next((x for x in models if x["id"] == model_id), None)
+    if not m:
+        return 404, {"error": "存放區裡沒有這顆"}
+    remember_safe_level(m["path"], 0)
+    return 200, {"ok": True}
+
+
+def set_run_prefs(body):
+    """執行頁的整台設定：崩潰自動重啟。改了就重寫每個llama.cpp服務檔（systemd的Restart= 跟著變）。"""
+    if not isinstance(body.get("auto_restart"), bool):
+        return 400, {"error": "auto_restart要是true或false"}
+    with REG_LOCK:
+        r = registry()
+        r["machine"]["auto_restart"] = body["auto_restart"]
+        save_json(REGISTRY, r)
+    for sl in registry()["slots"]:
+        if sl.get("kind") == "llama" and sl.get("config") and SAFE_ID_RX.fullmatch(sl["id"]):
+            ensure_llama_unit(sl["id"], sl["config"])
+    return 200, {"ok": True, "auto_restart": body["auto_restart"]}
+
+
+def _crash_handle(sl, now, ctl):
+    sid, unit = sl["id"], sl["unit"]
+    raw = load_json(sl["config"], {}) or {}
+    text = "\n".join(tail_lines(engine_file(sid, "-llama.log"), 200))
+    cls = crash_classify(text)
+    level = int(raw.get("safe_level") or 0)
+    recent = [e["at"] for e in crash_events(sid) if e.get("action") in ("restart", "safe_restart")]
+    action, nxt = crash_decide(recent, now, auto_restart_on(), cls["gpu_error"], level)
+    if nxt != level:
+        raw["safe_level"] = nxt
+        save_json(sl["config"], raw)
+        remember_safe_level(raw.get("model"), nxt)
+    st = unit_state(unit)
+    if action == "safe_restart" or (action == "restart" and st in ("failed", "inactive")):
+        ctl(unit, "reset-failed")
+        ctl(unit, "restart")
+    elif action in ("given_up", "stopped"):
+        ctl(unit, "stop")                          # 連systemd排好的自動重啟一起取消
+    crash_record(sid, {"at": int(now), "action": action, "level": nxt, "gpu_error": cls["gpu_error"],
+                       "reason": cls["reason"], "model": sl.get("model")})
+
+
+def crash_check(reg, now=None, ctl=None, pid_of=None):
+    """看一輪：上一輪還在跑的llama.cpp服務，這一輪不見了或換了一個行程，而且不是主控台自己啟停的，就是意外退出。"""
+    now = now or time.time()
+    ctl = ctl or (lambda unit, verb: sysctl(unit, verb, timeout=60))
+    pid_of = pid_of or _unit_pid
+    hit = []
+    for sl in reg["slots"]:
+        if sl.get("kind") != "llama" or not sl.get("unit") or not sl.get("config"):
+            continue
+        unit = sl["unit"]
+        with _LOAD_LOCK:
+            loading = (_LOAD.get(sl["id"]) or {}).get("state") == "loading"
+        st = unit_state(unit)
+        pid = pid_of(unit) if st == "active" else None
+        prev = _CRASH_SEEN.get(unit)
+        _CRASH_SEEN[unit] = pid
+        if loading or now - _INTENT.get(unit, 0) < 30 or not prev or pid == prev:
+            continue
+        _crash_handle(sl, now, ctl)
+        hit.append(sl["id"])
+        _CRASH_SEEN[unit] = None
+    return hit
+
+
+def crash_watch():
+    time.sleep(20)
+    while True:
+        try:
+            crash_check(registry())
+        except Exception as ex:  # noqa: BLE001看守自己不能掛
+            print("崩潰看守：", ex, file=sys.stderr)
+        time.sleep(CRASH_EVERY)
+
+
 def _alive(slot):
     return unit_state(slot["unit"]) in ("active", "activating") if slot.get("unit") else False
 
 
-def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_disk=False, thinking=None, lan=None, parallel=None):
+def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_disk=False, thinking=None, lan=None, parallel=None,
+                    fa=None, kv=None, spec=None):
     """把欄位換成存放區裡的某顆 GGUF（llama.cpp）。欄位原本跑 Strata、另一顆 GGUF、或是空欄位都可以。
     allow_disk：一般放法放不下時，允許以檔案映射啟動（用硬碟執行）。BIOS 切兩塊的機器也可以，跑起來之後由看門狗盯系統那塊。
     thinking（auto／on／off）、lan（True／False）：同一次啟動就套用；沒帶就沿用欄位原本的設定。
+    fa（on／off）、kv（f16／q8_0／q4_0）、spec（off／mtp／ngram）：效能選項，沒帶就沿用這顆模型上次的設定。
+    這顆模型記住的兼容模式等級照樣套用（顯示卡計算出錯退到哪一級跑得動）。
     整段同步做完才回；進行中的階段另由 slot_progress() 回報（前端換模型時每秒問一次）。"""
     reg = registry()
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
@@ -4191,6 +4849,9 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         return 400, {"error": "思考模式只能是 auto、on、off"}
     if lan is not None and not isinstance(lan, bool):
         return 400, {"error": "區網存取要是 true 或 false"}
+    perr = check_perf(fa, kv, spec)
+    if perr:
+        return 400, {"error": perr}
     if not SAFE_ID_RX.fullmatch(slot_id):
         return 400, {"error": "欄位 id 只能用英數、底線與連字號，才能替它建 llama.cpp 服務"}
     if slot.get("kind") not in (None, "strata", "llama") or (slot.get("unit") and not slot.get("kind")):
@@ -4204,7 +4865,21 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         return 400, {"error": "這台找不到 llama-server。請先編好 llama.cpp，或在登錄檔 machine.llama_server 指定路徑"}
     old_engine = engine_too_old(exe, m.get("arch"))
     if old_engine:
-        return 400, {"error": old_engine, "engine_min": ARCH_MIN_BUILD[m["arch"]]}
+        return 400, {"error": old_engine, "engine_min": ARCH_MIN_BUILD[m["arch"]], "fix": ["update_engine"]}
+    mkey = os.path.abspath(m["path"])
+    saved = (reg.get("llama_perf") or {}).get(mkey) or {}
+    fa = fa if fa is not None else saved.get("fa")
+    kv = kv if kv is not None else saved.get("kv") or "f16"
+    spec = (spec if spec is not None else saved.get("spec")) or None
+    spec = None if spec == "off" else spec
+    if spec and spec not in model_spec_modes(m, engine_spec_modes(exe)):
+        return 400, {"error": "這顆模型或這一版推理引擎不支援這種推測解碼" + ("（MTP要模型本身帶MTP預測層）" if spec == "mtp" else "")}
+    safe_level = int((reg.get("llama_safe_levels") or {}).get(mkey) or 0)
+    eff = effective_perf({"fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level})
+    # 准入、分層、KV大小都照實際的KV精度算；兼容模式不載看圖元件時也不算它
+    mk = kv_scaled(m, eff["kv"], eff["fa"])
+    if not eff["mmproj"]:
+        mk = {**mk, "mmproj_gib": 0.0}
 
     hw0 = hardware()
     cards = pools(reg, hw0)["gpus"]
@@ -4266,13 +4941,14 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     if old_unit and old_alive and cards:
         split = card_split(_usage_reclaim(old)[0], old.get("gpu_ids"), cards)
         back = sum(v for cid, v in split.items() if not gpu_ids or cid in [str(g) for g in gpu_ids])
-    lay = llama_layout(m, reg["machine"], cards, gpu_ids, want_ctx, par, back)
+    lay = llama_layout(mk, reg["machine"], cards, gpu_ids, want_ctx, par, back)
     multi = len([c for c in cards if not gpu_ids or str(c["id"]) in [str(g) for g in gpu_ids]]) > 1
     base_raw = {"engine": "llama", "exe": exe, "model": m["path"], "mmproj": m.get("mmproj"),
                 "host": host, "port": int(port), "ctx": want_ctx, "parallel": par,
                 "alias": alias, "max_tokens": carry_max if carry_max and carry_max < want_ctx else None,
                 "api_key_file": keyfile, "gpus": gpu_ids, **({"reasoning": thinking} if thinking != "auto" else {}),
-                **({"lan_chosen": True} if lan_chosen else {})}
+                **({"lan_chosen": True} if lan_chosen else {}),
+                "fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level}
 
     def raw_for(ly):
         # 多卡又要搬專家：交給 llama.cpp 的 --fit（#27）
@@ -4347,7 +5023,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     verdict = admit(slot_id, extra_free=(ov, orr), reclaim_cards=card_split(old_v, old.get("gpu_ids"), cards))
     if not verdict["allow"] and not force and allow_disk:
         # 一般放法放不下、管理者勾了「用硬碟執行」：改用檔案映射的放法再試算一次（底線照樣守住）
-        dl = disk_layout(m, reg["machine"], cards, gpu_ids, want_ctx, par, back,
+        dl = disk_layout(mk, reg["machine"], cards, gpu_ids, want_ctx, par, back,
                          ram_pool()["free_gib"] + (orr if old_unit != unit else _usage_reclaim(old)[1] if old_alive else 0))
         if dl:
             lay = dl
@@ -4370,7 +5046,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
             base_raw["ctx"] = c
             if base_raw.get("max_tokens") and base_raw["max_tokens"] >= c:
                 base_raw["max_tokens"] = None
-            ly = llama_layout(m, reg["machine"], cards, gpu_ids, c, par, back)
+            ly = llama_layout(mk, reg["machine"], cards, gpu_ids, c, par, back)
             raw = raw_for(ly)
             save_json(cfg_path, raw)
             os.chmod(cfg_path, 0o600)
@@ -4406,28 +5082,53 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     secs = load_timeout(lay, reg["machine"])
     if lay["mode"] == "disk":
         _load_set(slot_id, upload_gib=lay["est_vram"], upload_bps=upload_bps(reg["machine"]), timeout=secs)
-    ok, why = wait_healthy(new_slot, seconds=secs)       # 幾十 GB 的權重從 NVMe 讀要幾分鐘；用硬碟執行另外算搬進 GPU 的時間
-    if ok:
-        record_load(m["path"], time.time() - t0)
-    if ok:
-        st, data, _ = _http_json(f"http://127.0.0.1:{int(port)}/v1/models", key=carry_key, timeout=10)
-        ids = [x.get("id") for x in (data or {}).get("data") or []]
-        if st != 200 or alias not in ids:
-            ok, why = False, f"/v1/models 回 {st}，模型清單 {ids}"
+    def boot():
+        ok, why = wait_healthy(new_slot, seconds=secs)   # 幾十GB的權重從NVMe讀要幾分鐘；用硬碟執行另外算搬進GPU的時間
+        if ok:
+            record_load(m["path"], time.time() - t0)
+            st, data, _ = _http_json(f"http://127.0.0.1:{int(port)}/v1/models", key=carry_key, timeout=10)
+            ids = [x.get("id") for x in (data or {}).get("data") or []]
+            if st != 200 or alias not in ids:
+                ok, why = False, f"/v1/models回{st}，模型清單{ids}"
+        return ok, why
+
+    ok, why = boot()
+    notes = []
+    if not ok and raw.get("spec") and effective_perf(raw)["spec"]:
+        # 推測解碼是加速選項：這顆在這版引擎上起不來，關掉再試一次，不要讓整個模型起不來
+        raw = {**raw, "spec": None}
+        save_json(cfg_path, raw)
+        spec = None
+        _load_mark(slot_id)
+        sysctl(unit, "reset-failed", timeout=20)
+        sysctl(unit, "restart")
+        t0 = time.time()
+        ok, why = boot()
+        if ok:
+            notes.append("這顆開推測解碼起不來，已自動關掉推測解碼")
     if not ok:
         tail = load_text(engine_file(slot_id, "-llama.log")) or ""
         hint = llama_fail_hint(tail)
         if why.startswith("服務在跑但"):
             why = slow_load_reason(slot_id, time.time() - t0)
-        return undo(f"{m['name']} 載不起來（{why}{'；' + hint[-200:] if hint else ''}）")
+        fix = launch_fixes(tail, llama_backend(exe), has_nvidia(), reg["machine"].get("gpu_override") == "cpu")
+        return undo(f"{m['name']}載不起來（{why}{'；' + hint[-200:] if hint else ''}）", extra={"fix": fix} if fix else None)
 
-    r = registry()
-    for sl in r["slots"]:
-        if sl["id"] == slot_id:
-            sl.pop("api_last_test", None)
-    r["measure"].pop(slot_id, None)
-    save_json(REGISTRY, r)
+    with _LOAD_LOCK:
+        rec = dict(_LOAD.get(slot_id) or {})
+    actual = {**actual_from_log(_load_log(rec)), "planned_ngl": lay["ngl"], "layers": m.get("layers"),
+              "safe_level": safe_level, "spec": effective_perf(raw)["spec"], "at": int(time.time())}
+    with REG_LOCK:
+        r = registry()
+        for sl in r["slots"]:
+            if sl["id"] == slot_id:
+                sl.pop("api_last_test", None)
+                sl["actual"] = actual
+        r["measure"].pop(slot_id, None)
+        r.setdefault("llama_perf", {})[mkey] = {"fa": fa, "kv": kv, "spec": spec}
+        save_json(REGISTRY, r)
     _load_end(slot_id, True)
+    crash_clear(slot_id)
     watchdog_clear(slot_id)                 # 真的換上去了才清看門狗留下的原因；失敗的話原因要留著
     return 200, {"ok": True, "engine": "llama", "model": m["name"], "quant": m.get("quant"),
                  "api_model_name": alias, "port": int(port), "ctx": want_ctx,
@@ -4436,7 +5137,8 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
                  "cpu_moe": cpu_moe, "moved_gib": est["moved_gib"],
                  "disk_mode": lay["mode"] == "disk", "ngl": lay["ngl"], "split": lay["split"],
                  "thinking": thinking, "lan": host != "127.0.0.1", "ctx_auto": auto_ctx,
-                 "warnings": verdict.get("warnings") or []}
+                 "fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level, "actual": actual,
+                 "warnings": (verdict.get("warnings") or []) + notes}
 
 
 def gpu_used_gib():
@@ -4544,6 +5246,8 @@ def library():
     # 先讀下載狀態再掃存放區：反過來的話，下載剛好在兩步之間完成，會回「已完成」但清單裡還沒有它
     jobs = downloads_list()
     root, ggufs, problems = scan_gguf(reg)
+    exe = llama_server_exe(reg)
+    spec_modes = engine_spec_modes(exe)
     in_use = {}
     for sl in reg["slots"]:
         c = slot_config(sl) or {}
@@ -4561,7 +5265,14 @@ def library():
         sp = speeds.get(os.path.abspath(m["path"])) or {}
         m["measured_tok_s"] = sp.get("tok_s")
         # 這顆的自訂啟動引數裡，用硬碟執行時不會套用的（執行頁要講清楚）
-        m["disk_unsafe_args"] = sorted({t.split("=", 1)[0] for t in llama_custom_args({"model": m["path"]}, reg)} & DISK_UNSAFE_ARGS)
+        custom = llama_custom_args({"model": m["path"]}, reg)
+        m["custom_args"] = bool(custom)
+        m["disk_unsafe_args"] = sorted({t.split("=", 1)[0] for t in custom} & DISK_UNSAFE_ARGS)
+        key = os.path.abspath(m["path"])
+        m["perf"] = (reg.get("llama_perf") or {}).get(key) or {"fa": None, "kv": "f16", "spec": None}
+        m["safe_level"] = int((reg.get("llama_safe_levels") or {}).get(key) or 0)
+        m["spec_modes"] = model_spec_modes(m, spec_modes)
+        m["imported"], m["just_imported"] = import_marks(m, reg)
     strata = []
     sslot = next((s for s in reg["slots"] if s.get("kind") == "strata" or (s.get("engines") or {}).get("strata")), None)
     if sslot:
@@ -4582,7 +5293,8 @@ def library():
             "model_dirs": [{"path": d, "exists": os.path.isdir(d),
                             "count": sum(1 for m in ggufs if m.get("external") == d)} for d in model_dirs(reg)],
             "dir_suggestions": model_dir_suggestions(reg),
-            "llama_server": llama_server_exe(reg), "downloads": jobs}
+            "llama_server": exe, "downloads": jobs, "engine_spec": spec_modes,
+            "safe_levels": SAFE_LEVELS, "auto_restart": auto_restart_on(reg)}
 
 
 # ---- 下載（Hugging Face）
@@ -4897,7 +5609,33 @@ def upload_chunk(folder, name, offset, total, data):
             os.remove(part)
             return 400, {"error": "上傳完了，但這不是 GGUF 檔（檔頭不對），已刪除"}
         os.replace(part, final)
+        mark_imported(final)
     return 200, {"received": have, "done": True, "id": f"{folder}/{name[:-5]}"}
+
+
+JUST_IMPORTED = 24 * 3600
+
+
+def mark_imported(path):
+    """記下這個檔是匯入的、什麼時候匯入（模型清單標「匯入」，一天內標「剛匯入」）。"""
+    with REG_LOCK:
+        r = registry()
+        d = r.setdefault("imported", {})
+        d[os.path.abspath(path)] = int(time.time())
+        if len(d) > 500:
+            for k in sorted(d, key=d.get)[:len(d) - 500]:
+                d.pop(k)
+        save_json(REGISTRY, r)
+
+
+def import_marks(m, reg, now=None):
+    """(是不是匯入的, 是不是剛匯入)。從瀏覽器上傳的看檔案；加進來的其他模型資料夾看資料夾加入的時間。"""
+    now = now or time.time()
+    imp = reg.get("imported") or {}
+    at = imp.get(os.path.abspath(m.get("path") or ""))
+    if at is None and m.get("external"):
+        at = imp.get(os.path.abspath(m["external"]))
+    return at is not None, at is not None and now - at < JUST_IMPORTED
 
 
 def upload_cancel(folder, name):
@@ -5048,6 +5786,34 @@ def start_download(repo, stem, mmproj=None, token=""):
     return 200, {"ok": True, "id": jid, "folder": folder, "size_gib": pick["size_gib"]}
 
 
+DL_WINDOW = 10                                  # 速度看最近10秒，暫停或網路抖一下不會讓剩餘時間跳來跳去
+
+
+def dl_speed(samples):
+    """[(時間, 已下載位元組)…] → 最近DL_WINDOW秒的平均速度（位元組／秒）。"""
+    if len(samples) < 2:
+        return 0.0
+    t1, d1 = samples[-1]
+    t0, d0 = next(((t, d) for t, d in samples if t1 - t <= DL_WINDOW), samples[0])
+    return max(0.0, (d1 - d0) / (t1 - t0)) if t1 > t0 else 0.0
+
+
+def dl_eta(total, done, bps):
+    """剩幾秒。不知道總量、速度是0或已經下完回None。"""
+    if not total or bps <= 0 or done >= total:
+        return None
+    return int(round((total - done) / bps))
+
+
+def _dl_tick(j, samples):
+    now = time.monotonic()
+    samples.append((now, j["done"]))
+    while len(samples) > 2 and now - samples[0][0] > DL_WINDOW * 2:
+        samples.pop(0)
+    j["speed_bps"] = round(dl_speed(samples))
+    j["eta_sec"] = dl_eta(j["total"], j["done"], j["speed_bps"])
+
+
 def _job_files(j, dest, mkdir=True):
     """(repo, 檔案路徑, 存到哪)。文字模型整批來自同一個 repo、放同一個資料夾；畫圖模型每個檔各有來源與資料夾。"""
     out = []
@@ -5078,7 +5844,10 @@ def _download_job(jid, dest):
         for repo in {r for r, _, _ in files}:
             shas.update({(repo, k): v for k, v in _hf_shas(repo, j["_token"]).items()})
         done_before = 0
-        for repo, f, out in files:
+        samples = []
+        j["file_count"] = len(files)
+        for i, (repo, f, out) in enumerate(files):
+            j["file_index"] = i
             if os.path.exists(out) and os.path.getsize(out) == sizes[repo, f]:
                 done_before += sizes[repo, f]
                 j["done"] = done_before
@@ -5103,6 +5872,8 @@ def _download_job(jid, dest):
                         th.tick(len(chunk))
                         have += len(chunk)
                         j["done"] = done_before + have
+                        if time.time() - last > 1:
+                            _dl_tick(j, samples)
                         if time.time() - last > 5:
                             _dl_save()
                             last = time.time()
@@ -5131,6 +5902,7 @@ def _download_job(jid, dest):
     finally:
         j["_token"] = ""                                   # 權杖只在下載期間放在記憶體
         j["finished"] = int(time.time())
+        j["speed_bps"], j["eta_sec"] = 0, None
         _dl_save()
 
 
@@ -5468,7 +6240,8 @@ def full_state():
                                         or llama_globs()),
                    "building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "llama",
                    "sd_cli": bool(sd_cli_exe(reg)),
-                   "sd_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "sd"},
+                   "sd_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "sd",
+                   "warn": engine_warnings(reg), "auto_restart": auto_restart_on(reg)},
         "slots": slots,
         "profiles": reg["profiles"],
         "pools": p,
@@ -5509,11 +6282,15 @@ def do_control(slot_id, action, force=False):
     wd = watchdog_notes().get(slot_id) if action in ("start", "restart") else None
     if wd and wd.get("disabled"):
         sysctl(slot["unit"], "enable", timeout=30)        # 看門狗停掉時取消了開機自啟；使用者明確按啟動才恢復
+    if action in ("start", "restart"):
+        sysctl(slot["unit"], "reset-failed", timeout=20)   # 崩潰停下來的服務systemd記著失敗，不清掉起不來
     rc, out, err = sysctl(slot["unit"], action)
     if rc == 0 and wd:
         watchdog_clear(slot_id)
     if rc == 0:
         gen_forget(slot_id)                # 重啟過就重新判（GPU 重置後壞掉的引擎，重啟通常就好了）
+        if action != "stop":
+            crash_clear(slot_id)
     return (200 if rc == 0 else 500), {
         "ok": rc == 0, "unit": slot["unit"], "action": action,
         "message": (err or out or "已送出").strip()[:400],
@@ -5763,7 +6540,9 @@ def build_prereqs(kind="llama"):
     apt = {"git": "git", "cmake": "cmake", "C++ 編譯器": "build-essential"}
     missing = [apt[k] for k, ok in tools.items() if not ok]
     notes, backend, flags, env = [], "cpu", [], {}
-    if has_nvidia():
+    if gpu_override() == "cpu":
+        notes.append("這台的設定指定只用CPU，編成只用CPU的版本")
+    elif has_nvidia():
         nv = _nvcc()
         if nv:
             arch, why = cuda_arch(nv)
@@ -6231,6 +7010,17 @@ def _prebuilt_run(st, log, kind="llama"):
     save_json(eng["file"], st)
     with _BUILD_LOCK:
         _BUILD["thread_alive"] = False
+
+
+def use_cpu_engine():
+    """啟動失敗的一鍵修復「改用CPU版引擎」：這台改成只用CPU，接著裝只用CPU的引擎（Linux在這台編）。
+    顯示卡驅動修好之後，到這台的設定把顯示卡改回自動、再更新推理引擎就換回來。"""
+    with REG_LOCK:
+        r = registry()
+        r["machine"]["gpu_override"] = "cpu"
+        save_json(REGISTRY, r)
+    code, out = (start_prebuilt if OS != "linux" else start_build)("llama")
+    return code, {**out, "gpu_override": "cpu"}
 
 
 def start_prebuilt(kind="llama"):
@@ -6880,6 +7670,7 @@ def set_model_dirs(body):
         if len(cur) >= MODEL_DIRS_MAX:
             return 400, {"error": f"其他模型資料夾最多 {MODEL_DIRS_MAX} 個"}
         cur = [*cur, real]
+        mark_imported(real)
     elif body.get("remove"):
         want = os.path.normcase(os.path.realpath(expand(str(body["remove"]))))
         left = [x for x in cur if os.path.normcase(os.path.realpath(x)) != want]
@@ -6893,6 +7684,7 @@ def set_model_dirs(body):
         cur = left
     else:
         return 400, {"error": "要帶 add 或 remove"}
+    reg = registry()
     reg["machine"]["model_dirs"] = cur
     save_json(REGISTRY, reg)
     _SUGGEST["at"] = 0
@@ -9336,7 +10128,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*desktop_call("GET", "/desktop/screenshot", timeout=60))
         if path == "/llama/args":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            return self._send(*llama_args_get((q.get("model") or [""])[0]))
+            opts = {k: (q.get(k) or [""])[0] for k in ("ctx", "fa", "kv", "spec") if q.get(k)}
+            if opts.get("ctx") and not opts["ctx"].isdigit():
+                return self._send(400, {"error": "上下文要是數字"})
+            return self._send(*llama_args_get((q.get("model") or [""])[0], opts))
         if path == "/library/browse":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             return self._send(*model_dir_browse((q.get("path") or [""])[0]))
@@ -9400,6 +10195,17 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             code, out = do_control(m.group(1), m.group(2), force=force)
             return self._send(code, out)
+        m = re.fullmatch(r"/slot/([\w.-]+)/crash/dismiss", path)
+        if m:
+            if not _slot(m.group(1)):
+                return self._send(404, {"error": "沒有這個欄位"})
+            return self._send(*crash_clear(m.group(1)))
+        if path == "/llama/prefs":
+            return self._send(*set_run_prefs(body))
+        if path == "/llama/safe/reset":
+            return self._send(*safe_reset(str(body.get("model") or "")))
+        if path == "/engine/cpu":
+            return self._send(*use_cpu_engine())
         m = re.fullmatch(r"/admit/([\w.-]+)", path)
         if m:
             return self._send(200, admit(m.group(1)))
@@ -9428,6 +10234,7 @@ class Handler(BaseHTTPRequestHandler):
                 gp = (group_state().get("active") or {}).get("profile") or {}
                 body["ctx"] = gp.get("ctx")
                 body["thinking"] = None if gp.get("thinking") is None else ("on" if gp["thinking"] else "off")
+                body["fa"] = body["kv"] = body["spec"] = None          # 效能選項沿用這顆模型上次的設定
             if body.get("engine") == "llama":
                 gm = next((x for x in scan_gguf()[1] if x["id"] == str(body.get("model") or "")), None)
                 if gm and not group_allowed(gm["path"]):
@@ -9440,6 +10247,7 @@ class Handler(BaseHTTPRequestHandler):
                 code, out = set_llama_model(sid, str(body.get("model") or ""), body.get("ctx"), force=force,
                                             allow_disk=body.get("allow_disk") is True,
                                             thinking=body.get("thinking"), lan=body.get("lan"),
+                                            fa=body.get("fa"), kv=body.get("kv"), spec=body.get("spec"),
                                             **({"gpus": body.get("gpus")} if "gpus" in body else {}))
             elif cur.get("kind") == "llama":
                 code, out = back_to_strata(sid, body.get("pack") or "", body.get("native") or "", force=force)
@@ -12274,6 +13082,7 @@ def main():
     threading.Thread(target=group_worker, daemon=True).start()
     threading.Thread(target=disk_watchdog, daemon=True).start()       # 用硬碟執行的模型：系統記憶體快被吃光就停掉
     threading.Thread(target=gen_watch, daemon=True).start()           # 每 5 分鐘真的生 1 個 token，抓「清單回得來但算不出來」
+    threading.Thread(target=crash_watch, daemon=True).start()         # 模型行程意外退出：記原因、照開關重啟、顯示卡出錯退兼容模式
     GROUP_WAKE.set()    # 沒有 agent-link.json 就只是每 5 秒看一次
     if "--user-channel" in sys.argv[:-1]:
         where = sys.argv[sys.argv.index("--user-channel") + 1]

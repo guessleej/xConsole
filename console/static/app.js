@@ -979,16 +979,18 @@ function libInstalledCard(ok, models, jobs) {
     const tr = el("tr");
     const nm = el("td");
     nm.appendChild(el("div", null, `${m.name}${m.quant ? " " + m.quant : ""}`));
+    if (m.just_imported) { nm.firstChild.append(" ", el("span", "chip brand", "剛匯入")); tr.classList.add("hl"); }
+    else if (m.imported) nm.firstChild.append(" ", el("span", "chip idle", "匯入"));
     if (m.cn_origin) nm.firstChild.append(" ", cnChip());
-    nm.appendChild(el("div", "small muted", [m.engine === "llama" ? "llama.cpp" : "Strata", m.shards > 1 ? `${m.shards} 個分片` : null,
-      m.imported ? "匯入" : null, m.external ? `其他資料夾 ${m.external}` : null].filter(Boolean).join("・")));
+    nm.appendChild(el("div", "small muted", [m.engine === "llama" ? "llama.cpp" : "Strata",
+      m.external ? `其他資料夾${m.external}` : null].filter(Boolean).join("・")));
     tr.appendChild(nm);
     if (ok.length > 1) tr.appendChild(el("td", null, n.name));
     tr.appendChild(el("td", "num", `${fmt(m.size_gib)} GiB`));
     const pc = el("td");
     pc.appendChild(planCell(m.plan));
     tr.appendChild(pc);
-    tr.appendChild(el("td", "small", m.engine === "llama" ? `${m.arch}／${int(m.ctx_train)}${m.vision ? "・看圖" : ""}${m.moe ? "・MoE" : ""}` : "Qwen3.8-Flash-Next"));
+    tr.appendChild(el("td", "small", m.engine === "llama" ? archText(m) : "Qwen3.8-Flash-Next"));
     const slot = (n.state?.slots || []).find((x) => x.id === m.in_use);
     tr.appendChild(el("td", "small", m.in_use ? (slot ? `${slot.role}${slot.tier ? "・" + slot.tier : ""}${slot.busy ? "・執行中" : ""}` : m.in_use) : "—"));
     const td = el("td", "row-acts");
@@ -1028,10 +1030,25 @@ function libInstalledCard(ok, models, jobs) {
   tb.appendChild(tbody);
   sb.appendChild(tb);
   ic.appendChild(sb);
+  // 剛從這個瀏覽器匯入完：捲到那一列，不必自己找
+  if (S.justImportedAt && Date.now() - S.justImportedAt < 60000) {
+    S.justImportedAt = 0;
+    requestAnimationFrame(() => tbody.querySelector("tr.hl")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }
   ok.forEach(({ n, lib }) => (lib.problems || []).forEach((x) => ic.appendChild(el("p", "note warn", `${n.name}　${x.name}：${x.missing}`))));
   // 已結束的下載紀錄（失敗的原因）放在這裡看；進行中的在頁首另有一張即時更新的卡
   if (jobs.length && !jobs.some((x) => x.jobs.some(jobActive))) ic.appendChild(libJobsCard(jobs));
   return ic;
+}
+
+// 已安裝清單的結構欄：架構・層數・MoE幾個專家選幾個（或稠密）・單檔或分片・看圖／最長上下文
+function archText(m) {
+  const parts = [m.arch];
+  if (m.layers) parts.push(`${m.layers}層`);
+  parts.push(m.moe ? (m.experts ? `MoE ${m.experts}專家選${m.experts_used || "?"}` : "MoE") : "稠密");
+  parts.push(m.shards > 1 ? `${m.shards}個分片` : "單檔");
+  if (m.vision) parts.push("看圖");
+  return parts.join("・") + (m.ctx_train ? `／最長${int(m.ctx_train)}` : "");
 }
 
 function libStoreCard(ok) {
@@ -1408,8 +1425,12 @@ function libJobsCard(entries) {
   entries.forEach(({ n, jobs }) => jobs.slice(0, 5).forEach((j) => {
     const g = el("div", "dl");
     const pct = j.total ? Math.floor((j.done / j.total) * 100) : 0;
+    const exact = j.total ? (j.done / j.total) * 100 : 0;
+    // 大檔1%就好幾百MB：前10%顯示一位小數，看得出在動
+    const pctText = exact > 0 && exact < 10 ? fmt(exact, 1) : String(pct);
     const label = j.gone === "some" ? "檔案不完整" : j.gone ? "檔案已刪除"
-      : { queued: "排隊中", running: `下載中 ${pct}%`, done: "完成", failed: "失敗", cancelled: "已取消", interrupted: "中斷（再下載一次會接續）" }[j.state] || j.state;
+      : { queued: "排隊中", running: j.verifying ? "核對檔案中" : j.total ? `下載中${pctText}%` : "準備中",
+        done: "完成", failed: "失敗", cancelled: "已取消", interrupted: "中斷（再下載一次會接續）" }[j.state] || j.state;
     const top = el("div", "dl-top");
     top.appendChild(el("span", "mono", `${multi ? n.name + "　" : ""}${j.sd_model ? j.title : j.repo + "　" + j.stem}`));
     top.appendChild(el("span", "spacer"));
@@ -1429,10 +1450,25 @@ function libJobsCard(entries) {
     fill.style.width = (j.state === "done" ? 100 : pct) + "%";
     bar.appendChild(fill);
     g.appendChild(bar);
-    g.appendChild(el("div", "small muted", `${fmt(j.done / 1073741824)} / ${fmt(j.total / 1073741824)} GiB${j.error ? "　" + j.error : ""}`));
+    g.appendChild(el("div", "small muted", dlDetail(j)));
     jc.appendChild(g);
   }));
   return jc;
+}
+
+const fmtSpeed = (b) => b >= 1048576 ? `每秒${fmt(b / 1048576, 1)} MB` : `每秒${fmt(b / 1024, 0)} KB`;
+function etaText(sec) {
+  if (sec == null) return "";
+  return sec > 3600 ? `剩約${fmt(sec / 3600, 1)}小時` : sec > 60 ? `剩約${Math.ceil(sec / 60)}分鐘` : "剩不到1分鐘";
+}
+
+// 一筆下載的細節：已下載／總量・速度・剩餘時間・第幾個檔；不到1 GiB用MB，才看得出在動
+function dlDetail(j) {
+  const done = j.done > 0 && j.done < 1073741824 ? `${Math.max(1, Math.round(j.done / 1048576))} MB` : `${fmt(j.done / 1073741824)} GiB`;
+  const run = j.state === "running";
+  return [`${done} / ${fmt(j.total / 1073741824)} GiB`, run && j.speed_bps ? fmtSpeed(j.speed_bps) : null, run ? etaText(j.eta_sec) : null,
+    j.file_count > 1 && run ? `第${Math.min((j.file_index || 0) + 1, j.file_count)}／${j.file_count}個檔` : null,
+    j.error || null].filter(Boolean).join("・");
 }
 
 // 下載進行中只換掉「下載紀錄」這一張卡。以前是每 3 秒整頁 viewLib()：主區塊先清空、出現載入中、
@@ -1552,6 +1588,7 @@ function libUploadCard(ok, only) {
       toast(`已匯入到 ${folder}/${skipped.length ? `（${skipped.length} 個檔案已經在、內容相同，沒有重送）` : ""}`, "ok");
       if (S.rec) delete S.rec[nid];
       S.libTab = "installed";
+      S.justImportedAt = Date.now();
       viewLib();
     } catch (ex) {
       line.textContent = ex.name === "AbortError" ? "已暫停；再按一次「開始匯入」會從中斷的地方接著送" : "匯入失敗：" + ex.message;
@@ -1681,12 +1718,14 @@ function capNote(cap) {
   return cap?.note || "";
 }
 
-// 一條橫向分層長條：越左越快。marker＝正在跑的模型占多少，標在長條上
-function tierBar(cap, marker) {
+// 一條橫向分層長條：越左越快，最右邊是硬碟（記憶體放不下時兜底）。marker＝正在跑的模型占多少，標在長條上
+const TIER_DISK_PCT = 18;            // 硬碟段固定寬度：照真實大小畫，幾TB的碟會把記憶體擠成一條線
+function tierBar(cap, marker, diskFree) {
   const box = el("div", "tier");
   const total = cap.tiers.reduce((a, t) => a + Math.max(t.gib, 0), 0) || 1;
+  const memPct = 100 - TIER_DISK_PCT;
   if (marker) {
-    const pos = Math.min(100, (marker.gib / total) * 100);
+    const pos = marker.gib <= total ? (marker.gib / total) * memPct : Math.min(99, memPct + Math.min(1, (marker.gib - total) / total) * TIER_DISK_PCT);
     const m = el("div", "tier-mark");
     m.style.left = `clamp(0px, calc(${pos}% - 1px), calc(100% - 2px))`;
     box.appendChild(m);
@@ -1699,16 +1738,24 @@ function tierBar(cap, marker) {
     box.appendChild(tag);
   }
   const bar = el("div", "tier-bar");
+  const mem = el("div", "tier-mem");
+  mem.style.flex = `0 0 calc(${memPct}% - 4px)`;
   cap.tiers.forEach((t) => {
     const seg = el("div", "tier-seg " + t.kind);
     seg.style.flex = `${Math.max(t.gib, total * 0.08)} 1 0`;
     seg.appendChild(el("b", null, t.label));
     seg.appendChild(el("span", null, `${fmt(t.gib, 0)} GiB`));
-    bar.appendChild(seg);
+    mem.appendChild(seg);
   });
+  const disk = el("div", "tier-seg disk");
+  disk.style.flex = "1 1 0";
+  disk.appendChild(el("b", null, "硬碟・兜底"));
+  disk.appendChild(el("span", null, diskFree != null ? `剩${fmt(diskFree, 0)} GiB` : "用到才讀"));
+  disk.title = "記憶體放不下的部分從硬碟按需讀取，能跑但很慢";
+  bar.append(mem, disk);
   box.appendChild(bar);
   box.appendChild(el("div", "small muted", cap.memory_model === "discrete" && cap.slow
-    ? "模型先放進顯示卡，放不下的專家層依序放到系統記憶體。越靠左越快。"
+    ? "模型先放進顯示卡，放不下的專家層依序放到系統記憶體，再放不下的從硬碟讀。越靠左越快。"
     : cap.memory_model === "unified_split" ? "模型放 GPU 那一塊；系統那一塊只給引擎，吃爆會拖死整台，載入前一律先試算。"
       : "載入前先試算載完最壞剩多少，低於保留量就擋下，不會把整台拖死。"));
   return box;
@@ -1739,7 +1786,7 @@ function hwCard(n, rec) {
   const onRam = cap.cpu_only, onGpu = !onRam && cap.memory_model === "discrete";
   const used = rs && (onRam ? rs.ram_gib || 0 : (rs.vram_gib || 0) + (onGpu ? 0 : rs.ram_gib || 0));
   const whole = !onRam && rs?.vram_exact === false ? "（整機用量）" : "";
-  if (cap.tiers.length) left.appendChild(tierBar(cap, used ? { label: `現在執行 ${rs.model || rs.role}${whole}`, gib: used } : null));
+  if (cap.tiers.length) left.appendChild(tierBar(cap, used ? { label: `現在執行${rs.model || rs.role}${whole}`, gib: used } : null, rec.store?.free_gib));
   c.appendChild(left);
 
   const right = el("div", "hw-side");
@@ -1760,11 +1807,14 @@ function hwCard(n, rec) {
   };
   const link = (t, fn) => { const a = el("button", "linkbtn", t); a.onclick = fn; return a; };
   const g = p.unified || p.vram;
-  row(p.memory_model === "discrete" ? "顯示卡" : "晶片", ch.gpu || "認不出型號",
-    g ? `${p.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體"} ${fmt(g.total_gib, 0)} GiB，已用 ${fmt(g.used_gib, 1)} GiB` +
-      (cap.cards > 1 ? `（${cap.cards} 張）` : "") : "");
+  // 沒偵測到顯示卡（或認不出型號）：給管理員「手動指定」，偵測錯的機器不必等改程式
+  const noGpu = cap.cpu_only || !ch.gpu;
+  const manual = noGpu && isAdmin() ? link("有顯示卡？手動指定", () => openMachineSettings(n.id)) : null;
+  row(p.memory_model === "discrete" ? "顯示卡" : "晶片", cap.cpu_only ? "沒有偵測到可用的顯示卡" : ch.gpu || "認不出型號",
+    cap.cpu_only ? "模型用CPU執行" : g ? `${p.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體"} ${fmt(g.total_gib, 0)} GiB，已用${fmt(g.used_gib, 1)} GiB` +
+      (cap.cards > 1 ? `（${cap.cards}張）` : "") : "", manual);
   row("處理器", ch.cpu || "—", ch.cores ? `${ch.cores} 執行緒` : "");
-  if (p.memory_model !== "unified_single") row("系統記憶體", `${fmt(p.ram.total_gib, 0)} GiB`, `可用 ${fmt(p.ram.free_gib, 1)} GiB`);
+  if (p.memory_model !== "unified_single") row("系統記憶體", `${fmt(p.ram.total_gib, 0)} GiB${st.mem_kind ? " " + st.mem_kind : ""}`, `可用${fmt(p.ram.free_gib, 1)} GiB`);
   row("記憶體頻寬", ch.bandwidth_gbs ? `${ch.bandwidth_gbs} GB/s` : "未知",
     ch.bandwidth_gbs ? ch.bandwidth_src : "估不出速度，請到這台的設定填", link("更改", () => openMachineSettings(n.id)));
   if (rec.store) {
@@ -1852,28 +1902,66 @@ function recRow(n, it, lib, ctx) {
     }
     row.appendChild(fit);
 
-    const act = el("div", "rec-act");
-    const libM = p?.installed_id && (lib?.gguf || []).find((m) => m.id === p.installed_id);
-    if (p?.in_use) {
-      act.appendChild(el("span", "chip ok", "使用中"));
-    } else if (libM) {
-      const b = el("button", "btn sm primary", "執行");
-      b.onclick = () => runModel(n, libM);
-      act.appendChild(b);
-    } else if (it.job) {
-      act.appendChild(el("span", "small muted", `下載中 ${it.job.total ? Math.floor((it.job.done / it.job.total) * 100) : 0}%`));
-    } else if (p) {
-      const mm = it.vision ? recMmproj(it) : null;
-      const b = el("button", "btn sm primary", "下載");
-      b.disabled = !p.fits_disk;
-      b.title = !p.fits_disk ? "存放區空間不夠（另需保留 10 GiB）" : p.level === "no" ? "這台記憶體不夠，下載了也跑不動" : "";
-      b.onclick = () => recDownload(n, it, p, mm, ctx);
-      act.appendChild(b);
-    }
-    row.appendChild(act);
+    row.appendChild(recAction(n, it, p, lib, ctx));
   };
   draw(it.installed || it.pick || it.plans[0]?.stem);
   return row;
+}
+
+// 推薦的動作：使用中／執行／下載中／下載。big＝首選主卡上的大按鈕，下載寫出大小
+function recAction(n, it, p, lib, ctx, big) {
+  const act = el("div", "rec-act");
+  const sz = big ? "btn primary" : "btn sm primary";
+  const libM = p?.installed_id && (lib?.gguf || []).find((m) => m.id === p.installed_id);
+  if (p?.in_use) {
+    act.appendChild(el("span", "chip ok", "使用中"));
+  } else if (libM) {
+    const b = el("button", sz, "執行");
+    b.onclick = () => runModel(n, libM);
+    act.appendChild(b);
+  } else if (it.job) {
+    act.appendChild(el("span", "small muted", `下載中${it.job.total ? Math.floor((it.job.done / it.job.total) * 100) : 0}%`));
+  } else if (p) {
+    const mm = it.vision ? recMmproj(it) : null;
+    const b = el("button", sz, big ? `下載${fmt(p.size_gib + (mm?.gib || 0))} GiB` : "下載");
+    b.disabled = !p.fits_disk;
+    b.title = !p.fits_disk ? "存放區空間不夠（另需保留10 GiB）" : p.level === "no" ? "這台記憶體不夠，下載了也跑不動" : "";
+    b.onclick = () => recDownload(n, it, p, mm, ctx);
+    act.appendChild(b);
+  }
+  return act;
+}
+
+// 首選主卡：推薦清單裡最適合這台的那一顆放大，三格寫預計速度、放在哪、量化，旁邊一顆大按鈕
+function recFeatured(n, it, lib, ctx) {
+  const p = it.plans.find((x) => x.stem === (it.installed || it.pick)) || it.plans[0];
+  const c = el("div", "rec-featured");
+  const head = el("div", "rec-feat-head");
+  const t = el("div", "rec-title");
+  t.appendChild(el("span", "chip brand", "首選"));
+  t.appendChild(el("b", null, it.title));
+  if (it.vision) t.appendChild(el("span", "chip info", "看圖"));
+  if (isNew(it.released)) t.appendChild(el("span", "chip new", "新"));
+  if (it.cn_origin) t.appendChild(cnChip());
+  head.appendChild(t);
+  if (p) {
+    const [lbl, cls] = levelOf(p);
+    head.appendChild(el("span", "chip " + cls, lbl));
+  }
+  c.appendChild(head);
+  const src = (it.repo || "").split("/")[0];
+  c.appendChild(el("p", "small muted", [it.vendor, src && src !== it.vendor ? src : null, it.desc].filter(Boolean).join(" · ")));
+  if (p) {
+    const tiles = el("div", "rec-feat-tiles");
+    const tile = (k, v) => { const d = el("div", "rec-feat-tile"); d.append(el("span", "small muted", k), el("b", null, v)); tiles.appendChild(d); };
+    tile("預計速度", p.tok_s != null ? (p.tok_s < 1 ? "不到1 tok/s" : `約${fmt(p.tok_s, p.tok_s < 10 ? 1 : 0)} tok/s`) : "速度未知");
+    tile("放在哪", p.place || "—");
+    tile("量化", `${p.quant || "單一檔案"}・${fmt(p.size_gib)} GiB`);
+    c.appendChild(tiles);
+    c.appendChild(splitBar(p.split, { big: true }));
+  }
+  c.appendChild(recAction(n, it, p, lib, ctx, true));
+  return c;
 }
 
 function recDownload(n, it, p, mm, ctx) {
@@ -1915,7 +2003,10 @@ function recList(n, rec, lib, ctx) {
     const rank = { smooth: 0, ok: 1, disk: 2, no: 3, unknown: 4 };
     const rows = rec.items.filter((x) => useOk(x, S.recUse || "fit"))
       .sort((a, b) => (rank[a.level] ?? 4) - (rank[b.level] ?? 4) || a.order - b.order);
-    rows.forEach((it) => list.appendChild(recRow(n, it, lib, ctx)));
+    // 「適合我的電腦」最上面放首選主卡，其餘照舊一列一顆
+    const feat = (S.recUse || "fit") === "fit" ? rows.find((x) => x.repo === rec.featured) : null;
+    if (feat) list.appendChild(recFeatured(n, feat, lib, ctx));
+    rows.filter((it) => it !== feat).forEach((it) => list.appendChild(recRow(n, it, lib, ctx)));
     if (!rows.length) list.appendChild(el("p", "small muted pad", (S.recUse || "fit") === "fit"
       ? "推薦清單裡沒有這台跑得順的模型；按「全部」看要用硬碟或跑不動的，或到「搜尋 HuggingFace」找小一點的。"
       : "這個分類裡沒有模型。"));
@@ -1939,8 +2030,10 @@ function recTop(n, rec, lib, ctx) {
   all.onclick = () => { S.libTab = "rec"; go("lib:" + n.id); };
   head.appendChild(all);
   const top = rec.top.map((r) => rec.items.find((x) => x.repo === r)).filter(Boolean);
-  top.forEach((it) => c.appendChild(recRow(n, it, lib, { ...ctx, compact: true })));
-  if (!top.length) c.appendChild(el("p", "small muted", "推薦清單裡沒有這台放得下的模型。"));
+  const feat = rec.items.find((x) => x.repo === rec.featured) || top[0];
+  if (feat) c.appendChild(recFeatured(n, feat, lib, ctx));
+  top.filter((it) => it !== feat).forEach((it) => c.appendChild(recRow(n, it, lib, { ...ctx, compact: true })));
+  if (!top.length && !feat) c.appendChild(el("p", "small muted", "推薦清單裡沒有這台放得下的模型。"));
   return c;
 }
 
@@ -7687,6 +7780,7 @@ async function refresh() {
   try {
     S.fleet = await api("/api/fleet");
     S.lastOk = Date.now();
+    crashNotify();
     $("#live").classList.remove("stale");
     $("#live-text").textContent = "即時";
     // 設定頁與記錄頁有表單或捲到一半的內容，自動更新時不重畫，否則選好的檔案、打到一半的密碼會蒸發

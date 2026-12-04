@@ -439,6 +439,8 @@ async function viewChat() {
   main.textContent = "";
   const wrap = el("div", "wrap chat-wrap");
   main.appendChild(wrap);
+  wrap.appendChild(el("div", "crash-holder"));         // 模型崩潰停下來時的橫幅（pages.js的syncCrashBanner管）
+  syncCrashBanner();
   const targets = chatTargets2();
   const shell = el("section", "card chat-shell");
   wrap.appendChild(shell);

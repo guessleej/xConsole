@@ -118,6 +118,10 @@ jobs:
         run: cd console && python test_agent_parity.py
       - name: 每天會碰到的對齊項目（新版通知與跳過版本、載入中最後一行記錄、思考開關預設、畫面守衛）
         run: cd console && python test_daily_parity.py
+      - name: 執行頁效能選項與崩潰處理（KV精度跟著准入、Flash Attention與推測解碼參數、兼容模式分級、引擎與顯示卡配不配、下載剩餘時間）
+        run: cd agent && python test_run_perf.py
+      - name: 執行頁、監測、概覽與模型的畫面與轉送（效能選項、崩潰橫幅、啟動指令預覽、容量尺硬碟段、首選主卡）
+        run: cd console && python test_run_page.py
       - name: 加密入口金鑰（產生、撤銷、只存雜湊、用量）
         run: cd console && python test_apikeys.py
       - name: 多帳號與角色（逐條路由守衛、一次性密碼、只看得到自己的、停用與降級即時生效、登入節流不連累同一 NAT）

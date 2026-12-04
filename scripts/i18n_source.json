@@ -856,23 +856,19 @@
 "pattern": false
 },
 {
-"zh": "{0} 個分片",
-"pattern": true
+"zh": "剛匯入",
+"pattern": false
 },
 {
 "zh": "匯入",
 "pattern": false
 },
 {
-"zh": "其他資料夾 {0}",
+"zh": "其他資料夾{0}",
 "pattern": true
 },
 {
 "zh": "其他資料夾",
-"pattern": false
-},
-{
-"zh": "・看圖",
 "pattern": false
 },
 {
@@ -933,6 +929,42 @@
 },
 {
 "zh": "還沒有模型。到「推薦模型」挑一顆下載、到「搜尋 Hugging Face」找，或按右上「匯入本機 GGUF」。",
+"pattern": false
+},
+{
+"zh": "{0}層",
+"pattern": true
+},
+{
+"zh": "層",
+"pattern": false
+},
+{
+"zh": "MoE {0}專家選{1}",
+"pattern": true
+},
+{
+"zh": "專家選",
+"pattern": false
+},
+{
+"zh": "稠密",
+"pattern": false
+},
+{
+"zh": "{0}個分片",
+"pattern": true
+},
+{
+"zh": "單檔",
+"pattern": false
+},
+{
+"zh": "／最長{0}",
+"pattern": true
+},
+{
+"zh": "／最長",
 "pattern": false
 },
 {
@@ -1212,6 +1244,10 @@
 "pattern": false
 },
 {
+"zh": "{0} 個分片",
+"pattern": true
+},
+{
 "zh": "目標機器換了，請重新列出可下載的量化",
 "pattern": false
 },
@@ -1376,11 +1412,19 @@
 "pattern": false
 },
 {
-"zh": "下載中 {0}%",
+"zh": "核對檔案中",
+"pattern": false
+},
+{
+"zh": "下載中{0}%",
 "pattern": true
 },
 {
 "zh": "下載中",
+"pattern": false
+},
+{
+"zh": "準備中",
 "pattern": false
 },
 {
@@ -1397,6 +1441,54 @@
 },
 {
 "zh": "中斷（再下載一次會接續）",
+"pattern": false
+},
+{
+"zh": "每秒{0} MB",
+"pattern": true
+},
+{
+"zh": "每秒",
+"pattern": false
+},
+{
+"zh": "每秒{0} KB",
+"pattern": true
+},
+{
+"zh": "剩約{0}小時",
+"pattern": true
+},
+{
+"zh": "剩約",
+"pattern": false
+},
+{
+"zh": "小時",
+"pattern": false
+},
+{
+"zh": "剩約{0}分鐘",
+"pattern": true
+},
+{
+"zh": "分鐘",
+"pattern": false
+},
+{
+"zh": "剩不到1分鐘",
+"pattern": false
+},
+{
+"zh": "第{0}／{1}個檔",
+"pattern": true
+},
+{
+"zh": "第",
+"pattern": false
+},
+{
+"zh": "個檔",
 "pattern": false
 },
 {
@@ -1728,7 +1820,23 @@
 "pattern": false
 },
 {
-"zh": "模型先放進顯示卡，放不下的專家層依序放到系統記憶體。越靠左越快。",
+"zh": "硬碟・兜底",
+"pattern": false
+},
+{
+"zh": "剩{0} GiB",
+"pattern": true
+},
+{
+"zh": "用到才讀",
+"pattern": false
+},
+{
+"zh": "記憶體放不下的部分從硬碟按需讀取，能跑但很慢",
+"pattern": false
+},
+{
+"zh": "模型先放進顯示卡，放不下的專家層依序放到系統記憶體，再放不下的從硬碟讀。越靠左越快。",
 "pattern": false
 },
 {
@@ -1772,11 +1880,15 @@
 "pattern": false
 },
 {
-"zh": "現在執行 {0}{1}",
+"zh": "現在執行{0}{1}",
 "pattern": true
 },
 {
 "zh": "現在執行",
+"pattern": false
+},
+{
+"zh": "有顯示卡？手動指定",
 "pattern": false
 },
 {
@@ -1788,7 +1900,15 @@
 "pattern": false
 },
 {
+"zh": "沒有偵測到可用的顯示卡",
+"pattern": false
+},
+{
 "zh": "認不出型號",
+"pattern": false
+},
+{
+"zh": "模型用CPU執行",
 "pattern": false
 },
 {
@@ -1796,7 +1916,7 @@
 "pattern": false
 },
 {
-"zh": "{0} {1} GiB，已用 {2} GiB",
+"zh": "{0} {1} GiB，已用{2} GiB",
 "pattern": true
 },
 {
@@ -1804,7 +1924,7 @@
 "pattern": false
 },
 {
-"zh": "（{0} 張）",
+"zh": "（{0}張）",
 "pattern": true
 },
 {
@@ -1824,7 +1944,7 @@
 "pattern": false
 },
 {
-"zh": "可用 {0} GiB",
+"zh": "可用{0} GiB",
 "pattern": true
 },
 {
@@ -1920,11 +2040,31 @@
 "pattern": false
 },
 {
-"zh": "存放區空間不夠（另需保留 10 GiB）",
+"zh": "下載{0} GiB",
+"pattern": true
+},
+{
+"zh": "存放區空間不夠（另需保留10 GiB）",
 "pattern": false
 },
 {
 "zh": "這台記憶體不夠，下載了也跑不動",
+"pattern": false
+},
+{
+"zh": "首選",
+"pattern": false
+},
+{
+"zh": "預計速度",
+"pattern": false
+},
+{
+"zh": "約{0} tok/s",
+"pattern": true
+},
+{
+"zh": "放在哪",
 "pattern": false
 },
 {
@@ -2424,6 +2564,10 @@
 "pattern": false
 },
 {
+"zh": "下載中 {0}%",
+"pattern": true
+},
+{
 "zh": "補齊下載",
 "pattern": false
 },
@@ -2436,15 +2580,15 @@
 "pattern": false
 },
 {
+"zh": "存放區空間不夠（另需保留 10 GiB）",
+"pattern": false
+},
+{
 "zh": "把 {0} {1} 下載到 {2}？共 {3} 個檔、{4} GiB；",
 "pattern": true
 },
 {
 "zh": "？共",
-"pattern": false
-},
-{
-"zh": "個檔",
 "pattern": false
 },
 {
@@ -2938,10 +3082,6 @@
 {
 "zh": "第 {0} 張",
 "pattern": true
-},
-{
-"zh": "第",
-"pattern": false
 },
 {
 "zh": "用同樣的設定",
@@ -5461,10 +5601,6 @@
 },
 {
 "zh": "收到，排隊中",
-"pattern": false
-},
-{
-"zh": "準備中",
 "pattern": false
 },
 {
@@ -8956,6 +9092,78 @@
 "pattern": false
 },
 {
+"zh": "實際：",
+"pattern": false
+},
+{
+"zh": "改用兼容模式第{0}級",
+"pattern": true
+},
+{
+"zh": "改用兼容模式第",
+"pattern": false
+},
+{
+"zh": "級",
+"pattern": false
+},
+{
+"zh": "自動",
+"pattern": false
+},
+{
+"zh": "{0}模型行程意外退出，已{1}重新啟動。",
+"pattern": true
+},
+{
+"zh": "模型行程意外退出，已",
+"pattern": false
+},
+{
+"zh": "重新啟動",
+"pattern": false
+},
+{
+"zh": "原因：{0}",
+"pattern": true
+},
+{
+"zh": "原因",
+"pattern": false
+},
+{
+"zh": "顯示卡上{0}/{1}層",
+"pattern": true
+},
+{
+"zh": "顯示卡上",
+"pattern": false
+},
+{
+"zh": "上下文{0}",
+"pattern": true
+},
+{
+"zh": "按實際空閒的顯示記憶體自動分配",
+"pattern": false
+},
+{
+"zh": "MTP推測解碼",
+"pattern": false
+},
+{
+"zh": "n-gram推測解碼",
+"pattern": false
+},
+{
+"zh": "兼容模式第{0}級",
+"pattern": true
+},
+{
+"zh": "兼容模式第",
+"pattern": false
+},
+{
 "zh": "還沒有機器。",
 "pattern": false
 },
@@ -9256,10 +9464,6 @@
 "pattern": false
 },
 {
-"zh": "自動",
-"pattern": false
-},
-{
 "zh": "上下文長度・目前 {0}",
 "pattern": true
 },
@@ -9416,7 +9620,123 @@
 "pattern": false
 },
 {
+"zh": "推測解碼{0}",
+"pattern": true
+},
+{
+"zh": "推測解碼",
+"pattern": false
+},
+{
+"zh": "崩潰自動重啟{0}",
+"pattern": true
+},
+{
+"zh": "崩潰自動重啟",
+"pattern": false
+},
+{
+"zh": "效能與穩定",
+"pattern": false
+},
+{
+"zh": "更快、更省顯示記憶體，建議一直開著；顯示卡算錯時可以先關掉試試",
+"pattern": false
+},
+{
+"zh": "KV快取精度",
+"pattern": false
+},
+{
+"zh": "F16・最準",
+"pattern": false
+},
+{
+"zh": "Q8・省一半",
+"pattern": false
+},
+{
+"zh": "Q4・最省",
+"pattern": false
+},
+{
+"zh": "對話越長，KV快取越大。Q8約省一半、回答品質幾乎不變；Q4最省、能開更長的上下文，品質略降；F16最準但最佔記憶體。",
+"pattern": false
+},
+{
+"zh": "上面的分層規劃與記憶體試算都照這裡選的精度算。",
+"pattern": false
+},
+{
+"zh": "Flash Attention關掉時只能量化K，省得比較少。",
+"pattern": false
+},
+{
+"zh": "推測解碼加速",
+"pattern": false
+},
+{
+"zh": "先猜後面幾個字再一次檢查，回答內容不變、只是更快。",
+"pattern": false
+},
+{
+"zh": "這顆帶MTP預測層，用MTP約快1.3～1.7倍；",
+"pattern": false
+},
+{
+"zh": "n-gram在改寫文件、改程式這類大量照抄原文的工作上明顯變快。開了起不來會自動關掉。",
+"pattern": false
+},
+{
+"zh": "模型行程意外退出時自動重新啟動並通知你（10分鐘內最多3次）；顯示卡計算出錯會一級一級改用比較保守的兼容模式",
+"pattern": false
+},
+{
+"zh": "已開啟崩潰自動重啟",
+"pattern": false
+},
+{
+"zh": "已關閉崩潰自動重啟：模型退出後會停著，對話頁會告訴你",
+"pattern": false
+},
+{
+"zh": "這顆記住用兼容模式第{0}級：{1}。之前顯示卡計算出錯，退到這一級才跑得動，所以上面幾個加速選項暫時不能改。",
+"pattern": true
+},
+{
+"zh": "這顆記住用兼容模式第",
+"pattern": false
+},
+{
+"zh": "之前顯示卡計算出錯，退到這一級才跑得動，所以上面幾個加速選項暫時不能改",
+"pattern": false
+},
+{
+"zh": "恢復一般模式",
+"pattern": false
+},
+{
+"zh": "已恢復；按「套用設定並重新載入」才會用一般模式",
+"pattern": false
+},
+{
+"zh": "已恢復；下次啟動用一般模式",
+"pattern": false
+},
+{
+"zh": "效能選項改了，按「套用設定並重新載入」才會生效。",
+"pattern": false
+},
+{
 "zh": "高階：啟動引數",
+"pattern": false
+},
+{
+"zh": "已自訂",
+"pattern": false
+},
+{
+"zh": "這台還沒有推理引擎，裝好之後這裡會顯示完整的啟動指令。",
 "pattern": false
 },
 {
@@ -9424,7 +9744,7 @@
 "pattern": false
 },
 {
-"zh": "這顆還沒在跑；啟動後這裡會顯示完整的啟動指令。",
+"zh": "還沒啟動：照上面選的設定，按下啟動會用這一行（埠號與分層以實際啟動時為準）：",
 "pattern": false
 },
 {
@@ -9456,7 +9776,27 @@
 "pattern": false
 },
 {
+"zh": "填入目前全部參數",
+"pattern": false
+},
+{
+"zh": "把上面那行指令裡能改的參數全部填進來，直接改數字（寫了 -ngl、-c之後自動分層與上下文就照你的）",
+"pattern": false
+},
+{
+"zh": "恢復自動",
+"pattern": false
+},
+{
 "zh": "llama-server 參數說明",
+"pattern": false
+},
+{
+"zh": "已清空自訂引數；按「套用設定並重新載入」就回到自動",
+"pattern": false
+},
+{
+"zh": "已清空自訂引數，回到自動產生的參數",
 "pattern": false
 },
 {
@@ -9513,6 +9853,138 @@
 },
 {
 "zh": "啟動失敗：",
+"pattern": false
+},
+{
+"zh": "需要更新推理引擎，請管理員到「設定 › 推理引擎」處理。",
+"pattern": false
+},
+{
+"zh": "需要管理員重新安裝推理引擎。",
+"pattern": false
+},
+{
+"zh": "重新安裝推理引擎",
+"pattern": false
+},
+{
+"zh": "NVIDIA顯示卡裝的是Vulkan版，重新安裝會換成CUDA版",
+"pattern": false
+},
+{
+"zh": "改用CPU版引擎",
+"pattern": false
+},
+{
+"zh": "下載最新顯示卡驅動",
+"pattern": false
+},
+{
+"zh": "{0}之後只用CPU跑模型，接著裝只用CPU的推理引擎。顯示卡驅動不合、引擎一啟動就退出時，用這個先讓模型跑得起來。",
+"pattern": true
+},
+{
+"zh": "之後只用CPU跑模型，接著裝只用CPU的推理引擎。顯示卡驅動不合、引擎一啟動就退出時，用這個先讓模型跑得起來",
+"pattern": false
+},
+{
+"zh": "速度會比用顯示卡慢很多。驅動修好之後，到這台的設定把顯示卡改回「自動偵測」，再更新推理引擎就換回來。",
+"pattern": false
+},
+{
+"zh": "改用CPU版",
+"pattern": false
+},
+{
+"zh": "換成CUDA版",
+"pattern": false
+},
+{
+"zh": "請管理員到「設定 › 推理引擎」重新安裝。",
+"pattern": false
+},
+{
+"zh": "{0}的{1}",
+"pattern": true
+},
+{
+"zh": "的",
+"pattern": false
+},
+{
+"zh": "{0}意外退出，已自動重新啟動。剛才沒答完的問題請重新送出。",
+"pattern": true
+},
+{
+"zh": "意外退出，已自動重新啟動。剛才沒答完的問題請重新送出",
+"pattern": false
+},
+{
+"zh": "{0}顯示卡計算出錯，已改用{1}重新啟動。剛才沒答完的問題請重新送出。",
+"pattern": true
+},
+{
+"zh": "顯示卡計算出錯，已改用",
+"pattern": false
+},
+{
+"zh": "重新啟動。剛才沒答完的問題請重新送出",
+"pattern": false
+},
+{
+"zh": "{0}五級兼容模式都試過了，還是出顯示卡計算錯誤，先停下來了。",
+"pattern": true
+},
+{
+"zh": "五級兼容模式都試過了，還是出顯示卡計算錯誤，先停下來了",
+"pattern": false
+},
+{
+"zh": "{0} 10分鐘內自動重啟了3次還是退出，先停下來了。",
+"pattern": true
+},
+{
+"zh": "10分鐘內自動重啟了3次還是退出，先停下來了",
+"pattern": false
+},
+{
+"zh": "{0}意外退出了。崩潰自動重啟關著，所以停著沒重開。",
+"pattern": true
+},
+{
+"zh": "意外退出了。崩潰自動重啟關著，所以停著沒重開",
+"pattern": false
+},
+{
+"zh": "{0}意外退出了。",
+"pattern": true
+},
+{
+"zh": "意外退出了",
+"pattern": false
+},
+{
+"zh": "模型行程意外退出",
+"pattern": false
+},
+{
+"zh": "換別的模型也一樣的話，問題多半在推理引擎版本或顯示卡本身：可以先更新推理引擎；",
+"pattern": false
+},
+{
+"zh": "關掉顯示卡超頻或降壓工具、恢復預設頻率；再不行就重新安裝顯示卡驅動。",
+"pattern": false
+},
+{
+"zh": "查看日誌",
+"pattern": false
+},
+{
+"zh": "重新啟動模型",
+"pattern": false
+},
+{
+"zh": "已送出重新啟動，載入完成就能繼續對話",
 "pattern": false
 },
 {
@@ -10316,6 +10788,30 @@
 "pattern": false
 },
 {
+"zh": "顯示卡{0}的顯示記憶體快滿了（97%以上）：再長的對話可能放不下，或被挪到共用記憶體變慢。可以把上下文調小、KV快取改Q8，或換小一號的量化。",
+"pattern": true
+},
+{
+"zh": "的顯示記憶體快滿了（97%以上）：再長的對話可能放不下，或被挪到共用記憶體變慢。可以把上下文調小、KV快取改Q8，或換小一號的量化",
+"pattern": false
+},
+{
+"zh": "系統記憶體用到95%以上：關掉用不到的程式，或換小一點的模型，不然電腦會變很慢。",
+"pattern": false
+},
+{
+"zh": "顯示卡{0}超過85°C：注意散熱，太熱會自動降頻變慢。",
+"pattern": true
+},
+{
+"zh": "超過85°C：注意散熱，太熱會自動降頻變慢",
+"pattern": false
+},
+{
+"zh": "模型在跑，但顯示卡使用率不到5%、CPU很忙：模型大多在系統記憶體裡算，所以比較慢。到「執行」看實際放進顯示卡幾層。",
+"pattern": false
+},
+{
 "zh": "{0} 連不上，換一台看。",
 "pattern": true
 },
@@ -10336,7 +10832,7 @@
 "pattern": false
 },
 {
-"zh": "這台的模型欄位與各自佔用的系統記憶體",
+"zh": "這台的模型欄位，各自佔用的CPU（占整台的百分比）與系統記憶體",
 "pattern": false
 },
 {
@@ -10397,6 +10893,10 @@
 },
 {
 "zh": "這台還沒有模型欄位。",
+"pattern": false
+},
+{
+"zh": "計算中",
 "pattern": false
 },
 {
@@ -12116,16 +12616,8 @@
 "pattern": false
 },
 {
-"zh": "分鐘",
-"pattern": false
-},
-{
 "zh": "每{0}小時",
 "pattern": true
-},
-{
-"zh": "小時",
-"pattern": false
 },
 {
 "zh": "只跑一次",
@@ -12965,14 +13457,6 @@
 },
 {
 "zh": "」沒有完成",
-"pattern": false
-},
-{
-"zh": "原因：{0}",
-"pattern": true
-},
-{
-"zh": "原因",
 "pattern": false
 },
 {
@@ -15370,10 +15854,6 @@
 {
 "zh": "{0} 的 {1} 已經叫 {2}，加密入口會分不出要送哪一格，請換一個名稱",
 "pattern": true
-},
-{
-"zh": "的",
-"pattern": false
 },
 {
 "zh": "已經叫",
@@ -19988,6 +20468,14 @@
 "pattern": false
 },
 {
+"zh": "nvidia-smi對這張卡回報N/A（驅動或這張卡不提供）",
+"pattern": false
+},
+{
+"zh": "沒有偵測到顯示卡：找不到nvidia-smi，也讀不到AMD／Intel的驅動資訊；有顯示卡的話到這台的設定手動指定",
+"pattern": false
+},
+{
 "zh": "啟動中",
 "pattern": false
 },
@@ -20036,7 +20524,27 @@
 "pattern": false
 },
 {
-"zh": "[Unit]\nDescription=xConsole 欄位 {0}：llama.cpp\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nExecStart={2} {3} --launch-llama {4}\nRestart=on-failure\nRestartSec=10\nStandardOutput=append:{5}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
+"zh": "KV快取不量化、關掉推測解碼",
+"pattern": false
+},
+{
+"zh": "再關掉Flash Attention",
+"pattern": false
+},
+{
+"zh": "再關掉CUDA Graphs與Vulkan矩陣加速",
+"pattern": false
+},
+{
+"zh": "再不載看圖元件",
+"pattern": false
+},
+{
+"zh": "再改用cuBLAS計算、調小批次",
+"pattern": false
+},
+{
+"zh": "[Unit]\nDescription=xConsole 欄位 {0}：llama.cpp\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nExecStart={2} {3} --launch-llama {4}\nRestart={5}\nRestartSec=10\nStandardOutput=append:{6}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
 "pattern": true
 },
 {
@@ -20124,6 +20632,30 @@
 "pattern": false
 },
 {
+"zh": "這張是在這台的設定手動指定的，讀不到即時使用率",
+"pattern": false
+},
+{
+"zh": "Intel顯示卡的驅動沒有提供使用率",
+"pattern": false
+},
+{
+"zh": "這版macOS沒有回報GPU使用率",
+"pattern": false
+},
+{
+"zh": "Windows上的AMD／Intel顯示卡沒有提供使用率（顯示記憶體用量照常讀得到）",
+"pattern": false
+},
+{
+"zh": "這台設成只用CPU，不讀顯示卡",
+"pattern": false
+},
+{
+"zh": "有nvidia-smi但讀不到卡：NVIDIA驅動可能沒載入，或代理的帳號沒有權限",
+"pattern": false
+},
+{
 "zh": "DNS 解析",
 "pattern": false
 },
@@ -20156,6 +20688,26 @@
 "pattern": false
 },
 {
+"zh": "模型放在隨身碟或外接硬碟上，讀取比內建的SSD慢很多；常用的模型建議搬到內建的SSD。",
+"pattern": false
+},
+{
+"zh": "模型放在機械硬碟上，讀取慢；建議到「模型 › 存放區」把存放區改到SSD，以後載入只要十幾秒。",
+"pattern": false
+},
+{
+"zh": "讀取每秒只有{0} MB，偏慢：可能是外接或網路磁碟，或防毒軟體正在掃描模型檔（把模型資料夾加進防毒軟體的排除清單就會快）。",
+"pattern": true
+},
+{
+"zh": "讀取每秒只有",
+"pattern": false
+},
+{
+"zh": "MB，偏慢：可能是外接或網路磁碟，或防毒軟體正在掃描模型檔（把模型資料夾加進防毒軟體的排除清單就會快",
+"pattern": false
+},
+{
 "zh": "已套用並重啟，用新設定實際打過一次 /v1/models",
 "pattern": false
 },
@@ -20181,6 +20733,18 @@
 },
 {
 "zh": " 先把這個模型卸載了。關掉用不到的程式之後，按「啟動」就能再用",
+"pattern": false
+},
+{
+"zh": "Flash Attention只能是on、off或auto",
+"pattern": false
+},
+{
+"zh": "KV快取精度只能是f16、q8_0、q4_0",
+"pattern": false
+},
+{
+"zh": "推測解碼只能是off、mtp、ngram",
 "pattern": false
 },
 {
@@ -20400,6 +20964,14 @@
 "pattern": false
 },
 {
+"zh": "讀gpu_busy_percent的權限不足",
+"pattern": false
+},
+{
+"zh": "驅動沒有提供gpu_busy_percent（較舊的核心或驅動）",
+"pattern": false
+},
+{
 "zh": "對不到這些卡的 HIP 序號：{0}",
 "pattern": true
 },
@@ -20449,6 +21021,10 @@
 },
 {
 "zh": "還沒回應",
+"pattern": false
+},
+{
+"zh": " MB，偏慢：可能是外接或網路磁碟，或防毒軟體正在掃描模型檔（把模型資料夾加進防毒軟體的排除清單就會快）。",
 "pattern": false
 },
 {
@@ -20544,7 +21120,7 @@
 "pattern": false
 },
 {
-"zh": "{0} 載不起來（{1}{2}）",
+"zh": "{0}載不起來（{1}{2}）",
 "pattern": true
 },
 {
@@ -20621,6 +21197,10 @@
 },
 {
 "zh": "，執行時由驅動即時轉換（第一次載入會慢一點）",
+"pattern": false
+},
+{
+"zh": "這台的設定指定只用CPU，編成只用CPU的版本",
 "pattern": false
 },
 {
@@ -21396,6 +21976,34 @@
 "pattern": false
 },
 {
+"zh": "這張顯示卡要新版推理引擎",
+"pattern": false
+},
+{
+"zh": "{0}是Blackwell架構，要用CUDA 12.8以上編的推理引擎；現在裝的是CUDA {1}.{2}版，載入模型會失敗。重新安裝會自動挑對的版本。",
+"pattern": true
+},
+{
+"zh": "是Blackwell架構，要用CUDA 12.8以上編的推理引擎；現在裝的是CUDA",
+"pattern": false
+},
+{
+"zh": "版，載入模型會失敗。重新安裝會自動挑對的版本",
+"pattern": false
+},
+{
+"zh": "可以換成更快的CUDA版引擎",
+"pattern": false
+},
+{
+"zh": "推理引擎用不上顯示卡",
+"pattern": false
+},
+{
+"zh": "這台有顯示卡，但裝的推理引擎是只用CPU的版本，模型會跑得很慢。重新安裝推理引擎會依顯示卡挑加速方式。",
+"pattern": false
+},
+{
 "zh": "啟動引數的引號沒有成對",
 "pattern": false
 },
@@ -21417,6 +22025,30 @@
 },
 {
 "zh": "暖機",
+"pattern": false
+},
+{
+"zh": "顯示記憶體用到{0}%，快滿了：NVIDIA卡會把放不下的部分挪到共用的系統記憶體，生成速度可能掉到十分之一。關掉其他占顯示記憶體的程式（瀏覽器硬體加速、畫圖、遊戲），或把上下文調小、換小一號的量化再重新載入。",
+"pattern": true
+},
+{
+"zh": "顯示記憶體用到",
+"pattern": false
+},
+{
+"zh": "%，快滿了：NVIDIA卡會把放不下的部分挪到共用的系統記憶體，生成速度可能掉到十分之一。關掉其他占顯示記憶體的程式（瀏覽器硬體加速、畫圖、遊戲），或把上下文調小、換小一號的量化再重新載入",
+"pattern": false
+},
+{
+"zh": "這次載入沒有用上顯示卡，模型全部在CPU與系統記憶體跑，速度會很慢。先更新或重新安裝推理引擎；還是一樣的話，更新顯示卡驅動後重開機。",
+"pattern": false
+},
+{
+"zh": "\\1[已遮罩]",
+"pattern": false
+},
+{
+"zh": "auto_restart要是true或false",
 "pattern": false
 },
 {
@@ -21456,8 +22088,12 @@
 "pattern": false
 },
 {
-"zh": "/v1/models 回 {0}，模型清單 {1}",
-"pattern": true
+"zh": "這顆開推測解碼起不來，已自動關掉推測解碼",
+"pattern": false
+},
+{
+"zh": "載不起來（",
+"pattern": false
 },
 {
 "zh": "這個欄位沒有記錄原本的 Strata 服務，無法切回",
@@ -21669,10 +22305,6 @@
 },
 {
 "zh": "下載後核對官方公布的 sha256，對不上就不裝",
-"pattern": false
-},
-{
-"zh": "有 NVIDIA 顯示卡但沒有 CUDA 編譯器（nvcc），會編成只用 CPU。要用 GPU 請 IT 安裝 CUDA Toolkit（nvidia-cuda-toolkit 或 NVIDIA 官方套件）",
 "pattern": false
 },
 {
@@ -22660,10 +23292,6 @@
 "pattern": false
 },
 {
-"zh": "\\1[已遮罩]",
-"pattern": false
-},
-{
 "zh": "服務起來了，還在載入",
 "pattern": false
 },
@@ -22768,6 +23396,34 @@
 "pattern": false
 },
 {
+"zh": "是Blackwell架構，要用CUDA 12.8以上編的推理引擎；現在裝的是CUDA ",
+"pattern": false
+},
+{
+"zh": "版，載入模型會失敗。重新安裝會自動挑對的版本。",
+"pattern": false
+},
+{
+"zh": "{0}用CUDA版比Vulkan版快也比較穩；驅動（{1}）已經夠新，重新安裝會換成CUDA版。",
+"pattern": true
+},
+{
+"zh": "用CUDA版比Vulkan版快也比較穩；驅動",
+"pattern": false
+},
+{
+"zh": "已經夠新，重新安裝會換成CUDA版",
+"pattern": false
+},
+{
+"zh": "{0}現在用的是Vulkan版。把NVIDIA驅動更新到580以上，再重新安裝推理引擎，就會換成更快的CUDA版。",
+"pattern": true
+},
+{
+"zh": "現在用的是Vulkan版。把NVIDIA驅動更新到580以上，再重新安裝推理引擎，就會換成更快的CUDA版",
+"pattern": false
+},
+{
 "zh": "不接受 {0}：這裡只收調校效能與取樣的參數（模型、監聽位址、金鑰、任何檔案路徑由主控台管）",
 "pattern": true
 },
@@ -22796,11 +23452,31 @@
 "pattern": false
 },
 {
+"zh": "%，快滿了：NVIDIA卡會把放不下的部分挪到共用的系統記憶體，生成速度可能掉到十分之一。關掉其他占顯示記憶體的程式（瀏覽器硬體加速、畫圖、遊戲），或把上下文調小、換小一號的量化再重新載入。",
+"pattern": false
+},
+{
+"zh": "崩潰看守：",
+"pattern": false
+},
+{
 "zh": "沒有這個欄位：",
 "pattern": false
 },
 {
+"zh": "這顆模型或這一版推理引擎不支援這種推測解碼",
+"pattern": false
+},
+{
 "zh": "（用硬碟執行也放不下：KV、計算緩衝與放 GPU 的層仍要占記憶體）",
+"pattern": false
+},
+{
+"zh": "/v1/models回{0}，模型清單{1}",
+"pattern": true
+},
+{
+"zh": "/v1/models回",
 "pattern": false
 },
 {
@@ -22968,35 +23644,7 @@
 "pattern": false
 },
 {
-"zh": "CUDA 編譯器搭配 GCC {0}，這台預設的 C++ 編譯器是 {1}：整個專案改用 GCC {2} 編，連結時才不會混到兩版的 C++ 函式庫",
-"pattern": true
-},
-{
-"zh": "CUDA 編譯器搭配 GCC",
-"pattern": false
-},
-{
-"zh": "這台預設的 C++ 編譯器是",
-"pattern": false
-},
-{
-"zh": "整個專案改用 GCC",
-"pattern": false
-},
-{
-"zh": "編，連結時才不會混到兩版的 C++ 函式庫",
-"pattern": false
-},
-{
-"zh": "用 ROCm 編，目標 {0}",
-"pattern": true
-},
-{
-"zh": "用 ROCm 編，目標",
-"pattern": false
-},
-{
-"zh": "沒有偵測到 GPU，編成只用 CPU",
+"zh": "有 NVIDIA 顯示卡但沒有 CUDA 編譯器（nvcc），會編成只用 CPU。要用 GPU 請 IT 安裝 CUDA Toolkit（nvidia-cuda-toolkit 或 NVIDIA 官方套件）",
 "pattern": false
 },
 {
@@ -23760,6 +24408,18 @@
 "pattern": false
 },
 {
+"zh": "用CUDA版比Vulkan版快也比較穩；驅動（",
+"pattern": false
+},
+{
+"zh": "）已經夠新，重新安裝會換成CUDA版。",
+"pattern": false
+},
+{
+"zh": "現在用的是Vulkan版。把NVIDIA驅動更新到580以上，再重新安裝推理引擎，就會換成更快的CUDA版。",
+"pattern": false
+},
+{
 "zh": "不接受 ",
 "pattern": false
 },
@@ -23772,6 +24432,30 @@
 "pattern": false
 },
 {
+"zh": "照規劃有{0}層放在系統記憶體（顯示卡放不下），所以會比全部放進顯示卡慢。",
+"pattern": true
+},
+{
+"zh": "照規劃有",
+"pattern": false
+},
+{
+"zh": "層放在系統記憶體（顯示卡放不下），所以會比全部放進顯示卡慢",
+"pattern": false
+},
+{
+"zh": "有{0}層放不進顯示卡、在系統記憶體跑，速度會明顯變慢。關掉占顯示記憶體的程式、把上下文調小，或換小一號的量化，就能全部放進顯示卡。",
+"pattern": true
+},
+{
+"zh": "層放不進顯示卡、在系統記憶體跑，速度會明顯變慢。關掉占顯示記憶體的程式、把上下文調小，或換小一號的量化，就能全部放進顯示卡",
+"pattern": false
+},
+{
+"zh": "（MTP要模型本身帶MTP預測層）",
+"pattern": false
+},
+{
 "zh": "{0}，不能綁卡；請改回自動",
 "pattern": true
 },
@@ -23781,6 +24465,10 @@
 },
 {
 "zh": "，但原本的服務還沒起來，請查記錄",
+"pattern": false
+},
+{
+"zh": "，模型清單",
 "pattern": false
 },
 {
@@ -23908,51 +24596,35 @@
 "pattern": true
 },
 {
-"zh": "CUDA 編譯器搭配 GCC ",
-"pattern": false
-},
-{
-"zh": "，這台預設的 C++ 編譯器是 ",
-"pattern": false
-},
-{
-"zh": "：整個專案改用 GCC ",
-"pattern": false
-},
-{
-"zh": " 編，連結時才不會混到兩版的 C++ 函式庫",
-"pattern": false
-},
-{
-"zh": "CUDA 編譯器搭配 GCC {0}，這台預設的 C++ 編譯器是 {1}，但找不到 gcc-{2}／g++-{3}，連結可能失敗。請 IT 安裝：sudo apt install gcc-{4} g++-{5}",
+"zh": "CUDA 編譯器搭配 GCC {0}，這台預設的 C++ 編譯器是 {1}：整個專案改用 GCC {2} 編，連結時才不會混到兩版的 C++ 函式庫",
 "pattern": true
 },
 {
-"zh": "但找不到 gcc-",
+"zh": "CUDA 編譯器搭配 GCC",
 "pattern": false
 },
 {
-"zh": "連結可能失敗。請 IT 安裝：sudo apt install gcc-",
+"zh": "這台預設的 C++ 編譯器是",
 "pattern": false
 },
 {
-"zh": "用 ROCm 編，目標 ",
+"zh": "整個專案改用 GCC",
 "pattern": false
 },
 {
-"zh": "有 AMD 顯示卡但沒有 ROCm（hipcc），改用 Vulkan 編（比 ROCm 慢一些）。要更快請 IT 安裝 ROCm",
+"zh": "編，連結時才不會混到兩版的 C++ 函式庫",
 "pattern": false
 },
 {
-"zh": "有 AMD 顯示卡但沒有 ROCm（hipcc），會編成只用 CPU。要用 GPU 請 IT 安裝 ROCm，或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install libvulkan-dev glslc",
+"zh": "用 ROCm 編，目標 {0}",
+"pattern": true
+},
+{
+"zh": "用 ROCm 編，目標",
 "pattern": false
 },
 {
-"zh": "Intel 顯示卡，用 Vulkan 編",
-"pattern": false
-},
-{
-"zh": "有 Intel 顯示卡但沒有 Vulkan 開發套件，會編成只用 CPU。要用 GPU 請 IT 執行：sudo apt install libvulkan-dev glslc mesa-vulkan-drivers",
+"zh": "沒有偵測到 GPU，編成只用 CPU",
 "pattern": false
 },
 {
@@ -24196,6 +24868,10 @@
 "pattern": false
 },
 {
+"zh": "上下文要是數字",
+"pattern": false
+},
+{
 "zh": "一次最多送 64 MB",
 "pattern": false
 },
@@ -24332,6 +25008,14 @@
 "pattern": false
 },
 {
+"zh": "層放在系統記憶體（顯示卡放不下），所以會比全部放進顯示卡慢。",
+"pattern": false
+},
+{
+"zh": "層放不進顯示卡、在系統記憶體跑，速度會明顯變慢。關掉占顯示記憶體的程式、把上下文調小，或換小一號的量化，就能全部放進顯示卡。",
+"pattern": false
+},
+{
 "zh": "，不能綁卡；請改回自動",
 "pattern": false
 },
@@ -24384,11 +25068,51 @@
 "pattern": false
 },
 {
-"zh": "，但找不到 gcc-",
+"zh": "CUDA 編譯器搭配 GCC ",
 "pattern": false
 },
 {
-"zh": "，連結可能失敗。請 IT 安裝：sudo apt install gcc-",
+"zh": "，這台預設的 C++ 編譯器是 ",
+"pattern": false
+},
+{
+"zh": "：整個專案改用 GCC ",
+"pattern": false
+},
+{
+"zh": " 編，連結時才不會混到兩版的 C++ 函式庫",
+"pattern": false
+},
+{
+"zh": "CUDA 編譯器搭配 GCC {0}，這台預設的 C++ 編譯器是 {1}，但找不到 gcc-{2}／g++-{3}，連結可能失敗。請 IT 安裝：sudo apt install gcc-{4} g++-{5}",
+"pattern": true
+},
+{
+"zh": "但找不到 gcc-",
+"pattern": false
+},
+{
+"zh": "連結可能失敗。請 IT 安裝：sudo apt install gcc-",
+"pattern": false
+},
+{
+"zh": "用 ROCm 編，目標 ",
+"pattern": false
+},
+{
+"zh": "有 AMD 顯示卡但沒有 ROCm（hipcc），改用 Vulkan 編（比 ROCm 慢一些）。要更快請 IT 安裝 ROCm",
+"pattern": false
+},
+{
+"zh": "有 AMD 顯示卡但沒有 ROCm（hipcc），會編成只用 CPU。要用 GPU 請 IT 安裝 ROCm，或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install libvulkan-dev glslc",
+"pattern": false
+},
+{
+"zh": "Intel 顯示卡，用 Vulkan 編",
+"pattern": false
+},
+{
+"zh": "有 Intel 顯示卡但沒有 Vulkan 開發套件，會編成只用 CPU。要用 GPU 請 IT 執行：sudo apt install libvulkan-dev glslc mesa-vulkan-drivers",
 "pattern": false
 },
 {
@@ -24588,7 +25312,11 @@
 "pattern": false
 },
 {
-"zh": "自動偵測",
+"zh": "，但找不到 gcc-",
+"pattern": false
+},
+{
+"zh": "，連結可能失敗。請 IT 安裝：sudo apt install gcc-",
 "pattern": false
 },
 {
@@ -24689,6 +25417,10 @@
 },
 {
 "zh": "檔名含「",
+"pattern": false
+},
+{
+"zh": "自動偵測",
 "pattern": false
 },
 {

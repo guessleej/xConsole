@@ -60,6 +60,25 @@ def kv_gib(prof, ctx, parallel=1):
             + prof.get("kv_swa_bpt", 0) * min(ctx, swa) * parallel) / GIB
 
 
+# KV快取精度：每32個值的區塊f16佔64位元組、q8_0佔34、q4_0佔18。跟代理KV_FACTOR一致（test_run_perf對照）
+KV_FACTOR = {"f16": 1.0, "q8_0": 34 / 64, "q4_0": 18 / 64}
+# 執行頁可以選的組合：「/k」是Flash Attention關掉時只量化K
+KV_KEYS = ("f16", "q8_0", "q4_0", "q8_0/k", "q4_0/k")
+
+
+def kv_factor(key):
+    """KV_KEYS的一個 → 每token KV位元組的倍數（f16＝1）。"""
+    kv, _, k_only = key.partition("/")
+    f = KV_FACTOR.get(kv, 1.0)
+    return (f + (1.0 if k_only else f)) / 2
+
+
+def kv_key(kv, fa):
+    """效能選項 → KV_KEYS的一個。"""
+    kv = kv if kv in KV_FACTOR else "f16"
+    return kv if kv == "f16" or fa != "off" else kv + "/k"
+
+
 def repo_folder(repo):
     """代理下載時放的資料夾名（同 xconsole_agent.start_download 的 _slug 規則），用來認出已下載。"""
     owner, name = repo.split("/", 1)
@@ -434,28 +453,42 @@ def plan_hf(state, info, hdd=None):
             "assumptions": _assumptions(cap)}
 
 
+def scaled_profile(m, key):
+    """照KV精度縮放每token的KV位元組（跟代理kv_scaled同一條）。"""
+    f = kv_factor(key)
+    return m if f == 1.0 else {**m, "kv_full_bpt": (m.get("kv_full_bpt") or 0) * f, "kv_swa_bpt": (m.get("kv_swa_bpt") or 0) * f}
+
+
 def plan_installed(state, lib):
-    """已安裝的每顆 GGUF 附 plan（結構取自代理讀本機檔頭的結果，不是猜的）。lib 是代理 /library 的回應，會直接改它。"""
+    """已安裝的每顆GGUF附plan（結構取自代理讀本機檔頭的結果，不是猜的）。lib是代理 /library的回應，會直接改它。
+    plan與plan_by_ctx照這顆上次用的KV精度算；plan_kv另外把每種KV精度都算好，執行頁一換就看得到。"""
     cap = capacity(state)
     for m in lib.get("gguf") or []:
         if not m.get("size_gib"):
             continue
         stem = m["id"].rsplit("/", 1)[-1]
-        p = plan_quant(cap, m, {"stem": stem, "quant": m.get("quant"), "size_gib": m["size_gib"]},
-                       m.get("mmproj_gib") or 0.0, lib.get("hdd"), False)
-        m["plan"] = {k: p[k] for k in PLAN_KEYS} | {"load_sec": m.get("load_sec"), "calibrated": p.get("calibrated"), "fit": p.get("fit"),
-                                                   "tiered": p.get("tiered")}
-        # 執行頁換上下文長度要馬上看到放不放得下：每個選項先算好，畫面切換時不必再問一次
         q = {"stem": stem, "quant": m.get("quant"), "size_gib": m["size_gib"]}
-        m["plan_by_ctx"] = {}
-        for ctx in RUN_CTX:
-            if m.get("ctx_train") and ctx > m["ctx_train"]:
-                continue
-            pc = _plan_quant(cap, m, q, m.get("mmproj_gib") or 0.0, lib.get("hdd"), False, ctx)
-            m["plan_by_ctx"][str(ctx)] = {k: pc[k] for k in PLAN_KEYS} | {"tiered": pc.get("tiered")}
-        if m.get("measured_tok_s"):
-            # 這顆在這台實際跑過：直接用實測值，不用估的
-            m["plan"].update(tok_s=round(m["measured_tok_s"], 1), measured=True)
+        mm = 0.0 if (m.get("safe_level") or 0) >= 4 else m.get("mmproj_gib") or 0.0
+        m["plan_kv"] = {}
+        for key in KV_KEYS:
+            prof = scaled_profile(m, key)
+            p = plan_quant(cap, prof, q, mm, lib.get("hdd"), False)
+            plan = {k: p[k] for k in PLAN_KEYS} | {"load_sec": m.get("load_sec"), "calibrated": p.get("calibrated"), "fit": p.get("fit"),
+                                                  "tiered": p.get("tiered")}
+            # 執行頁換上下文長度要馬上看到放不放得下：每個選項先算好，畫面切換時不必再問一次
+            by_ctx = {}
+            for ctx in RUN_CTX:
+                if m.get("ctx_train") and ctx > m["ctx_train"]:
+                    continue
+                pc = _plan_quant(cap, prof, q, mm, lib.get("hdd"), False, ctx)
+                by_ctx[str(ctx)] = {k: pc[k] for k in PLAN_KEYS} | {"tiered": pc.get("tiered")}
+            if m.get("measured_tok_s"):
+                # 這顆在這台實際跑過：直接用實測值，不用估的
+                plan.update(tok_s=round(m["measured_tok_s"], 1), measured=True)
+            m["plan_kv"][key] = {"plan": plan, "by_ctx": by_ctx}
+        perf = m.get("perf") or {}
+        cur = m["plan_kv"][kv_key(perf.get("kv"), perf.get("fa"))]
+        m["plan"], m["plan_by_ctx"] = cur["plan"], cur["by_ctx"]
     lib["capacity"] = cap
     return lib
 
