@@ -101,9 +101,11 @@ jobs:
         run: cd console && python test_extract.py
       - name: 對話紀錄（加密落地、別人的看不到、搜尋、附圖 blob、取樣參數只送支援的）
         run: cd console && python test_chats.py
-      - name: 對話工具（讀網頁擋內網位址、聯網搜尋、寫檔與執行指令先問、本次對話不再詢問、一般使用者只動自己的資料夾）
+      - name: 危險指令的硬底線（刪除工作資料夾以外、格式化、關機、提權、改帳號、下載即執行；拆段與包裝繞過、Windows 指令）
+        run: cd console && python test_cmdfloor.py
+      - name: 對話工具（讀網頁擋內網位址、聯網搜尋、寫檔與執行指令先問、本次對話不再詢問、危險指令仍逐次問、一般使用者只動自己的資料夾）
         run: cd console && python test_chattools.py
-      - name: Agent任務（等核准、拒絕、步數上限、停止、加密落地、重啟後標成已中斷、只能刪自己的、計畫收尾）
+      - name: Agent任務（等核准、拒絕、不再詢問擋不住危險指令、步數上限、停止、加密落地、重啟後標成已中斷、只能刪自己的、計畫收尾）
         run: cd console && python test_agent_tasks.py
       - name: 每天會碰到的對齊項目（新版通知與跳過版本、載入中最後一行記錄、思考開關預設、畫面守衛）
         run: cd console && python test_daily_parity.py
@@ -115,7 +117,7 @@ jobs:
         run: cd agent && python test_relay.py
       - name: 加密入口端到端（個別金鑰、撤銷、權限、同時上限、用量、OpenAI 錯誤格式）
         run: python test/test_gateway.py
-      - name: 操作電腦與 Hugging Face 令牌（每步允許、拒絕、這次都允許、步數上限、令牌加密與自動帶上）
+      - name: 操作電腦與 Hugging Face 令牌（每步允許、拒絕、這次都允許、打危險指令仍逐次問、步數上限、令牌加密與自動帶上）
         run: cd console && python test_computer.py
       - name: 對齊 LocModel（自訂啟動引數白名單、MoE 依張量分層、內顯、手動指定顯示卡、鏡像不送令牌、連結資料夾、實測校正）
         run: cd agent && python test_parity.py
