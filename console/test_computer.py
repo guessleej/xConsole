@@ -117,6 +117,28 @@ def main():
     check("稽核記了每個動作", len(typed) == 3)
     check("  打字不記內容", "0912345678" not in json.dumps(rec["audit"], ensure_ascii=False))
 
+    # ---- 硬底線：已經「這次都允許」，要打的字是危險指令仍停下來問；允許了也不會變成都允許
+    cn, mc, au, rec = fake_env(['{"action":"type","text":"Remove-Item -Recurse -Force $env:USERPROFILE"}',
+                                '{"action":"type","text":"shutdown /s /t 0"}',
+                                '{"action":"type","text":"dir"}',
+                                '{"action":"done","result":"好"}'])
+    t = C.ComputerTask("admin", "", "n1", {}, "清一下", "本機")
+    t.always = True
+    th = threading.Thread(target=C.run, args=(t, cn, mc, au), daemon=True)
+    th.start()
+    check("硬底線：都允許了，打危險指令仍停下來問並帶原因", wait_state(t, ("waiting_approval",))
+          and t.pending.get("floor") == C.cmdfloor.DELETE and rec["acts"] == [], t.pending)
+    code, out = C.decide(t, {"allow": True, "always": True})
+    check("  按的不再詢問不算數", code == 200 and out["always"] is False and out["floor"] == C.cmdfloor.DELETE, out)
+    p1 = t.pending["id"]
+    check("  下一個危險指令也要問", wait_next(t, p1) and t.pending and t.pending.get("floor") == C.cmdfloor.POWER, t.pending)
+    C.decide(t, {"allow": False})
+    th.join(10)
+    acts = [a["text"] for a in rec["acts"]]
+    check("  拒絕的沒打；一般的照都允許直接打", t.state == "done" and acts == ["Remove-Item -Recurse -Force $env:USERPROFILE", "dir"], acts)
+    via = [d["approval"] for a, ok, d in rec["audit"] if a == "computer.act"]
+    check("  稽核記下怎麼放行", via == ["floor", "always"], via)
+
     # ---- 座標超出畫面：問人之前就擋，告訴模型重來
     cn, mc, au, rec = fake_env(['{"action":"click","x":100,"y":950}', '{"action":"key","keys":"win"}', '{"action":"done","result":"好"}'])
     t = C.ComputerTask("admin", "", "n1", {}, "打開開始功能表", "本機")
