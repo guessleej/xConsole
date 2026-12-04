@@ -232,22 +232,26 @@ class Store:
         return cid
 
     def upd_get(self, cid):
-        r = self.db.execute("SELECT * FROM update_campaigns WHERE id=?", (cid,)).fetchone()
+        with self.lock:
+            r = self.db.execute("SELECT * FROM update_campaigns WHERE id=?", (cid,)).fetchone()
+            steps = self.db.execute("SELECT * FROM update_steps WHERE campaign=? ORDER BY wave, rowid", (cid,)).fetchall()
         if not r:
             return None
         c = self._upd_row(r)
-        c["steps"] = [self._step_row(x) for x in self.db.execute(
-            "SELECT * FROM update_steps WHERE campaign=? ORDER BY wave, rowid", (cid,))]
+        c["steps"] = [self._step_row(x) for x in steps]
         return c
 
     def upd_list(self, limit=10):
-        ids = [r[0] for r in self.db.execute("SELECT id FROM update_campaigns ORDER BY created DESC LIMIT ?", (limit,))]
+        with self.lock:
+            ids = [r[0] for r in self.db.execute("SELECT id FROM update_campaigns ORDER BY created DESC LIMIT ?", (limit,))]
         return [self.upd_get(i) for i in ids]
 
     def upd_live(self):
-        return [self.upd_get(r[0]) for r in self.db.execute(
-            f"SELECT id FROM update_campaigns WHERE state IN ({','.join('?' * len(self.UPD_LIVE))}) ORDER BY created",
-            self.UPD_LIVE)]
+        with self.lock:
+            ids = [r[0] for r in self.db.execute(
+                f"SELECT id FROM update_campaigns WHERE state IN ({','.join('?' * len(self.UPD_LIVE))}) ORDER BY created",
+                self.UPD_LIVE)]
+        return [self.upd_get(i) for i in ids]
 
     def upd_state(self, cid, state, note=None, only_from=None):
         """回 True 表示有改到。only_from＝只有目前是這幾種狀態才改。"""
