@@ -20,6 +20,7 @@
    "swa_window": 1024,
    "layers": 60,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -67,7 +68,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-09",
-  "refreshed": 1794007606
+  "refreshed": 1796365372
  },
  {
   "repo": "xCloudinfo/Gemma-4-26B-A4B-TAIDE-zhTW-GGUF",
@@ -90,6 +91,7 @@
    "swa_window": 1024,
    "layers": 30,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.1547,
    "moe": true,
    "expert_layers": 30,
@@ -137,7 +139,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-06",
-  "refreshed": 1794007609
+  "refreshed": 1796365379
  },
  {
   "repo": "xCloudinfo/Granite-4.2-30B-xVITA-zhTW-GGUF",
@@ -159,6 +161,7 @@
    "swa_window": 0,
    "layers": 64,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.987,
    "moe": false,
    "expert_layers": 0,
@@ -201,7 +204,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2026-10",
-  "refreshed": 1794007613
+  "refreshed": 1796365384
  },
  {
   "repo": "xCloudinfo/gpt-oss-120b-TAIDE-zhTW-GGUF",
@@ -225,6 +228,7 @@
    "swa_window": 0,
    "layers": 36,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.077,
    "moe": true,
    "expert_layers": 36,
@@ -242,7 +246,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2026-06",
-  "refreshed": 1794007616
+  "refreshed": 1796365389
  },
  {
   "repo": "xCloudinfo/gpt-oss-20b-TAIDE-zhTW-GGUF",
@@ -266,6 +270,7 @@
    "swa_window": 0,
    "layers": 24,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.2696,
    "moe": true,
    "expert_layers": 24,
@@ -283,7 +288,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2026-06",
-  "refreshed": 1794007619
+  "refreshed": 1796365397
  },
  {
   "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
@@ -305,6 +310,7 @@
    "swa_window": 1024,
    "layers": 30,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.2053,
    "moe": true,
    "expert_layers": 30,
@@ -435,7 +441,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-04",
-  "refreshed": 1794007621
+  "refreshed": 1796365400
  },
  {
   "repo": "unsloth/gemma-4-E4B-it-GGUF",
@@ -457,6 +463,7 @@
    "swa_window": 512,
    "layers": 42,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.6094,
    "moe": false,
    "expert_layers": 0,
@@ -587,7 +594,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-04",
-  "refreshed": 1794007624
+  "refreshed": 1796365403
  },
  {
   "repo": "unsloth/gemma-4-E2B-it-GGUF",
@@ -610,6 +617,7 @@
    "swa_window": 512,
    "layers": 35,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.4776,
    "moe": false,
    "expert_layers": 0,
@@ -740,7 +748,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-04",
-  "refreshed": 1794007627
+  "refreshed": 1796365407
  },
  {
   "repo": "unsloth/gemma-4-12b-it-GGUF",
@@ -761,6 +769,7 @@
    "swa_window": 1024,
    "layers": 48,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -891,7 +900,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-05",
-  "refreshed": 1794007630
+  "refreshed": 1796365409
  },
  {
   "repo": "unsloth/gemma-3-12b-it-qat-GGUF",
@@ -913,6 +922,7 @@
    "swa_window": 0,
    "layers": 48,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -1068,7 +1078,7 @@
   ],
   "license": "gemma",
   "released": "2025-04",
-  "refreshed": 1794007633
+  "refreshed": 1796365413
  },
  {
   "repo": "unsloth/gemma-4-31B-it-GGUF",
@@ -1089,6 +1099,7 @@
    "swa_window": 1024,
    "layers": 60,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -1224,7 +1235,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-04",
-  "refreshed": 1794007636
+  "refreshed": 1796365417
  },
  {
   "repo": "unsloth/gpt-oss-20b-GGUF",
@@ -1247,6 +1258,7 @@
    "swa_window": 0,
    "layers": 24,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.1987,
    "moe": true,
    "expert_layers": 24,
@@ -1339,7 +1351,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2025-08",
-  "refreshed": 1794007639
+  "refreshed": 1796365421
  },
  {
   "repo": "unsloth/gpt-oss-120b-GGUF",
@@ -1362,6 +1374,7 @@
    "swa_window": 0,
    "layers": 36,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.0509,
    "moe": true,
    "expert_layers": 36,
@@ -1454,7 +1467,107 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2025-08",
-  "refreshed": 1794007645
+  "refreshed": 1796365427
+ },
+ {
+  "repo": "unsloth/Inkling-2-Mini-GGUF",
+  "title": "Inkling 2 Mini",
+  "use": "chat",
+  "vendor": "Thinking Machines",
+  "desc": "Thinking Machines Lab（美國）的 MoE，每次只動用約 5B 參數，能看圖，寫程式與工具呼叫強，Apache 2.0；一定會先思考，建議設回答上限",
+  "tags": [
+   "MoE",
+   "看圖",
+   "推理",
+   "工具呼叫"
+  ],
+  "match": "",
+  "profile": {
+   "arch": "inkling2_loop",
+   "meta_name": "Inkling-2-Mini",
+   "ctx_train": 1048576,
+   "kv_full_bpt": 16384,
+   "kv_swa_bpt": 81920,
+   "swa_window": 1024,
+   "layers": 24,
+   "cn_origin": false,
+   "thinking": false,
+   "active_frac": 0.1356,
+   "moe": true,
+   "expert_layers": 24,
+   "expert_used_frac": 0.0625,
+   "expert_layer_frac": 0.037098
+  },
+  "profiled": "Inkling-2-Mini-UD-Q4_K_M",
+  "quants": [
+   {
+    "stem": "Inkling-2-Mini-UD-IQ1_S",
+    "quant": "UD-IQ1_S",
+    "size_gib": 7.2
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-IQ1_M",
+    "quant": "UD-IQ1_M",
+    "size_gib": 7.5
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-IQ2_XXS",
+    "quant": "UD-IQ2_XXS",
+    "size_gib": 7.9
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-Q2_K_XL",
+    "quant": "UD-Q2_K_XL",
+    "size_gib": 8.5
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-IQ3_XXS",
+    "quant": "UD-IQ3_XXS",
+    "size_gib": 10.9
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-Q3_K_XL",
+    "quant": "UD-Q3_K_XL",
+    "size_gib": 12.7
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-IQ4_XS",
+    "quant": "UD-IQ4_XS",
+    "size_gib": 14.7
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-Q4_K_M",
+    "quant": "UD-Q4_K_M",
+    "size_gib": 15.5
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-Q4_K_XL",
+    "quant": "UD-Q4_K_XL",
+    "size_gib": 16.4
+   },
+   {
+    "stem": "Inkling-2-Mini-UD-Q8_K_XL",
+    "quant": "UD-Q8_K_XL",
+    "size_gib": 21.3
+   }
+  ],
+  "mmproj": [
+   {
+    "path": "mmproj-BF16.gguf",
+    "gib": 0.6
+   },
+   {
+    "path": "mmproj-F16.gguf",
+    "gib": 0.6
+   },
+   {
+    "path": "mmproj-F32.gguf",
+    "gib": 1.19
+   }
+  ],
+  "license": "apache-2.0",
+  "released": "2026-11",
+  "refreshed": 1796365430
  },
  {
   "repo": "unsloth/Nemotron-3-Nano-30B-A3B-GGUF",
@@ -1476,6 +1589,7 @@
    "swa_window": 0,
    "layers": 52,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.1044,
    "moe": true,
    "expert_layers": 23,
@@ -1603,7 +1717,7 @@
   "mmproj": [],
   "license": "other",
   "released": "2025-12",
-  "refreshed": 1794007648
+  "refreshed": 1796365432
  },
  {
   "repo": "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
@@ -1624,6 +1738,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9737,
    "moe": false,
    "expert_layers": 0,
@@ -1779,7 +1894,7 @@
   ],
   "license": "apache-2.0",
   "released": "2025-06",
-  "refreshed": 1794007651
+  "refreshed": 1796365435
  },
  {
   "repo": "unsloth/Llama-3.3-70B-Instruct-GGUF",
@@ -1800,6 +1915,7 @@
    "swa_window": 0,
    "layers": 80,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9861,
    "moe": false,
    "expert_layers": 0,
@@ -1952,7 +2068,7 @@
   "mmproj": [],
   "license": "llama3.3",
   "released": "2024-12",
-  "refreshed": 1794007654
+  "refreshed": 1796365438
  },
  {
   "repo": "unsloth/gemma-3-1b-it-GGUF",
@@ -1974,6 +2090,7 @@
    "swa_window": 0,
    "layers": 26,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -2116,7 +2233,7 @@
   "mmproj": [],
   "license": "gemma",
   "released": "2025-03",
-  "refreshed": 1794007657
+  "refreshed": 1796365440
  },
  {
   "repo": "unsloth/Llama-3.2-1B-Instruct-GGUF",
@@ -2138,6 +2255,7 @@
    "swa_window": 0,
    "layers": 16,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -2285,7 +2403,7 @@
   "mmproj": [],
   "license": "llama3.2",
   "released": "2024-09",
-  "refreshed": 1794007660
+  "refreshed": 1796365443
  },
  {
   "repo": "unsloth/LFM2.5-1.2B-Instruct-GGUF",
@@ -2307,6 +2425,7 @@
    "swa_window": 0,
    "layers": 16,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -2414,7 +2533,7 @@
   "mmproj": [],
   "license": "other",
   "released": "2026-01",
-  "refreshed": 1794007663
+  "refreshed": 1796365457
  },
  {
   "repo": "unsloth/Llama-3.2-3B-Instruct-GGUF",
@@ -2436,6 +2555,7 @@
    "swa_window": 0,
    "layers": 28,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -2583,7 +2703,7 @@
   "mmproj": [],
   "license": "llama3.2",
   "released": "2024-09",
-  "refreshed": 1794007666
+  "refreshed": 1796365461
  },
  {
   "repo": "unsloth/Ministral-3-3B-Instruct-2512-GGUF",
@@ -2605,6 +2725,7 @@
    "swa_window": 0,
    "layers": 26,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -2760,7 +2881,7 @@
   ],
   "license": "apache-2.0",
   "released": "2025-12",
-  "refreshed": 1794007669
+  "refreshed": 1796365464
  },
  {
   "repo": "unsloth/SmolLM3-3B-GGUF",
@@ -2782,6 +2903,7 @@
    "swa_window": 0,
    "layers": 36,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -2914,7 +3036,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2025-07",
-  "refreshed": 1794007673
+  "refreshed": 1796365467
  },
  {
   "repo": "unsloth/granite-4.1-3b-GGUF",
@@ -2936,6 +3058,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -3053,7 +3176,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2026-04",
-  "refreshed": 1794007677
+  "refreshed": 1796365470
  },
  {
   "repo": "unsloth/Phi-4-mini-instruct-GGUF",
@@ -3075,6 +3198,7 @@
    "swa_window": 0,
    "layers": 32,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -3127,7 +3251,7 @@
   "mmproj": [],
   "license": "mit",
   "released": "2025-02",
-  "refreshed": 1794007679
+  "refreshed": 1796365476
  },
  {
   "repo": "unsloth/gemma-3-4b-it-GGUF",
@@ -3149,6 +3273,7 @@
    "swa_window": 0,
    "layers": 34,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -3304,7 +3429,7 @@
   ],
   "license": "gemma",
   "released": "2025-03",
-  "refreshed": 1794007682
+  "refreshed": 1796365482
  },
  {
   "repo": "unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF",
@@ -3325,6 +3450,7 @@
    "swa_window": 512,
    "layers": 42,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.6857,
    "moe": false,
    "expert_layers": 0,
@@ -3395,7 +3521,7 @@
   ],
   "license": "other",
   "released": "2026-10",
-  "refreshed": 1794007685
+  "refreshed": 1796365485
  },
  {
   "repo": "unsloth/Olmo-3-7B-Instruct-GGUF",
@@ -3414,6 +3540,7 @@
    "swa_window": 4096,
    "layers": 32,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9483,
    "moe": false,
    "expert_layers": 0,
@@ -3556,7 +3683,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2025-11",
-  "refreshed": 1794007688
+  "refreshed": 1796365488
  },
  {
   "repo": "unsloth/Llama-3.1-8B-Instruct-GGUF",
@@ -3575,6 +3702,7 @@
    "swa_window": 0,
    "layers": 32,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9399,
    "moe": false,
    "expert_layers": 0,
@@ -3712,7 +3840,7 @@
   "mmproj": [],
   "license": "llama3.1",
   "released": "2025-04",
-  "refreshed": 1794007691
+  "refreshed": 1796365491
  },
  {
   "repo": "unsloth/Ministral-3-8B-Instruct-2512-GGUF",
@@ -3733,6 +3861,7 @@
    "swa_window": 0,
    "layers": 34,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9418,
    "moe": false,
    "expert_layers": 0,
@@ -3888,7 +4017,7 @@
   ],
   "license": "apache-2.0",
   "released": "2025-12",
-  "refreshed": 1794007694
+  "refreshed": 1796365494
  },
  {
   "repo": "unsloth/granite-4.1-8b-GGUF",
@@ -3909,6 +4038,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9567,
    "moe": false,
    "expert_layers": 0,
@@ -4026,7 +4156,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2026-04",
-  "refreshed": 1794007697
+  "refreshed": 1796365496
  },
  {
   "repo": "unsloth/LFM2.5-8B-A1B-GGUF",
@@ -4047,6 +4177,7 @@
    "swa_window": 0,
    "layers": 24,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.2263,
    "moe": true,
    "expert_layers": 22,
@@ -4169,7 +4300,7 @@
   "mmproj": [],
   "license": "other",
   "released": "2026-05",
-  "refreshed": 1794007700
+  "refreshed": 1796365500
  },
  {
   "repo": "unsloth/gemma-4-12B-it-qat-GGUF",
@@ -4191,6 +4322,7 @@
    "swa_window": 1024,
    "layers": 48,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -4221,7 +4353,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-06",
-  "refreshed": 1794007703
+  "refreshed": 1796365505
  },
  {
   "repo": "unsloth/Ministral-3-14B-Instruct-2512-GGUF",
@@ -4242,6 +4374,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9541,
    "moe": false,
    "expert_layers": 0,
@@ -4397,7 +4530,7 @@
   ],
   "license": "apache-2.0",
   "released": "2025-12",
-  "refreshed": 1794007706
+  "refreshed": 1796365521
  },
  {
   "repo": "unsloth/Phi-4-reasoning-plus-GGUF",
@@ -4418,6 +4551,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9681,
    "moe": false,
    "expert_layers": 0,
@@ -4550,7 +4684,7 @@
   "mmproj": [],
   "license": "mit",
   "released": "2025-05",
-  "refreshed": 1794007709
+  "refreshed": 1796365524
  },
  {
   "repo": "unsloth/LFM2.5-24B-A2B-GGUF",
@@ -4571,6 +4705,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.1295,
    "moe": true,
    "expert_layers": 38,
@@ -4628,7 +4763,7 @@
   "mmproj": [],
   "license": "other",
   "released": "2026-10",
-  "refreshed": 1794007712
+  "refreshed": 1796365540
  },
  {
   "repo": "unsloth/Magistral-Small-2509-GGUF",
@@ -4650,6 +4785,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9737,
    "moe": false,
    "expert_layers": 0,
@@ -4795,7 +4931,7 @@
   ],
   "license": "apache-2.0",
   "released": "2025-09",
-  "refreshed": 1794007715
+  "refreshed": 1796365547
  },
  {
   "repo": "unsloth/gemma-4-26B-A4B-it-qat-GGUF",
@@ -4818,6 +4954,7 @@
    "swa_window": 1024,
    "layers": 30,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.1538,
    "moe": true,
    "expert_layers": 30,
@@ -4848,7 +4985,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-06",
-  "refreshed": 1794007718
+  "refreshed": 1796365555
  },
  {
   "repo": "unsloth/Muse-Glimmer-30B-GGUF",
@@ -4867,6 +5004,7 @@
    "swa_window": 0,
    "layers": 52,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9523,
    "moe": false,
    "expert_layers": 0,
@@ -4967,7 +5105,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-08",
-  "refreshed": 1794007721
+  "refreshed": 1796365559
  },
  {
   "repo": "unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF",
@@ -4989,6 +5127,7 @@
    "swa_window": 0,
    "layers": 53,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.1237,
    "moe": true,
    "expert_layers": 24,
@@ -5091,7 +5230,7 @@
   "mmproj": [],
   "license": "other",
   "released": "2026-08",
-  "refreshed": 1794007724
+  "refreshed": 1796365563
  },
  {
   "repo": "unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF",
@@ -5113,6 +5252,7 @@
    "swa_window": 0,
    "layers": 88,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.1919,
    "moe": true,
    "expert_layers": 40,
@@ -5195,7 +5335,389 @@
   ],
   "license": "other",
   "released": "2026-10",
-  "refreshed": 1794007728
+  "refreshed": 1796365566
+ },
+ {
+  "repo": "unsloth/flint-v1.1-GGUF",
+  "title": "Flint v1.1",
+  "use": "chat",
+  "vendor": "Recursive",
+  "desc": "Recursive 的 MoE 對話模型，每次只動用約一成參數，速度快，Apache 2.0",
+  "tags": [
+   "MoE"
+  ],
+  "match": "",
+  "profile": {
+   "arch": "flint",
+   "meta_name": "Flint v1.1",
+   "ctx_train": 262144,
+   "kv_full_bpt": 28672,
+   "kv_swa_bpt": 71680,
+   "swa_window": 513,
+   "layers": 49,
+   "cn_origin": false,
+   "thinking": false,
+   "active_frac": 0.0933,
+   "moe": true,
+   "expert_layers": 47,
+   "expert_used_frac": 0.0234,
+   "expert_layer_frac": 0.019471
+  },
+  "profiled": "flint-v1.1-UD-Q4_K_XL",
+  "quants": [
+   {
+    "stem": "flint-v1.1-UD-IQ1_M",
+    "quant": "UD-IQ1_M",
+    "size_gib": 10.6
+   },
+   {
+    "stem": "flint-v1.1-UD-IQ2_XXS",
+    "quant": "UD-IQ2_XXS",
+    "size_gib": 11.1
+   },
+   {
+    "stem": "flint-v1.1-UD-Q2_K_XL",
+    "quant": "UD-Q2_K_XL",
+    "size_gib": 12.7
+   },
+   {
+    "stem": "flint-v1.1-UD-IQ3_XXS",
+    "quant": "UD-IQ3_XXS",
+    "size_gib": 13.6
+   },
+   {
+    "stem": "flint-v1.1-UD-Q3_K_XL",
+    "quant": "UD-Q3_K_XL",
+    "size_gib": 17.3
+   },
+   {
+    "stem": "flint-v1.1-UD-Q4_K_XL",
+    "quant": "UD-Q4_K_XL",
+    "size_gib": 23.4
+   },
+   {
+    "stem": "flint-v1.1-UD-Q5_K_XL",
+    "quant": "UD-Q5_K_XL",
+    "size_gib": 27.9
+   },
+   {
+    "stem": "flint-v1.1-UD-Q6_K_XL",
+    "quant": "UD-Q6_K_XL",
+    "size_gib": 33.9
+   },
+   {
+    "stem": "flint-v1.1-Q8_0",
+    "quant": "Q8_0",
+    "size_gib": 39.4
+   },
+   {
+    "stem": "flint-v1.1-BF16",
+    "quant": "BF16",
+    "size_gib": 74.2
+   }
+  ],
+  "mmproj": [],
+  "license": "apache-2.0",
+  "released": "2026-12",
+  "refreshed": 1796365633
+ },
+ {
+  "repo": "unsloth/Inkling-2-Small-GGUF",
+  "title": "Inkling 2 Small",
+  "use": "chat",
+  "vendor": "Thinking Machines",
+  "desc": "Inkling 2 的大型版，能看圖，Apache 2.0；最小的量化也要 160 GB，只適合多卡伺服器或 192 GB 以上的機器",
+  "tags": [
+   "MoE",
+   "大模型",
+   "看圖",
+   "推理"
+  ],
+  "match": "",
+  "profile": {
+   "arch": "inkling2",
+   "meta_name": "Inkling-2-Small",
+   "ctx_train": 1048576,
+   "kv_full_bpt": 32768,
+   "kv_swa_bpt": 163840,
+   "swa_window": 1024,
+   "layers": 48,
+   "cn_origin": false,
+   "thinking": false,
+   "active_frac": 0.0438,
+   "moe": true,
+   "expert_layers": 48,
+   "expert_used_frac": 0.0208,
+   "expert_layer_frac": 0.020273
+  },
+  "profiled": "Inkling-2-Small-UD-IQ3_XXS",
+  "quants": [
+   {
+    "stem": "Inkling-2-Small-UD-IQ1_S",
+    "quant": "UD-IQ1_S",
+    "size_gib": 159.9
+   },
+   {
+    "stem": "Inkling-2-Small-UD-IQ1_M",
+    "quant": "UD-IQ1_M",
+    "size_gib": 166.3
+   },
+   {
+    "stem": "Inkling-2-Small-UD-IQ2_XXS",
+    "quant": "UD-IQ2_XXS",
+    "size_gib": 177.5
+   },
+   {
+    "stem": "Inkling-2-Small-UD-Q2_K_XL",
+    "quant": "UD-Q2_K_XL",
+    "size_gib": 190.9
+   },
+   {
+    "stem": "Inkling-2-Small-UD-IQ3_XXS",
+    "quant": "UD-IQ3_XXS",
+    "size_gib": 210.5
+   },
+   {
+    "stem": "Inkling-2-Small-UD-Q3_K_XL",
+    "quant": "UD-Q3_K_XL",
+    "size_gib": 265.5
+   },
+   {
+    "stem": "Inkling-2-Small-UD-Q4_K_XL",
+    "quant": "UD-Q4_K_XL",
+    "size_gib": 329.8
+   },
+   {
+    "stem": "Inkling-2-Small-Q8_0",
+    "quant": "Q8_0",
+    "size_gib": 360.0
+   },
+   {
+    "stem": "Inkling-2-Small-UD-Q8_K_XL",
+    "quant": "UD-Q8_K_XL",
+    "size_gib": 451.1
+   }
+  ],
+  "mmproj": [
+   {
+    "path": "mmproj-F16.gguf",
+    "gib": 0.61
+   },
+   {
+    "path": "mmproj-BF16.gguf",
+    "gib": 0.62
+   },
+   {
+    "path": "mmproj-F32.gguf",
+    "gib": 1.22
+   }
+  ],
+  "license": "apache-2.0",
+  "released": "2026-11",
+  "refreshed": 1796365827
+ },
+ {
+  "repo": "unsloth/medgemma-2-E4B-it-GGUF",
+  "title": "MedGemma 2 E4B",
+  "use": "chat",
+  "vendor": "Google",
+  "desc": "Google 醫療版 Gemma，讀醫學文字與影像；給醫療研究與開發用，不能直接拿來診斷",
+  "tags": [
+   "醫療",
+   "看圖",
+   "小模型"
+  ],
+  "match": "",
+  "profile": {
+   "arch": "gemma4",
+   "meta_name": "Medgemma-2-E4B-It",
+   "ctx_train": 131072,
+   "kv_full_bpt": 28672,
+   "kv_swa_bpt": 143360,
+   "swa_window": 512,
+   "layers": 42,
+   "cn_origin": false,
+   "thinking": true,
+   "active_frac": 0.707,
+   "moe": false,
+   "expert_layers": 0,
+   "expert_used_frac": null,
+   "expert_layer_frac": 0.0
+  },
+  "profiled": "medgemma-2-E4B-it-UD-Q4_K_XL",
+  "quants": [
+   {
+    "stem": "medgemma-2-E4B-it-UD-IQ2_M",
+    "quant": "UD-IQ2_M",
+    "size_gib": 3.3
+   },
+   {
+    "stem": "medgemma-2-E4B-it-UD-IQ3_XXS",
+    "quant": "UD-IQ3_XXS",
+    "size_gib": 3.5
+   },
+   {
+    "stem": "medgemma-2-E4B-it-UD-Q2_K_XL",
+    "quant": "UD-Q2_K_XL",
+    "size_gib": 3.5
+   },
+   {
+    "stem": "medgemma-2-E4B-it-UD-Q3_K_XL",
+    "quant": "UD-Q3_K_XL",
+    "size_gib": 4.3
+   },
+   {
+    "stem": "medgemma-2-E4B-it-UD-Q4_K_XL",
+    "quant": "UD-Q4_K_XL",
+    "size_gib": 4.8
+   },
+   {
+    "stem": "medgemma-2-E4B-it-UD-Q5_K_XL",
+    "quant": "UD-Q5_K_XL",
+    "size_gib": 6.2
+   },
+   {
+    "stem": "medgemma-2-E4B-it-UD-Q6_K_XL",
+    "quant": "UD-Q6_K_XL",
+    "size_gib": 6.9
+   },
+   {
+    "stem": "medgemma-2-E4B-it-UD-Q8_K_XL",
+    "quant": "UD-Q8_K_XL",
+    "size_gib": 8.1
+   },
+   {
+    "stem": "medgemma-2-E4B-it-BF16",
+    "quant": "BF16",
+    "size_gib": 14.0
+   }
+  ],
+  "mmproj": [
+   {
+    "path": "mmproj-BF16.gguf",
+    "gib": 0.92
+   },
+   {
+    "path": "mmproj-F16.gguf",
+    "gib": 0.92
+   },
+   {
+    "path": "mmproj-F32.gguf",
+    "gib": 1.78
+   }
+  ],
+  "license": "other",
+  "released": "2026-12",
+  "refreshed": 1796365844
+ },
+ {
+  "repo": "unsloth/medgemma-2-26B-A4B-it-GGUF",
+  "title": "MedGemma 2 26B-A4B",
+  "use": "chat",
+  "vendor": "Google",
+  "desc": "Google 醫療版 Gemma MoE，每次只動用約 4B 參數，讀醫學文字與影像；給醫療研究與開發用，不能直接拿來診斷",
+  "tags": [
+   "醫療",
+   "看圖",
+   "MoE"
+  ],
+  "match": "",
+  "profile": {
+   "arch": "gemma4",
+   "meta_name": "Medgemma-2-26B-A4B-It",
+   "ctx_train": 262144,
+   "kv_full_bpt": 20480,
+   "kv_swa_bpt": 409600,
+   "swa_window": 1024,
+   "layers": 30,
+   "cn_origin": false,
+   "thinking": true,
+   "active_frac": 0.2151,
+   "moe": true,
+   "expert_layers": 30,
+   "expert_used_frac": 0.0625,
+   "expert_layer_frac": 0.027907
+  },
+  "profiled": "medgemma-2-26B-A4B-it-UD-Q3_K_XL",
+  "quants": [
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-IQ2_XXS",
+    "quant": "UD-IQ2_XXS",
+    "size_gib": 9.2
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-IQ2_M",
+    "quant": "UD-IQ2_M",
+    "size_gib": 9.3
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-Q2_K_XL",
+    "quant": "UD-Q2_K_XL",
+    "size_gib": 9.8
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-IQ3_XXS",
+    "quant": "UD-IQ3_XXS",
+    "size_gib": 10.5
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-IQ3_S",
+    "quant": "UD-IQ3_S",
+    "size_gib": 10.6
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-Q3_K_M",
+    "quant": "UD-Q3_K_M",
+    "size_gib": 11.9
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-Q3_K_XL",
+    "quant": "UD-Q3_K_XL",
+    "size_gib": 12.0
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-Q4_K_XL",
+    "quant": "UD-Q4_K_XL",
+    "size_gib": 15.8
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-Q5_K_XL",
+    "quant": "UD-Q5_K_XL",
+    "size_gib": 19.8
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-Q6_K_XL",
+    "quant": "UD-Q6_K_XL",
+    "size_gib": 21.7
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-UD-Q8_K_XL",
+    "quant": "UD-Q8_K_XL",
+    "size_gib": 25.7
+   },
+   {
+    "stem": "medgemma-2-26B-A4B-it-BF16",
+    "quant": "BF16",
+    "size_gib": 47.0
+   }
+  ],
+  "mmproj": [
+   {
+    "path": "mmproj-BF16.gguf",
+    "gib": 1.11
+   },
+   {
+    "path": "mmproj-F16.gguf",
+    "gib": 1.11
+   },
+   {
+    "path": "mmproj-F32.gguf",
+    "gib": 2.13
+   }
+  ],
+  "license": "other",
+  "released": "2026-12",
+  "refreshed": 1796365889
  },
  {
   "repo": "unsloth/Qwen3.5-4B-GGUF",
@@ -5217,6 +5739,7 @@
    "swa_window": 0,
    "layers": 32,
    "cn_origin": true,
+   "thinking": true,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -5352,7 +5875,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-03",
-  "refreshed": 1794007730
+  "refreshed": 1796365913
  },
  {
   "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
@@ -5373,6 +5896,7 @@
    "swa_window": 0,
    "layers": 36,
    "cn_origin": true,
+   "thinking": false,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -5515,7 +6039,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2025-08",
-  "refreshed": 1794007733
+  "refreshed": 1796365977
  },
  {
   "repo": "unsloth/Qwen3.5-9B-GGUF",
@@ -5537,6 +6061,7 @@
    "swa_window": 0,
    "layers": 32,
    "cn_origin": true,
+   "thinking": true,
    "active_frac": 0.8991,
    "moe": false,
    "expert_layers": 0,
@@ -5672,7 +6197,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-02",
-  "refreshed": 1794007736
+  "refreshed": 1796366006
  },
  {
   "repo": "unsloth/Qwen3.6-27B-GGUF",
@@ -5693,6 +6218,7 @@
    "swa_window": 0,
    "layers": 64,
    "cn_origin": true,
+   "thinking": true,
    "active_frac": 0.9574,
    "moe": false,
    "expert_layers": 0,
@@ -5828,7 +6354,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-04",
-  "refreshed": 1794007739
+  "refreshed": 1796366027
  },
  {
   "repo": "unsloth/Qwen3.8-27B-GGUF",
@@ -5850,7 +6376,8 @@
    "swa_window": 0,
    "layers": 65,
    "cn_origin": true,
-   "active_frac": 0.9565,
+   "thinking": true,
+   "active_frac": 0.9568,
    "moe": false,
    "expert_layers": 0,
    "expert_used_frac": null,
@@ -5871,7 +6398,12 @@
    {
     "stem": "Qwen3.8-27B-UD-IQ2_XXS",
     "quant": "UD-IQ2_XXS",
-    "size_gib": 6.8
+    "size_gib": 6.7
+   },
+   {
+    "stem": "Qwen3.8-27B-UD-IQ2_XS",
+    "quant": "UD-IQ2_XS",
+    "size_gib": 7.1
    },
    {
     "stem": "Qwen3.8-27B-UD-IQ2_S",
@@ -5881,7 +6413,7 @@
    {
     "stem": "Qwen3.8-27B-UD-Q2_K_XL",
     "quant": "UD-Q2_K_XL",
-    "size_gib": 9.2
+    "size_gib": 9.3
    },
    {
     "stem": "Qwen3.8-27B-UD-IQ3_XXS",
@@ -5901,7 +6433,7 @@
    {
     "stem": "Qwen3.8-27B-UD-IQ4_XS",
     "quant": "UD-IQ4_XS",
-    "size_gib": 13.3
+    "size_gib": 13.4
    },
    {
     "stem": "Qwen3.8-27B-UD-Q4_K_S",
@@ -5916,7 +6448,7 @@
    {
     "stem": "Qwen3.8-27B-UD-Q4_K_M",
     "quant": "UD-Q4_K_M",
-    "size_gib": 15.3
+    "size_gib": 15.4
    },
    {
     "stem": "Qwen3.8-27B-Q4_1",
@@ -5931,17 +6463,17 @@
    {
     "stem": "Qwen3.8-27B-UD-Q5_K_S",
     "quant": "UD-Q5_K_S",
-    "size_gib": 17.4
+    "size_gib": 17.5
    },
    {
     "stem": "Qwen3.8-27B-UD-Q5_K_M",
     "quant": "UD-Q5_K_M",
-    "size_gib": 18.4
+    "size_gib": 18.5
    },
    {
     "stem": "Qwen3.8-27B-UD-Q5_K_XL",
     "quant": "UD-Q5_K_XL",
-    "size_gib": 19.4
+    "size_gib": 19.5
    },
    {
     "stem": "Qwen3.8-27B-UD-Q6_K",
@@ -5996,7 +6528,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-08",
-  "refreshed": 1794007742
+  "refreshed": 1796366060
  },
  {
   "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
@@ -6018,6 +6550,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": true,
+   "thinking": true,
    "active_frac": 0.1187,
    "moe": true,
    "expert_layers": 40,
@@ -6163,7 +6696,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-04",
-  "refreshed": 1794007745
+  "refreshed": 1796366093
  },
  {
   "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
@@ -6185,6 +6718,7 @@
    "swa_window": 0,
    "layers": 48,
    "cn_origin": true,
+   "thinking": true,
    "active_frac": 0.0585,
    "moe": true,
    "expert_layers": 48,
@@ -6271,7 +6805,171 @@
   ],
   "license": "other",
   "released": "2026-08",
-  "refreshed": 1794007755
+  "refreshed": 1796366222
+ },
+ {
+  "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+  "title": "Qwen4 35B-A3B",
+  "use": "chat",
+  "vendor": "阿里巴巴 Qwen",
+  "desc": "Qwen 第四代 MoE，每次只動用約 3B 參數，能看圖；要 llama.cpp b12969 以上",
+  "tags": [
+   "MoE",
+   "看圖",
+   "推理"
+  ],
+  "match": "",
+  "profile": {
+   "arch": "qwen4exp",
+   "meta_name": "Qwen4-35B-A3B",
+   "ctx_train": 1048576,
+   "kv_full_bpt": 83968,
+   "kv_swa_bpt": 0,
+   "swa_window": 0,
+   "layers": 41,
+   "cn_origin": true,
+   "thinking": true,
+   "active_frac": 0.0923,
+   "moe": true,
+   "expert_layers": 41,
+   "expert_used_frac": 0.0312,
+   "expert_layer_frac": 0.014356
+  },
+  "profiled": "Qwen4-35B-A3B-UD-Q4_K_M",
+  "quants": [
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ1_S",
+    "quant": "UD-IQ1_S",
+    "size_gib": 19.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ1_M",
+    "quant": "UD-IQ1_M",
+    "size_gib": 20.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ2_XXS",
+    "quant": "UD-IQ2_XXS",
+    "size_gib": 21.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ2_XS",
+    "quant": "UD-IQ2_XS",
+    "size_gib": 22.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ2_S",
+    "quant": "UD-IQ2_S",
+    "size_gib": 23.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ2_M",
+    "quant": "UD-IQ2_M",
+    "size_gib": 24.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q2_K_XL",
+    "quant": "UD-Q2_K_XL",
+    "size_gib": 25.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ3_XXS",
+    "quant": "UD-IQ3_XXS",
+    "size_gib": 26.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ3_S",
+    "quant": "UD-IQ3_S",
+    "size_gib": 27.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q3_K_XL",
+    "quant": "UD-Q3_K_XL",
+    "size_gib": 28.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ4_XS",
+    "quant": "UD-IQ4_XS",
+    "size_gib": 29.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-IQ4_NL",
+    "quant": "UD-IQ4_NL",
+    "size_gib": 30.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q4_K_S",
+    "quant": "UD-Q4_K_S",
+    "size_gib": 31.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q4_K_M",
+    "quant": "UD-Q4_K_M",
+    "size_gib": 32.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q4_K_XL",
+    "quant": "UD-Q4_K_XL",
+    "size_gib": 33.8
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q5_K_S",
+    "quant": "UD-Q5_K_S",
+    "size_gib": 38.4
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q5_K_M",
+    "quant": "UD-Q5_K_M",
+    "size_gib": 39.5
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q5_K_XL",
+    "quant": "UD-Q5_K_XL",
+    "size_gib": 40.2
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q6_K",
+    "quant": "UD-Q6_K",
+    "size_gib": 47.4
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q6_K_XL",
+    "quant": "UD-Q6_K_XL",
+    "size_gib": 48.6
+   },
+   {
+    "stem": "Qwen4-35B-A3B-Q8_0",
+    "quant": "Q8_0",
+    "size_gib": 55.9
+   },
+   {
+    "stem": "Qwen4-35B-A3B-UD-Q8_K_XL",
+    "quant": "UD-Q8_K_XL",
+    "size_gib": 58.0
+   },
+   {
+    "stem": "Qwen4-35B-A3B-BF16",
+    "quant": "BF16",
+    "size_gib": 105.1
+   }
+  ],
+  "mmproj": [
+   {
+    "path": "mmproj-BF16.gguf",
+    "gib": 0.84
+   },
+   {
+    "path": "mmproj-F16.gguf",
+    "gib": 0.84
+   },
+   {
+    "path": "mmproj-F32.gguf",
+    "gib": 1.66
+   }
+  ],
+  "license": "apache-2.0",
+  "released": "2026-12",
+  "refreshed": 1796366268
  },
  {
   "repo": "unsloth/GLM-4.7-Flash-GGUF",
@@ -6292,6 +6990,7 @@
    "swa_window": 0,
    "layers": 47,
    "cn_origin": true,
+   "thinking": true,
    "active_frac": 0.1313,
    "moe": true,
    "expert_layers": 46,
@@ -6444,7 +7143,7 @@
   "mmproj": [],
   "license": "mit",
   "released": "2026-01",
-  "refreshed": 1794007757
+  "refreshed": 1796366291
  },
  {
   "repo": "unsloth/Qwen3.5-122B-A10B-GGUF",
@@ -6467,6 +7166,7 @@
    "swa_window": 0,
    "layers": 48,
    "cn_origin": true,
+   "thinking": true,
    "active_frac": 0.1025,
    "moe": true,
    "expert_layers": 48,
@@ -6607,7 +7307,7 @@
   ],
   "license": "apache-2.0",
   "released": "2026-02",
-  "refreshed": 1794007765
+  "refreshed": 1796366391
  },
  {
   "repo": "unsloth/Kimi-K3-GGUF",
@@ -6631,6 +7331,7 @@
    "swa_window": 0,
    "layers": 93,
    "cn_origin": true,
+   "thinking": true,
    "active_frac": 0.1101,
    "moe": true,
    "expert_layers": 92,
@@ -6701,7 +7402,7 @@
   ],
   "license": "other",
   "released": "2026-07",
-  "refreshed": 1794008907
+  "refreshed": 1796366540
  },
  {
   "repo": "xCloudinfo/xGemable-12B-coder-v2-fullft-GGUF",
@@ -6723,6 +7424,7 @@
    "swa_window": 1024,
    "layers": 48,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 1.0,
    "moe": false,
    "expert_layers": 0,
@@ -6755,7 +7457,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2026-07",
-  "refreshed": 1794007769
+  "refreshed": 1796366544
  },
  {
   "repo": "unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF",
@@ -6777,6 +7479,7 @@
    "swa_window": 0,
    "layers": 40,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.9737,
    "moe": false,
    "expert_layers": 0,
@@ -6932,7 +7635,7 @@
   ],
   "license": "other",
   "released": "2025-12",
-  "refreshed": 1794007772
+  "refreshed": 1796366553
  },
  {
   "repo": "xCloudinfo/gpt-oss-20b-Code-xCloud-GGUF",
@@ -6955,6 +7658,7 @@
    "swa_window": 0,
    "layers": 24,
    "cn_origin": false,
+   "thinking": false,
    "active_frac": 0.2696,
    "moe": true,
    "expert_layers": 24,
@@ -6972,7 +7676,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2026-06",
-  "refreshed": 1794007775
+  "refreshed": 1796366558
  },
  {
   "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
@@ -6995,6 +7699,7 @@
    "swa_window": 0,
    "layers": 48,
    "cn_origin": true,
+   "thinking": false,
    "active_frac": 0.1035,
    "moe": true,
    "expert_layers": 48,
@@ -7142,7 +7847,7 @@
   "mmproj": [],
   "license": "apache-2.0",
   "released": "2025-07",
-  "refreshed": 1794007779
+  "refreshed": 1796366563
  },
  {
   "repo": "xCloudinfo/Gemma-4-E4B-xReadable-zhTW-OCR-v1",
@@ -7165,6 +7870,7 @@
    "swa_window": 512,
    "layers": 42,
    "cn_origin": false,
+   "thinking": true,
    "active_frac": 0.5626,
    "moe": false,
    "expert_layers": 0,
@@ -7187,7 +7893,7 @@
   ],
   "license": "gemma",
   "released": "2026-07",
-  "refreshed": 1794007782
+  "refreshed": 1796366568
  },
  {
   "repo": "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF",
@@ -7209,6 +7915,7 @@
    "swa_window": 0,
    "layers": 28,
    "cn_origin": true,
+   "thinking": false,
    "active_frac": 0.9345,
    "moe": false,
    "expert_layers": 0,
@@ -7290,6 +7997,6 @@
   ],
   "license": null,
   "released": "2025-04",
-  "refreshed": 1794007785
+  "refreshed": 1796366572
  }
 ]

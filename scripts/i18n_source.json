@@ -18500,6 +18500,22 @@
 "pattern": false
 },
 {
+"zh": "這顆模型要 llama.cpp b{0} 以上，這台是 b{1}；請先到「設定」更新推理引擎再換",
+"pattern": true
+},
+{
+"zh": "這顆模型要 llama.cpp b",
+"pattern": false
+},
+{
+"zh": "以上，這台是 b",
+"pattern": false
+},
+{
+"zh": "請先到「設定」更新推理引擎再換",
+"pattern": false
+},
+{
 "zh": "這台的其他程式把系統記憶體用到只剩 {0} GiB（底線 {1} GiB），為了不讓電腦卡住，{2} 先把這個模型卸載了。關掉用不到的程式之後，按「啟動」就能再用",
 "pattern": true
 },
@@ -18516,7 +18532,7 @@
 "pattern": false
 },
 {
-"zh": "[Unit]\nDescription=xConsole 欄位 {0}：llama.cpp\nAfter=network.target\n\n[Service]\nType=simple\nExecStart={1} {2} --launch-llama {3}\nRestart=on-failure\nRestartSec=10\nStandardOutput=append:{4}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
+"zh": "[Unit]\nDescription=xConsole 欄位 {0}：llama.cpp\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nExecStart={2} {3} --launch-llama {4}\nRestart=on-failure\nRestartSec=10\nStandardOutput=append:{5}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
 "pattern": true
 },
 {
@@ -18637,6 +18653,14 @@
 },
 {
 "zh": "已套用並重啟，用新設定實際打過一次 /v1/models",
+"pattern": false
+},
+{
+"zh": " 以上，這台是 b",
+"pattern": false
+},
+{
+"zh": "；請先到「設定」更新推理引擎再換",
 "pattern": false
 },
 {
