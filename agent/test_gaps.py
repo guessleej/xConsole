@@ -652,5 +652,32 @@ with A._DL_LOCK:
 with A._DL_LOCK:
     A._DL.pop("g0ne0001", None)
 
+# ---- 移除下載紀錄：取消後留下的 .part 一起刪（現場：取消了兩次，12 GiB 的暫存檔留在硬碟上，紀錄也清不掉）
+rmdir_ = os.path.join(A.gguf_root(), "rmtest--Model")
+os.makedirs(rmdir_, exist_ok=True)
+for f, size in (("M-Q8_0.gguf.part", 3 * 1024 * 1024), ("Keep-Q8_0.gguf.part", 1024), ("Done-Q4.gguf", 10)):
+    with open(os.path.join(rmdir_, f), "wb") as fh:
+        fh.write(b"\0" * size)
+base = {"repo": "rmtest/Model-GGUF", "folder": "rmtest--Model", "dest": rmdir_, "total": 9, "done": 3, "created": 3, "error": None}
+with A._DL_LOCK:
+    A._DL["aaaa0001"] = {**base, "id": "aaaa0001", "stem": "Q8_0", "files": ["M-Q8_0.gguf"], "state": "cancelled"}
+    A._DL["aaaa0002"] = {**base, "id": "aaaa0002", "stem": "Q8_0", "files": ["Keep-Q8_0.gguf"], "state": "failed"}
+    A._DL["aaaa0003"] = {**base, "id": "aaaa0003", "stem": "Q8_0", "files": ["Keep-Q8_0.gguf"], "state": "running"}
+    A._DL["aaaa0004"] = {**base, "id": "aaaa0004", "stem": "Q4", "files": ["Done-Q4.gguf"], "state": "done"}
+eq("移除下載紀錄：還在下載的不准移除", A.remove_download("aaaa0003")[0], 409)
+code, out = A.remove_download("aaaa0001")
+case("  取消的：紀錄拿掉、暫存檔刪掉、回報騰出的空間",
+     code == 200 and out["freed_gib"] == 0.0 and not os.path.exists(os.path.join(rmdir_, "M-Q8_0.gguf.part"))
+     and "aaaa0001" not in {j["id"] for j in A.downloads_list()}, (code, out))
+case("  存檔裡也沒有了（代理重啟不會回來）", "aaaa0001" not in {j["id"] for j in A.load_json(A.DOWNLOADS_FILE, [])})
+eq("  另一筆正在下載同一個檔：失敗的那筆可以移除", A.remove_download("aaaa0002")[0], 200)
+case("    但暫存檔留給正在下載的那筆", os.path.exists(os.path.join(rmdir_, "Keep-Q8_0.gguf.part")))
+eq("  完成的：只拿掉紀錄", A.remove_download("aaaa0004")[0], 200)
+case("    模型檔不動", os.path.exists(os.path.join(rmdir_, "Done-Q4.gguf")))
+eq("  沒有這筆：404", A.remove_download("ffff0000")[0], 404)
+with A._DL_LOCK:
+    A._DL.pop("aaaa0003", None)
+A._dl_save()
+
 print("全部通過" if OK else "有項目失敗")
 sys.exit(0 if OK else 1)

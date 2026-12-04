@@ -28433,5 +28433,65 @@
 "en": ") and can't run without it",
 "ja": "）。承認なしでは実行できません",
 "ko": "), 승인 없이는 실행할 수 없습니다"
+},
+"已移除紀錄，騰出 {0} GiB": {
+"en": "Record removed, freed {0} GiB",
+"ja": "記録を削除しました。{0} GiB を解放しました",
+"ko": "기록을 삭제했습니다. {0} GiB를 확보했습니다"
+},
+"已移除紀錄，騰出": {
+"en": "Record removed, freed",
+"ja": "記録を削除しました。解放した容量：",
+"ko": "기록을 삭제했습니다. 확보한 용량:"
+},
+"已移除紀錄": {
+"en": "Record removed",
+"ja": "記録を削除しました",
+"ko": "기록을 삭제했습니다"
+},
+"清除 {0} 筆已結束的下載": {
+"en": "Clear {0} finished downloads",
+"ja": "終了したダウンロード {0} 件を消去",
+"ko": "종료된 다운로드 {0}건 지우기"
+},
+"筆已結束的下載": {
+"en": "finished downloads",
+"ja": "件の終了したダウンロード",
+"ko": "건의 종료된 다운로드"
+},
+"移除這筆下載紀錄": {
+"en": "Remove this download record",
+"ja": "このダウンロード記録を削除",
+"ko": "이 다운로드 기록 삭제"
+},
+"其中 {0} 筆沒下載完，硬碟上的暫存檔會一起刪掉，之後要用得重新下載。下載完成的模型檔不會動。": {
+"en": "{0} of them did not finish; their partial files on disk will be deleted too, so you would have to download them again. Completed model files are not touched.",
+"ja": "うち {0} 件は未完了です。ディスク上の一時ファイルも削除されるため、使うには再ダウンロードが必要です。完了したモデルファイルは変更しません。",
+"ko": "그중 {0}건은 완료되지 않았습니다. 디스크의 임시 파일도 함께 삭제되므로 사용하려면 다시 다운로드해야 합니다. 완료된 모델 파일은 건드리지 않습니다."
+},
+"筆沒下載完，硬碟上的暫存檔會一起刪掉，之後要用得重新下載。下載完成的模型檔不會動": {
+"en": "did not finish; their partial files on disk will be deleted too, so you would have to download them again. Completed model files are not touched",
+"ja": "件は未完了です。ディスク上の一時ファイルも削除されるため、使うには再ダウンロードが必要です。完了したモデルファイルは変更しません",
+"ko": "건은 완료되지 않았습니다. 디스크의 임시 파일도 함께 삭제되므로 사용하려면 다시 다운로드해야 합니다. 완료된 모델 파일은 건드리지 않습니다"
+},
+"清除已結束": {
+"en": "Clear finished",
+"ja": "終了分を消去",
+"ko": "종료된 항목 지우기"
+},
+"沒有這筆下載紀錄": {
+"en": "No such download record",
+"ja": "このダウンロード記録はありません",
+"ko": "해당 다운로드 기록이 없습니다"
+},
+"還在下載，先按取消": {
+"en": "Still downloading; cancel it first",
+"ja": "ダウンロード中です。先にキャンセルしてください",
+"ko": "아직 다운로드 중입니다. 먼저 취소하세요"
+},
+"這筆沒下載完，硬碟上的暫存檔會一起刪掉，之後要用得重新下載。": {
+"en": "This download did not finish; its partial files on disk will be deleted too, so you would have to download it again.",
+"ja": "このダウンロードは未完了です。ディスク上の一時ファイルも削除されるため、使うには再ダウンロードが必要です。",
+"ko": "이 다운로드는 완료되지 않았습니다. 디스크의 임시 파일도 함께 삭제되므로 사용하려면 다시 다운로드해야 합니다."
 }
 }
