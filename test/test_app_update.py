@@ -37,11 +37,15 @@ FILES = {"xConsole_2026.12.1_x64-setup.exe": b"MZ-setup-x64", "xConsole_2026.12.
 REL = {}
 
 
+AUTH = []
+
+
 class GH(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
     def do_GET(self):  # noqa: N802
+        AUTH.append((self.path, self.headers.get("Authorization")))
         if self.path.startswith("/dl/"):
             body = FILES.get(self.path[4:], b"")
             if self.path.endswith("tampered.exe"):
@@ -92,6 +96,16 @@ check("macOS Apple Silicon：挑 aarch64.dmg", U.release_asset("2026.12.1")[0] =
 U.OS = "linux"
 U.platform.machine = lambda: "x86_64"
 check("Linux x86_64：挑 amd64.deb", U.release_asset("2026.12.1")[0] == "xConsole_2026.12.1_amd64.deb")
+AUTH.clear()
+U.release_asset("2026.12.1")
+check("  沒放權杖：不帶 Authorization", AUTH and AUTH[-1][1] is None, AUTH)
+tdir = tempfile.mkdtemp()
+with open(os.path.join(tdir, "github-token"), "w", encoding="utf-8") as fh:
+    fh.write(" ghs_" + "x" * 400 + " \n")       # GitHub 的權杖可以超過三百個字元
+AUTH.clear()
+U.release_asset("2026.12.1", U.gh_token(tdir))
+check("  狀態資料夾放了權杖（長的也整個讀）：只在問發行頁時帶上", AUTH == [("/repos/guessleej/xConsole/releases/tags/v2026.12.1", "Bearer ghs_" + "x" * 400)]
+      and U.gh_token(tempfile.mkdtemp()) is None, AUTH)
 
 
 def err(fn, *a):
