@@ -1587,3 +1587,33 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .t-attr { color: var(--hl-attr); }
 .t-add { background: var(--hl-add); display: inline-block; width: 100%; }
 .t-del { background: var(--hl-del); display: inline-block; width: 100%; }
+
+/* ---- MCP服務：設定頁的服務清單、常用服務、JSON；對話頁的工具選單 */
+.chat-tools { position: relative; }
+.tool-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 30; width: min(400px, 92vw); max-height: 60vh; overflow: auto;
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 14px; }
+.tool-grp { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; color: var(--ink-2); margin: 8px 0 4px; }
+.tool-item { display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-size: 15px; cursor: pointer; }
+.tool-item .chip { margin-left: auto; }
+.tool-item .chip + .chip { margin-left: 0; }
+.tool-item.tool-sub { padding-left: 26px; font-size: 14px; color: var(--ink-2); }
+.tool-item input:disabled + span { color: var(--ink-3); }
+.mcp-rt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.mcp-rt a.chip { text-decoration: none; }
+.mcp-row { padding: 12px 0; }
+.mcp-row + .mcp-row { border-top: 1px solid var(--line); }
+.mcp-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mcp-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mcp-flags { display: flex; gap: 18px; flex-wrap: wrap; }
+.mcp-flags .check-row { margin: 6px 0 0; }
+.mcp-tools ul { margin: 6px 0 0; padding-left: 18px; }
+.mcp-tools li { margin: 3px 0; }
+.mcp-log pre { max-height: 240px; overflow: auto; background: var(--panel); padding: 8px 10px; border-radius: var(--radius-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mcp-tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.mcp-tpl { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border: 0; border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; box-shadow: var(--shadow-sm); }
+.mcp-tpl:hover { background: var(--bg-hover); }
+.mcp-json { width: 100%; min-height: 240px; font-size: 14px; }
+.mcp-form textarea { width: 100%; }
+.mcp-args { max-height: 260px; overflow: auto; }
+.agent-shot { display: block; max-width: 320px; max-height: 240px; margin-top: 6px; border-radius: var(--radius-sm); cursor: zoom-in; }
