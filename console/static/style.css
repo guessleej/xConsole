@@ -918,8 +918,11 @@ pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size:
   border-radius: 9px; padding: 6px 10px; min-width: 0; overflow: hidden;
   display: flex; flex-direction: column; justify-content: center; line-height: 1.25; color: #fff;
 }
-.tier-seg b { font-size: 14px; white-space: nowrap; }
-.tier-seg span { font-size: 14px; opacity: .95; white-space: nowrap; }
+.tier-seg b { font-size: 14px; white-space: nowrap; overflow: hidden; }
+.tier-seg span { font-size: 14px; opacity: .95; white-space: nowrap; overflow: hidden; }
+.tier-seg.tight { padding: 6px; }
+.tier-seg.tight b { display: none; }
+.tier-mem .tier-seg { min-width: 64px; }
 .tier-seg.gpu { background: var(--brand); }
 .tier-seg.ram { background: #1f5f8b; }
 .tier-seg.floor { background: repeating-linear-gradient(135deg, rgba(22, 32, 42, .08) 0 8px, rgba(22, 32, 42, .14) 8px 16px); color: var(--ink-2); }
@@ -1136,7 +1139,7 @@ html.viewer-open { overflow: hidden; }
 }
 .hf-hit:hover, .hf-hit:focus-visible { background: var(--bg-hover); outline: none; }
 .hf-hit .mono { font-weight: 600; overflow-wrap: anywhere; }
-.run-ctx button:disabled { opacity: .45; cursor: not-allowed; }
+.run-ctx button:disabled, .run-kv button:disabled, .run-spec button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---- 網頁對話與助理：對話在區塊裡捲動，頁面本身不會越來越長 */
 .chat-target { max-width: 360px; }
@@ -1565,8 +1568,8 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .mon-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .mon-card { display: flex; flex-direction: column; gap: 4px; }
 .mon-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.mon-head b { overflow-wrap: anywhere; }
-.mon-v { font-size: 22px; font-weight: 700; white-space: nowrap; }
+.mon-head b { white-space: nowrap; flex: none; }
+.mon-v { font-size: 22px; font-weight: 700; min-width: 0; text-align: right; overflow-wrap: anywhere; }
 .mon-v.warn { color: var(--warn-t); }
 .mon-v.bad { color: var(--bad); }
 .plan-bar i.warn { background: var(--warn); }

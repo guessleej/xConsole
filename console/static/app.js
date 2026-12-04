@@ -1745,6 +1745,7 @@ function tierBar(cap, marker, diskFree) {
     seg.style.flex = `${Math.max(t.gib, total * 0.08)} 1 0`;
     seg.appendChild(el("b", null, t.label));
     seg.appendChild(el("span", null, `${fmt(t.gib, 0)} GiB`));
+    seg.title = `${t.label}・${fmt(t.gib, 0)} GiB`;
     mem.appendChild(seg);
   });
   const disk = el("div", "tier-seg disk");
@@ -1753,6 +1754,12 @@ function tierBar(cap, marker, diskFree) {
   disk.appendChild(el("span", null, diskFree != null ? `剩${fmt(diskFree, 0)} GiB` : "用到才讀"));
   disk.title = "記憶體放不下的部分從硬碟按需讀取，能跑但很慢";
   bar.append(mem, disk);
+  // 窄到放不下標籤的段只留數字，標籤看滑鼠提示；寬度跟著視窗變，每次變寬窄都重新判斷
+  const fit = () => bar.querySelectorAll(".tier-seg").forEach((s) => {
+    s.classList.remove("tight");
+    s.classList.toggle("tight", [...s.children].some((x) => x.scrollWidth > x.clientWidth + 1));
+  });
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(bar);
   box.appendChild(bar);
   box.appendChild(el("div", "small muted", cap.memory_model === "discrete" && cap.slow
     ? "模型先放進顯示卡，放不下的專家層依序放到系統記憶體，再放不下的從硬碟讀。越靠左越快。"
@@ -2003,11 +2010,11 @@ function recList(n, rec, lib, ctx) {
     const rank = { smooth: 0, ok: 1, disk: 2, no: 3, unknown: 4 };
     const rows = rec.items.filter((x) => useOk(x, S.recUse || "fit"))
       .sort((a, b) => (rank[a.level] ?? 4) - (rank[b.level] ?? 4) || a.order - b.order);
-    // 「適合我的電腦」最上面放首選主卡，其餘照舊一列一顆
-    const feat = (S.recUse || "fit") === "fit" ? rows.find((x) => x.repo === rec.featured) : null;
+    // 「適合我的電腦」最上面放首選主卡（跟概覽同一個來源：rec.featured），其餘照舊一列一顆
+    const feat = (S.recUse || "fit") === "fit" ? rec.items.find((x) => x.repo === rec.featured) : null;
     if (feat) list.appendChild(recFeatured(n, feat, lib, ctx));
     rows.filter((it) => it !== feat).forEach((it) => list.appendChild(recRow(n, it, lib, ctx)));
-    if (!rows.length) list.appendChild(el("p", "small muted pad", (S.recUse || "fit") === "fit"
+    if (!rows.length && !feat) list.appendChild(el("p", "small muted pad", (S.recUse || "fit") === "fit"
       ? "推薦清單裡沒有這台跑得順的模型；按「全部」看要用硬碟或跑不動的，或到「搜尋 HuggingFace」找小一點的。"
       : "這個分類裡沒有模型。"));
   };
@@ -2030,7 +2037,7 @@ function recTop(n, rec, lib, ctx) {
   all.onclick = () => { S.libTab = "rec"; go("lib:" + n.id); };
   head.appendChild(all);
   const top = rec.top.map((r) => rec.items.find((x) => x.repo === r)).filter(Boolean);
-  const feat = rec.items.find((x) => x.repo === rec.featured) || top[0];
+  const feat = rec.items.find((x) => x.repo === rec.featured);
   if (feat) c.appendChild(recFeatured(n, feat, lib, ctx));
   top.filter((it) => it !== feat).forEach((it) => c.appendChild(recRow(n, it, lib, { ...ctx, compact: true })));
   if (!top.length && !feat) c.appendChild(el("p", "small muted", "推薦清單裡沒有這台放得下的模型。"));

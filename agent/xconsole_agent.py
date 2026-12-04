@@ -2269,7 +2269,7 @@ def path_removable(path):
             if mnt and (real == mnt or real.startswith(mnt.rstrip("/") + "/")) and len(mnt) > len(best[0]):
                 best = (mnt, f[0])
         return linux_removable(best[1]) if best[1].startswith("/dev/") else None
-    except Exception:  # noqa: BLE001認不出來就不提醒
+    except Exception:  # noqa: BLE001 認不出來就不提醒
         return None
 
 
@@ -4672,11 +4672,24 @@ GPU_ERR_RX = re.compile(r"illegal memory access|device lost|devicelost|cuda erro
 _CRASH_LOCK = threading.Lock()
 _CRASH_SEEN = {}                              # 服務 → 上一輪看到的行程編號
 _INTENT = {}                                  # 服務 → 主控台自己最後一次啟停它的時間
+_LOG_MARK = {}                                # 欄位 → 這次啟動前記錄檔多長；記錄檔每次重啟接著寫，崩潰只看這之後的
+LLAMA_UNIT_RX = re.compile(r"xc-([A-Za-z0-9_-]+)-llama\.service")
+
+
+def _log_size(slot_id):
+    try:
+        return os.path.getsize(engine_file(slot_id, "-llama.log"))
+    except (OSError, ValueError):
+        return 0
 
 
 def note_intent(unit, verb):
-    if verb.split()[0] in ("stop", "restart", "start", "kill"):
+    head = verb.split()[0]
+    if head in ("stop", "restart", "start", "kill"):
         _INTENT[unit] = time.time()
+    m = LLAMA_UNIT_RX.fullmatch(unit or "")
+    if m and head in ("start", "restart"):
+        _LOG_MARK[m.group(1)] = _log_size(m.group(1))
 
 
 def auto_restart_on(reg=None):
@@ -4693,9 +4706,9 @@ def crash_classify(text):
 def crash_decide(recent, now, auto, gpu_error, level):
     """這次意外退出怎麼處理。recent：這個欄位之前自動重啟的時間。回(動作, 之後用的兼容等級)。
     動作：safe_restart降一級兼容模式重啟、restart照原設定重啟、given_up停下來、stopped自動重啟關著所以不重啟。"""
-    nxt = min(SAFE_MAX, level + 1) if gpu_error else level
     if not auto:
-        return "stopped", nxt
+        return "stopped", level                # 沒有自動重啟就不替使用者改設定，橫幅上講原因、由人決定
+    nxt = min(SAFE_MAX, level + 1) if gpu_error else level
     if gpu_error:
         return ("given_up", level) if level >= SAFE_MAX else ("safe_restart", nxt)
     if sum(1 for t in recent if now - t < CRASH_WINDOW) >= CRASH_MAX:
@@ -4756,6 +4769,12 @@ def safe_reset(model_id):
     if not m:
         return 404, {"error": "存放區裡沒有這顆"}
     remember_safe_level(m["path"], 0)
+    path = os.path.abspath(m["path"])
+    for sl in registry()["slots"]:             # 跑著的欄位設定檔也要改，否則下次崩潰會從舊等級往上算
+        raw = load_json(sl["config"], None) if sl.get("kind") == "llama" and sl.get("config") else None
+        if raw and raw.get("safe_level") and os.path.abspath(raw.get("model") or "") == path:
+            raw["safe_level"] = 0
+            save_json(sl["config"], raw)
     return 200, {"ok": True}
 
 
@@ -4776,7 +4795,11 @@ def set_run_prefs(body):
 def _crash_handle(sl, now, ctl):
     sid, unit = sl["id"], sl["unit"]
     raw = load_json(sl["config"], {}) or {}
-    text = "\n".join(tail_lines(engine_file(sid, "-llama.log"), 200))
+    log = engine_file(sid, "-llama.log")
+    end = _log_size(sid)
+    off = _LOG_MARK.get(sid, 0)
+    text = _load_log({"log": log, "log_off": off if off <= end else 0}, limit=256 << 10)   # 變短＝記錄檔被換過
+    _LOG_MARK[sid] = end                       # systemd自己重開的那一次，從這裡之後才算
     cls = crash_classify(text)
     level = int(raw.get("safe_level") or 0)
     recent = [e["at"] for e in crash_events(sid) if e.get("action") in ("restart", "safe_restart")]
@@ -4811,7 +4834,13 @@ def crash_check(reg, now=None, ctl=None, pid_of=None):
         pid = pid_of(unit) if st == "active" else None
         prev = _CRASH_SEEN.get(unit)
         _CRASH_SEEN[unit] = pid
-        if loading or now - _INTENT.get(unit, 0) < 30 or not prev or pid == prev:
+        if pid and not prev:
+            _LOG_MARK.setdefault(sl["id"], _log_size(sl["id"]))   # 代理重開時服務早就在跑：之前的記錄不算這個行程的
+        if now - _INTENT.get(unit, 0) < 30:
+            if pid and pid != prev:
+                _INTENT.pop(unit, None)            # 主控台啟停後的新行程起來了：之後再不見就是崩潰，剛重開就當也要抓到
+            continue
+        if loading or not prev or pid == prev:
             continue
         _crash_handle(sl, now, ctl)
         hit.append(sl["id"])
@@ -4824,7 +4853,7 @@ def crash_watch():
     while True:
         try:
             crash_check(registry())
-        except Exception as ex:  # noqa: BLE001看守自己不能掛
+        except Exception as ex:  # noqa: BLE001 看守自己不能掛
             print("崩潰看守：", ex, file=sys.stderr)
         time.sleep(CRASH_EVERY)
 
@@ -5107,7 +5136,9 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         if ok:
             notes.append("這顆開推測解碼起不來，已自動關掉推測解碼")
     if not ok:
-        tail = load_text(engine_file(slot_id, "-llama.log")) or ""
+        with _LOAD_LOCK:
+            rec = dict(_LOAD.get(slot_id) or {})
+        tail = _load_log(rec)
         hint = llama_fail_hint(tail)
         if why.startswith("服務在跑但"):
             why = slow_load_reason(slot_id, time.time() - t0)

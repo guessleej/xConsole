@@ -310,6 +310,8 @@ function statusBar(n, s) {
 
 const clockOf = (t) => new Date(t * 1000).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit", hour12: false });
 const KV_LABEL = { f16: "F16", q8_0: "Q8", q4_0: "Q4" };
+// 沒選過就不帶-fa，由llama.cpp自己決定，所以照實寫「自動」
+const faText = (fa) => fa === "on" ? "開" : fa === "off" ? "關" : "自動";
 
 // 執行中卡的「實際」那一行：從引擎記錄讀到的放法，加上現在用的效能選項與兼容等級
 function actualText(s) {
@@ -319,7 +321,7 @@ function actualText(s) {
   if (a.gpu_layers != null && a.total_layers) parts.push(`顯示卡上${a.gpu_layers}/${a.total_layers}層`);
   if (a.ctx) parts.push(`上下文${a.ctx >= 1024 ? Math.round(a.ctx / 1024) + "K" : a.ctx}`);
   if (a.auto_fit) parts.push("按實際空閒的顯示記憶體自動分配");
-  if (s.kind === "llama" && pf.kv) parts.push(`Flash Attention ${pf.fa === "off" ? "關" : "開"}・KV ${KV_LABEL[pf.kv] || pf.kv}`);
+  if (s.kind === "llama" && pf.kv) parts.push(`Flash Attention ${faText(pf.fa)}・KV ${KV_LABEL[pf.kv] || pf.kv}`);
   if (pf.spec) parts.push(pf.spec === "mtp" ? "MTP推測解碼" : "n-gram推測解碼");
   if (pf.level) parts.push(`兼容模式第${pf.level}級`);
   return parts.join("・");
@@ -644,7 +646,7 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
       p?.measured ? "這顆在這台實際對話量到的" : p?.fit ? `依這台實測擬合：頻寬效率 ${Math.round(p.fit.eff * 100)}%、每層 ${p.fit.layer_ms} 毫秒`
         : p?.calibrated ? `依記憶體頻寬估、乘上這台實測的校正（×${p.calibrated}）`
         : p?.tok_s != null ? "依記憶體頻寬估算；對話過一次就會改成實測" : "到這台的設定填記憶體頻寬"),
-    tileOf("第一次載入", p?.load_sec != null ? `${fmt(p.load_sec, 0)} 秒` : p?.load_est_sec != null ? `約 ${fmtDur(p.load_est_sec)}` : "—",
+    tileOf("第一次載入", p?.load_sec != null ? `${fmt(p.load_sec, 0)}秒` : p?.load_est_sec != null ? `約${fmtDur(p.load_est_sec)}` : "—",
       p?.load_sec != null ? "上次實際載入" : "依磁碟速度估"));
   c.appendChild(est);
 
@@ -688,10 +690,11 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
 const SPEC_LABEL = { off: "關", mtp: "MTP", ngram: "n-gram" };
 function perfBox(n, m, st, running, toggle, redraw) {
   const d = el("details", "run-perf");
-  d.open = !!st.perfOpen;
+  d.setAttribute("name", "run-more");          // 跟「高階：啟動引數」一次只展開一區，兩區都開頁面會超過兩屏
+  d.open = !!st.perfOpen && !st.argsBox?.d.open;
   d.addEventListener("toggle", () => { st.perfOpen = d.open; });
   const lv = m.safe_level || 0;
-  const sumText = [`Flash Attention ${effFa(m, st) === "off" ? "關" : "開"}`, `KV ${KV_LABEL[effKv(m, st)]}`,
+  const sumText = [`Flash Attention ${faText(effFa(m, st))}`, `KV ${KV_LABEL[effKv(m, st)]}`,
     (m.spec_modes || []).length ? `推測解碼${SPEC_LABEL[st.spec] || "關"}` : null,
     `崩潰自動重啟${n.state.engine?.auto_restart === false ? "關" : "開"}`, lv ? `兼容模式第${lv}級` : null].filter(Boolean).join("・");
   const sm = el("summary");
@@ -769,9 +772,17 @@ function perfBox(n, m, st, running, toggle, redraw) {
   return d;
 }
 
-// 高階：啟動引數。完整指令（正在跑的那一份，或照現在的設定按下啟動會用的）＋自訂引數（跟著這顆模型存，下次啟動或重新載入時生效）
+// 高階：啟動引數。完整指令（正在跑的那一份，或照現在的設定按下啟動會用的）＋自訂引數（跟著這顆模型存，下次啟動或重新載入時生效）。
+// 上面的設定一改就整塊重畫，這一區要沿用同一個元素：展開狀態與自訂引數框裡打到一半的字都不能被清掉，只重抓指令
 function launchArgsBox(n, m, slot, running, st) {
+  const box = st.argsBox;
+  if (box && box.key === n.id + "/" + m.id) {
+    box.running = running;
+    box.refresh();
+    return box.d;
+  }
   const d = el("details", "run-adv");
+  d.setAttribute("name", "run-more");          // 跟「效能與穩定」同一組，一次只展開一區
   const sm = el("summary", null, "高階：啟動引數");
   const tag = el("span", "chip warn", "已自訂");
   tag.hidden = !m.custom_args;
@@ -779,26 +790,26 @@ function launchArgsBox(n, m, slot, running, st) {
   d.appendChild(sm);
   const body = el("div");
   d.appendChild(body);
-  let loaded = false;
-  d.addEventListener("toggle", async () => {
-    if (!d.open || loaded) return;
-    loaded = true;
-    loading(body);
-    let r;
+  const me = st.argsBox = { key: n.id + "/" + m.id, d, running, refresh: () => {} };
+  const fetchArgs = () => {
     const q = new URLSearchParams({ model: m.id, kv: st.kv || "f16", fa: st.fa || "auto", spec: st.spec || "off" });
     if (st.ctx) q.set("ctx", String(st.ctx));
-    try { r = await api(`/api/node/${n.id}/llama/args?${q}`); } catch (ex) { errNote(body, ex.message); loaded = false; return; }
+    return api(`/api/node/${n.id}/llama/args?${q}`);
+  };
+  let built = false;
+  d.addEventListener("toggle", async () => {
+    if (!d.open || built) return;
+    built = true;
+    loading(body);
+    let r;
+    try { r = await fetchArgs(); } catch (ex) { errNote(body, ex.message); built = false; return; }
     body.textContent = "";
-    body.appendChild(el("p", "small muted", !r.cmd ? "這台還沒有推理引擎，裝好之後這裡會顯示完整的啟動指令。"
-      : r.running ? "這顆正在跑，完整的啟動指令（金鑰只放檔案位置，不在指令裡）："
-        : "還沒啟動：照上面選的設定，按下啟動會用這一行（埠號與分層以實際啟動時為準）："));
-    if (r.cmd) {
-      const pre = el("pre", "code-pre mono small run-cmd code-block");
-      HL.paint(pre, r.cmd, "sh");
-      const cp = el("button", "btn sm", "複製指令");
-      cp.onclick = () => copyText(r.cmd);
-      body.append(pre, cp);
-    }
+    const intro = el("p", "small muted");
+    const pre = el("pre", "code-pre mono small run-cmd code-block");
+    const cp = el("button", "btn sm", "複製指令");
+    let cmd = "", fillText = "";
+    cp.onclick = () => copyText(cmd);
+    body.append(intro, pre, cp);
     const ta = el("textarea", "mono");
     ta.rows = 2;
     ta.maxLength = 2000;
@@ -815,7 +826,6 @@ function launchArgsBox(n, m, slot, running, st) {
     const save = el("button", "btn sm primary", "儲存引數");
     const fill = el("button", "btn sm", "填入目前全部參數");
     fill.title = "把上面那行指令裡能改的參數全部填進來，直接改數字（寫了 -ngl、-c之後自動分層與上下文就照你的）";
-    fill.hidden = !r.fill;
     const reset = el("button", "btn sm", "恢復自動");
     reset.hidden = !r.args;
     const help = el("a", "link-btn", "llama-server 參數說明");
@@ -825,6 +835,25 @@ function launchArgsBox(n, m, slot, running, st) {
     const err = el("div");
     row.append(help, el("span", "spacer"), fill, reset, save);
     body.append(note, row, err);
+    // 只換指令那一塊；輪到舊的請求晚回來時不蓋掉新的
+    let seq = 0;
+    const paint = (x) => {
+      cmd = x.cmd || "";
+      fillText = x.fill || "";
+      intro.textContent = !x.cmd ? "這台還沒有推理引擎，裝好之後這裡會顯示完整的啟動指令。"
+        : x.running ? "這顆正在跑，照目前設定的完整啟動指令（金鑰只放檔案位置，不在指令裡；自訂引數改過要重新載入才會照新的跑）："
+          : "還沒啟動：照上面選的設定，按下啟動會用這一行（埠號與分層以實際啟動時為準）：";
+      pre.hidden = cp.hidden = !x.cmd;
+      if (x.cmd) HL.paint(pre, x.cmd, "sh");
+      fill.hidden = !x.fill;
+    };
+    me.refresh = async () => {
+      const my = ++seq;
+      let x;
+      try { x = await fetchArgs(); } catch (ex) { errNote(err, ex.message); return; }
+      if (my === seq) paint(x);
+    };
+    paint(r);
     const put = async (text, okText) => {
       errNote(err, "");
       let out;
@@ -834,15 +863,16 @@ function launchArgsBox(n, m, slot, running, st) {
       reset.hidden = tag.hidden = !out.args;
       m.custom_args = !!out.args;
       toast(okText, "ok");
+      me.refresh();
     };
-    fill.onclick = () => { ta.value = r.fill; ta.focus(); };
-    reset.onclick = () => put("", running ? "已清空自訂引數；按「套用設定並重新載入」就回到自動" : "已清空自訂引數，回到自動產生的參數");
-    save.onclick = () => put(ta.value, running ? "已儲存；按「套用設定並重新載入」才會生效" : "已儲存；下次啟動這顆時生效");
+    fill.onclick = () => { ta.value = fillText; ta.focus(); };
+    reset.onclick = () => put("", me.running ? "已清空自訂引數；按「套用設定並重新載入」就回到自動" : "已清空自訂引數，回到自動產生的參數");
+    save.onclick = () => put(ta.value, me.running ? "已儲存；按「套用設定並重新載入」才會生效" : "已儲存；下次啟動這顆時生效");
   });
   return d;
 }
 
-const fmtDur = (sec) => sec >= 90 ? `${Math.floor(sec / 60)} 分 ${Math.round(sec % 60)} 秒` : `${Math.round(sec)} 秒`;
+const fmtDur = (sec) => sec >= 90 ? `${Math.floor(sec / 60)}分${Math.round(sec % 60)}秒` : `${Math.round(sec)}秒`;
 
 // 啟動：沒有語言模型欄位就先建一格「主模型」；換模型的請求進行中，每秒問一次載入進度，只更新進度卡
 async function startModel(n, m, slot, st, btn, err, prog, statusHolder, force = false) {
@@ -975,7 +1005,6 @@ function engineWarnBox(n) {
 
 /* 模型崩潰：每次全站更新看一遍每台每個欄位的崩潰紀錄，新的才跳通知（同一筆不重複）；
    停下來沒有自動重啟的，在對話頁與執行頁上方掛橫幅，給「重新啟動模型」 */
-const CRASH_SEEN_KEY = "xconsole-crash-seen";
 function crashText(n, s, cr) {
   const who = `${n.name}的${s.model || s.role}`;
   const lv = cr.level ? `兼容模式第${cr.level}級` : "";
@@ -983,23 +1012,27 @@ function crashText(n, s, cr) {
     safe_restart: `${who}顯示卡計算出錯，已改用${lv}重新啟動。剛才沒答完的問題請重新送出。`,
     given_up: cr.gpu_error ? `${who}五級兼容模式都試過了，還是出顯示卡計算錯誤，先停下來了。`
       : `${who} 10分鐘內自動重啟了3次還是退出，先停下來了。`,
-    stopped: `${who}意外退出了。崩潰自動重啟關著，所以停著沒重開。` }[cr.action] || `${who}意外退出了。`;
+    stopped: cr.gpu_error ? `${who}顯示卡計算出錯退出了。崩潰自動重啟關著，所以停著沒重開，也沒有自動改用兼容模式；打開崩潰自動重啟，下次出錯會自動一級一級退到兼容模式。`
+      : `${who}意外退出了。崩潰自動重啟關著，所以停著沒重開。` }[cr.action] || `${who}意外退出了。`;
 }
 
+// 只通知開著頁面時才發生的崩潰：每台機器第一次讀到狀態時已經有的事件當成看過（沒處理完的由橫幅顯示），
+// 不靠瀏覽器存的紀錄，換瀏覽器或清掉資料也不會把舊的再跳一次，也不受電腦時鐘不準影響
+const CRASH_SEEN = new Set();
+const CRASH_BASE = new Set();
 function crashNotify() {
-  let seen;
-  try { seen = new Set(JSON.parse(localStorage.getItem(CRASH_SEEN_KEY) || "[]")); } catch (_) { seen = new Set(); }
-  let added = false;
-  (S.fleet?.nodes || []).forEach((n) => (n.state?.slots || []).forEach((s) => {
-    const cr = s.crash;
-    if (!cr) return;
-    const key = `${n.id}:${s.id}:${cr.at}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    added = true;
-    if (Date.now() / 1000 - cr.at < 3600) toast(crashText(n, s, cr), cr.action === "restart" || cr.action === "safe_restart" ? "warn" : "bad");
-  }));
-  if (added) { try { localStorage.setItem(CRASH_SEEN_KEY, JSON.stringify([...seen].slice(-200))); } catch (_) { /* 存不了就只在這個分頁記 */ } }
+  (S.fleet?.nodes || []).forEach((n) => {
+    if (!n.state) return;
+    const first = !CRASH_BASE.has(n.id);
+    CRASH_BASE.add(n.id);
+    (n.state.slots || []).forEach((s) => {
+      const cr = s.crash;
+      const key = cr && `${n.id}:${s.id}:${cr.at}`;
+      if (!cr || CRASH_SEEN.has(key)) return;
+      CRASH_SEEN.add(key);
+      if (!first) toast(crashText(n, s, cr), cr.action === "restart" || cr.action === "safe_restart" ? "warn" : "bad");
+    });
+  });
   syncCrashBanner();
 }
 
@@ -1095,9 +1128,9 @@ function progressCard(m) {
       pctEl.textContent = `${pct}%`;
       fill.style.width = `${pct}%`;
       const sec = r.elapsed_sec ?? Math.round((Date.now() - t0) / 1000);
-      sub.textContent = [`已用 ${fmtDur(sec)}`, r.read_gib != null && r.total_gib ? `讀了 ${fmt(r.read_gib)} / ${fmt(r.total_gib)} GiB` : null,
+      sub.textContent = [`已用${fmtDur(sec)}`, r.read_gib != null && r.total_gib ? `讀了${fmt(r.read_gib)} / ${fmt(r.total_gib)} GiB` : null,
         r.read_mbps != null && r.stage === "read" ? `每秒${fmt(r.read_mbps, 0)} MB` : null,
-        r.eta_sec != null ? `約再 ${fmtDur(r.eta_sec)}` : null].filter(Boolean).join("・");
+        r.eta_sec != null ? `約再${fmtDur(r.eta_sec)}` : null].filter(Boolean).join("・");
       const ht = r.hint || "";
       if (hint.textContent !== ht) hint.textContent = ht;
       hint.hidden = !ht;

@@ -141,6 +141,14 @@ def recommend_tests():
           and a["plan_by_ctx"]["65536"]["kv_gib"] == k16)
     lib2 = {"gguf": [{**m, "safe_level": 4}], "hdd": False}
     R.plan_installed(state, lib2)
+    # 記憶體頻寬沒填：算不出速度，推薦全是「放得下」，首選主卡照樣要有（概覽與模型頁只看這一個）
+    dense = {"ctx_train": 131072, "kv_full_bpt": 131072, "kv_swa_bpt": 0, "swa_window": 0, "layers": 40, "active_frac": 1.0, "moe": False}
+    cat = [{"repo": f"x/{n}-GGUF", "title": n, "use": "chat", "profile": dense,
+            "quants": [{"stem": "m-Q4_K_M", "quant": "Q4_K_M", "size_gib": sz}]} for n, sz in (("a", 8), ("b", 4))]
+    nobw = {"pools": {**state["pools"]}, "chip": {"bandwidth_gbs": None}}
+    rec = R.recommend(nobw, {"free_gib": 500, "gguf": [], "downloads": []}, cat)
+    lv = sorted({x["level"] for x in rec["items"]})
+    check("頻寬未知時推薦全是放得下，首選取放得下的第一名", lv == ["ok"] and rec["featured"] == rec["top"][0] == "x/a-GGUF", (lv, rec["featured"], rec["top"]))
     check("兼容模式第4級不載看圖元件：規劃不算它", lib2["gguf"][0]["plan"]["need_gib"] < a["plan"]["need_gib"],
           (lib2["gguf"][0]["plan"]["need_gib"], a["plan"]["need_gib"]))
 
@@ -168,6 +176,9 @@ def js_tests():
         re.search(r"const kvKeyOf = [^\n]*", pages).group(0),
         re.search(r"const kvFactorOf = [^\n]*", pages).group(0),
         re.search(r"const KV_LABEL = [^\n]*", pages).group(0),
+        re.search(r"const faText = [^\n]*", pages).group(0),
+        re.search(r"const fmtDur = [^\n]*", pages).group(0),
+        src("highlight.js"),
         re.search(r"const LOG_TS = [^\n]*", pages).group(0),
         fn_body(pages, "function logLevel("), fn_body(pages, "function actualText("), fn_body(pages, "function monTips("),
         re.search(r"const fmtSpeed = [^\n]*", app).group(0),
@@ -182,6 +193,9 @@ const out = {
   fac: [kvFactorOf({}, { kv: "q8_0", fa: "on" }), kvFactorOf({}, { kv: "q8_0", fa: "off" }), kvFactorOf({ safe_level: 1 }, { kv: "q4_0" })],
   lv: [logLevel("0.01.000.000 E bad"), logLevel("0.01.000.000 W hmm"), logLevel("0.01.000.000 I ok"), logLevel("[xConsole]引擎結束"),
        logLevel("error: failed to load")],
+  actAuto: actualText({ kind: "llama", actual: {}, perf: { fa: "auto", kv: "f16" } }),
+  dur: [fmtDur(5), fmtDur(125)],
+  hl: HL.tokens("llama-server -m /m/x-v1.5-Q4.gguf -t 8", "sh").filter((t) => t[0] === "num").map((t) => t[1]),
   act: actualText({ kind: "llama", actual: { gpu_layers: 30, total_layers: 33, ctx: 32768 }, perf: { fa: "on", kv: "q8_0", spec: "mtp", level: 2 } }),
   tips: monTips({ gpus: [{ id: "0", total_gib: 24, used_gib: 23.5, use: 2, temp: 88 }], ram: { total_gib: 64, used_gib: 63 },
                   slots: [{ busy: true, cpu_pct: 80 }] }),
@@ -204,6 +218,9 @@ console.log(JSON.stringify(out));
     check("KV精度的倍數跟代理、推薦同一組", abs(o["fac"][0] - 34 / 64) < 1e-9 and abs(o["fac"][1] - (34 / 64 + 1) / 2) < 1e-9 and o["fac"][2] == 1, o["fac"])
     check("執行日誌：錯誤紅、警告黃、xConsole的提示藍", o["lv"] == ["lv-e", "lv-w", "", "lv-x", "lv-e"], o["lv"])
     check("執行中的實際放法：層數、上下文、效能選項、兼容等級", all(t in o["act"] for t in ("顯示卡上30/33層", "上下文32K", "KV Q8", "MTP", "兼容模式第2級")), o["act"])
+    check("Flash Attention沒選過不帶-fa：照實寫「自動」", "Flash Attention 自動" in o["actAuto"], o["actAuto"])
+    check("載入時間中文與數字之間不加空格", o["dur"] == ["5秒", "2分5秒"], o["dur"])
+    check("指令高亮：只有獨立的數字上色，v1.5這種檔名裡的不算", o["hl"] == ["8"], o["hl"])
     check("監測提示：顯示記憶體快滿、系統記憶體快滿、太熱、沒用上顯示卡", len(o["tips"]) == 4 and "快滿" in o["tips"][0], o["tips"])
     check("  一切正常時不提示", o["calm"] == [], o["calm"])
 
@@ -224,8 +241,13 @@ def guard_tests():
     check("換上下文或KV精度都用新的每token大小重算分層", "planAt(m, ctx, kvKeyOf(m, st))" in run
           and "kvFactorOf(m, st)" in fn_body(pages, "function drawSettings("))
     args = fn_body(pages, "function launchArgsBox(")
-    check("完整啟動指令不必先啟動、有語法高亮", "HL.paint(pre, r.cmd" in args and "還沒啟動" in args and 'q.set("ctx"' in args)
+    check("完整啟動指令不必先啟動、有語法高亮", "HL.paint(pre, x.cmd" in args and "還沒啟動" in args and 'q.set("ctx"' in args)
     check("  自訂參數框有「填入目前全部參數」與「恢復自動」、標「已自訂」", "填入目前全部參數" in args and "恢復自動" in args and "已自訂" in args)
+    check("  上面的設定一改：沿用同一區（展開狀態、打到一半的自訂引數都留著），只重抓指令",
+          "st.argsBox" in args and "box.refresh()" in args and "return box.d;" in args)
+    check("  存檔或恢復自動後重抓完整指令", "me.refresh();" in fn_body(args, "const put = async"))
+    check("  效能與穩定、高階兩區一次只展開一區（頁面不超過兩屏）", 'setAttribute("name", "run-more")' in args and 'setAttribute("name", "run-more")' in perf)
+    check("  兼容模式鎖住的KV與推測解碼按鈕看得出不能按", ".run-kv button:disabled" in css and ".run-spec button:disabled" in css)
     check("  命令列旗標另外上色", '"attr"' in hl and "--?[A-Za-z]" in hl)
     check("執行日誌依等級上色（只接新增的行）", "add.forEach((ln) => pre.appendChild(logLine(ln)))" in fn_body(pages, "function runLogBox(")
           and ".log-ln.lv-e" in css and ".log-ln.lv-w" in css)
@@ -235,7 +257,9 @@ def guard_tests():
     check("載入卡：讀取速度與偏慢的原因", "r.read_mbps" in pc and "r.hint" in pc)
     check("崩潰：全站更新時通知、對話頁橫幅與一鍵重啟", "crashNotify();" in fn_body(app, "async function refresh(")
           and "crash-holder" in chat and "syncCrashBanner();" in chat and "重新啟動模型" in fn_body(pages, "function crashBanners("))
-    check("  同一次崩潰不重複通知", "CRASH_SEEN_KEY" in fn_body(pages, "function crashNotify("))
+    cn = fn_body(pages, "function crashNotify(")
+    check("  只通知開著頁面時發生的崩潰：每台第一次讀到的當成看過，不靠瀏覽器存的紀錄",
+          "CRASH_BASE" in cn and "if (!first) toast(" in cn and "localStorage" not in cn)
     check("  橫幅沒變不重畫（不抖）", "holder.dataset.sig === sig" in fn_body(pages, "function syncCrashBanner("))
     check("引擎與顯示卡不配：概覽與執行頁都提醒", "engineWarnBox(n)" in fn_body(pages, "function viewHome(") and "engineWarnBox(n)" in run)
     mon = fn_body(pages, "function viewMonitor(")
@@ -243,7 +267,11 @@ def guard_tests():
     check("  CPU與記憶體每2秒只改文字", 'querySelector(\'[data-k="cpu"]\')' in mon and "a.textContent !== cpuT" in mon)
     tier = fn_body(app, "function tierBar(")
     check("容量尺：最右邊有硬碟段", "硬碟・兜底" in tier and "TIER_DISK_PCT" in tier and "rec.store?.free_gib" in fn_body(app, "function hwCard("))
+    check("  窄到放不下標籤的段只留數字、標籤放提示", "ResizeObserver" in tier and '"tight"' in tier and ".tier-seg.tight b" in css)
+    check("監測卡標題不被數值擠成一字一行", ".mon-head b { white-space: nowrap; flex: none; }" in css)
     check("偵測不到顯示卡：給管理員「手動指定」", "有顯示卡？手動指定" in fn_body(app, "function hwCard(") and "openMachineSettings" in fn_body(app, "function hwCard("))
+    check("  首選主卡概覽與推薦分頁同一個來源", "|| top[0]" not in fn_body(app, "function recTop(")
+          and "rec.items.find((x) => x.repo === rec.featured)" in fn_body(app, "function recList("))
     check("推薦：概覽與推薦分頁都有首選主卡", "recFeatured(" in fn_body(app, "function recTop(") and "recFeatured(" in fn_body(app, "function recList(")
           and all(t in fn_body(app, "function recFeatured(") for t in ("預計速度", "放在哪", "量化", "首選")))
     arch = fn_body(app, "function archText(")

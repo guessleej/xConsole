@@ -551,7 +551,6 @@ def recommend(state, library, catalog):
                               "stem": job.get("stem")} if job else None})
     rank = {"smooth": 0, "ok": 1, "disk": 2, "no": 3, "unknown": 4}
     order = sorted(items, key=lambda x: (rank[x["level"]], x["order"]))
-    featured = next((x for x in order if x["level"] == "smooth"), None)
     top = [x["repo"] for x in order if x["level"] in ("smooth", "ok")][:3]
     if not top:
         # 這台記憶體小，沒有放得進記憶體的：照樣推薦用硬碟跑得最快的幾個（一般人的電腦也要跑得起來，慢沒關係）
@@ -560,8 +559,9 @@ def recommend(state, library, catalog):
             return (p or {}).get("tok_s") or 0
         disk = sorted((x for x in items if x["level"] == "disk" and x["pick"]), key=lambda x: -speed(x))
         top = [x["repo"] for x in disk][:3]
+    # 首選主卡：跑得順的第一名；記憶體頻寬沒填時全是「放得下」，就取放得下的第一名。概覽與模型頁都只看這一個
     return {"capacity": cap, "items": items, "top": top,
-            "featured": featured["repo"] if featured else None,
+            "featured": top[0] if top else None,
             "assumptions": _assumptions(cap)}
 
 
@@ -882,7 +882,7 @@ def recommend_sd(state, sdlib, catalog):
                       "job": {"id": job["id"], "done": job.get("done"), "total": job.get("total")} if job else None})
     rank = {"smooth": 0, "ok": 1, "no": 2, "unknown": 3}
     order = sorted(items, key=lambda x: (rank[x["level"]], x["order"]))
-    return {"capacity": cap, "items": items, "featured": next((x["repo"] for x in order if x["level"] == "smooth"), None),
+    return {"capacity": cap, "items": items, "featured": next((x["repo"] for x in order if x["level"] in ("smooth", "ok")), None),
             "models": [{**m, "edit": sd_edit_cap(m.get("kind"), m.get("defaults"))} for m in lib.get("models") or []],
             "root": lib.get("root"), "free_gib": lib.get("free_gib"),
             "sd_cli": lib.get("sd_cli"), "building": lib.get("building")}

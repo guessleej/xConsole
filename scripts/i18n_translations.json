@@ -2014,7 +2014,7 @@
 "ja": "{0} で {1} を検出しました。推奨メモリアーキテクチャは「{2}」です。確認すると推奨と試算が正確になります",
 "ko": "{0}에서 {1}을(를) 감지했습니다. 권장 메모리 아키텍처는 '{2}'입니다. 확인해야 추천과 추산이 정확해집니다"
 },
-"{0} 分 {1} 秒": {
+"{0}分{1}秒": {
 "en": "{0} min {1} s",
 "ja": "{0} 分 {1} 秒",
 "ko": "{0}분 {1}초"
@@ -2215,6 +2215,11 @@
 "ko": "{0} 설정"
 },
 "{0} 秒": {
+"en": "{0} s",
+"ja": "{0} 秒",
+"ko": "{0}초"
+},
+"{0}秒": {
 "en": "{0} s",
 "ja": "{0} 秒",
 "ko": "{0}초"
@@ -7374,7 +7379,7 @@
 "ja": "使用中",
 "ko": "사용"
 },
-"已用 {0}": {
+"已用{0}": {
 "en": "Elapsed {0}",
 "ja": "経過 {0}",
 "ko": "경과 {0}"
@@ -12439,7 +12444,7 @@
 "ja": "約 NT$ {0}",
 "ko": "약 NT$ {0}"
 },
-"約 {0}": {
+"約{0}": {
 "en": "About {0}",
 "ja": "約 {0}",
 "ko": "약 {0}"
@@ -12459,7 +12464,7 @@
 "ja": "残り約",
 "ko": "남은 시간 약"
 },
-"約再 {0}": {
+"約再{0}": {
 "en": "About {0} left",
 "ja": "残り約 {0}",
 "ko": "약 {0} 남음"
@@ -13704,7 +13709,7 @@
 "ja": "読み込み済み",
 "ko": "읽음"
 },
-"讀了 {0} / {1} GiB": {
+"讀了{0} / {1} GiB": {
 "en": "Read {0} / {1} GiB",
 "ja": "{0} / {1} GiB 読み込み済み",
 "ko": "{0} / {1} GiB 읽음"
@@ -14939,10 +14944,10 @@
 "ja": "このモデルは生成中です。完了するかキャンセルしてから削除してください",
 "ko": "이 모델은 생성 중입니다. 완료되거나 취소한 후 삭제하세요"
 },
-"這顆正在跑，完整的啟動指令（金鑰只放檔案位置，不在指令裡）：": {
-"en": "This model is running; full launch command (the key is referenced only by file location, not in the command):",
-"ja": "このモデルは実行中です。完全な起動コマンド（キーはファイルの場所のみで、コマンドには含まれません）：",
-"ko": "이 모델은 실행 중입니다. 전체 실행 명령(키는 파일 위치만 표시하며 명령에 포함되지 않음):"
+"這顆正在跑，照目前設定的完整啟動指令（金鑰只放檔案位置，不在指令裡；自訂引數改過要重新載入才會照新的跑）：": {
+"en": "This model is running; full launch command for the current settings (the key is referenced only by file location, not in the command; changed custom arguments take effect after a reload):",
+"ja": "このモデルは実行中です。現在の設定での完全な起動コマンド（キーはファイルの場所のみで、コマンドには含まれません。カスタム引数を変更した場合は再読み込み後に反映されます）：",
+"ko": "이 모델은 실행 중입니다. 현재 설정의 전체 실행 명령(키는 파일 위치만 표시하며 명령에 포함되지 않음. 사용자 지정 인수를 바꾸면 다시 불러온 뒤 적용됨):"
 },
 "這顆的存放區在機械硬碟上，從硬碟按需讀取會比 SSD 慢約十倍。建議到「模型 › 存放區」把存放區改到 SSD 再執行。": {
 "en": "This model's storage is on an HDD; reading from it on demand is about ten times slower than from an SSD. We recommend moving model storage to an SSD under \"Models › Model storage\" before running.",
@@ -34188,5 +34193,15 @@
 "en": " layers did not fit on the GPU and run in system memory, which is noticeably slower. Close programs using VRAM, reduce the context, or use a smaller quantization to fit everything on the GPU.",
 "ja": " 層が GPU に入りきらずシステムメモリで動いているため、明らかに遅くなります。VRAM を使うプログラムを閉じる、コンテキストを小さくする、または一段小さい量子化にすれば、すべて GPU に載せられます。",
 "ko": "개 레이어가 GPU에 들어가지 않아 시스템 메모리에서 실행되므로 확실히 느려집니다. VRAM을 쓰는 프로그램을 닫거나 컨텍스트를 줄이거나 한 단계 작은 양자화로 바꾸면 모두 GPU에 올릴 수 있습니다."
+},
+"{0}顯示卡計算出錯退出了。崩潰自動重啟關著，所以停著沒重開，也沒有自動改用兼容模式；打開崩潰自動重啟，下次出錯會自動一級一級退到兼容模式。": {
+"en": "{0} hit a GPU compute error and exited. Auto-restart on crash is off, so it stays stopped and did not switch to compatibility mode; turn on auto-restart and the next error will step down one compatibility level at a time.",
+"ja": "{0} が GPU の計算エラーで終了しました。クラッシュ時の自動再起動がオフのため、止まったままで互換モードにも切り替えていません。自動再起動をオンにすると、次にエラーが出たとき互換モードへ 1 段階ずつ自動で下がります。",
+"ko": "{0}이(가) GPU 연산 오류로 종료되었습니다. 충돌 시 자동 재시작이 꺼져 있어 멈춘 채로 있고 호환 모드로도 바꾸지 않았습니다. 자동 재시작을 켜면 다음 오류 때 호환 모드로 한 단계씩 자동으로 내려갑니다."
+},
+"顯示卡計算出錯退出了。崩潰自動重啟關著，所以停著沒重開，也沒有自動改用兼容模式；打開崩潰自動重啟，下次出錯會自動一級一級退到兼容模式": {
+"en": "hit a GPU compute error and exited. Auto-restart on crash is off, so it stays stopped and did not switch to compatibility mode; turn on auto-restart and the next error will step down one compatibility level at a time",
+"ja": "が GPU の計算エラーで終了しました。クラッシュ時の自動再起動がオフのため、止まったままで互換モードにも切り替えていません。自動再起動をオンにすると、次にエラーが出たとき互換モードへ 1 段階ずつ自動で下がります",
+"ko": "이(가) GPU 연산 오류로 종료되었습니다. 충돌 시 자동 재시작이 꺼져 있어 멈춘 채로 있고 호환 모드로도 바꾸지 않았습니다. 자동 재시작을 켜면 다음 오류 때 호환 모드로 한 단계씩 자동으로 내려갑니다"
 }
 }

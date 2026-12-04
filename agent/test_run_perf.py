@@ -165,6 +165,73 @@ def argv_tests():
         A._llama_help = real
 
 
+def crash_replay_tests(cfg, raw):
+    """走查重現的順序：顯示卡出錯→第1級→恢復一般模式→關自動重啟→一般錯誤再當。
+    記錄檔每次重啟接著寫，第二次不能讀到第一次的顯示卡錯誤，也不能蓋掉剛才的恢復。"""
+    log = A.engine_file("c1", "-llama.log")
+    path = os.path.abspath("/m/crashy/model.gguf")
+    r = A.registry()
+    r["machine"]["auto_restart"] = True
+    r.pop("llama_safe_levels", None)
+    A.save_json(A.REGISTRY, r)
+    A.save_json(cfg, {**raw, "model": "/m/crashy/model.gguf"})
+    with open(log, "w", encoding="utf-8") as fh:
+        fh.write("0.01.000.000 I starting\n")
+    state = {"st": "active", "pid": 10}
+    calls = []
+    real = (A.unit_state, A.scan_gguf)
+    A.unit_state = lambda u: state["st"]
+    A.scan_gguf = lambda reg=None: (None, [{"id": "crashy", "path": "/m/crashy/model.gguf"}], None)
+    ctl = lambda unit, verb: (A.note_intent(unit, verb), calls.append(verb))  # noqa: E731
+    pid_of = lambda unit: state["pid"]  # noqa: E731
+    try:
+        A._INTENT.clear()
+        A._CRASH_SEEN.clear()
+        A._LOG_MARK.clear()
+        A.crash_check(A.registry(), now=2000, ctl=ctl, pid_of=pid_of)
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write("0.02.000.000 E ggml_vulkan: Device lost\n")
+        state.update(st="activating", pid=None)
+        A.crash_check(A.registry(), now=2003, ctl=ctl, pid_of=pid_of)
+        eq("重現①顯示卡出錯：第1級", (A.load_json(cfg, {}).get("safe_level"), A.registry()["llama_safe_levels"].get(path)), (1, 1))
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write("0.01.000.000 I starting again\n")
+        A._INTENT.clear()
+        state.update(st="active", pid=11)
+        A.crash_check(A.registry(), now=2100, ctl=ctl, pid_of=pid_of)
+        eq("重現②按恢復一般模式", A.safe_reset("crashy")[0], 200)
+        eq("  跑著的設定檔也回到第0級", (A.load_json(cfg, {}).get("safe_level"), A.registry().get("llama_safe_levels", {}).get(path)), (0, None))
+        A.set_run_prefs({"auto_restart": False})
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write("0.05.000.000 E unexpected abort\n")
+        state.update(st="failed", pid=None)
+        A.crash_check(A.registry(), now=2200, ctl=ctl, pid_of=pid_of)
+        ev = A.crash_events("c1")[-1]
+        eq("重現③一般錯誤：不算顯示卡出錯（沒讀到上一次的Device lost）", (ev["action"], ev["gpu_error"]), ("stopped", False))
+        eq("  恢復一般模式沒被蓋掉", (A.load_json(cfg, {}).get("safe_level"), A.registry().get("llama_safe_levels", {}).get(path)), (0, None))
+        eq("  原因是這一次的錯誤", "unexpected abort" in ev["reason"], True)
+        # 代理重開時服務早已在跑：之前寫的不算這個行程的
+        A._LOG_MARK.clear()
+        A._CRASH_SEEN.clear()
+        A.set_run_prefs({"auto_restart": True})
+        state.update(st="active", pid=12)
+        A.crash_check(A.registry(), now=2300, ctl=ctl, pid_of=pid_of)
+        state.update(pid=13)
+        A.crash_check(A.registry(), now=2303, ctl=ctl, pid_of=pid_of)
+        eq("代理重開後的第一次崩潰：不讀代理起來前的舊記錄", A.crash_events("c1")[-1]["gpu_error"], False)
+        # 主控台剛重開（30秒內）新行程一起來就算數：緊接著當掉也要抓到，不能被當成主控台自己停的
+        n = len(A.crash_events("c1"))
+        A.note_intent("xc-c1-llama.service", "restart")
+        t = time.time()
+        state.update(st="active", pid=14)
+        A.crash_check(A.registry(), now=t + 1, ctl=ctl, pid_of=pid_of)
+        state.update(st="failed", pid=None)
+        A.crash_check(A.registry(), now=t + 4, ctl=ctl, pid_of=pid_of)
+        eq("剛重開就當：照樣抓到", len(A.crash_events("c1")), n + 1)
+    finally:
+        A.unit_state, A.scan_gguf = real
+
+
 def crash_tests():
     eq("顯示卡出錯（第0級）：降一級兼容模式重啟", A.crash_decide([], 1000, True, True, 0), ("safe_restart", 1))
     eq("顯示卡又出錯（第3級）：再降一級", A.crash_decide([], 1000, True, True, 3), ("safe_restart", 4))
@@ -172,7 +239,7 @@ def crash_tests():
     eq("一般的意外退出：照原設定重啟", A.crash_decide([100, 200], 1000, True, False, 0), ("restart", 0))
     eq("10分鐘內已經自動重啟3次：停下來", A.crash_decide([500, 600, 700], 1000, True, False, 2), ("given_up", 2))
     eq("超過10分鐘的不算", A.crash_decide([100, 200, 300], 1000, True, False, 0), ("restart", 0))
-    eq("自動重啟關著：不重啟，但顯示卡出錯照樣記下一級", A.crash_decide([], 1000, False, True, 1), ("stopped", 2))
+    eq("自動重啟關著：不重啟，也不替使用者改兼容等級", A.crash_decide([], 1000, False, True, 1), ("stopped", 1))
     c = A.crash_classify("load ok\n0.01.000.000 E CUDA error: an illegal memory access was encountered\n")
     eq("記錄裡有CUDA illegal memory access：算顯示卡計算出錯", (c["gpu_error"], "illegal memory access" in c["reason"]), (True, True))
     eq("一般的錯誤不算顯示卡出錯", A.crash_classify("0.0.0.0 E main: failed to bind port\n")["gpu_error"], False)
@@ -185,7 +252,7 @@ def crash_tests():
     reg["slots"] = [{"id": "c1", "role": "主模型", "kind": "llama", "unit": "xc-c1-llama.service", "config": cfg, "model": "crashy"}]
     A.save_json(A.REGISTRY, reg)
     with open(A.engine_file("c1", "-llama.log"), "w", encoding="utf-8") as fh:
-        fh.write("0.01.000.000 I starting\n0.02.000.000 E ggml_cuda_compute_forward: CUDA error: an illegal memory access\n")
+        fh.write("0.01.000.000 I starting\n")
     state = {"st": "active", "pid": 100}
     calls = []
     real_state = A.unit_state
@@ -195,8 +262,11 @@ def crash_tests():
     try:
         A._INTENT.clear()
         A._CRASH_SEEN.clear()
+        A._LOG_MARK.clear()
         eq("第一輪只記下行程", A.crash_check(A.registry(), now=1000, ctl=ctl, pid_of=pid_of), [])
         eq("行程沒變：不是崩潰", A.crash_check(A.registry(), now=1003, ctl=ctl, pid_of=pid_of), [])
+        with open(A.engine_file("c1", "-llama.log"), "a", encoding="utf-8") as fh:
+            fh.write("0.02.000.000 E ggml_cuda_compute_forward: CUDA error: an illegal memory access\n")
         state.update(st="activating", pid=None)
         eq("行程不見了：抓到意外退出", A.crash_check(A.registry(), now=1006, ctl=ctl, pid_of=pid_of), ["c1"])
         eq("  顯示卡出錯：設定檔改成兼容第1級", A.load_json(cfg, {}).get("safe_level"), 1)
@@ -206,6 +276,8 @@ def crash_tests():
         eq("  記下事件給畫面（動作、等級、原因）", (ev["action"], ev["level"], ev["gpu_error"], bool(ev["level_text"])), ("safe_restart", 1, True, True))
         state.update(st="active", pid=200)
         A.crash_check(A.registry(), now=1009, ctl=ctl, pid_of=pid_of)
+        with open(A.engine_file("c1", "-llama.log"), "a", encoding="utf-8") as fh:
+            fh.write("0.03.000.000 E vk::Result::eErrorDeviceLost\n")
         state.update(pid=300)
         A.crash_check(A.registry(), now=1050, ctl=ctl, pid_of=pid_of)
         eq("再當一次：往下退到第2級", A.load_json(cfg, {}).get("safe_level"), 2)
@@ -235,6 +307,7 @@ def crash_tests():
                                          A.registry().get("llama_safe_levels", {}).get(os.path.abspath("/m/crashy/model.gguf"))), (None, None))
     finally:
         A.unit_state = real_state
+    crash_replay_tests(cfg, RAW)
 
     # 服務檔與代理自己看管的服務都照開關
     real = (A.SYSTEMD, A.sh)

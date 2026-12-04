@@ -49,7 +49,7 @@ const HL = (() => {
     php: [["com", String.raw`\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/`], ["str", STR], ["var", String.raw`\$\w+`], ["num", NUM], ["w", String.raw`[A-Za-z_]\w*`]],
     // 命令列旗標（-ngl、--ctx-size）另外上色，長長一行啟動指令才看得出哪個值屬於哪個參數
     sh: [["com", "#[^\\n]*"], ["str", STR], ["var", String.raw`\$\{?[\w:-]+\}?`], ["attr", String.raw`(?:^|[ \t])--?[A-Za-z][\w-]*`],
-      ["num", NUM], ["w", String.raw`[A-Za-z_][\w-]*`]],
+      ["num", NUM + String.raw`(?![\w.])`], ["w", String.raw`[A-Za-z_./~][\w./~:+@%,-]*`]],
     sql: [["com", String.raw`--[^\n]*|\/\*[\s\S]*?\*\/`], ["str", STR], ["num", NUM], ["w", String.raw`[A-Za-z_]\w*`]],
     bat: [["com", String.raw`(?:^|\n)\s*(?:rem\b|::)[^\n]*`], ["str", STR], ["var", String.raw`%[\w~]+%?|![\w]+!`], ["w", String.raw`[A-Za-z_]\w*`]],
     css: [["com", String.raw`\/\*[\s\S]*?\*\/`], ["str", STR], ["meta", "@[\\w-]+"], ["num", String.raw`#[0-9a-fA-F]{3,8}\b|-?\d*\.?\d+(?:px|em|rem|%|vh|vw|s|ms|deg|fr)?\b`],
