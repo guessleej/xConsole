@@ -72,7 +72,7 @@ else:
     sm = os.path.join(BIN, "nvidia-smi")
     with open(sm, "w") as fh:
         fh.write(f'#!/bin/sh\nexec "{sys.executable}" "{os.path.join(BIN, "fake_smi.py")}" "$@"\n')
-    os.chmod(sm, 0o755)
+    os.chmod(sm, 0o700)
 os.environ["FAKE_SMI_STATE"] = SMI_STATE
 PATH0 = os.environ.get("PATH", "")
 
