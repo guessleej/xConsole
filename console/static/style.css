@@ -1346,6 +1346,27 @@ input.switch:checked::after { transform: translateX(18px); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .file-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
 .agent-tree { max-height: 260px; overflow: auto; background: var(--panel); padding: 8px; border-radius: 8px; white-space: pre; }
+.agent-mem p { margin: 4px 0; }
+.agent-mem-todo { margin: 4px 0 8px; padding-left: 20px; }
+.agent-mem-todo li { padding: 2px 0; overflow-wrap: anywhere; }
+.agent-mem-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.agent-mem-edit { width: 100%; min-height: 320px; font-size: 14.5px; }
+.agent-slash { display: flex; flex-direction: column; gap: 2px; }
+.agent-slash[hidden] { display: none; }
+.agent-slash-item { display: flex; align-items: baseline; gap: 10px; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.agent-slash-item:hover, .agent-slash-item:focus-visible { background: var(--bg-hover); }
+.skill-import { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.skill-import-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.skill-import-row input[type="text"] { flex: 1 1 320px; }
+.skill-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+.skill-row { padding: 10px 12px; background: var(--panel); border-radius: var(--radius-sm); }
+.skill-row.off { color: var(--ink-2); }
+.skill-row p { margin: 4px 0 0; }
+.skill-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.skill-name { font-weight: 700; }
+.skill-desc { overflow-wrap: anywhere; }
+.skill-doc { max-height: 420px; overflow: auto; white-space: pre-wrap; background: var(--panel); padding: 10px; border-radius: 8px; }
+.skill-files { max-height: 160px; overflow: auto; background: var(--panel); padding: 8px; border-radius: 8px; }
 .prov-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
 .prov-row + .prov-row { border-top: 1px solid var(--line); }
 .prov-row .chip { margin-left: 8px; }
