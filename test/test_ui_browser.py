@@ -274,12 +274,12 @@ def test_home_quiet(pg):
 UNTRANSLATED = """() => { const out = new Set();
   const w = document.createTreeWalker(document.querySelector('#app'), NodeFilter.SHOW_TEXT);
   let n; while ((n = w.nextNode())) {
-    // 管理者取的名稱（機器「本機」、欄位「主腦」）是資料，照設計不翻；推薦清單的模型說明另案決定
+    // 管理者取的名稱（機器「本機」、欄位「主腦」）是資料，照設計不翻；推薦清單與首選主卡的模型說明另案決定
     const t = n.nodeValue.replace(/本機|主腦/g, '').trim();
     if (!t || !/[\u3400-\u9fff]/.test(t)) continue;
     if (typeof I18N !== 'undefined' && I18N.data && I18N.data.has(t)) continue;   // 伺服器回的資料（金鑰名稱等），照設計不翻
     const p = n.parentElement;
-    if (!p || p.closest(I18N_SKIP) || p.closest('[hidden]') || p.closest('.rec-row, .rec-list') || !p.offsetParent) continue;
+    if (!p || p.closest(I18N_SKIP) || p.closest('[hidden]') || p.closest('.rec-row, .rec-list, .rec-meta') || !p.offsetParent) continue;
     out.add(t.slice(0, 60)); }
   return [...out]; }"""
 

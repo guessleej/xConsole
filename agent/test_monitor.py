@@ -81,7 +81,7 @@ A.probe_gpus = lambda: [{"id": "0", "name": "RTX", "use": 40, "temp": 61, "power
 lv = A.live_stats()
 A.registry, A.unit_state, A.unit_rss_gib, A.probe_gpus = orig_reg, orig_state, orig_rss, orig_gpus
 case("/live：每張卡的使用率、溫度、功耗、顯示記憶體", lv["gpus"] == [{"id": "0", "name": "RTX", "use": 40, "temp": 61, "power": 120,
-                                                        "total_gib": 24.0, "used_gib": 6.0}], lv["gpus"])
+                                                        "total_gib": 24.0, "used_gib": 6.0, "why": None}], lv["gpus"])
 case("  只列有服務的欄位，帶狀態與佔用的系統記憶體", [(s["id"], s["state"], s["ram_gib"]) for s in lv["slots"]] == [("main", "active", 3.25)], lv["slots"])
 case("  有記憶體總量與已用、CPU核心數", lv["ram"]["total_gib"] > 0 and 0 <= lv["ram"]["used_gib"] <= lv["ram"]["total_gib"]
      and lv["cpu"]["cores"] == os.cpu_count())
@@ -113,8 +113,8 @@ mon = re.search(r"function viewMonitor\(\) \{(.*?)\n\}", PG, re.S).group(1)
 case("監測頁只換有變的數字：卡片建一次，表格內容沒變不重畫", "liveLoop(n.id, grid, onLive)" in mon and "dataset.sig === sig" in mon
      and "dataset.sig !== sig" in mon and "innerHTML" not in mon)
 case("  讀不到的數值寫「讀不到」，不寫0", '"讀不到"' in mon and '"使用率讀不到"' in mon)
-case("執行頁換上下文：用預先算好的那一份重畫分層與速度", "const p = planAt(m, st.ctx);" in PG and "st.replan(ctx)" in PG
-     and "drawSettings(right, n, cur, planAt(cur, st.ctx)" in PG)
+case("執行頁換上下文或KV精度：用預先算好的那一份重畫分層與速度", "const p = planAt(m, st.ctx, kvKeyOf(m, st));" in PG and "st.replan(ctx)" in PG
+     and "drawSettings(right, n, cur, planAt(cur, st.ctx, kvKeyOf(cur, st))" in PG)
 case("  執行中的狀態列每2秒只換文字", "liveLoop(n.id, statusHolder, (lv) => statusLive(statusHolder, n, rs, lv))" in PG
      and "b.textContent !== text" in PG)
 case("  分層寫出剩幾層專家放系統記憶體、記憶體種類", "層專家放這裡" in PG and "n.state.mem_kind" in PG)

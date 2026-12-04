@@ -918,8 +918,11 @@ pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size:
   border-radius: 9px; padding: 6px 10px; min-width: 0; overflow: hidden;
   display: flex; flex-direction: column; justify-content: center; line-height: 1.25; color: #fff;
 }
-.tier-seg b { font-size: 14px; white-space: nowrap; }
-.tier-seg span { font-size: 14px; opacity: .95; white-space: nowrap; }
+.tier-seg b { font-size: 14px; white-space: nowrap; overflow: hidden; }
+.tier-seg span { font-size: 14px; opacity: .95; white-space: nowrap; overflow: hidden; }
+.tier-seg.tight { padding: 6px; }
+.tier-seg.tight b { display: none; }
+.tier-mem .tier-seg { min-width: 64px; }
 .tier-seg.gpu { background: var(--brand); }
 .tier-seg.ram { background: #1f5f8b; }
 .tier-seg.floor { background: repeating-linear-gradient(135deg, rgba(22, 32, 42, .08) 0 8px, rgba(22, 32, 42, .14) 8px 16px); color: var(--ink-2); }
@@ -1136,7 +1139,7 @@ html.viewer-open { overflow: hidden; }
 }
 .hf-hit:hover, .hf-hit:focus-visible { background: var(--bg-hover); outline: none; }
 .hf-hit .mono { font-weight: 600; overflow-wrap: anywhere; }
-.run-ctx button:disabled { opacity: .45; cursor: not-allowed; }
+.run-ctx button:disabled, .run-kv button:disabled, .run-spec button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---- 網頁對話與助理：對話在區塊裡捲動，頁面本身不會越來越長 */
 .chat-target { max-width: 360px; }
@@ -1586,8 +1589,8 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .mon-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .mon-card { display: flex; flex-direction: column; gap: 4px; }
 .mon-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.mon-head b { overflow-wrap: anywhere; }
-.mon-v { font-size: 22px; font-weight: 700; white-space: nowrap; }
+.mon-head b { white-space: nowrap; flex: none; }
+.mon-v { font-size: 22px; font-weight: 700; min-width: 0; text-align: right; overflow-wrap: anywhere; }
 .mon-v.warn { color: var(--warn-t); }
 .mon-v.bad { color: var(--bad); }
 .plan-bar i.warn { background: var(--warn); }
@@ -1626,6 +1629,55 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .t-attr { color: var(--hl-attr); }
 .t-add { background: var(--hl-add); display: inline-block; width: 100%; }
 .t-del { background: var(--hl-del); display: inline-block; width: 100%; }
+
+/* 執行頁：效能與穩定、完整啟動指令、實際放法、啟動失敗的修復按鈕 */
+.run-perf { margin: 12px 0; background: var(--panel); border-radius: var(--radius-sm); padding: 10px 12px; }
+.run-perf summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.run-perf-body { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.run-perf-body .switch-row { margin: 0; }
+.run-perf-body .note { margin: 0; }
+.run-perf-body .note .btn { margin-top: 8px; }
+.run-adv summary .chip { margin-left: 8px; }
+.run-cmd.code-block { background: #0f1820; color: #e8eef3; padding: 10px 12px; }
+.sb-actual { flex-basis: 100%; }
+.status-bar .sb-note { flex-basis: 100%; margin: 0; }
+.load-hint { margin: 8px 0 0; }
+.engine-warn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.engine-warn p { margin: 0 0 4px; }
+
+/* 執行日誌依等級上色：錯誤紅、警告黃、xConsole自己的提示藍、時間戳灰（深底） */
+.log-ln.lv-e { color: #ff8a80; }
+.log-ln.lv-w { color: #ffd166; }
+.log-ln.lv-x { color: #8ecbff; }
+.log-ln .lv-t { color: #a9b6c1; }
+
+/* 模型崩潰橫幅（對話頁、執行頁） */
+.crash-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.crash-banner { background: rgba(198, 40, 40, .08); display: flex; flex-direction: column; gap: 6px; }
+.crash-banner p { margin: 0; }
+.crash-reason { overflow-wrap: anywhere; color: var(--ink-2); }
+
+/* 容量尺：記憶體各層＋最右邊的硬碟段 */
+.tier-mem { display: flex; gap: 4px; min-width: 0; }
+.tier-seg.disk { background: #55636e; }
+
+/* 推薦清單的首選主卡 */
+.rec-featured { background: rgba(191, 24, 31, .05); border-radius: var(--radius-sm); padding: 16px 18px; margin-bottom: 12px;
+  display: flex; flex-direction: column; gap: 10px; }
+.rec-feat-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rec-featured p { margin: 0; }
+.rec-feat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rec-feat-tile { background: var(--card); border-radius: var(--radius-sm); padding: 8px 12px; display: flex; flex-direction: column; gap: 2px;
+  min-width: 0; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(22, 32, 42, .06); }
+.rec-featured .rec-act { justify-content: flex-start; }
+@media (max-width: 600px) { .rec-feat-tiles { grid-template-columns: 1fr; } }
+
+/* 已安裝清單：剛匯入的那一列 */
+tbody tr.hl td { background: rgba(191, 24, 31, .06); }
+
+/* 監測頁的提示 */
+.mon-tips { display: flex; flex-direction: column; gap: 8px; }
+.mon-tips .note, .mon-gpunote { margin: 0 0 10px; }
 
 /* ---- 畫圖：參考圖格（最多4張）、LoRA、畫幅（比例＋清晰度或自訂寬高） */
 .sd-picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
