@@ -4718,11 +4718,11 @@ class Handler(BaseHTTPRequestHandler):
             if not node:
                 return self._json(404, {"error": "沒有這台機器"})
             cmds = STORE.safety_list(node["id"])
-            report = None
+            chats_rep = None
             if any(c["kind"] in ("chats", "wipe") and c["state"] == "done" for c in cmds):
                 code, got = call_node(node["id"], "/chats/clear", timeout=8)
-                report = got if code == 200 and isinstance(got, dict) and got.get("id") else None
-            return self._json(200, {"cmds": cmds, "kinds": SAFETY_KINDS, "chats_report": report,
+                chats_rep = got if code == 200 and isinstance(got, dict) and got.get("id") else None
+            return self._json(200, {"cmds": cmds, "kinds": SAFETY_KINDS, "chats_report": chats_rep,
                                     "disabled": node.get("disabled_by_admin"), "revoked": node.get("revoked"),
                                     "push": node.get("link") == "push", "online": LINK.online(node["id"]) if node.get("link") == "push" else None})
         m = re.fullmatch(r"/api/node/([\w.-]+)/machine", path)
