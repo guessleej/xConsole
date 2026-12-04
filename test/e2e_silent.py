@@ -93,7 +93,7 @@ def app_preinstall():
     import app_updater as U
     if not (WIN or MAC):
         return U
-    name, url, sha = U.release_asset(OLD_APP)
+    name, url, sha = U.release_asset(OLD_APP, os.environ.get("GH_TOKEN"))
     path = U.download(url, sha, os.path.join(W, name))
     if MAC:
         mnt = tempfile.mkdtemp(prefix="xc-old-")
@@ -104,6 +104,22 @@ def app_preinstall():
         r = sh(["powershell", "-NoProfile", "-Command", f"Start-Process '{path}' -ArgumentList '/S' -Wait"])
     print("先裝舊版：", r.returncode, r.stderr[-300:], flush=True)
     return U
+
+
+def app_token():
+    """CI 的唯讀權杖放進 root 的狀態資料夾給更新元件用：共用出口的 CI 機器不帶權杖，一小時 60 次很快用完。"""
+    tok = os.environ.get("GH_TOKEN")
+    if not tok or not (WIN or MAC):
+        return
+    if WIN:
+        d = os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "xConsole", ".xconsole", "app-update")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "github-token"), "w", encoding="utf-8") as fh:
+            fh.write(tok)
+        return
+    d = "/Library/Application Support/xConsole/app-update"
+    subprocess.run(["sudo", "sh", "-c", f'umask 077 && mkdir -p "{d}" && cat > "{d}/github-token"'], input=tok, text=True,
+                   check=True)
 
 
 def app_installed_now(U):
@@ -151,6 +167,7 @@ def remote_update(cport, ccert, ck):
     check("  退回上一版：還沒更新過，略過並說明", st == 200 and c["steps"][0]["state"] == "skipped", c)
 
     U = app_preinstall()
+    app_token()
     before = app_installed_now(U)
     print("更新前：", before, flush=True)
     st, c = campaign(cport, ccert, ck, {"kind": "app", "version": NEW_APP, "scope": {"nodes": ["LAB01"]}, "canary": 1})

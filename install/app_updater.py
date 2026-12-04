@@ -60,10 +60,21 @@ def asset_rx(version):
     return rf"xConsole_{v}_{'arm64' if arm else 'amd64'}\.deb"
 
 
-def release_asset(version):
-    """回 (檔名, 下載網址, sha256)。網址與 sha256 一律自己問 GitHub，不收別人給的。"""
-    req = urllib.request.Request(f"{GH_API}/repos/{REPO}/releases/tags/v{version}",
-                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "xconsole-app-updater"})
+def gh_token(status_dir):
+    """狀態資料夾裡放了 github-token（只放唯讀的公開權杖）就帶上：一小時 5,000 次，不帶時同一個出口一小時只有 60 次。"""
+    try:
+        with open(os.path.join(status_dir, "github-token"), encoding="utf-8") as fh:
+            return fh.read(4096).strip() or None
+    except OSError:
+        return None
+
+
+def release_asset(version, token=None):
+    """回 (檔名, 下載網址, sha256)。網址與 sha256 一律自己問 GitHub，不收別人給的；權杖只送給 GH_API。"""
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "xconsole-app-updater"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(f"{GH_API}/repos/{REPO}/releases/tags/v{version}", headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             rel = json.loads(r.read(4 << 20))
@@ -275,7 +286,7 @@ def run(version, req_id, status_dir):
         if not old:
             return put("done", f"已經是 {version}", rows)
         put("working", f"下載 v{version} 的安裝檔並核對 sha256", rows)
-        name, url, sha = release_asset(version)
+        name, url, sha = release_asset(version, gh_token(status_dir))
         dl = os.path.join(status_dir, "dl")
         os.makedirs(dl, mode=0o700, exist_ok=True)
         for f in os.listdir(dl):
