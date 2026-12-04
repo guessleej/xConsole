@@ -8179,9 +8179,22 @@ SD_KEEP = 300                    # 作品牆翻得到的件數；更早的連檔
 SD_RAM_SELF = 2.0                # sd-cli 自己（讀檔緩衝、CPU 端張量）要的系統記憶體，GiB
 SD_COMPUTE = {"image": 2.0, "video": 0.3}   # 每百萬像素（影片是每一格）的計算緩衝，GiB；經驗值，產過一次改用實測
 SD_PROGRESS_RX = re.compile(r"\|\s*(\d+)/(\d+)\s*-\s*([\d.]+)\s*(s/it|it/s)")
+# 畫圖可到4K（4096×4096約1,600萬像素）；影片模型都在480P、720P訓練，邊長2048已是上限
+SD_MAX_SIDE = {"image": 4096, "video": 2048}
+SD_MAX_SECS = 20
+SD_REFS_MAX = 4                  # 改圖模型與多圖參考一次最多參考幾張
+SD_LORA_MAX = 8
+SD_LORA_NAME_RX = re.compile(r"[A-Za-z0-9][\w.+-]{0,120}")   # 會寫進提示詞的<lora:名稱:強度>，不能有冒號與角括號
+SD_UP_NAME_RX = re.compile(r"[A-Za-z0-9][\w.+-]{0,150}")
+SD_UP_EXT = {"model": SD_EXT, "lora": (".safetensors",)}   # LoRA不收.ckpt：那是pickle，載入時能執行任意程式
 _SD_LOCK = threading.Lock()
 _GEN = {"jobs": None, "proc": None}
 _GEN_LOCK = threading.Lock()
+
+
+def sd_max_frames(fps, step):
+    """最長SD_MAX_SECS秒：格數＝秒數×每秒格數＋1，再留一個對齊的空間（Wan 4n+1、LTX 8n+1）。"""
+    return SD_MAX_SECS * int(fps) + max(int(step), 1)
 
 
 def sd_root(reg=None):
@@ -8270,6 +8283,146 @@ def sd_library():
             "downloads": [j for j in downloads_list() if j.get("sd_model")]}
 
 
+def sd_lora_dir(reg=None):
+    return os.path.join(sd_root(reg), "lora")
+
+
+def sd_local_dir(reg=None):
+    """從瀏覽器匯入的畫圖／影片模型檔：跟Hugging Face下載的分開放，刪除時才分得清楚是誰的。"""
+    return os.path.join(sd_root(reg), "local")
+
+
+def sd_loras(reg=None):
+    d = sd_lora_dir(reg)
+    out = []
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        stem, ext = os.path.splitext(f)
+        full = os.path.join(d, f)
+        if ext.lower() in SD_UP_EXT["lora"] and SD_LORA_NAME_RX.fullmatch(stem) and os.path.isfile(full):
+            out.append({"name": stem, "file": f, "size_gib": round(os.path.getsize(full) / GIB, 3)})
+    return out
+
+
+def sd_lora_list():
+    """順便建好LoRA資料夾：管理者按「開啟LoRA資料夾」是要把檔案拖進去，資料夾不存在就打不開。"""
+    reg = registry()
+    d = sd_lora_dir(reg)
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    return {"items": sd_loras(reg), "dir": d}
+
+
+def sd_lora_delete(name):
+    hit = next((x for x in sd_loras() if x["name"] == name), None)
+    if not hit:
+        return 404, {"error": "沒有這個LoRA"}
+    if any(j["state"] == "running" and any(lr.get("name") == name for lr in j.get("loras") or []) for j in sd_jobs_list()):
+        return 409, {"error": "正在產生的那一件用到這個LoRA，等它產完再刪"}
+    os.remove(inside(sd_lora_dir(), hit["file"]))
+    return 200, {"ok": True, "freed_gib": hit["size_gib"]}
+
+
+def sd_pick_loras(raw, reg=None):
+    """這次要套的LoRA：名稱一定要是LoRA資料夾裡有的，強度0～1.5；強度0的不套。回[{name, weight, size_gib}]。"""
+    if raw in (None, ""):
+        return []
+    if not isinstance(raw, list) or len(raw) > SD_LORA_MAX:
+        raise ValueError(f"LoRA一次最多疊{SD_LORA_MAX}個")
+    have = {x["name"]: x for x in sd_loras(reg)}
+    out = []
+    for x in raw:
+        name = str((x or {}).get("name") or "") if isinstance(x, dict) else ""
+        if name not in have:
+            raise ValueError(f"LoRA資料夾裡沒有「{name[:60]}」，可能被刪掉了，請重新選")
+        try:
+            w = round(float(x.get("weight") if x.get("weight") is not None else 1.0), 2)
+        except (TypeError, ValueError):
+            raise ValueError("LoRA強度要是數字") from None
+        if not 0 <= w <= 1.5:
+            raise ValueError("LoRA強度要在0～1.5之間")
+        if w and name not in {o["name"] for o in out}:
+            out.append({"name": name, "weight": w, "size_gib": have[name]["size_gib"]})
+    return out
+
+
+def sd_file_ok(path):
+    """匯入的模型檔或LoRA檔頭對不對：GGUF看魔術字；safetensors看開頭8位元組的標頭長度與緊接的JSON。"""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(9)
+        size = os.path.getsize(path)
+    except OSError:
+        return False
+    if head[:4] == b"GGUF":
+        return True
+    if len(head) == 9 and head[8:9] == b"{":
+        n = struct.unpack("<Q", head[:8])[0]
+        return 2 <= n <= min(size - 8, 100 << 20)
+    return False
+
+
+def _sd_up_paths(kind, name):
+    if kind not in SD_UP_EXT:
+        raise ValueError("只能匯入畫圖／影片模型檔或LoRA")
+    if not SD_UP_NAME_RX.fullmatch(name or "") or not name.lower().endswith(SD_UP_EXT[kind]) \
+            or (kind == "lora" and not SD_LORA_NAME_RX.fullmatch(os.path.splitext(name)[0])):
+        raise ValueError("檔名只能用英數、底線、點、加號、連字號，"
+                         + ("LoRA只收.safetensors" if kind == "lora" else "模型檔只收.gguf、.safetensors、.sft"))
+    d = sd_lora_dir() if kind == "lora" else sd_local_dir()
+    return d, inside(d, name), inside(d, name + ".part")
+
+
+def sd_upload_status(kind, name):
+    try:
+        _, final, part = _sd_up_paths(kind, name)
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    out = {"exists": os.path.exists(final), "received": os.path.getsize(part) if os.path.exists(part) else 0}
+    if out["exists"]:
+        out.update(size=os.path.getsize(final), edge_sha256=edge_sha256(final))
+    return 200, out
+
+
+def sd_upload_chunk(kind, name, offset, total, data):
+    """分塊收檔，續傳規則同GGUF上傳；最後一塊到齊才看檔頭、改成正式檔名。"""
+    try:
+        d, final, part = _sd_up_paths(kind, name)
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    if os.path.exists(final):
+        return 409, {"error": f"{name} 已經在了，要換掉請先刪除舊的"}
+    if not (0 <= offset < total) or offset + len(data) > total or not data:
+        return 400, {"error": "分塊的位置或大小不對"}
+    with _UP_LOCK:
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        if offset != have:
+            return 409, {"error": "要從已收到的位置接著送", "received": have}
+        if offset == 0:
+            os.makedirs(d, mode=0o700, exist_ok=True)
+            free = disk_free(d)[0]
+            if total / GIB + 10 >= free:
+                return 400, {"error": f"磁碟不夠：檔案 {total / GIB:.1f} GiB，存放區只剩 {free} GiB（另需保留 10 GiB）"}
+        with open(part, "ab") as fh:
+            fh.write(data)
+        have += len(data)
+        if have < total:
+            return 200, {"received": have}
+        if not sd_file_ok(part):
+            os.remove(part)
+            return 400, {"error": "上傳完了，但檔頭不是GGUF也不是safetensors，已刪除"}
+        os.replace(part, final)
+    return 200, {"received": have, "done": True, "name": name}
+
+
+def sd_upload_cancel(kind, name):
+    try:
+        _, _, part = _sd_up_paths(kind, name)
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    if os.path.exists(part):
+        os.remove(part)
+    return 200, {"ok": True}
+
+
 def _clean_text(v, lim, name, multiline=False):
     v = str(v or "").strip()
     bad = r"[\x00-\x08\x0b-\x1f\x7f]" if multiline else r"[\x00-\x1f\x7f]"
@@ -8290,9 +8443,10 @@ def sd_check_defaults(d, kind):
         out["fps"] = int(d.get("fps") or 24)
     except (TypeError, ValueError):
         raise ValueError("尺寸、步數、引導強度、影格數要是數字") from None
+    side = SD_MAX_SIDE[kind]
     for k in ("width", "height"):
-        if not 64 <= out[k] <= 2048 or out[k] % 16:
-            raise ValueError("寬與高要在 64～2048 之間，而且是 16 的倍數")
+        if not 64 <= out[k] <= side or out[k] % 16:
+            raise ValueError(f"寬與高要在 64～{side} 之間，而且是 16 的倍數")
     if not 1 <= out["steps"] <= 150:
         raise ValueError("步數要在 1～150 之間")
     if not 0 <= out["cfg"] <= 30:
@@ -8301,8 +8455,12 @@ def sd_check_defaults(d, kind):
     step = int(d.get("frame_step") or 8)
     if step not in (1, 4, 8):
         raise ValueError("影格規則只能是 1、4、8")
-    if kind == "video" and not (1 <= out["frames"] <= 241 and (step == 1 or out["frames"] % step == 1)):
-        raise ValueError(f"影格數要在 1～241 之間，而且是 {step} 的倍數加 1（例：{'、'.join(str(step * k + 1) for k in (2, 4, 6))}）")
+    if not 1 <= out["fps"] <= 60:
+        raise ValueError("每秒格數要在 1～60 之間")
+    top = sd_max_frames(out["fps"], step)
+    if kind == "video" and not (1 <= out["frames"] <= top and (step == 1 or out["frames"] % step == 1)):
+        raise ValueError(f"影格數要在 1～{top} 之間（最長 {SD_MAX_SECS} 秒），而且是 {step} 的倍數加 1"
+                         f"（例：{'、'.join(str(step * k + 1) for k in (2, 4, 6))}）")
     if step != 8:
         out["frame_step"] = step
     # 這顆模型固定的參數（清單上寫，使用者這次產圖不能改）
@@ -8333,8 +8491,6 @@ def sd_check_defaults(d, kind):
         if not 1 <= hs <= 150 or not 0 <= hc <= 30:
             raise ValueError("高雜訊步數 1～150、引導強度 0～30")
         out["high_steps"], out["high_cfg"] = hs, hc
-    if not 1 <= out["fps"] <= 60:
-        raise ValueError("每秒格數要在 1～60 之間")
     s = d.get("sampler") or "euler"
     if s not in SD_SAMPLERS:
         raise ValueError("取樣方法只能是：" + "、".join(SD_SAMPLERS))
@@ -8362,6 +8518,14 @@ def sd_check_spec(spec):
             role, repo, path = p.get("role"), str(p.get("repo") or ""), str(p.get("path") or "")
             if role not in SD_ROLES or role in roles:
                 raise ValueError(f"元件種類不合法或重複：{role}")
+            if p.get("local") is not None:
+                # 從瀏覽器匯入、已經在這台的檔：只認匯入資料夾裡的檔名
+                name = str(p["local"])
+                if not SD_UP_NAME_RX.fullmatch(name) or not name.lower().endswith(SD_EXT):
+                    raise ValueError(f"匯入的檔名不合法：{name[:80]}")
+                roles.add(role)
+                parts.append({"role": role, "local": name})
+                continue
             if not HF_REPO_RX.fullmatch(repo):
                 raise ValueError(f"Hugging Face 名稱格式是「作者/模型」：{repo}")
             if (not path or path.startswith("/") or ".." in path.split("/") or not path.lower().endswith(SD_EXT)
@@ -8403,11 +8567,21 @@ def sd_download(spec, token=""):
     spec, err = sd_check_spec(spec)
     if err:
         return 400, {"error": err}
-    words = " ".join([spec["id"], spec["title"]] + [f"{p['repo']} {p['path']}" for p in spec["parts"]])
+    words = " ".join([spec["id"], spec["title"], spec.get("catalog") or ""]
+                     + [p.get("local") or f"{p['repo']} {p['path']}" for p in spec["parts"]])
     cn = SD_CN_RX.search(words)
     spec["cn_origin"] = bool(cn)                       # 照樣下載，畫面標「中國來源・政府案不可用」
     trees = {}
     for p in spec["parts"]:
+        if p.get("local"):
+            try:
+                f = inside(sd_local_dir(), p["local"])
+            except ValueError:
+                return 400, {"error": "匯入的檔名不合法"}
+            if not os.path.isfile(f):
+                return 400, {"error": f"這台的匯入資料夾裡沒有 {p['local']}，請重新匯入"}
+            p.update(size=os.path.getsize(f), folder="local", file=p["local"])
+            continue
         if p["repo"] not in trees:
             code, t = hf_tree(p["repo"], token)
             if code != 200:
@@ -8433,14 +8607,14 @@ def sd_download(spec, token=""):
             "cn_origin": bool(cn), "created": (old or {}).get("created") or int(time.time()),
             "measured": (old or {}).get("measured") if old and old.get("parts") == spec["parts"] else None}
         _sd_save(rows, reg)
-    todo = [[p["repo"], p["path"], p["folder"], p["file"]] for p in spec["parts"] if not _sd_have(root, p)]
+    todo = [[p["repo"], p["path"], p["folder"], p["file"]] for p in spec["parts"] if not p.get("local") and not _sd_have(root, p)]
     if not todo:
         return 200, {"ok": True, "id": None, "model": spec["id"], "need_gib": 0}
     with _DL_LOCK:
         if any(j["state"] in ("running", "queued") for j in _DL.values()):
             return 409, {"error": "已經有一個下載在進行，一次只下載一個，避免把網路與磁碟塞滿"}
         jid = secrets.token_hex(4)
-        _DL[jid] = {"id": jid, "repo": spec["parts"][0]["repo"], "stem": spec["quant"] or spec["title"],
+        _DL[jid] = {"id": jid, "repo": todo[0][0], "stem": spec["quant"] or spec["title"],
                     "title": spec["title"], "folder": "sd", "files": todo, "sd_model": spec["id"], "dest": root,
                     "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None,
                     "_token": token, "_cancel": False}
@@ -8478,9 +8652,9 @@ def sd_delete(mid):
     return 200, {"ok": True, "removed": removed, "freed_gib": round(freed / GIB, 1)}
 
 
-def sd_need(m, w, h, frames=1):
-    """產這一件最多要多少記憶體（GiB）：所有權重＋計算緩衝。產過一次之後改用實測的最高用量（同尺寸以下直接用）。"""
-    weights = sum(p["size"] for p in m["parts"]) / GIB
+def sd_need(m, w, h, frames=1, extra=0.0):
+    """產這一件最多要多少記憶體（GiB）：所有權重（含這次疊的LoRA）＋計算緩衝。產過一次之後改用實測的最高用量（同尺寸以下直接用）。"""
+    weights = sum(p["size"] for p in m["parts"]) / GIB + extra
     mp = w * h / 1e6 * (frames if m["kind"] == "video" else 1)
     est = weights + 1.0 + SD_COMPUTE[m["kind"]] * mp
     meas = m.get("measured") or {}
@@ -8495,13 +8669,13 @@ def _is_ltx(m):
     return any(p.get("role") == "diffusion" and "ltx" in f"{p.get('repo', '')}/{p.get('path', '')}".lower()
                for p in m.get("parts", []))
 
-def sd_admit(m, w, h, frames=1, reg=None, hw=None):
+def sd_admit(m, w, h, frames=1, reg=None, hw=None, extra=0.0):
     """產圖前的准入：照三種記憶體架構，用「產圖時最壞剩多少」判斷。plan＝要不要把權重放系統記憶體、用哪張卡。"""
     reg = reg or registry()
     hw = hw if hw is not None else hardware()
     p = pools(reg, hw)
     mm, fl = p["memory_model"], p["floors"]
-    need, weights = sd_need(m, w, h, frames)
+    need, weights = sd_need(m, w, h, frames, extra)
     biggest = max(x["size"] for x in m["parts"]) / GIB
     reasons, warnings, detail, plan = [], [], {}, {"offload": False, "gpu": None}
     tip = "先停掉一個模型、改小尺寸，或換小一級的量化"
@@ -8573,7 +8747,12 @@ def sd_argv(exe, m, root, prm, out, plan):
     a = [exe] + (["-M", "vid_gen"] if m["kind"] == "video" else [])
     for p in m["parts"]:
         a += [SD_ROLES[p["role"]], _sd_path(root, p)]
-    a += ["-p", prm["prompt"], "-W", prm["width"], "-H", prm["height"], "--steps", prm["steps"],
+    prompt = prm["prompt"]
+    if prm.get("loras"):
+        # sd.cpp從提示詞裡的<lora:名稱:強度>找--lora-model-dir底下的同名檔；名稱先前已比對過資料夾裡真的有
+        prompt += "".join(f" <lora:{x['name']}:{x['weight']:g}>" for x in prm["loras"])
+        a += ["--lora-model-dir", os.path.join(root, "lora")]
+    a += ["-p", prompt, "-W", prm["width"], "-H", prm["height"], "--steps", prm["steps"],
           "--cfg-scale", prm["cfg"], "--sampling-method", prm["sampler"], "-s", prm["seed"], "-o", out]
     if prm.get("negative"):
         a += ["-n", prm["negative"]]
@@ -8588,11 +8767,15 @@ def sd_argv(exe, m, root, prm, out, plan):
         a += ["--high-noise-steps", prm["high_steps"], "--high-noise-cfg-scale", prm["high_cfg"],
               "--high-noise-sampling-method", prm["sampler"]]
     if prm.get("init") and prm.get("image") == "ref":
-        # 改圖（Qwen-Image-Edit、FLUX.2 klein）與多圖參考（MiniMax-H3 Ref2VA）：圖片當參考，不是起始畫面
-        a += ["-r", prm["init"]]
+        # 改圖（Qwen-Image-Edit、FLUX.2 klein）與多圖參考（MiniMax-H3 Ref2VA）：圖片當參考，不是起始畫面；
+        # 一次多張就重複給-r，第一張決定構圖
+        for f in [prm["init"]] + list(prm.get("refs") or []):
+            a += ["-r", f]
     elif prm.get("init"):
         # 畫圖：參考圖重繪（strength 越大改越多）；影片：當第一格畫面，接著往下演（LTX、Wan、H3 的圖生影片）
         a += ["-i", prm["init"]] + (["--strength", prm["strength"]] if m["kind"] == "image" else [])
+        if prm.get("end"):
+            a += ["--end-img", prm["end"]]       # 首尾幀：從第一格變到這一格
     if m["kind"] == "image" and (prm.get("count") or 1) > 1:
         a += ["-b", prm["count"]]              # 一次多張：sd-cli 存成 <檔名>_<序號>.png
     if plan.get("offload"):
@@ -9031,8 +9214,24 @@ def sd_generate(body):
         count = int(body.get("count") or 1)
         strength = float(body.get("strength") if body.get("strength") not in (None, "") else 0.75)
         init, init_ext = sd_init_image(body.get("init_image"))
+        end, end_ext = sd_init_image(body.get("end_image"))
+        raw_refs = body.get("ref_images") or []
+        if not isinstance(raw_refs, list) or len(raw_refs) > SD_REFS_MAX:
+            raise ValueError(f"參考圖最多 {SD_REFS_MAX} 張")
+        refs = [sd_init_image(x) for x in raw_refs if x]
+        loras = sd_pick_loras(body.get("loras"), reg)
     except (TypeError, ValueError) as ex:
         return 400, {"error": str(ex) if str(ex) else "種子、張數、重繪強度要是數字"}
+    if refs and prm.get("image") != "ref":
+        return 400, {"error": "這顆模型只用一張參考圖；能同時參考多張的是改圖模型（Qwen-Image-Edit、FLUX.2 klein）與多圖參考影片"}
+    if init is None and refs:
+        (init, init_ext), refs = refs[0], refs[1:]
+    if len(refs) + (init is not None) > SD_REFS_MAX:
+        return 400, {"error": f"參考圖最多 {SD_REFS_MAX} 張"}
+    if end is not None and (m["kind"] != "video" or prm.get("image") == "ref"):
+        return 400, {"error": "只有圖生影片的模型能給最後一格畫面"}
+    if end is not None and init is None:
+        return 400, {"error": "首尾幀要先給第一格畫面，才知道要從哪裡變到最後一格"}
     if prm.get("needs_image") and init is None:
         return 400, {"error": "這顆要先上傳一張圖片（圖生影片／改圖的模型）"}
     if m["kind"] == "image":
@@ -9052,20 +9251,39 @@ def sd_generate(body):
     with _GEN_LOCK:
         if _GEN["proc"] is not None or any(j["state"] == "running" for j in _GEN["jobs"]):
             return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消"}
-    verdict = sd_admit(m, prm["width"], prm["height"], prm.get("frames") or 1, reg)
+    verdict = sd_admit(m, prm["width"], prm["height"], prm.get("frames") or 1, reg, extra=sum(x["size_gib"] for x in loras))
     if not verdict["allow"]:
         return 409, {"error": "擋下來了", "admit": verdict}
     os.makedirs(GEN_DIR, mode=0o700, exist_ok=True)
     jid = secrets.token_hex(4)
     out = f"{jid}.{'webm' if m['kind'] == 'video' else 'png'}"
-    if init is not None:
-        prm["init"] = os.path.join(GEN_DIR, f"{jid}-init.{init_ext}")
-        fd = os.open(prm["init"], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+
+    def keep(data, tag, ext):
+        # 副檔名查固定表換成常數、路徑再驗一次仍在產出資料夾裡，檔名才不會受請求內容左右
+        ext = {"png": "png", "jpg": "jpg", "webp": "webp"}[ext]
+        root = os.path.realpath(GEN_DIR)
+        path = os.path.realpath(os.path.join(root, f"{jid}-{tag}.{ext}"))
+        if not path.startswith(root + os.sep):
+            raise ValueError("參考圖檔名不對")
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "wb") as fh:
-            fh.write(init)
+            fh.write(data)
+        return path
+    if init is not None:
+        prm["init"] = keep(init, "init", init_ext)
+    if end is not None:
+        prm["end"] = keep(end, "end", end_ext)
+    if refs:
+        prm["refs"] = [keep(data, f"ref{k}", ext) for k, (data, ext) in enumerate(refs)]
+    if loras:
+        prm["loras"] = [{"name": x["name"], "weight": x["weight"]} for x in loras]
     argv = sd_argv(exe, m, root, prm, os.path.join(GEN_DIR, out), verdict["plan"])
-    if prm.get("init"):
-        prm["init"] = os.path.basename(prm["init"])       # 工作紀錄只記檔名，不記這台的路徑
+    # 工作紀錄只記檔名，不記這台的路徑
+    for k in ("init", "end"):
+        if prm.get(k):
+            prm[k] = os.path.basename(prm[k])
+    if prm.get("refs"):
+        prm["refs"] = [os.path.basename(x) for x in prm["refs"]]
     env = visible_env([verdict["plan"]["gpu"]]) if verdict["plan"]["gpu"] is not None else {}
     j = {"id": jid, "model": body["model"], "title": m["title"], "kind": m["kind"], **prm, "out": out,
          "state": "running", "phase": "載入模型中", "step": 0, "total": prm["steps"], "s_per_it": None,
@@ -9099,7 +9317,8 @@ def _sd_thumb_name(jid, i):
 
 
 def _sd_files_rm(j):
-    files = sd_outs(j) + ([j["init"]] if j.get("init") else []) + [_sd_thumb_name(j["id"], i) for i in range(4)]
+    files = (sd_outs(j) + [j[k] for k in ("init", "end") if j.get(k)] + list(j.get("refs") or [])
+             + [_sd_thumb_name(j["id"], i) for i in range(4)])
     for f in [os.path.join(GEN_DIR, x) for x in files] + [_sd_log(j["id"])]:
         if os.path.isfile(f):
             os.remove(f)
@@ -9122,18 +9341,25 @@ def sd_job(jid):
 
 
 def sd_output(jid, i=0, init=False):
-    """第 i 張產出（一次多張時）；init＝這件用的參考圖（「用同樣的設定」要帶回去）。"""
+    """第 i 張產出（一次多張時）。init＝這件用過的圖（「用同樣的設定」要帶回去）：True或"init"是第一張參考圖，
+    "end"是最後一格，"ref"是第i張多圖參考（第一張以外的）。"""
     j = _sd_job(jid)
     if init:
-        if not j or not j.get("init"):
-            return 404, {"error": "這件沒有參考圖"}
-        f = os.path.join(GEN_DIR, j["init"])
+        which = "init" if init is True else init
+        if which == "ref":
+            refs = (j or {}).get("refs") or []
+            name = refs[i] if 0 <= i < len(refs) else None
+        else:
+            name = (j or {}).get(which)
+        if not name:
+            return 404, {"error": "這件沒有這張圖"}
+        f = os.path.join(GEN_DIR, name)
         if not os.path.isfile(f):
             return 404, {"error": "參考圖不見了"}
         with open(f, "rb") as fh:
             data = base64.b64encode(fh.read()).decode()
-        ext = j["init"].rsplit(".", 1)[1]
-        return 200, {"mime": {"jpg": "image/jpeg"}.get(ext, f"image/{ext}"), "name": j["init"], "b64": data}
+        ext = name.rsplit(".", 1)[1]
+        return 200, {"mime": {"jpg": "image/jpeg"}.get(ext, f"image/{ext}"), "name": name, "b64": data}
     if not j or j["state"] != "done":
         return 404, {"error": "這件沒有產出"}
     outs = sd_outs(j)
@@ -9409,11 +9635,15 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/thumb/([0-3])", path)
         if m:
             return self._send(*sd_thumb(m.group(1), int(m.group(2))))
-        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})(?:/(output)(?:/([0-3]))?|/(init))?", path)
+        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})(?:/(output)(?:/([0-3]))?|/(init|end)|/(ref)/([0-3]))?", path)
         if m:
-            if m.group(2) or m.group(4):
-                return self._send(*sd_output(m.group(1), int(m.group(3) or 0), init=bool(m.group(4))))
+            if m.group(2):
+                return self._send(*sd_output(m.group(1), int(m.group(3) or 0)))
+            if m.group(4) or m.group(5):
+                return self._send(*sd_output(m.group(1), int(m.group(6) or 0), init=m.group(4) or "ref"))
             return self._send(*sd_job(m.group(1)))
+        if path == "/sd/loras":
+            return self._send(200, sd_lora_list())
         m = re.fullmatch(r"/apiinfo/([\w.-]+)(/brief)?", path)
         if m:
             code, out = api_info(m.group(1), brief=bool(m.group(2)))
@@ -9455,7 +9685,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0].rstrip("/") or "/"
         if not self._auth():
             return None
-        if safety_disabled() and re.fullmatch(r"/library/upload|/(llama|sd)/import", path):
+        if safety_disabled() and re.fullmatch(r"/library/upload|/(llama|sd)/import|/sd/upload", path):
             return self._send(423, dict(DISABLED))
         if path == "/library/upload":
             # 上傳的本文是檔案的位元組，不是 JSON：參數放在網址上（都只是名稱與位置，沒有機密）
@@ -9469,6 +9699,17 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < n <= UP_CHUNK_MAX:
                 return self._send(413, {"error": "一次最多送 64 MB"})
             return self._send(*upload_chunk(g("folder"), g("name"), offset, total, self.rfile.read(n)))
+        if path == "/sd/upload":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            g = lambda k: (qs.get(k) or [""])[0]  # noqa: E731
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                offset, total = int(g("offset")), int(g("total"))
+            except ValueError:
+                return self._send(400, {"error": "分塊的位置或大小不對"})
+            if not 0 < n <= UP_CHUNK_MAX:
+                return self._send(413, {"error": "一次最多送 64 MB"})
+            return self._send(*sd_upload_chunk(g("kind"), g("name"), offset, total, self.rfile.read(n)))
         m = re.fullmatch(r"/(llama|sd)/import", path)
         if m:
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
@@ -9667,10 +9908,19 @@ class Handler(BaseHTTPRequestHandler):
             if not mdl:
                 return self._send(404, {"error": "沒有這顆畫圖／影片模型"})
             try:
-                prm = sd_check_defaults({**mdl["defaults"], **{k: body[k] for k in ("width", "height", "frames") if body.get(k)}}, mdl["kind"])
+                prm = sd_check_defaults({**mdl["defaults"], **{k: body[k] for k in ("width", "height", "frames", "fps") if body.get(k)}},
+                                        mdl["kind"])
+                loras = sd_pick_loras(body.get("loras"))
             except ValueError as ex:
                 return self._send(400, {"error": str(ex)})
-            return self._send(200, sd_admit(mdl, prm["width"], prm["height"], prm.get("frames") or 1))
+            return self._send(200, sd_admit(mdl, prm["width"], prm["height"], prm.get("frames") or 1,
+                                            extra=sum(x["size_gib"] for x in loras)))
+        if path == "/sd/lora/delete":
+            return self._send(*sd_lora_delete(str(body.get("name") or "")))
+        m = re.fullmatch(r"/sd/upload/(status|cancel)", path)
+        if m:
+            fn = sd_upload_status if m.group(1) == "status" else sd_upload_cancel
+            return self._send(*fn(str(body.get("kind") or ""), str(body.get("name") or "")))
         if path == "/sd/generate":
             return self._send(*sd_generate(body))
         m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/(cancel|delete)", path)
@@ -11390,7 +11640,7 @@ DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admi
 DISABLED_OK = re.compile(r"/safety|/chats/clear/[0-9a-f]{24}|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/(update|rollback|app)|/machine"
                          r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs)|/comfy/scan"
                          r"|/library/download/[0-9a-f]{8}/(cancel|remove)|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
-                         r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
+                         r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/sd/upload/(status|cancel)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
 
 
 def safety_state():

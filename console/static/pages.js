@@ -1611,9 +1611,27 @@ async function viewCreate(kind) {
     src.appendChild(b);
   });
   head.appendChild(src);
+  // 畫圖有兩種畫面：表單（一次一張填好送出）、畫布（把圖擺在一起、選幾張當參考接著改）；記住上次用哪一種
+  const mode = kind === "image" && S.createSrc === "engine" ? lsGet("xc.sdMode") || "form" : "form";
+  if (kind === "image" && S.createSrc === "engine") {
+    const mt = el("div", "tabbar src-switch");
+    [["form", "表單"], ["canvas", "畫布"]].forEach(([k, label]) => {
+      const b = el("button", null, label);
+      if (k === mode) b.setAttribute("aria-current", "true");
+      b.onclick = () => { lsSet("xc.sdMode", k); viewCreate(kind); };
+      mt.appendChild(b);
+    });
+    head.appendChild(mt);
+  }
   const dl = el("button", "btn sm", kind === "image" ? "下載畫圖模型" : "下載影片模型");
   dl.onclick = () => { S.libTab = "sd"; S.sdSub = "rec"; go("models"); };
   if (S.createSrc === "engine") head.appendChild(sdFolderButton(n.id));
+  if (isAdmin() && S.createSrc === "engine" && kind === "image") {
+    const rm = el("button", "btn sm", "遠端畫圖服務");
+    rm.title = "接別台的 A1111、Forge、sd-server，或 OpenAI 相容的畫圖 API";
+    rm.onclick = () => openSdRemote(() => { if (S.view === v) viewCreate(kind); });
+    head.appendChild(rm);
+  }
   if (isAdmin() && S.createSrc === "engine") head.appendChild(dl);
   wrap.appendChild(head);
   const holder = el("div");
@@ -1622,11 +1640,15 @@ async function viewCreate(kind) {
   if (!n || !n.online) { holder.appendChild(el("p", "note warn", n ? `${n.name} 連不上。` : "還沒有機器。")); return; }
   loading(holder);
   let rec;
-  try { rec = await getSdRec(n.id); } catch (ex) { errNote(holder, ex.message); return; }
+  try {
+    const [r, remote] = await Promise.all([getSdRec(n.id), kind === "image" ? api("/api/sdremote").then((x) => x.items || [], () => []) : []]);
+    rec = { ...r, remote };
+  } catch (ex) { errNote(holder, ex.message); return; }
   if (S.view !== v || !holder.isConnected) return;
   holder.textContent = "";
   const redraw = () => { delete S.sdRec[n.id]; viewCreate(kind); };
-  holder.appendChild(sdGen(n, rec, redraw, () => { S.libTab = "sd"; S.sdSub = "rec"; go("models"); }, kind));
+  const toRec = () => { S.libTab = "sd"; S.sdSub = "rec"; go("models"); };
+  holder.appendChild(mode === "canvas" ? sdCanvas(n, rec, redraw, toRec) : sdGen(n, rec, redraw, toRec, kind));
   reveal(holder);
 }
 
