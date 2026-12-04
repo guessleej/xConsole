@@ -129,6 +129,7 @@ def remote_update(cport, ccert, ck):
     if WIN:
         helper = os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "xConsole", "xconsole", "app_updater.py")
         check("  更新元件放在代理旁邊（只有 SYSTEM 與系統管理員改得了）", os.path.isfile(helper), helper)
+        check("  顯卡功耗上限元件也在代理旁邊", os.path.isfile(os.path.join(os.path.dirname(helper), "gpu_power.py")))
     elif MAC:
         p = "/Library/Application Support/xConsole/libexec/app_updater.py"
         st = os.stat(p) if os.path.exists(p) else None
@@ -138,6 +139,10 @@ def remote_update(cport, ccert, ck):
         st = os.stat("/usr/local/libexec/xconsole/app_updater.py")
         check("  Linux：更新元件由 root 擁有、別人改不了", st.st_uid == 0 and not st.st_mode & 0o022)
         check("  Linux：systemd path 單元在看要求檔", sh(["systemctl", "is-active", "xconsole-app-update.path"]).stdout.strip() == "active")
+        st = os.stat("/usr/local/libexec/xconsole/gpu_power.py")
+        check("  Linux：顯卡功耗上限元件由 root 擁有、別人改不了", st.st_uid == 0 and not st.st_mode & 0o022)
+        check("  Linux：顯卡功耗上限的 path 單元在看要求檔",
+              sh(["systemctl", "is-active", "xconsole-gpu-power.path"]).stdout.strip() == "active")
 
     st, c = campaign(cport, ccert, ck, {"kind": "agent", "scope": {"nodes": ["LAB01"]}, "canary": 1}, 120)
     check("  分批更新代理：已經是主控台隨附的那一版，直接完成", st == 200 and c["state"] == "done"
@@ -280,7 +285,9 @@ def main():
         check("  移除後代理不在了", not agent_pid(), agent_pid())
         if not WIN and not MAC:
             check("  Linux：主機板識別碼的開機服務也移除了", not os.path.exists("/etc/systemd/system/xconsole-hwid.service"))
-            check("  Linux：遠端更新的 path 單元與 root 那一份也移除了", not os.path.exists("/etc/systemd/system/xconsole-app-update.path")
+            check("  Linux：遠端更新與顯卡功耗上限的 path 單元、root 那一份也移除了",
+                  not os.path.exists("/etc/systemd/system/xconsole-app-update.path")
+                  and not os.path.exists("/etc/systemd/system/xconsole-gpu-power.path")
                   and not os.path.exists("/usr/local/libexec/xconsole"))
         if MAC:
             check("  macOS：遠端更新的 LaunchDaemon 與 root 那一份也移除了",
