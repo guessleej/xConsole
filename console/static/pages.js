@@ -1338,13 +1338,13 @@ async function viewAgent() {
   let clockAt = 0;
   const liveText = (t) => {
     const lv = t.live || {};
-    if (t.state === "waiting_approval" || lv.phase === "approval") return "等你允許執行指令";
+    if (t.state === "waiting_approval" || lv.phase === "approval") return lv.label ? `等你允許呼叫${lv.label}` : "等你允許執行指令";
     const p = lv.path || "";
     if (lv.phase === "writing") return `${lv.tool === "edit_file" ? "正在準備修改" : "正在寫"}${p}（已產生${fmtBytes(lv.bytes || 0)}）`;
     if (lv.phase === "calling") return lv.tool === "run_command" ? "正在準備要執行的指令" : lv.tool === "update_plan" ? "正在更新計畫"
       : lv.tool === "finish" ? "正在寫總結" : `正在準備${TOOL_ZH[lv.tool] || lv.tool || "下一步"}`;
     if (lv.phase === "running") return `正在執行指令：${(lv.command || "").slice(0, 80)}`;
-    if (lv.phase === "tool") return `正在${TOOL_ZH[lv.tool] || lv.tool}${p}`;
+    if (lv.phase === "tool") return lv.label ? `正在呼叫${lv.label}` : `正在${TOOL_ZH[lv.tool] || lv.tool}${p}`;
     if (lv.phase === "answering") return "正在回答";
     if (lv.phase === "working") return "正在處理模型的回覆";
     return "正在思考";
@@ -1429,6 +1429,7 @@ async function viewAgent() {
   };
 
   const askApprove = (t) => {
+    if (t.pending.tool === "mcp") { askMcp(t); return; }
     const d = el("div");
     d.appendChild(el("p", "small", `Agent 想在 ~/xconsole-agent/${t.folder} 裡執行這條指令，請確認它是安全的再允許：`));
     const pre = el("pre", "mono code-pre");
@@ -1448,6 +1449,30 @@ async function viewAgent() {
     const answer = async (allow) => {
       ov.remove();
       try { await api(`/api/agent/tasks/${t.id}/approve`, { method: "POST", body: { allow, always: allow && !floor && cb.checked } }); }
+      catch (ex) { toast(ex.message, "bad"); }
+    };
+    const actions = ov.querySelector(".actions");
+    actions.textContent = "";
+    const no = el("button", "btn", "拒絕");
+    no.onclick = () => answer(false);
+    const yes = el("button", "btn primary", "允許");
+    yes.onclick = () => answer(true);
+    actions.append(no, yes);
+  };
+
+  // MCP工具：服務沒設「呼叫前不詢問」就問；「不再詢問」只記這個服務，不影響指令的詢問
+  const askMcp = (t) => {
+    const p = t.pending;
+    const d = mcpAskBody(p);
+    const cb = el("input");
+    cb.type = "checkbox";
+    const r = el("label", "check-row");
+    r.append(cb, document.createTextNode(` 這個任務不再詢問「${p.server}」的工具`));
+    d.appendChild(r);
+    const ov = modal({ title: `Agent 想呼叫「${p.server}」的工具 ${p.mcp_tool}`, bodyNode: d, hasInput: true });
+    const answer = async (allow) => {
+      ov.remove();
+      try { await api(`/api/agent/tasks/${t.id}/approve`, { method: "POST", body: { allow, always: allow && cb.checked } }); }
       catch (ex) { toast(ex.message, "bad"); }
     };
     const actions = ov.querySelector(".actions");
@@ -1509,15 +1534,15 @@ function agentEntry(x) {
   if (x.type === "tool") {
     const a = x.args || {};
     const at = a.start_line > 1 ? `（第${a.start_line}行起）` : "";
-    r.append(el("span", "chip idle", TOOL_ZH[x.tool] || x.tool),
+    r.append(el("span", "chip idle", x.label || TOOL_ZH[x.tool] || x.tool),
       el("span", "mono small", a.command || (a.path ? a.path + at : "") || (x.tool === "update_plan" ? "" : x.tool === "finish" ? "" : JSON.stringify(a).slice(0, 160))));
   } else {
-    r.append(el("span", "chip " + (x.ok === false ? "bad" : "ok"), x.ok === false ? "失敗" : "完成"), el("span", "small muted", TOOL_ZH[x.tool] || x.tool || ""));
+    r.append(el("span", "chip " + (x.ok === false ? "bad" : "ok"), x.ok === false ? "失敗" : "完成"), el("span", "small muted", x.label || TOOL_ZH[x.tool] || x.tool || ""));
     if (x.text) {
       let out = x.text;
       try {
         const j = JSON.parse(x.text);
-        out = j.error ? j.error : [j.stdout, j.stderr, j.content, j.note, j.files && j.files.join("\n"), j.replaced != null ? `換了${j.replaced}處` : null,
+        out = j.error ? j.error : [j.stdout, j.stderr, j.content, j.note, j.images, j.files && j.files.join("\n"), j.replaced != null ? `換了${j.replaced}處` : null,
           (j.exit_code ?? j.code) != null ? `結束碼${j.exit_code ?? j.code}${j.timed_out ? "（逾時）" : ""}` : null]
           .filter((v) => v !== undefined && v !== null && v !== "").join("\n") || x.text;
       } catch (_) { /* 不是JSON（讀檔回的是帶行號的文字）就照原文 */ }
@@ -1528,6 +1553,14 @@ function agentEntry(x) {
       d.appendChild(pre);
       r.appendChild(d);
     }
+    // MCP工具回傳的圖：直接看縮圖，點開看原圖
+    if (x.image) {
+      const im = el("img", "agent-shot");
+      im.src = x.image;
+      im.alt = "工具回傳的圖片";
+      im.onclick = () => window.open(x.image, "_blank", "noopener");
+      r.appendChild(im);
+    } else if (x.image_big) r.appendChild(el("span", "small muted", "工具回了一張圖，太大沒有留在紀錄裡"));
   }
   return r;
 }
