@@ -5827,6 +5827,72 @@ def start_download(repo, stem, mmproj=None, token=""):
     return 200, {"ok": True, "id": jid, "folder": folder, "size_gib": pick["size_gib"]}
 
 
+MMPROJ_PREF = ("f16", "bf16", "f32", "q8")
+
+
+def mmproj_best(paths):
+    """一個repo常有好幾種精度的看圖投影檔：F16最通用，其次BF16、F32、Q8。"""
+    def rank(p):
+        # 照檔名切成一段一段比：直接找子字串的話，BF16裡面也有F16
+        parts = set(re.split(r"[^a-z0-9]+", os.path.basename(p).lower()))
+        return next((i for i, k in enumerate(MMPROJ_PREF) if k in parts), len(MMPROJ_PREF))
+    return min(paths, key=lambda p: (rank(p), p)) if paths else None
+
+
+def mmproj_repos(folder):
+    """存放區的資料夾名（作者--名稱）推回Hugging Face的repo。下載時名稱的-GGUF拿掉了，三種寫法都試。"""
+    if "--" not in (folder or ""):
+        return []
+    owner, name = folder.split("--", 1)
+    return [f"{owner}/{name}-GGUF", f"{owner}/{name}", f"{owner}/{name}-gguf"]
+
+
+def start_mmproj_download(model_id, repo="", token=""):
+    """替一顆已下載、沒有看圖組件的模型補下載mmproj，放進它自己的資料夾；下次載入就會帶上。"""
+    _, models, _ = scan_gguf()
+    m = next((x for x in models if x["id"] == model_id), None)
+    if not m:
+        return 404, {"error": "存放區裡沒有這顆"}
+    if m.get("mmproj"):
+        return 400, {"error": "這顆已經有看圖組件了，重新載入就會帶上"}
+    root = gguf_root()
+    if m.get("external") or not m.get("folder") or os.path.normcase(os.path.realpath(m["dir"])) == os.path.normcase(os.path.realpath(root)):
+        return 400, {"error": "這顆不在存放區自己的資料夾裡：請把它的mmproj檔放進模型所在的資料夾，再重新載入"}
+    try:
+        dest = inside(root, m["folder"])
+    except ValueError:
+        return 400, {"error": "這顆模型的資料夾不在存放區裡"}
+    cands = [repo] if repo else mmproj_repos(m["folder"])
+    pick, src, err = None, None, None
+    for r in cands:
+        if not HF_REPO_RX.fullmatch(r or ""):
+            continue
+        code, info = hf_files(r, token)
+        if code != 200:
+            err = info.get("error")
+            continue
+        pick = mmproj_best(info["mmproj"])
+        if pick:
+            src = (r, info)
+            break
+    if not pick:
+        return 404, {"error": "在Hugging Face找不到這顆的看圖組件（mmproj）"
+                     + (f"：{err}" if err and "找不到" not in err else "") + "；這顆模型可能本來就不會看圖，或要另外找配套的mmproj檔"}
+    r, info = src
+    need = info["mmproj_sizes"].get(pick, 0)
+    if info["free_gib"] is not None and need + 2 >= info["free_gib"]:
+        return 400, {"error": f"磁碟不夠：看圖組件要 {round(need, 1)} GiB，存放區只剩 {info['free_gib']} GiB"}
+    with _DL_LOCK:
+        if any(j["state"] in ("running", "queued") for j in _DL.values()):
+            return 409, {"error": "已經有一個下載在進行，一次只下載一個，等它下完再補看圖組件"}
+        jid = secrets.token_hex(4)
+        _DL[jid] = {"id": jid, "repo": r, "stem": os.path.basename(pick)[:-5], "folder": m["folder"], "files": [pick], "dest": dest,
+                    "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None, "mmproj_for": model_id,
+                    "_token": token, "_cancel": False}
+    threading.Thread(target=_download_job, args=(jid, dest), daemon=True).start()
+    return 200, {"ok": True, "id": jid, "repo": r, "file": os.path.basename(pick), "size_gib": round(need, 2)}
+
+
 DL_WINDOW = 10                                  # 速度看最近10秒，暫停或網路抖一下不會讓剩餘時間跳來跳去
 
 
@@ -10772,6 +10838,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*upload_status(str(body.get("folder") or ""), str(body.get("name") or "")))
         if path == "/library/upload/cancel":
             return self._send(*upload_cancel(str(body.get("folder") or ""), str(body.get("name") or "")))
+        if path == "/library/mmproj":
+            return self._send(*start_mmproj_download(str(body.get("model") or ""), str(body.get("repo") or "").strip(),
+                                                     str(body.get("token") or "")))
         if path == "/library/download":
             return self._send(*start_download(str(body.get("repo") or "").strip(), str(body.get("stem") or ""),
                                               body.get("mmproj") or None, str(body.get("token") or "")))

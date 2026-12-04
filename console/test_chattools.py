@@ -6,6 +6,7 @@
 - 寫檔：先停下來問 → 允許才寫、拒絕就把「使用者拒絕」回給模型；勾「本次對話不再詢問同類操作」之後同類不再問
 - 執行指令：只有管理員有；一般使用者只看得到自己的工作資料夾、沒有主控台查詢
 - 詢問只能回答一次、別人不能替你回答；思考開關帶進 chat_template_kwargs
+- read_file 讀得了 Word 等文件；第三方API也能用工具（只有管理員）、不送 llama.cpp 專用參數；附圖跟著帶給看得懂圖的模型
 跑法：python3 test_chattools.py（不連外、不碰正式環境）
 """
 import json
@@ -84,7 +85,7 @@ def fake_call_node(node_id, path, method="GET", body=None, timeout=40):
     if path == "/agent/fs/list":
         return A.agent_list(b.get("folder"), b.get("path") or "")
     if path == "/agent/fs/read":
-        return A.agent_read(b.get("folder"), b.get("path"))
+        return A.agent_read(b.get("folder"), b.get("path"), raw=b.get("raw") is True)
     if path == "/agent/fs/write":
         return A.agent_write(b.get("folder"), b.get("path"), b.get("content"))
     if path == "/agent/exec":
@@ -299,10 +300,89 @@ def main():
     res = x.assist_exec(run, "run_command", {"folder": "admin-proj", "command": "git push --force"}, lambda *a, **k: None, "always")
     check("  沒有逐次核准就呼叫執行（程式繞過畫面）：直接擋", "error" in res and "逐次核准" in res["error"], res)
 
+    batch6(admin, user)
     srv.shutdown()
     web.shutdown()
     print("\n全部通過" if OK else "\n有項目失敗")
     return 0 if OK else 1
+
+
+def batch6(admin, user):
+    import base64
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("word/document.xml", '<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>報告裡的關鍵字</w:t></w:r></w:p></w:body></w:document>')
+    with open(os.path.join(A.AGENT_ROOT, "admin-proj", "r.docx"), "wb") as fh:
+        fh.write(buf.getvalue())
+    SCRIPT[:] = [say("", call("read_file", folder="admin-proj", path="r.docx")), say("讀到了")]
+    st, out = ask(admin, "讀報告")
+    tool_msg = [m for m in REQS[-1]["messages"] if m["role"] == "tool"][-1]["content"]
+    check("read_file 讀 Word：抽出文字給模型（不是「二進位檔不顯示」）", st == 200 and "報告裡的關鍵字" in tool_msg, tool_msg[:200])
+
+    # ---- 附圖：看得懂圖的模型照帶；從最新的往回最多8張；壞的網址丟掉；模型看不懂圖就換成一句說明
+    pic = "data:image/png;base64," + base64.b64encode(b"\x89PNG fake").decode()
+    msg = lambda role, text, n: {"role": role, "content": [{"type": "text", "text": text}]  # noqa: E731
+                                 + [{"type": "image_url", "image_url": {"url": pic}}] * n}
+    hist = x.assist_history([msg("user", "舊的", 5), {"role": "assistant", "content": "好"}, msg("user", "新的", 6)], True)
+    n_img = [sum(1 for p in m["content"] if p.get("type") == "image_url") if isinstance(m["content"], list) else 0 for m in hist]
+    check("附圖：從最新的往回算，最多 8 張", n_img == [2, 0, 6], n_img)
+    hist = x.assist_history([msg("user", "看圖", 2)], False)
+    check("  模型看不懂圖：換成說明，不送圖", hist[0]["content"] == "（附了2張圖，這個模型看不懂圖）看圖", hist)
+    bad = {"role": "user", "content": [{"type": "text", "text": "x"}, {"type": "image_url", "image_url": {"url": "data:image/svg+xml;base64,AAAA"}},
+                                       {"type": "image_url", "image_url": {"url": "https://example.com/a.png"}}]}
+    check("  只收 PNG／JPEG／WebP 的 data 網址（SVG、外部網址都丟掉）", x.assist_history([bad], True)[0]["content"] == "x")
+    check("  文字截在 8000 字", len(x.assist_history([{"role": "user", "content": "字" * 9000}], True)[0]["content"]) == 8000)
+    SCRIPT[:] = [say("看到了")]
+    st, out = admin.req("POST", "/api/assistant", {"node": "n1", "slot": "s1", "messages": [msg("user", "這張圖是什麼", 1)]})
+    sent = REQS[-1]["messages"][-1]["content"]
+    check("  本機欄位看不懂圖（假機器沒標看圖）：照樣作答，圖換成說明", st == 200 and isinstance(sent, str) and "看不懂圖" in sent, sent)
+
+    # ---- 第三方API也能用工具
+    seen = []
+
+    def fake_mcj(m, req):
+        seen.append((m, req))
+        return 200, (SCRIPT.pop(0) if SCRIPT else say("第三方回答"))
+    real = x.model_call_json
+    x.model_call_json = fake_mcj
+    try:
+        st, out = admin.req("POST", "/api/providers/save", {"name": "假第三方", "base_url": "http://127.0.0.1:9/v1", "api_key": "sk-test-0001",
+                                                           "default_model": "gpt-test"})
+        pid = (out.get("provider") or {}).get("id", "")
+        body = {"provider": pid, "model": "gpt-other", "messages": [msg("user", "幾點了", 1)], "think": True,
+                "sampling": {"temperature": 0.3, "top_k": 20}}
+        st, out = user.req("POST", "/api/assistant", body)
+        check("第三方API的工具對話只有管理員能用", st == 403, out)
+        st, out = admin.req("POST", "/api/assistant", {**body, "provider": "0" * 12})
+        check("  沒有這筆第三方API → 404", st == 404, out)
+        st, out = admin.req("POST", "/api/assistant", {**body, "model": "bad model name!"})
+        check("  模型名稱格式不對 → 400", st == 400, out)
+        SCRIPT[:] = [say("", call("current_time")), say("現在三點")]
+        st, out = admin.req("POST", "/api/assistant", body)
+        m0, r0 = seen[-2] if len(seen) >= 2 else ({}, {})
+        check("  管理員：用選的模型、呼叫工具、回答", st == 200 and out.get("content") == "現在三點" and out["steps"][0]["tool"] == "current_time"
+              and m0.get("kind") == "provider" and m0.get("id") == pid and m0.get("model") == "gpt-other", (st, out, m0))
+        check("  不送 llama.cpp 專用參數（思考開關、top_k）", "chat_template_kwargs" not in r0 and "top_k" not in r0 and r0.get("temperature") == 0.3, r0)
+        asked = [m for m in r0.get("messages", []) if m["role"] == "user" and isinstance(m["content"], list)]
+        imgs = [p for p in (asked[0]["content"] if asked else []) if p.get("type") == "image_url"]
+        check("  使用者附的圖照送給第三方", len(imgs) == 1, r0.get("messages", []))
+        check("  沒有工作資料夾：檔案工具不給", not {"read_file", "write_file", "run_command"} & {t["function"]["name"] for t in r0.get("tools") or []},
+              [t["function"]["name"] for t in r0.get("tools") or []])
+        st, au = admin.req("GET", "/api/admin/audit?limit=50")
+        hit = [a for a in au.get("items", []) if a["action"] == "assist" and a.get("target") == f"provider/{pid}"]
+        check("  稽核記的是哪一筆第三方API", hit, [a["action"] + ":" + str(a.get("target")) for a in au.get("items", [])[:8]])
+    finally:
+        x.model_call_json = real
+
+    # ---- 語音輸入：只有桌面版應用程式的視窗能叫出這台的聽寫
+    st, out = admin.req("POST", "/api/desktop/dictation", {})
+    check("一般網頁不能叫出主控台那台的聽寫", st == 403, out)
+    st, me = admin.req("GET", "/api/me")
+    check("  /api/me 只有應用程式視窗才回作業系統", st == 200 and "host_os" not in me and me.get("app_window") is False, me)
+    check("  作業系統判斷", x.host_os() in ("windows", "mac", "linux"))
 
 
 if __name__ == "__main__":

@@ -163,6 +163,38 @@ def main():
     saved = chats.clean_msgs([{"role": "assistant", "content": "", "gen": gen}])[0][0]["gen"] if st == 200 else None
     check("接著改上一張：存下改的是哪一件（只存機器與工作編號）", st == 200 and saved and saved.get("base") == {"node": "n1", "job": "89abcdef"}, (st, out, saved))
 
+    # ---- 一則附好幾張圖、工具步驟
+    pic = f"data:image/png;base64,{PNG}"
+    st, out, _ = req("POST", "/api/chats/save", {"msgs": [{"role": "user", "content": "比較這三張", "images": [pic, pic, pic]},
+                                                         {"role": "assistant", "content": "好", "steps": [
+                                                             {"tool": "read_file", "label": "讀檔", "args": {"path": "a.txt"}},
+                                                             {"tool": "run_command", "args": "ls", "error": "x" * 900, "denied": True},
+                                                             {"tool": "calc", "denied": "yes"}]}]})
+    many = out.get("images") or {}
+    check("一則三張圖：回「第幾則.第幾張」對應三個 blob", st == 200 and sorted(many) == ["0.0", "0.1", "0.2"]
+          and len(set(many.values())) == 3 and all(v.startswith("blob:") for v in many.values()), out)
+    mid = out.get("id")
+    st, got, _ = req("GET", f"/api/chats/{mid}")
+    m0, m1 = (got.get("msgs") or [{}, {}])[:2]
+    check("  讀回：images 是三個 blob 參照、順序不變", m0.get("images") == [many["0.0"], many["0.1"], many["0.2"]], m0)
+    steps = m1.get("steps") or []
+    check("  工具步驟存下來：參數轉成文字、錯誤截斷、拒絕只認 true", len(steps) == 3 and steps[0]["args"] == '{"path": "a.txt"}'
+          and len(steps[1]["error"]) == 300 and steps[1].get("denied") is True and "denied" not in steps[2], steps)
+    st, out, _ = req("POST", "/api/chats/save", {"id": mid, "msgs": [{"role": "user", "content": "比較這三張", "images": [many["0.0"], many["0.2"]]}]})
+    check("  拿掉一張：沒被引用的那張刪掉，另兩張留著", st == 200 and x.STORE.blob_get("admin", many["0.1"][5:]) is None
+          and x.STORE.blob_get("admin", many["0.2"][5:]) is not None, out)
+    for bad, why in (({"msgs": [{"role": "user", "content": "x", "images": [pic] * (chats.IMGS_PER_MSG + 1)}]}, "一則超過 6 張"),
+                     ({"msgs": [{"role": "user", "content": "x", "images": []}]}, "images 是空的"),
+                     ({"msgs": [{"role": "user", "content": "x", "images": "abc"}]}, "images 不是清單"),
+                     ({"msgs": [{"role": "user", "content": "x", "images": [pic, 3]}]}, "images 裡有不是字串的"),
+                     ({"msgs": [{"role": "user", "content": "x", "images": ["blob:" + "b" * 16]}]}, "images 引用別人的附圖"),
+                     ({"msgs": [{"role": "assistant", "content": "x", "steps": "abc"}]}, "工具步驟不是清單"),
+                     ({"msgs": [{"role": "assistant", "content": "x", "steps": ["abc"]}]}, "工具步驟不是物件")):
+        st, out, _ = req("POST", "/api/chats/save", bad)
+        check(f"擋下：{why}", st == 400, out)
+    many_steps = chats.clean_msgs([{"role": "assistant", "content": "", "steps": [{"tool": f"t{i}"} for i in range(60)]}])[0][0]["steps"]
+    check("工具步驟最多存最後 40 步", len(many_steps) == chats.STEPS_MAX and many_steps[-1]["tool"] == "t59")
+
     # ---- 訊息刪掉，附圖跟著刪
     st, out, _ = req("POST", "/api/chats/save", {"id": cid, "title": "t", "msgs": [{"role": "user", "content": "只剩文字"}]})
     check("訊息改掉後沒被引用的附圖一併刪除", st == 200 and x.STORE.blob_get("admin", ref[5:]) is None)

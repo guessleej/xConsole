@@ -1387,7 +1387,7 @@ function codeBlock(lang, code, open) {
     const cp = el("button", "btn sm", "複製");
     cp.onclick = () => copyText(code);
     const dl = el("button", "btn sm", isHtml ? "下載 .html" : isSvg ? "下載 .svg" : "下載");
-    dl.onclick = () => download(isHtml ? "page.html" : isSvg ? "image.svg" : `code.${extOf(lang)}`, code,
+    dl.onclick = () => download(`${isHtml ? "page" : isSvg ? "image" : "code"}-${fileStamp()}.${isHtml ? "html" : isSvg ? "svg" : extOf(lang)}`, code,
       (isHtml ? "text/html" : isSvg ? "image/svg+xml" : "text/plain") + ";charset=utf-8");
     h.append(cp, dl);
     if (isHtml || isSvg) {
@@ -1405,8 +1405,15 @@ function codeBlock(lang, code, open) {
   return w;
 }
 
-const extOf = (lang) => ({ svg: "svg", html: "html", python: "py", py: "py", javascript: "js", js: "js", typescript: "ts", ts: "ts", bash: "sh", sh: "sh",
-  shell: "sh", css: "css", json: "json", yaml: "yml", sql: "sql", go: "go", rust: "rs", java: "java", c: "c", cpp: "cpp", markdown: "md" }[lang] || "txt");
+const EXT_OF = { svg: "svg", html: "html", htm: "html", xml: "xml", python: "py", py: "py", javascript: "js", js: "js", jsx: "jsx", mjs: "mjs",
+  typescript: "ts", ts: "ts", tsx: "tsx", vue: "vue", bash: "sh", sh: "sh", shell: "sh", zsh: "sh", powershell: "ps1", ps1: "ps1", pwsh: "ps1",
+  bat: "bat", cmd: "bat", batch: "bat", css: "css", scss: "scss", json: "json", yaml: "yml", yml: "yml", toml: "toml", ini: "ini", sql: "sql",
+  go: "go", rust: "rs", rs: "rs", java: "java", kotlin: "kt", kt: "kt", swift: "swift", c: "c", h: "h", cpp: "cpp", "c++": "cpp", cs: "cs",
+  csharp: "cs", php: "php", ruby: "rb", rb: "rb", lua: "lua", r: "r", perl: "pl", dart: "dart", scala: "scala", markdown: "md", md: "md",
+  dockerfile: "Dockerfile", makefile: "mk", csv: "csv", tex: "tex", latex: "tex" };
+const extOf = (lang) => EXT_OF[String(lang || "").toLowerCase()] || "txt";
+// 檔名帶時間：同一段對話下載好幾次不會一直覆蓋成同一個code.py
+const fileStamp = () => { const d = new Date(), p = (x) => String(x).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 
 // 預覽：HTML 交給主控台存一份，回一個沙盒網址（不透明來源、30 分鐘過期），用全螢幕框架開
 async function openPreview(html) {
@@ -1420,13 +1427,26 @@ async function openPreview(html) {
   tab.href = r.url;
   tab.target = "_blank";
   tab.rel = "noopener";
+  const reload = el("button", "btn sm", "重新整理");
+  reload.title = "重新執行這段程式（例：動畫、遊戲從頭開始）";
+  const fs = el("button", "btn sm", "全螢幕");
+  fs.hidden = !document.fullscreenEnabled;
   const close = el("button", "btn sm primary", "關閉");
-  bar.append(tab, close);
+  bar.append(reload, fs, tab, close);
   const fr = el("iframe", "preview-frame");
   fr.setAttribute("sandbox", "allow-scripts allow-forms allow-modals allow-popups");
+  fr.setAttribute("allowfullscreen", "");
   fr.src = r.url;
   ov.append(bar, fr);
-  const done = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  // 沙盒框架是不透明來源，碰不到它的location：換掉src才會重新載入
+  reload.onclick = () => { fr.src = "about:blank"; setTimeout(() => { fr.src = r.url; }, 30); };
+  fs.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : ov.requestFullscreen()).catch((ex) => toast(ex.message, "bad"));
+  const onFs = () => { fs.textContent = document.fullscreenElement === ov ? "離開全螢幕" : "全螢幕"; };
+  document.addEventListener("fullscreenchange", onFs);
+  const done = () => {
+    if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {});
+    ov.remove(); document.removeEventListener("keydown", esc); document.removeEventListener("fullscreenchange", onFs);
+  };
   const esc = (e) => { if (e.key === "Escape") done(); };
   close.onclick = done;
   document.addEventListener("keydown", esc);
@@ -1531,6 +1551,7 @@ async function viewAgent() {
   const side = el("aside", "card agent-side");
   grid.append(mainC, side);
   wrap.appendChild(grid);
+  paneResizer(grid, { name: "--agent-side", key: "xconsole-agent-side", def: 320, min: 240, max: 560, edge: "right", label: "調整任務清單欄寬" });
 
   // cur＝畫面上這件任務最新的狀態（輪詢時換掉）；選了任務就沿用它的工作資料夾，追問才接得上
   let cur = tasks.find((t) => t.id === S.agentTask) || null;
@@ -1638,7 +1659,8 @@ async function viewAgent() {
   attRow.hidden = true;
   const insRow = el("div", "chat-docs agent-inserts");
   insRow.hidden = true;
-  tools.append(attach, attBtn, mediaB, hint, el("span", "spacer"), stopB, newT, send);
+  const mic = voiceButton(ta);
+  tools.append(attach, attBtn, mediaB, ...(mic ? [mic] : []), hint, el("span", "spacer"), stopB, newT, send);
   inputRow.append(kit.slashMenu, insRow, attRow, ta, tools);
   mainC.appendChild(inputRow);
 
@@ -1665,6 +1687,7 @@ async function viewAgent() {
     }
     drawAtt();
   };
+  dropTarget("附到這個Agent任務", (files) => addFiles(files));
   inputRow.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); inputRow.classList.add("drop"); } });
   inputRow.addEventListener("dragleave", (e) => { if (!inputRow.contains(e.relatedTarget)) inputRow.classList.remove("drop"); });
   inputRow.addEventListener("drop", (e) => {

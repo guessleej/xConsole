@@ -4,6 +4,7 @@
 - 解壓擋 ..、絕對路徑、連結；少了主程式不收；新版編譯不過不收
 - 換檔前備份；換好後版本變新、要重啟；退回上一版換回原本的檔
 - 測試檔與不認得的檔不會被換上
+- 下載回報進度（已下載、總大小、速度、剩餘時間）；下載中可以取消，其他階段不能
 跑法：python3 test_updater.py
 """
 import hashlib
@@ -193,8 +194,69 @@ def main():
     finally:
         A.threading.Thread = real_thread
 
+    download_progress_and_cancel()
     print("全部通過" if OK else "有項目失敗")
     sys.exit(0 if OK else 1)
+
+
+def download_progress_and_cancel():
+    import http.server
+    import threading
+    check("速度：兩點之間的平均", U._speed([(0, 0), (1, 100), (2, 300)]) == 150)
+    check("  只看最近幾秒：很久以前的那一點不算", U._speed([(0, 0), (20, 1000), (21, 2000)]) == 1000)
+    check("  只有一點：0", U._speed([(0, 0)]) == 0)
+    blob = os.urandom(3 << 20)
+    gate = threading.Event()
+
+    class Slow(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(blob)))
+            self.end_headers()
+            try:
+                for i in range(0, len(blob), 1 << 20):
+                    self.wfile.write(blob[i:i + (1 << 20)])
+                    self.wfile.flush()
+                    if self.path == "/slow":
+                        gate.wait(5)
+            except OSError:
+                pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Slow)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    U.STATE["job"] = {}
+    check("沒在下載時不能取消", U.cancel()[0] == 409)
+    got = U._download(base + "/fast", hashlib.sha256(blob).hexdigest())
+    job, _ = U.status()
+    check("下載完整、核對 sha256", got == blob)
+    check("  進度記下總大小與已下載", job.get("total") == len(blob) and 0 < job.get("got", 0) <= len(blob), job)
+    res = {}
+
+    def run():
+        try:
+            U._download(base + "/slow", hashlib.sha256(blob).hexdigest())
+            res["r"] = "done"
+        except U.Cancelled:
+            res["r"] = "cancelled"
+        except Exception as ex:  # noqa: BLE001
+            res["r"] = repr(ex)
+    U.STATE["job"] = {"state": "checking"}
+    t = threading.Thread(target=run)
+    t.start()
+    for _ in range(100):
+        if U.status()[0].get("state") == "downloading":
+            break
+        time.sleep(0.05)
+    code, _ = U.cancel()
+    gate.set()
+    t.join(10)
+    check("下載中按取消：停下來、丟Cancelled（不會拿半個檔去更新）", code == 200 and res.get("r") == "cancelled", res)
+    U.STATE["job"] = {"state": "applying"}
+    check("換檔中不能取消（停在一半會留下半套新版）", U.cancel()[0] == 409)
+    srv.shutdown()
 
 
 if __name__ == "__main__":

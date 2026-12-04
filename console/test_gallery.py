@@ -342,7 +342,7 @@ node = shutil.which("node")
 if node:
     src_js = "\n".join([block("const SD_EDIT_LABEL", "function sdGen("),
                         block("const SD_WALL_PAGE", "function sdWall("),
-                        block("function sdViewer(", "/* ---- 清單管理")])
+                        block("function sdViewer(", "/* ---- 可拖曳的欄寬")])
     r = subprocess.run([node, "-e", "const SRC = " + json.dumps(src_js) + ";\nconst SD_KIND = { image: \"畫圖\", video: \"影片\" };\n" + JS],
                        capture_output=True, text=True, timeout=60)
     print(r.stdout.rstrip())

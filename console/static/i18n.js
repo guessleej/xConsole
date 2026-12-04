@@ -1,20 +1,21 @@
-/* 介面語言：繁體中文（原文）、English、日本語、한국어。
+/* 介面語言：繁體中文（原文）、简体中文、English、日本語、한국어。
    畫面上的字都是程式直接寫的繁體中文；選了別的語言時，這裡把畫面上的文字與提示（placeholder、title、aria-label）
    照字典換掉。字典由 scripts/i18n_extract.py 抽出、翻好後放在 static/i18n-<語言>.json：
      - 完全相同的句子直接換；
      - 帶變數的句子（{0}、{1}）用樣板比對，變數原樣帶過去；
      - 都比不到時，把句子裡認得的片段由長到短換掉（程式把好幾段拼成一句的情況）。
    模型的回答、使用者打的字、程式碼、路徑、指令（.msg-text、pre、code、textarea、input、.mono、[data-i18n-skip]）一律不翻。
+   簡體中文的字典是程式轉出來的（scripts/i18n_build.py），另附逐字對照：字典比不到的句子逐字轉成簡體。
    畫面之後新加的內容由 MutationObserver 接著翻，同一個節點只翻一次。 */
 
 const I18N = { lang: "zh-TW", exact: null, patterns: [], pieces: [], re: null, done: new WeakSet(), obs: null };
-const I18N_LANGS = [["auto", "跟隨系統"], ["zh-TW", "繁體中文"], ["en", "English"], ["ja", "日本語"], ["ko", "한국어"]];
+const I18N_LANGS = [["auto", "跟隨系統"], ["zh-TW", "繁體中文"], ["zh-CN", "简体中文"], ["en", "English"], ["ja", "日本語"], ["ko", "한국어"]];
 const I18N_KEY = "xconsole-lang";
 const I18N_SKIP = ".msg-text, pre, code, textarea, input, .mono, .code-block, .msg-think, [data-i18n-skip], script, style";
 
 // 日期、時間、數字的格式跟著介面語言
 function uiLocale() {
-  return { en: "en-US", ja: "ja-JP", ko: "ko-KR" }[I18N.lang] || "zh-TW";
+  return { en: "en-US", ja: "ja-JP", ko: "ko-KR", "zh-CN": "zh-CN" }[I18N.lang] || "zh-TW";
 }
 
 function i18nPref() {
@@ -25,6 +26,7 @@ function i18nResolve(pref) {
   if (pref && pref !== "auto") return pref;
   const nav = (navigator.languages || [navigator.language || "zh-TW"]).map((x) => x.toLowerCase());
   for (const l of nav) {
+    if (/^zh-(cn|sg|my|hans)/.test(l)) return "zh-CN";
     if (l.startsWith("zh")) return "zh-TW";
     if (l.startsWith("ja")) return "ja";
     if (l.startsWith("ko")) return "ko";
@@ -52,9 +54,16 @@ async function i18nInit() {
 function i18nLoad(dict) {
   I18N.exact = new Map();
   I18N.patterns = [];
+  I18N.chars = null;
   const pieces = [];
   for (const [zh, tr] of Object.entries(dict)) {
     if (!tr) continue;
+    if (zh === "@chars") {
+      const cs = [...tr];
+      I18N.chars = new Map();
+      for (let i = 0; i + 1 < cs.length; i += 2) I18N.chars.set(cs[i], cs[i + 1]);
+      continue;
+    }
     if (/\{\d+\}/.test(zh)) {
       // 樣板：{n} 換成擷取群組；翻好的那句裡的 {n} 照編號放回
       const names = [];
@@ -126,12 +135,13 @@ function i18nText(s) {
     const parts = core.split(I18N.dataRe);
     if (parts.length > 1) return lead + parts.map((p, i) => (i % 2 ? p : i18nText(p))).join("") + tail;
   }
-  if (!I18N.re) return s;
   // 拼起來的句子：認得的片段換掉（由長到短），空白補在中文與英文之間
-  return s.replace(I18N.re, (m) => {
+  const out = !I18N.re ? s : s.replace(I18N.re, (m) => {
     const t = I18N.exact.get(m);
     return t == null ? m : (I18N.lang === "en" ? ` ${t} ` : t);
   }).replace(/ {2,}/g, " ");
+  // 簡體中文：字典沒收到的字逐字轉，伺服器的訊息與拼起來的句子才不會半繁半簡
+  return I18N.chars ? out.replace(/[㐀-鿿]/g, (c) => I18N.chars.get(c) || c) : out;
 }
 
 // 伺服器產生、但放在 note 這類資料欄位裡的介面字（例：使用報告的「取樣自 … 起才開始收集」）：明確要翻

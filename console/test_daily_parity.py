@@ -143,7 +143,9 @@ def main():
     check("對話：拖檔進輸入區與貼上截圖走同一條附件路", re.search(r'addEventListener\("drop"', chat) and re.search(r'addEventListener\("paste"', chat)
           and chat.count("addFiles(") >= 4)
     add = fn_body(chat, "async function addFiles(")
-    check("  沿用附件的大小與數量上限", "4 * 1024 * 1024" in add and "15 * 1024 * 1024" in add and "cur.docs.length >= 5" in add)
+    img = fn_body(chat, "async function chatImage(")
+    check("  沿用附件的大小與數量上限", "cur.images.length >= CHAT_IMG_MAX" in add and "20 * 1024 * 1024" in img and "15 * 1024 * 1024" in add
+          and "cur.docs.length >= 5" in add)
     check("對話：思考開關每次請求帶 chat_template_kwargs.enable_thinking", "chat_template_kwargs: { enable_thinking: thinkOn() }" in chat
           and "...thinkBody(t)" in chat and "think: thinkOn()" in chat)
     check("  模型不支援時反灰並說明", "thinkB.disabled = !ok" in chat and "思考：不支援" in chat)

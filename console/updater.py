@@ -123,6 +123,8 @@ def start_installer(state_dir, url, sha256, version, opener):
             os.chmod(path, 0o700)                     # 檔案原本就在時 os.open 不會改權限，再設一次
             _job("installer_ready", message="安裝檔已下載並核對過，請照安裝程式的畫面完成更新", path=path)
             opener(path)
+        except Cancelled:
+            _job("cancelled", message="已取消下載")
         except Exception as ex:  # noqa: BLE001
             _job("failed", error=str(ex)[:500])
     threading.Thread(target=run, daemon=True).start()
@@ -139,12 +141,44 @@ def status():
         return dict(STATE.get("job") or {}), current_version()
 
 
+class Cancelled(Exception):
+    pass
+
+
+SPEED_WINDOW = 8                     # 速度看最近幾秒，網路抖一下剩餘時間不會跳來跳去
+
+
+def _speed(samples):
+    """[(時間, 已下載位元組)…] → 最近SPEED_WINDOW秒的平均速度（位元組／秒）。"""
+    if len(samples) < 2:
+        return 0
+    t1, d1 = samples[-1]
+    t0, d0 = next(((t, d) for t, d in samples if t1 - t <= SPEED_WINDOW), samples[0])
+    return int((d1 - d0) / (t1 - t0)) if t1 > t0 else 0
+
+
+def cancel():
+    """取消下載中的更新。只有還在下載時能取消：核對完、換檔中途停下來反而會留下一半的新版。"""
+    with LOCK:
+        job = STATE.get("job") or {}
+        if job.get("state") != "downloading":
+            return 409, {"error": "現在沒有在下載更新"}
+        STATE["cancel"] = True
+    return 200, {"ok": True}
+
+
 def _download(url, want_sha, timeout=600, max_bytes=None):
     req = urllib.request.Request(url, headers={"User-Agent": "xconsole-updater"})
     h, buf = hashlib.sha256(), io.BytesIO()
     lim = max_bytes or MAX_PKG
+    with LOCK:
+        STATE["cancel"] = False
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as r:
+        total = int(r.headers.get("Content-Length") or 0) or None
+        samples, shown = [(time.monotonic(), 0)], 0.0
         while True:
+            if STATE.get("cancel"):
+                raise Cancelled()
             chunk = r.read(1 << 20)
             if not chunk:
                 break
@@ -152,7 +186,15 @@ def _download(url, want_sha, timeout=600, max_bytes=None):
                 raise ValueError(f"更新包太大（上限 {lim >> 20} MB）")
             h.update(chunk)
             buf.write(chunk)
-            _job("downloading", got=buf.tell())
+            now = time.monotonic()
+            samples.append((now, buf.tell()))
+            while len(samples) > 2 and now - samples[0][0] > SPEED_WINDOW * 2:
+                samples.pop(0)
+            if now - shown >= 0.5:
+                shown = now
+                bps = _speed(samples)
+                _job("downloading", got=buf.tell(), total=total, bps=bps,
+                     eta=int((total - buf.tell()) / bps) if total and bps > 0 and total > buf.tell() else None)
     if h.hexdigest() != want_sha:
         raise ValueError(f"下載的檔 sha256 對不上 GitHub 公布的（{h.hexdigest()[:16]}… ≠ {want_sha[:16]}…），不更新")
     return buf.getvalue()
@@ -311,6 +353,8 @@ def start_update(state_dir, restart, data=None, url=None, sha256=None, version=N
             bdir = _apply(root, state_dir, restart)
             _job("restarting", message="重新啟動主控台", backup=os.path.basename(bdir), new_version=current_version())
             _restart_soon(restart)
+        except Cancelled:
+            _job("cancelled", message="已取消下載")
         except Exception as ex:  # noqa: BLE001
             _job("failed", error=str(ex)[:500])
         finally:
