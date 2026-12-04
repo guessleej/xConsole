@@ -285,7 +285,7 @@ def member_status(g, online, align, clone=None, rejoin=None, last_seen=None, adm
             return out("nofit", "放不下", f"建議改用 {nf['suggest']}" if nf.get("suggest") else f"{nf.get('spec')} 放不下，請改小上下文或換小一點的量化")
         return out("failed", "失敗", st.get("error") or "")
     if same and st.get("applied", 0) >= v:
-        return out("ready", "就緒", f"已套用 v{v}")
+        return out("ready", "就緒", f"已套用 v{v}" + power_note(st.get("power")))
     if same and st.get("phase") in ("queued", "preparing", "applying"):
         run = next((s for s in reversed(st.get("steps") or []) if s.get("state") in ("run", "wait")), None)  # wait：等同群組互傳
         pct = run.get("pct") if run else None
@@ -293,6 +293,21 @@ def member_status(g, online, align, clone=None, rejoin=None, last_seen=None, adm
     if same and st.get("prepared", 0) >= v:
         return out("differs", "設定不同", APPLY_WAIT.get(st.get("phase"), f"已準備 v{v}，還沒套用"))
     return out("differs", "設定不同", f"這台在 v{st.get('applied') or 0}，群組是 v{v}" if same else "還在用別的群組的設定")
+
+
+def power_note(p):
+    """代理回報的顯卡功耗上限（清單 #29），接在就緒的說明後面；不支援就照實寫，不假裝有效。"""
+    if not p or p.get("want") is None and p.get("state") in ("ok", "unsupported", None):
+        return ""
+    if p.get("state") == "pending":
+        return "；顯卡功耗上限設定中"
+    if p.get("state") == "unsupported":
+        return f"；顯卡功耗上限不支援：{p.get('why') or '這台沒有可設定的顯示卡'}"
+    bad = [c for c in p.get("cards") or [] if c.get("why")]
+    if p.get("state") == "ok" and not bad:
+        return f"；顯卡功耗上限 {p['want']} 瓦"
+    why = bad[0]["why"] if bad else (p.get("why") or "")
+    return f"；顯卡功耗上限沒有全部設好：{why}"
 
 
 def setup_steps(g, statuses):

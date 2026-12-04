@@ -127,9 +127,34 @@ Type=oneshot
 ExecStart=$py -I /usr/local/libexec/xconsole/app_updater.py --serve $req --status-dir /var/lib/xconsole-app-update
 TimeoutStartSec=3600
 UNIT
+    # 顯示卡功耗上限（清單 #29）：設定要 root，同樣由代理寫要求檔（只有瓦數與編號）、root 跑一次
+    local preq="$1/.xconsole/gpu-power-request.json"
+    install -d -m 750 -o root -g "$g" /var/lib/xconsole-gpu-power
+    install -m 644 -o root -g root "$SRC/install/gpu_power.py" /usr/local/libexec/xconsole/gpu_power.py
+    cat > /etc/systemd/system/xconsole-gpu-power.path <<UNIT
+[Unit]
+Description=xConsole 顯示卡功耗上限：看代理寫的要求檔
+
+[Path]
+PathChanged=$preq
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    cat > /etc/systemd/system/xconsole-gpu-power.service <<UNIT
+[Unit]
+Description=xConsole 顯示卡功耗上限：以 root 驗證範圍後設定，結果寫回狀態資料夾
+
+[Service]
+Type=oneshot
+ExecStart=$py -I /usr/local/libexec/xconsole/gpu_power.py --serve $preq --status-dir /var/lib/xconsole-gpu-power
+TimeoutStartSec=120
+UNIT
     systemctl daemon-reload
     systemctl enable --now xconsole-app-update.path >/dev/null 2>&1 \
       || echo "提醒：xconsole-app-update.path 沒有啟動成功，這台的桌面App不能從主控台遠端更新"
+    systemctl enable --now xconsole-gpu-power.path >/dev/null 2>&1 \
+      || echo "提醒：xconsole-gpu-power.path 沒有啟動成功，群組設定的顯卡功耗上限在這台不會生效"
   fi
 }
 app_helper_remove() {
@@ -137,9 +162,10 @@ app_helper_remove() {
     launchctl bootout "system/$APLD" 2>/dev/null || true
     rm -f "/Library/LaunchDaemons/$APLD.plist"; rm -rf "/Library/Application Support/xConsole/libexec" "/Library/Application Support/xConsole/app-update"
   else
-    systemctl disable --now xconsole-app-update.path >/dev/null 2>&1 || true
-    rm -f /etc/systemd/system/xconsole-app-update.path /etc/systemd/system/xconsole-app-update.service
-    rm -rf /usr/local/libexec/xconsole /var/lib/xconsole-app-update
+    systemctl disable --now xconsole-app-update.path xconsole-gpu-power.path >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/xconsole-app-update.path /etc/systemd/system/xconsole-app-update.service \
+      /etc/systemd/system/xconsole-gpu-power.path /etc/systemd/system/xconsole-gpu-power.service
+    rm -rf /usr/local/libexec/xconsole /var/lib/xconsole-app-update /var/lib/xconsole-gpu-power
   fi
 }
 perm_ok() {   # 回應檔：擁有者 root、群組與其他人沒有任何權限

@@ -137,6 +137,8 @@ if ($Console) {
   Copy-Item -Force (Join-Path $SRC 'install\join.py') (Join-Path $dir 'join.py')
   # 桌面App遠端更新的元件（清單 #30）：放在只有 SYSTEM 與系統管理員改得了的程式資料夾，代理只載入這一份
   Copy-Item -Force (Join-Path $SRC 'install\app_updater.py') (Join-Path $dir 'app_updater.py')
+  # 顯示卡功耗上限的元件（清單 #29）：同樣只有 SYSTEM 與系統管理員改得了
+  Copy-Item -Force (Join-Path $SRC 'install\gpu_power.py') (Join-Path $dir 'gpu_power.py')
 
   if ($BUNDLED) {
     Say '3/5使用內附的Python（不必連網）'
