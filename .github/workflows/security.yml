@@ -116,6 +116,8 @@ jobs:
         run: cd console && python test_chattools.py
       - name: 定時任務與推送（規則、補跑、執行、存成對話、Telegram與Webhook、令牌加密、權限）
         run: cd console && python test_schedules.py
+      - name: MCP服務（假的stdio與HTTP服務：握手、呼叫、逾時、掛掉重啟、SSE、HTTPS驗證；機密加密、權限、先問與不再詢問、定時任務只給不詢問的服務）
+        run: cd console && python test_mcp.py
       - name: Agent任務（等核准、拒絕、不再詢問擋不住危險指令、步數上限、停止、加密落地、重啟後標成已中斷、只能刪自己的、計畫收尾）
         run: cd console && python test_agent_tasks.py
       - name: Agent追問、edit_file、read_file分段與讀文件、串流與即時狀態
