@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """第三方 API（OpenAI 相容）的自我檢查：金鑰加密落地、任何 GET 都不回金鑰、編輯時空白保留原金鑰、
 中國來源標 cn_origin、http 只准私有位址與本機、不跟轉址、錯誤與稽核都遮罩金鑰、
-對話的串流格式跟本機對話完全一樣（前端共用同一套解析）。
+對話的串流格式跟本機對話完全一樣（前端共用同一套解析）、受群組管理時照外部API白名單擋（清單 #24）。
 跑法：python3 test_providers.py（另起一個隔離的主控台與一個假的 OpenAI 相容服務，不連外）
 """
 import glob
@@ -206,6 +206,70 @@ def main():
     check("對話內容不對 → 400", st == 400)
     st, out, _ = req("POST", f"/api/providers/{ds}/chat", {"messages": msgs})
     check("沒有預設模型也沒指定 → 400 講清楚", st == 400 and "模型" in out["error"], out)
+
+    # ---- 受群組管理的機器：外部API白名單（清單 #24），由這台主控台強制
+    real_fleet, real_call = x.fleet, x.call_node
+    POL = {"code": 200, "allowed": None, "calls": 0}
+
+    def fake_call(nid, path, method="GET", body=None, timeout=40):
+        POL["calls"] += 1
+        if nid != "app" or path != "/group/state":
+            return 404, {}
+        return POL["code"], ({"allowed_providers": POL["allowed"]} if POL["code"] == 200 else {"error": "連不上"})
+
+    def policy(code=200, allowed=None):
+        POL.update(code=code, allowed=allowed)
+        x._PPOL.update(at=0.0, known=False, allowed=None)
+
+    x.fleet = lambda: {**real_fleet(), "nodes": [{"id": "app", "name": "本機", "host": "127.0.0.1", "link": "user"}]}
+    x.call_node = fake_call
+    try:
+        policy(allowed=None)
+        st, out, _ = req("POST", f"/api/providers/{pid}/chat", {"messages": msgs, "stream": False})
+        check("群組沒設外部API白名單：照常連", st == 200, out)
+        policy(allowed=[])
+        st, out, _ = req("POST", f"/api/providers/{ds}/chat", {"messages": msgs, "model": "deepseek-chat"})
+        check("只准本機模型：連外部服務回403並講原因", st == 403 and "只准用本機模型" in out["error"], out)
+        st, out, _ = req("POST", f"/api/providers/{pid}/chat", {"messages": msgs, "stream": False})
+        check("  本機（127.0.0.1）一律可以", st == 200, out)
+        st, out, _ = req("POST", "/api/providers/save", {"name": "新的", "base_url": "https://api.mistral.ai/v1"})
+        check("  新增名單外的服務：擋下", st == 403 and "api.mistral.ai" in out["error"], out)
+        policy(allowed=["api.openai.com", "*.example.com"])
+        st, out, _ = req("GET", "/api/providers")
+        by = {p["name"]: p["blocked"] for p in out["items"]}
+        check("清單標出哪些被群組擋下", out["allowed"] == ["api.openai.com", "*.example.com"] and by["DeepSeek"]
+              and by["OpenAI"] is None and by["改名"] is None, out)
+        n0 = POL["calls"]
+        req("GET", "/api/providers")
+        req("POST", f"/api/providers/{ds}/chat", {"messages": msgs, "model": "deepseek-chat"})
+        check("  30秒內不重讀白名單", POL["calls"] == n0, POL)
+        st, out, _ = req("POST", "/api/providers/save", {"name": "子網域", "base_url": "https://llm.example.com/v1"})
+        check("  *.網域放行子網域", st == 200, out)
+        x.STORE.provider_delete(out["provider"]["id"])
+        policy(code=502)
+        st, out, _ = req("POST", f"/api/providers/{pid}/chat", {"messages": msgs, "stream": False})
+        st2, out2, _ = req("POST", f"/api/providers/{ds}/chat", {"messages": msgs, "model": "deepseek-chat"})
+        check("讀不到系統代理、也從沒讀到過：本機照用，外部先不連", st == 200 and st2 == 403 and "讀不到" in out2["error"], out2)
+        policy(allowed=["api.deepseek.com"])
+        x.provider_policy()
+        POL["code"] = 502
+        x._PPOL["at"] = 0.0
+        st, out, _ = req("GET", "/api/providers")
+        check("讀到過之後系統代理沒回應：沿用上一次的名單", out["allowed"] == ["api.deepseek.com"] and out["policy_error"] is None, out)
+        policy(allowed=["bad host"])
+        check("名單格式不對：當成只准本機，不當成不限", x.provider_policy() == ([], None))
+        policy(allowed=[])
+        hc = x.mcphub.HttpClient({"kind": "http", "url": "https://mcp.example.com/mcp", "headers": {}}, lambda *a: None, lambda *a: None, lambda *a: None)
+        try:
+            hc._conn("https://mcp.example.com/mcp", 5)
+            check("連外的MCP服務也照白名單擋", False)
+        except x.mcphub.McpError as exc:
+            check("連外的MCP服務也照白名單擋", "只准用本機模型" in str(exc), exc)
+    finally:
+        x.fleet, x.call_node = real_fleet, real_call
+        x._PPOL.update(at=0.0, known=False, allowed=None)
+    st, out, _ = req("GET", "/api/providers")
+    check("不是受管的機器：不限、沒有擋下的", out["allowed"] is None and not any(p["blocked"] for p in out["items"]), out)
 
     # ---- 刪除與稽核
     st, out, _ = req("POST", f"/api/providers/{rid}/delete", {})

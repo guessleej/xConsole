@@ -37,6 +37,7 @@ PROTOCOL = "2025-06-18"
 CLIENT = {"name": "xConsole", "version": "1"}
 SECRET_MARK = "（已設定）"
 SERVERS_MAX = 50
+HOST_GUARD = None                # 主控台放進來的外部API白名單檢查（清單 #24）：回擋下的原因或None
 TOOLS_MAX = 128                  # 一個服務最多交給模型幾個工具：工具一多，小模型就挑不對
 CONNECT_TIMEOUT = 120            # 第一次 npx／uvx 要先下載套件，一兩分鐘是常態
 CALL_TIMEOUT = 120
@@ -653,6 +654,9 @@ class HttpClient(_Rpc):
     def _conn(self, url, timeout):
         u = urllib.parse.urlsplit(url)
         port = u.port or (443 if u.scheme == "https" else 80)
+        blocked = HOST_GUARD and HOST_GUARD(u.hostname)
+        if blocked:
+            raise McpError(blocked)
         try:
             ips = sorted({i[4][0] for i in socket.getaddrinfo(u.hostname, port, proto=socket.IPPROTO_TCP)})
         except (OSError, UnicodeError):

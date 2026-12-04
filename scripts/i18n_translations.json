@@ -37383,5 +37383,155 @@
 "en": "Invalid reference image file name",
 "ja": "参照画像のファイル名が正しくありません",
 "ko": "참조 이미지 파일 이름이 올바르지 않습니다"
+},
+" 不在名單內，要用請洽管理者": {
+"en": " is not on the list. Contact your administrator to use it",
+"ja": " は一覧にありません。使用するには管理者に連絡してください",
+"ko": "은(는) 목록에 없습니다. 사용하려면 관리자에게 문의하세요"
+},
+" 項": {
+"en": " entries",
+"ja": "件",
+"ko": "개"
+},
+"」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24": {
+"en": "\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 203.0.113.0/24",
+"ja": "」はホスト名ではありません（例：api.openai.com、*.example.com、203.0.113.0/24",
+"ko": "\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 203.0.113.0/24"
+},
+"」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）": {
+"en": "\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 203.0.113.0/24)",
+"ja": "」はホスト名ではありません（例：api.openai.com、*.example.com、203.0.113.0/24）",
+"ko": "\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 203.0.113.0/24)"
+},
+"不在名單內，要用請洽管理者": {
+"en": "is not on the list. Contact your administrator to use it",
+"ja": "は一覧にありません。使用するには管理者に連絡してください",
+"ko": "은(는) 목록에 없습니다. 사용하려면 관리자에게 문의하세요"
+},
+"不限": {
+"en": "Unrestricted",
+"ja": "制限なし",
+"ko": "제한 없음"
+},
+"准連的主機（一行一個：api.openai.com、*.example.com、203.0.113.0/24；本機一律可以）": {
+"en": "Allowed hosts (one per line: api.openai.com, *.example.com, 203.0.113.0/24; this machine is always allowed)",
+"ja": "許可するホスト（1行に1つ：api.openai.com、*.example.com、203.0.113.0/24。このマシン自身は常に許可）",
+"ko": "허용할 호스트(한 줄에 하나: api.openai.com, *.example.com, 203.0.113.0/24; 이 머신 자체는 항상 허용)"
+},
+"只准下面這些主機": {
+"en": "Only the hosts below",
+"ja": "以下のホストのみ許可",
+"ko": "아래 호스트만 허용"
+},
+"只用本機模型，不連外部 API": {
+"en": "Local models only, no external APIs",
+"ja": "ローカルモデルのみ（外部APIに接続しない）",
+"ko": "로컬 모델만 사용, 외부 API 연결 안 함"
+},
+"外部 API": {
+"en": "External APIs",
+"ja": "外部API",
+"ko": "외부 API"
+},
+"外部 API（第三方 API 與連外的 MCP 服務，由每台的主控台強制）": {
+"en": "External APIs (third-party APIs and remote MCP services, enforced by each machine's console)",
+"ja": "外部API（サードパーティAPIと外部のMCPサービス。各マシンのコンソールが強制）",
+"ko": "외부 API(타사 API 및 외부 MCP 서비스, 각 머신의 콘솔이 강제)"
+},
+"外部API白名單每一項都要是文字（主機名稱、*.網域、IP或網段）": {
+"en": "Each external API allowlist entry must be text (a host name, *.domain, IP, or CIDR range)",
+"ja": "外部API許可リストの各項目は文字列（ホスト名、*.ドメイン、IPまたはCIDR）にしてください",
+"ko": "외부 API 허용 목록의 각 항목은 텍스트(호스트 이름, *.도메인, IP 또는 CIDR 대역)여야 합니다"
+},
+"外部API白名單的「": {
+"en": "\"",
+"ja": "外部API許可リストの「",
+"ko": "외부 API 허용 목록의 \""
+},
+"外部API白名單的「{0}」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）": {
+"en": "\"{0}\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 203.0.113.0/24)",
+"ja": "外部API許可リストの「{0}」はホスト名ではありません（例：api.openai.com、*.example.com、203.0.113.0/24）",
+"ko": "외부 API 허용 목록의 \"{0}\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 203.0.113.0/24)"
+},
+"外部API白名單要是清單，最多": {
+"en": "The external API allowlist must be a list of at most",
+"ja": "外部API許可リストはリストで、最大",
+"ko": "외부 API 허용 목록은 목록이어야 하며 최대"
+},
+"外部API白名單要是清單，最多 ": {
+"en": "The external API allowlist must be a list of at most ",
+"ja": "外部API許可リストはリストで、最大",
+"ko": "외부 API 허용 목록은 목록이어야 하며 최대 "
+},
+"外部API白名單要是清單，最多 {0} 項": {
+"en": "The external API allowlist must be a list of at most {0} entries",
+"ja": "外部API許可リストはリストで、最大{0}件です",
+"ko": "외부 API 허용 목록은 목록이어야 하며 최대 {0}개입니다"
+},
+"群組不允許": {
+"en": "Not allowed by group",
+"ja": "グループで不許可",
+"ko": "그룹에서 허용 안 함"
+},
+"要用請洽管理者": {
+"en": "Contact your administrator to use it",
+"ja": "使用するには管理者に連絡してください",
+"ko": "사용하려면 관리자에게 문의하세요"
+},
+"讀不到這台所屬群組的外部API白名單（系統代理沒有回應），先不連外": {
+"en": "Cannot read this machine's group allowlist for external APIs (the system agent is not responding), so external connections are blocked for now",
+"ja": "このマシンが属するグループの外部API許可リストを読み取れません（システムエージェントが応答しません）。いったん外部には接続しません",
+"ko": "이 머신이 속한 그룹의 외부 API 허용 목록을 읽을 수 없습니다(시스템 에이전트가 응답하지 않음). 일단 외부에 연결하지 않습니다"
+},
+"這台受群組管理，只准用本機模型，不能連外部API": {
+"en": "This machine is managed by a group and allows local models only; it cannot connect to external APIs",
+"ja": "このマシンはグループで管理されており、ローカルモデルのみ使えます。外部APIには接続できません",
+"ko": "이 머신은 그룹으로 관리되며 로컬 모델만 사용할 수 있습니다. 외부 API에 연결할 수 없습니다"
+},
+"這台受群組管理，只准用本機模型，不能連外部API（": {
+"en": "This machine is managed by a group and allows local models only; it cannot connect to external APIs (",
+"ja": "このマシンはグループで管理されており、ローカルモデルのみ使えます。外部API（",
+"ko": "이 머신은 그룹으로 관리되며 로컬 모델만 사용할 수 있습니다. 외부 API("
+},
+"這台受群組管理，只准用本機模型，不能連外部API（{0}）。要用請洽管理者": {
+"en": "This machine is managed by a group and allows local models only; it cannot connect to external APIs ({0}). Contact your administrator to use it",
+"ja": "このマシンはグループで管理されており、ローカルモデルのみ使えます。外部API（{0}）には接続できません。使用するには管理者に連絡してください",
+"ko": "이 머신은 그룹으로 관리되며 로컬 모델만 사용할 수 있습니다. 외부 API({0})에 연결할 수 없습니다. 사용하려면 관리자에게 문의하세요"
+},
+"這台受群組管理，外部 API 只准連": {
+"en": "This machine is managed by a group; external APIs are limited to",
+"ja": "このマシンはグループで管理されており、外部APIは次のみ接続できます",
+"ko": "이 머신은 그룹으로 관리되며 외부 API는 다음만 연결할 수 있습니다"
+},
+"這台受群組管理，外部 API 只准連：{0}。": {
+"en": "This machine is managed by a group; external APIs are limited to: {0}.",
+"ja": "このマシンはグループで管理されており、外部APIは次のみ接続できます：{0}。",
+"ko": "이 머신은 그룹으로 관리되며 외부 API는 다음만 연결할 수 있습니다: {0}."
+},
+"這台受群組管理，外部API只准連": {
+"en": "This machine is managed by a group; external APIs are limited to",
+"ja": "このマシンはグループで管理されており、外部APIは次のみ接続できます",
+"ko": "이 머신은 그룹으로 관리되며 외부 API는 다음만 연결할 수 있습니다"
+},
+"這台受群組管理，外部API只准連：": {
+"en": "This machine is managed by a group; external APIs are limited to: ",
+"ja": "このマシンはグループで管理されており、外部APIは次のみ接続できます：",
+"ko": "이 머신은 그룹으로 관리되며 외부 API는 다음만 연결할 수 있습니다: "
+},
+"這台受群組管理，外部API只准連：{0}。{1} 不在名單內，要用請洽管理者": {
+"en": "This machine is managed by a group; external APIs are limited to: {0}. {1} is not on the list. Contact your administrator to use it",
+"ja": "このマシンはグループで管理されており、外部APIは次のみ接続できます：{0}。{1} は一覧にありません。使用するには管理者に連絡してください",
+"ko": "이 머신은 그룹으로 관리되며 외부 API는 다음만 연결할 수 있습니다: {0}. {1}은(는) 목록에 없습니다. 사용하려면 관리자에게 문의하세요"
+},
+"這台受群組管理，管理者設定只准用本機模型：第三方 API 都不能用。": {
+"en": "This machine is managed by a group, and the administrator allows local models only: third-party APIs cannot be used.",
+"ja": "このマシンはグループで管理されており、管理者はローカルモデルのみを許可しています。サードパーティAPIは使えません。",
+"ko": "이 머신은 그룹으로 관리되며 관리자가 로컬 모델만 허용했습니다. 타사 API는 사용할 수 없습니다."
+},
+"）。要用請洽管理者": {
+"en": "). Contact your administrator to use it",
+"ja": "）には接続できません。使用するには管理者に連絡してください",
+"ko": ")에 연결할 수 없습니다. 사용하려면 관리자에게 문의하세요"
 }
 }
