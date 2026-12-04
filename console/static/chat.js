@@ -448,7 +448,7 @@ async function viewChat() {
   const main = $("#main");
   const v = S.view;
   if (!S.providers) {
-    try { S.providers = (await api("/api/providers")).items || []; } catch (_) { S.providers = []; }
+    try { S.providers = usableProviders(await api("/api/providers")); } catch (_) { S.providers = []; }
   }
   await migrateOldChats();
   await loadChatList();                         // 每次進來都重抓：管理者可能剛清除了這台的對話

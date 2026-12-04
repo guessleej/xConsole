@@ -281,6 +281,10 @@ def main():
     r = c.getresponse()
     gs = json.loads(r.read())
     case("GET /group/state 回報兩個版本與鎖定項目", r.status == 200 and gs["applied"] == 13 and gs["locked"] == ["models", "profile"], gs)
+    case("  沒設外部API白名單：回null（不限）", "allowed_providers" in gs and gs["allowed_providers"] is None, gs)
+    case("  外部API白名單取已套用的那一版，準備中的不算",
+         A.group_public({"active": {"allowed_providers": ["api.openai.com"]}, "settings": {"allowed_providers": []}})["allowed_providers"]
+         == ["api.openai.com"])
     A.save_json(CFG["s1"], {"model": "/elsewhere/other.gguf"})            # 有人繞過去把模型換掉了
     n = len(CALLS)
     st = tick()

@@ -10466,7 +10466,8 @@ def _console_now(st):
 def group_public(st=None):
     st = st or group_state()
     return {k: st.get(k) for k in ("group_id", "version", "prepared", "applied", "phase", "error", "steps", "nofit")} | {
-        "locked": (st.get("active") or {}).get("locked") or [], "apply_at": (st.get("settings") or {}).get("apply_at")}
+        "locked": (st.get("active") or {}).get("locked") or [], "apply_at": (st.get("settings") or {}).get("apply_at"),
+        "allowed_providers": (st.get("active") or {}).get("allowed_providers")}       # 外部API白名單由同一台的本機主控台強制
 
 
 def _gstep(st, text, state="ok"):

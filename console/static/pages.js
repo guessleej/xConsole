@@ -1123,7 +1123,7 @@ async function viewAgent() {
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
   if (!n || !n.online) { wrap.appendChild(el("p", "note warn", n ? `${n.name} 連不上。` : "還沒有機器。")); return; }
-  if (!S.providers) { try { S.providers = (await api("/api/providers")).items || []; } catch (_) { S.providers = []; } }
+  if (!S.providers) { try { S.providers = usableProviders(await api("/api/providers")); } catch (_) { S.providers = []; } }
   let folders;
   try { folders = await api(`/api/node/${n.id}/agent/folders`); } catch (ex) {
     if (S.view !== v) return;
@@ -1648,17 +1648,23 @@ async function settingsProviders(wrap) {
   loading(body);
   let r;
   try { r = await api("/api/providers"); } catch (ex) { errNote(body, ex.message); return; }
-  S.providers = r.items || [];
+  S.providers = usableProviders(r);
+  const items = r.items || [];
   body.textContent = "";
   body.appendChild(el("p", "note warn", "對話內容會送到該服務的伺服器。政府案與含個資的對話請用本機模型；中國來源的服務政府案不得使用。"));
-  if (!S.providers.length) body.appendChild(el("p", "small muted", "還沒有第三方 API。"));
-  S.providers.forEach((p) => {
+  if (r.policy_error) body.appendChild(el("p", "note bad", r.policy_error));
+  else if (r.allowed && !r.allowed.length) body.appendChild(el("p", "note", "這台受群組管理，管理者設定只准用本機模型：第三方 API 都不能用。"));
+  else if (r.allowed) body.appendChild(el("p", "note", `這台受群組管理，外部 API 只准連：${r.allowed.join("、")}。`));
+  if (!items.length) body.appendChild(el("p", "small muted", "還沒有第三方 API。"));
+  items.forEach((p) => {
     const row = el("div", "prov-row");
     const t = el("div");
     const name = el("b", null, p.name);
     t.appendChild(name);
     if (p.cn_origin) t.appendChild(cnChip());
+    if (p.blocked) t.append(" ", el("span", "chip bad", "群組不允許"));
     t.appendChild(el("div", "small muted mono", `${p.base_url}・${p.default_model || "未設預設模型"}・金鑰${p.key_set ? "已設定" : "未設定"}`));
+    if (p.blocked) t.appendChild(el("div", "small muted", p.blocked));
     const ed = el("button", "btn sm", "編輯");
     ed.onclick = () => openProvider(r.presets || [], p);
     const del = el("button", "btn sm danger", "刪除");

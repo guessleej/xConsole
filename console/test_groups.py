@@ -61,9 +61,24 @@ def unit():
                      ({"storage_root": "/data/../etc"}, "完整路徑"), ({"sources": []}, "至少選一個"),
                      ({"apply_at": {"mode": "later"}}, "套用時機"), ({"apply_at": {"mode": "at"}}, "指定時間"),
                      ({"gpu_power_limit": 5}, "功耗"), ({"reserve_user_gib": True}, "數字"),
-                     ({"models": [None]}, "文字"), ({"allowed_models": [123]}, "文字")):
+                     ({"models": [None]}, "文字"), ({"allowed_models": [123]}, "文字"),
+                     ({"allowed_providers": ["https://api.openai.com"]}, "不是主機名稱"), ({"allowed_providers": ["*"]}, "不是主機名稱"),
+                     ({"allowed_providers": "api.openai.com"}, "清單"), ({"allowed_providers": [1]}, "文字")):
         msg = bad(s_)
         check(f"不合法的擋下並講原因：{json.dumps(s_, ensure_ascii=False)}", want in msg, msg)
+
+    ap = groups.check({"allowed_providers": [" API.OpenAI.com. ", "*.Example.com", "10.0.0.0/8", "10.0.0.0/8", "::1"]})["allowed_providers"]
+    check("外部API白名單：轉小寫、去結尾的點、去重，IP與網段照標準寫法",
+          ap == ["api.openai.com", "*.example.com", "10.0.0.0/8", "::1"], ap)
+    check("  沒給是null（不限），空清單是只准本機", groups.defaults()["allowed_providers"] is None
+          and groups.check({"allowed_providers": []})["allowed_providers"] == [])
+    cases = {"api.openai.com": True, "x.example.com": True, "a.b.example.com": True, "example.com": False,
+             "evilexample.com": False, "10.9.8.7": True, "11.0.0.1": False, "127.0.0.1": True, "localhost": True,
+             "::1": True, "[::1]": True, "api.deepseek.com": False}
+    got = {h: groups.provider_ok(h, ap) for h in cases}
+    check("  比對：完全相同、*.網域只放子網域、網段只比IP、本機一律可以", got == cases, got)
+    check("  不限時什麼都可以；只准本機時外部都不行", groups.provider_ok("api.deepseek.com", None)
+          and not groups.provider_ok("api.openai.com", []) and groups.provider_ok("localhost", []))
 
     g = groups.new("電腦教室 A", "教室")
     v0 = g["version"]
