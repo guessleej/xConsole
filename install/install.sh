@@ -423,6 +423,7 @@ PLIST
   plist "$LA" "$HOME" "$HOME/xconsole_agent.py" "$ST/agent.log"
   AGENT_LOG="tail -n 50 $ST/agent.log；launchd 的狀態：launchctl print $LDOM/$LA"
 else
+  # 單元寫實際路徑不用 %h：家目錄不在 systemd 使用者管理員看到的位置時（例如 CI 沙箱）也對得上
   mkdir -p "$HOME/.config/systemd/user"
   cat > "$HOME/.config/systemd/user/xconsole-agent.service" <<UNIT
 [Unit]
@@ -431,7 +432,8 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=$PY %h/xconsole_agent.py
+Environment="HOME=$HOME"
+ExecStart=$PY "$HOME/xconsole_agent.py"
 Restart=always
 RestartSec=5
 MemoryMax=256M
@@ -468,8 +470,9 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/xconsole
-ExecStart=$PY %h/xconsole/xconsole_server.py
+Environment="HOME=$HOME"
+WorkingDirectory=$HOME/xconsole
+ExecStart=$PY "$HOME/xconsole/xconsole_server.py"
 Restart=always
 RestartSec=5
 MemoryMax=512M
