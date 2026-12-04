@@ -10586,25 +10586,28 @@ def app_status_dir():
     return os.path.join(STATE_DIR, "app-update") if OS == "windows" else APP_ROOT_STATUS[OS]
 
 
-def app_module():
+def root_module(p, name, cache, what):
     """回 (模組, None) 或 (None, 給人看的原因)。只載入 root／SYSTEM 才改得了的那一份。"""
-    if DESKTOP_AGENT:
-        return None, "這台的代理就是桌面App本身，請在那台的App裡更新"
-    p = app_helper_path()
     if not os.path.isfile(p):
-        return None, "這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有遠端更新桌面App的元件；用新版安裝程式重裝一次就有"
+        return None, f"這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有{what}的元件；用新版安裝程式重裝一次就有"
     if OS != "windows":
         st = os.stat(p)
         if st.st_uid != 0 or st.st_mode & 0o022:
-            return None, "遠端更新元件不是 root 擁有、或別人改得了，不使用"
+            return None, f"{what}元件不是 root 擁有、或別人改得了，不使用"
     mt = os.path.getmtime(p)
-    if APP_MOD.get("mt") != mt:
+    if cache.get("mt") != mt:
         import importlib.util
-        spec = importlib.util.spec_from_file_location("xconsole_app_updater", p)
+        spec = importlib.util.spec_from_file_location(name, p)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        APP_MOD.update(mt=mt, mod=mod)
-    return APP_MOD["mod"], None
+        cache.update(mt=mt, mod=mod)
+    return cache["mod"], None
+
+
+def app_module():
+    if DESKTOP_AGENT:
+        return None, "這台的代理就是桌面App本身，請在那台的App裡更新"
+    return root_module(app_helper_path(), "xconsole_app_updater", APP_MOD, "遠端更新桌面App")
 
 
 def _app_refresh(mod):
@@ -10665,6 +10668,73 @@ def app_request(body):
             APP_INFO["at"] = 0
     threading.Thread(target=go, daemon=True).start()
     return 200, {"queued": True}
+
+
+# ---- 顯示卡功耗上限（清單 #29）：實際的查詢與設定在 install/gpu_power.py。
+# Linux 那一份由 root 擁有、由 root 執行，代理只寫要求檔（瓦數與編號）、讀結果；Windows 代理本身是 SYSTEM，直接呼叫。
+POWER_ROOT_HELPER = "/usr/local/libexec/xconsole/gpu_power.py"
+POWER_ROOT_STATUS = "/var/lib/xconsole-gpu-power"
+POWER_REQUEST = os.path.join(STATE_DIR, "gpu-power-request.json")
+POWER_FILE = os.path.join(STATE_DIR, "gpu-power.json")
+POWER_WAIT = 300                 # Linux 等 root 處理要求的上限
+POWER_MOD = {}
+
+
+def power_module():
+    if DESKTOP_AGENT:
+        return None, "個人版的代理沒有權限設定顯卡功耗上限，要由大量部署安裝的系統代理來設"
+    if OS == "darwin":
+        return None, "Mac的顯示晶片沒有可設定的功耗上限"
+    if registry()["machine"].get("memory_model", "discrete") != "discrete":
+        return None, "這台是統一記憶體的機器（AMD APU、Jetson、DGX Spark），沒有可設定的顯卡功耗上限"
+    p = os.path.join(os.path.dirname(AGENT_FILE), "gpu_power.py") if OS == "windows" else POWER_ROOT_HELPER
+    return root_module(p, "xconsole_gpu_power", POWER_MOD, "設定顯卡功耗上限")
+
+
+def power_sync():
+    """跟群組已套用的那一版對齊：瓦數變了或代理重新啟動（開機後上限會回到原廠值）就重設；
+    欄位清空或換到別的群組就還原原廠預設；從沒設過的機器不動。"""
+    want = (group_state().get("active") or {}).get("gpu_power_limit")
+    cur = load_json(POWER_FILE, None) or {}
+    mod = None
+    if cur.get("pending"):
+        mod, _ = power_module()
+        res = mod.load_status(POWER_ROOT_STATUS) if mod else None
+        if res and res.get("id") == cur["pending"]:
+            cur.update(result=res, pending=None)
+        elif time.time() - cur.get("asked", 0) < POWER_WAIT:
+            return
+        else:
+            cur.update(pending=None, result={"state": "failed", "want": cur.get("want"), "cards": [], "at": int(time.time()),
+                                             "why": "root 的功耗元件沒有回應（xconsole-gpu-power.path 沒在執行？）"})
+        save_json(POWER_FILE, cur)
+    if want == cur.get("want") and cur.get("boot") == GROUP_BOOT and cur.get("result"):
+        return
+    if want is None and cur.get("want") is None:
+        return
+    if not mod:
+        mod, why = power_module()
+    cur.update(want=want, boot=GROUP_BOOT)
+    if not mod:
+        cur["result"] = {"state": "unsupported", "want": want, "why": why, "cards": [], "at": int(time.time())}
+    elif OS == "windows":
+        cur["result"] = mod.apply(want)
+    else:
+        rid = secrets.token_hex(6)
+        with open(POWER_REQUEST, "w", encoding="utf-8") as fh:    # 原地寫完再關檔：systemd 的 PathChanged 看的是寫完關檔
+            json.dump({"watts": want, "id": rid, "at": int(time.time())}, fh)
+        cur.update(pending=rid, asked=time.time(), result=None)
+    save_json(POWER_FILE, cur)
+
+
+def power_public():
+    cur = load_json(POWER_FILE, None) or {}
+    if cur.get("want") is None and not cur.get("result"):
+        return None
+    r = cur.get("result") or {}
+    return {"want": cur.get("want"), "state": "pending" if cur.get("pending") else r.get("state"), "why": r.get("why"),
+            "cards": [{k: c.get(k) for k in ("name", "limit", "min", "max", "default", "why")} for c in r.get("cards") or []],
+            "at": r.get("at")}
 
 
 def run_desktop_helper():
@@ -10824,7 +10894,8 @@ def group_public(st=None):
     st = st or group_state()
     return {k: st.get(k) for k in ("group_id", "version", "prepared", "applied", "phase", "error", "steps", "nofit")} | {
         "locked": (st.get("active") or {}).get("locked") or [], "apply_at": (st.get("settings") or {}).get("apply_at"),
-        "allowed_providers": (st.get("active") or {}).get("allowed_providers")}       # 外部API白名單由同一台的本機主控台強制
+        "allowed_providers": (st.get("active") or {}).get("allowed_providers"),  # 外部API白名單由同一台的本機主控台強制
+        "power": power_public()}
 
 
 def _gstep(st, text, state="ok"):
@@ -10992,9 +11063,11 @@ def _group_prepare(st, s):
             raise RuntimeError(f"{spec} 不在「只准用的模型」清單裡")
     if s.get("storage_root"):
         group_storage(st, s["storage_root"])
-    for k, label in (("gpu_power_limit", "顯卡功耗上限"),):
-        if s.get(k) not in (None, "", 0):
-            _gstep(st, f"{label}這一版的代理還不支援，先略過", "skip")
+    w = s.get("gpu_power_limit")
+    if w is not None:
+        mod, why = power_module()
+        n, msg = mod.check(w) if mod else (0, why)
+        _gstep(st, f"顯卡功耗上限 {w} 瓦：{msg}" + ("" if n else "，這台不會改"), "ok" if n else "skip")
     reg = registry()
     slots = _group_slots(reg)
     if len(specs) > len(slots):
@@ -11263,6 +11336,10 @@ def group_worker():
             group_tick()
         except Exception as exc:  # noqa: BLE001
             print(f"群組對齊出錯：{exc}", flush=True)
+        try:
+            power_sync()
+        except Exception as exc:  # noqa: BLE001
+            print(f"顯卡功耗上限對齊出錯：{exc}", flush=True)
 
 
 LINK_FILE = os.path.join(STATE_DIR, "agent-link.json")

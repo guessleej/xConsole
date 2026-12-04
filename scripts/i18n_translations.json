@@ -37533,5 +37533,155 @@
 "en": "). Contact your administrator to use it",
 "ja": "）には接続できません。使用するには管理者に連絡してください",
 "ko": ")에 연결할 수 없습니다. 사용하려면 관리자에게 문의하세요"
+},
+"；顯卡功耗上限沒有全部設好：{0}": {
+"en": "; GPU power limit not set on every card: {0}",
+"ja": "。GPU電力上限が一部のカードで未設定：{0}",
+"ko": ". 일부 카드에 GPU 전력 상한이 설정되지 않음: {0}"
+},
+"顯卡功耗上限沒有全部設好": {
+"en": "GPU power limit not set on every card",
+"ja": "GPU電力上限が一部のカードで未設定",
+"ko": "일부 카드에 GPU 전력 상한이 설정되지 않음"
+},
+"；顯卡功耗上限設定中": {
+"en": "; setting GPU power limit",
+"ja": "。GPU電力上限を設定中",
+"ko": ". GPU 전력 상한 설정 중"
+},
+"；顯卡功耗上限不支援：{0}": {
+"en": "; GPU power limit not supported: {0}",
+"ja": "。GPU電力上限は非対応：{0}",
+"ko": ". GPU 전력 상한 미지원: {0}"
+},
+"顯卡功耗上限不支援": {
+"en": "GPU power limit not supported",
+"ja": "GPU電力上限は非対応",
+"ko": "GPU 전력 상한 미지원"
+},
+"；顯卡功耗上限 {0} 瓦": {
+"en": "; GPU power limit {0} W",
+"ja": "。GPU電力上限 {0} W",
+"ko": ". GPU 전력 상한 {0} W"
+},
+"瓦": {
+"en": "W",
+"ja": "W",
+"ko": "W"
+},
+"；顯卡功耗上限沒有全部設好：": {
+"en": "; GPU power limit not set on every card: ",
+"ja": "。GPU電力上限が一部のカードで未設定：",
+"ko": ". 일부 카드에 GPU 전력 상한이 설정되지 않음: "
+},
+"；顯卡功耗上限不支援：": {
+"en": "; GPU power limit not supported: ",
+"ja": "。GPU電力上限は非対応：",
+"ko": ". GPU 전력 상한 미지원: "
+},
+"；顯卡功耗上限 ": {
+"en": "; GPU power limit ",
+"ja": "。GPU電力上限 ",
+"ko": ". GPU 전력 상한 "
+},
+" 瓦": {
+"en": " W",
+"ja": " W",
+"ko": " W"
+},
+"這台沒有可設定的顯示卡": {
+"en": "This machine has no GPU with a settable power limit",
+"ja": "このマシンには電力上限を設定できるGPUがありません",
+"ko": "이 머신에는 전력 상한을 설정할 수 있는 GPU가 없습니다"
+},
+"遠端更新桌面App": {
+"en": "remote desktop app updates",
+"ja": "デスクトップアプリのリモート更新",
+"ko": "데스크톱 앱 원격 업데이트"
+},
+"設定顯卡功耗上限": {
+"en": "setting the GPU power limit",
+"ja": "GPU電力上限の設定",
+"ko": "GPU 전력 상한 설정"
+},
+"這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有{0}的元件；用新版安裝程式重裝一次就有": {
+"en": "This machine was not installed with the mass-deployment installer (or used an old one), so the component for {0} is missing; reinstall with the new installer to add it",
+"ja": "このマシンは一括展開インストーラー（または旧版）で導入されていないため、{0}のコンポーネントがありません。新しいインストーラーで再インストールしてください",
+"ko": "이 머신은 대량 배포 설치 프로그램(또는 구버전)으로 설치되지 않아 {0} 구성 요소가 없습니다. 새 설치 프로그램으로 다시 설치하세요"
+},
+"這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有": {
+"en": "This machine was not installed with the mass-deployment installer (or used an old one), so the component for ",
+"ja": "このマシンは一括展開インストーラー（または旧版）で導入されていないため、",
+"ko": "이 머신은 대량 배포 설치 프로그램(또는 구버전)으로 설치되지 않아 "
+},
+"的元件；用新版安裝程式重裝一次就有": {
+"en": " is missing; reinstall with the new installer to add it",
+"ja": "のコンポーネントがありません。新しいインストーラーで再インストールしてください",
+"ko": " 구성 요소가 없습니다. 새 설치 프로그램으로 다시 설치하세요"
+},
+"個人版的代理沒有權限設定顯卡功耗上限，要由大量部署安裝的系統代理來設": {
+"en": "The personal edition agent cannot set the GPU power limit; it must be set by a system agent installed with the mass-deployment installer",
+"ja": "個人版のエージェントにはGPU電力上限を設定する権限がありません。一括展開で導入したシステムエージェントが設定します",
+"ko": "개인용 에이전트는 GPU 전력 상한을 설정할 권한이 없습니다. 대량 배포로 설치한 시스템 에이전트가 설정해야 합니다"
+},
+"Mac的顯示晶片沒有可設定的功耗上限": {
+"en": "Mac graphics chips have no settable power limit",
+"ja": "MacのGPUには設定できる電力上限がありません",
+"ko": "Mac의 그래픽 칩에는 설정 가능한 전력 상한이 없습니다"
+},
+"這台是統一記憶體的機器（AMD APU、Jetson、DGX Spark），沒有可設定的顯卡功耗上限": {
+"en": "This is a unified-memory machine (AMD APU, Jetson, DGX Spark) with no settable GPU power limit",
+"ja": "このマシンはユニファイドメモリ機（AMD APU、Jetson、DGX Spark）で、設定できるGPU電力上限がありません",
+"ko": "이 머신은 통합 메모리 머신(AMD APU, Jetson, DGX Spark)이라 설정 가능한 GPU 전력 상한이 없습니다"
+},
+"{0}元件不是 root 擁有、或別人改得了，不使用": {
+"en": "The component for {0} is not owned by root or is writable by others; not using it",
+"ja": "{0}のコンポーネントがrootの所有でないか他者が変更可能なため、使用しません",
+"ko": "{0} 구성 요소가 root 소유가 아니거나 다른 사용자가 수정할 수 있어 사용하지 않습니다"
+},
+"元件不是 root 擁有、或別人改得了，不使用": {
+"en": " component is not owned by root or is writable by others; not using it",
+"ja": "のコンポーネントがrootの所有でないか他者が変更可能なため、使用しません",
+"ko": " 구성 요소가 root 소유가 아니거나 다른 사용자가 수정할 수 있어 사용하지 않습니다"
+},
+"顯卡功耗上限 {0} 瓦：{1}": {
+"en": "GPU power limit {0} W: {1}",
+"ja": "GPU電力上限 {0} W：{1}",
+"ko": "GPU 전력 상한 {0} W: {1}"
+},
+"顯卡功耗上限 ": {
+"en": "GPU power limit ",
+"ja": "GPU電力上限 ",
+"ko": "GPU 전력 상한 "
+},
+" 瓦：": {
+"en": " W: ",
+"ja": " W：",
+"ko": " W: "
+},
+"，這台不會改": {
+"en": "; this machine will not change it",
+"ja": "。このマシンでは変更しません",
+"ko": ". 이 머신에서는 변경하지 않습니다"
+},
+"顯卡功耗上限對齊出錯：{0}": {
+"en": "GPU power limit sync failed: {0}",
+"ja": "GPU電力上限の同期でエラー：{0}",
+"ko": "GPU 전력 상한 동기화 오류: {0}"
+},
+"顯卡功耗上限對齊出錯": {
+"en": "GPU power limit sync failed",
+"ja": "GPU電力上限の同期でエラー",
+"ko": "GPU 전력 상한 동기화 오류"
+},
+"顯卡功耗上限對齊出錯：": {
+"en": "GPU power limit sync failed: ",
+"ja": "GPU電力上限の同期でエラー：",
+"ko": "GPU 전력 상한 동기화 오류: "
+},
+"root 的功耗元件沒有回應（xconsole-gpu-power.path 沒在執行？）": {
+"en": "The root power component did not respond (is xconsole-gpu-power.path running?)",
+"ja": "rootの電力コンポーネントが応答しません（xconsole-gpu-power.pathが動いていない？）",
+"ko": "root 전력 구성 요소가 응답하지 않습니다(xconsole-gpu-power.path가 실행 중인지 확인)"
 }
 }
