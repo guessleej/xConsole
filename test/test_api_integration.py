@@ -21,7 +21,6 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = tempfile.mkdtemp(prefix="xc-api-")
 UNIT = f"xc-apitest-{secrets.token_hex(3)}.service"
-UNIT_FILE = os.path.expanduser(f"~/.config/systemd/user/{UNIT}")
 OK = True
 PW = "api-test-pass-2026"
 
@@ -76,6 +75,14 @@ def plain(port, path, key=""):
     return r.status
 
 
+def unit_file():
+    """測試用的單元放執行期目錄：CI runner 看不到真正的家目錄，systemd 也讀這裡，重開機就消失。"""
+    run = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    d = os.path.join(run, "systemd", "user")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, UNIT)
+
+
 def main():
     if not shutil.which("systemctl") or subprocess.run(["systemctl", "--user", "is-system-running"],
                                                        capture_output=True).returncode not in (0, 1):
@@ -86,8 +93,7 @@ def main():
     with open(cfg_path, "w") as fh:
         json.dump({"port": llm_port, "model_name": "mock-a", "host": "0.0.0.0",
                    "args": ["--max-context", "32768"]}, fh)
-    os.makedirs(os.path.dirname(UNIT_FILE), exist_ok=True)
-    with open(UNIT_FILE, "w") as fh:
+    with open(unit_file(), "w") as fh:
         fh.write(f"[Unit]\nDescription=xConsole API 測試用假引擎\n[Service]\n"
                  f"ExecStart={sys.executable} {ROOT}/test/fixtures/mock_llm.py {cfg_path}\n")
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
@@ -238,7 +244,7 @@ def main():
                 p.terminate()
                 p.wait(timeout=10)
         subprocess.run(["systemctl", "--user", "stop", UNIT], capture_output=True)
-        os.remove(UNIT_FILE)
+        os.remove(unit_file())
         subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
         subprocess.run(["systemctl", "--user", "reset-failed", UNIT], capture_output=True)
         shutil.rmtree(W, ignore_errors=True)
