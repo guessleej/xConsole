@@ -402,8 +402,16 @@ case("逐層陣列：檔頭推得出 KV（SSM 層 0 不算）", A.gguf_profile(m
 
 eq("不能單獨跑的 GGUF：imatrix、DFlash／MTP／EAGLE 草稿頭認得出來，正常量化不誤判",
    [bool(A.AUX_GGUF_RX.search(x)) for x in ("imatrix_unsloth", "dflash-kquant", "Qwen3.8-27B-MTP-Q8_0", "eagle3-head",
-                                             "Muse-Glimmer-30B-UD-Q4_K_XL", "Meagle-7B-Q4_K_M")],
-   [True, True, True, True, False, False])
+                                             "Muse-Glimmer-30B-UD-Q4_K_XL", "Meagle-7B-Q4_K_M", "dspark-Inkling-2-Mini-Q8_0")],
+   [True, True, True, True, False, False, True])
+
+_ver = A.exe_version
+A.exe_version = lambda p: (0, "version: 12600 (abc)", "") if p == "old" else (0, "version: 12969 (def)", "")
+eq("新架構要夠新的引擎：Inkling 2 在 b12600 擋下並講要幾版，b12969 放行；不在表上的架構、查不到版本都不擋",
+   [bool(A.engine_too_old("old", "inkling2_loop")), "b12611" in A.engine_too_old("old", "inkling2_loop"),
+    A.engine_too_old("new", "inkling2_loop"), A.engine_too_old("old", "gemma4"), A.engine_too_old("", "qwen4exp")],
+   [True, True, "", "", ""])
+A.exe_version = _ver
 
 eq("三元量化 TQ1_0／TQ2_0 認得出來", [A.pretty_model(x)[1] for x in ("Kimi-K3-UD-TQ1_0-00001-of-00010.gguf", "GLM-4.7-Flash-UD-TQ2_0.gguf")],
    ["UD-TQ1_0", "UD-TQ2_0"])
