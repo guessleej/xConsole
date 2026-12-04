@@ -16,6 +16,8 @@ DATA_URL_RX = re.compile(r"data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=\
 NODE_RX = re.compile(r"[\w.-]{1,64}")
 JOB_RX = re.compile(r"[0-9a-f]{8}")
 IMG_MAX = 6 * 1024 * 1024          # 單張附圖解碼後上限
+IMGS_PER_MSG = 6                   # 一則訊息最多附幾張圖
+STEPS_MAX = 40                     # 一則回答存幾個工具步驟
 CHAT_MAX = 32 * 1024 * 1024        # 一則對話整包（不含附圖）上限
 TEXT_MAX = 400_000
 DOC_MAX = 220_000
@@ -165,8 +167,52 @@ def _clean_computer(cp):
     return out
 
 
+def _clean_img(img, i, k, new):
+    """已存過的回"blob:<id>"；新的圖先占位（回None），存好拿到id再填回第i則（k＝在images清單裡的位置）。"""
+    if img.startswith("blob:") and BLOB_ID_RX.fullmatch(img[5:]):
+        return img
+    mt = DATA_URL_RX.fullmatch(img)
+    if not mt:
+        raise Bad("附圖只收 PNG、JPEG、WebP")
+    try:
+        raw = base64.b64decode(mt.group(2), validate=False)
+    except (binascii.Error, ValueError) as exc:
+        raise Bad("附圖內容壞了") from exc
+    if len(raw) > IMG_MAX:
+        raise Bad("附圖最大 6 MB")
+    new.append((i, k, mt.group(1), raw))
+    return None
+
+
+def _clean_step(x):
+    """對話工具的一步：工具名稱、參數摘要、有沒有出錯或被拒絕。只存文字，不存工具回的內容。"""
+    if not isinstance(x, dict):
+        raise Bad("工具步驟格式不對")
+    out = {"tool": (_s(x.get("tool"), 80, "工具名稱") or "").strip()}
+    for k, lim in (("label", 80), ("args", 600), ("error", 300)):
+        v = x.get(k)
+        if v is not None and not isinstance(v, str):
+            v = json.dumps(v, ensure_ascii=False)
+        v = (_s(v, 100_000, k) or "")[:lim]
+        if v:
+            out[k] = v
+    if x.get("denied") is True:
+        out["denied"] = True
+    return out
+
+
+def msg_refs(msgs):
+    """訊息裡引用到的附圖編號（單張的image與多張的images都算）。"""
+    out = set()
+    for m in msgs:
+        for ref in [m.get("image")] + list(m.get("images") or []):
+            if isinstance(ref, str) and ref.startswith("blob:"):
+                out.add(ref[5:])
+    return out
+
+
 def clean_msgs(msgs):
-    """回 (乾淨的訊息, 新附圖 [(位置, mime, bytes)])。新附圖先占位，存好拿到 id 再填回去。"""
+    """回 (乾淨的訊息, 新附圖 [(第幾則, images裡第幾張或None, mime, bytes)])。新附圖先占位，存好拿到 id 再填回去。"""
     if not isinstance(msgs, list) or len(msgs) > MAX_MSGS:
         raise Bad(f"訊息格式不對（最多 {MAX_MSGS} 則）")
     out, new = [], []
@@ -180,22 +226,16 @@ def clean_msgs(msgs):
                 c[k] = v
         img = m.get("image")
         if isinstance(img, str) and img:
-            if img.startswith("blob:") and BLOB_ID_RX.fullmatch(img[5:]):
-                c["image"] = img
-            else:
-                mt = DATA_URL_RX.fullmatch(img)
-                if not mt:
-                    raise Bad("附圖只收 PNG、JPEG、WebP")
-                try:
-                    raw = base64.b64decode(mt.group(2), validate=False)
-                except (binascii.Error, ValueError) as exc:
-                    raise Bad("附圖內容壞了") from exc
-                if len(raw) > IMG_MAX:
-                    raise Bad("附圖最大 6 MB")
-                new.append((i, mt.group(1), raw))
-                c["image"] = None
+            c["image"] = _clean_img(img, i, None, new)
         elif img:
             raise Bad("附圖格式不對")
+        imgs = m.get("images")
+        if imgs is not None:
+            if not isinstance(imgs, list) or not imgs or len(imgs) > IMGS_PER_MSG:
+                raise Bad(f"一則最多附 {IMGS_PER_MSG} 張圖")
+            if not all(isinstance(x, str) and x for x in imgs):
+                raise Bad("附圖格式不對")
+            c["images"] = [_clean_img(x, i, k, new) for k, x in enumerate(imgs)]
         if m.get("image_lost") is True:
             c["image_lost"] = True
         if m.get("tool_img") is True and "image" in c:
@@ -219,6 +259,11 @@ def clean_msgs(msgs):
                 if isinstance(ch, int) and not isinstance(ch, bool) and ch >= 0:
                     dd["chars"] = ch
                 c["docs"].append(dd)
+        steps = m.get("steps")
+        if steps:
+            if not isinstance(steps, list):
+                raise Bad("工具步驟格式不對")
+            c["steps"] = [_clean_step(x) for x in steps[-STEPS_MAX:]]
         alts = m.get("alts")
         if alts:
             if not isinstance(alts, list) or len(alts) > 10:
@@ -266,20 +311,25 @@ def save(store, seal, user, body):
     if owner is None and store.chat_gone(cid):
         return 410, {"error": "管理者已清除這台的對話，這則不再存回去", "cleared": True}
     if new:
-        add = sum(len(raw) for _, _, raw in new) * 4 // 3 + 64 * len(new)     # 密文是 base64，約 4/3 倍
+        add = sum(len(raw) for *_, raw in new) * 4 // 3 + 64 * len(new)     # 密文是 base64，約 4/3 倍
         if store.blob_bytes(user, cid) + add > BLOB_PER_CHAT:
             return 413, {"error": "這則對話的附圖已經太多（上限 256 MB），請開新對話"}
         if store.blob_bytes(user) + add > BLOB_PER_USER:
             return 413, {"error": "你存的對話附圖總共超過 2 GB，請先刪掉一些舊對話"}
     have = store.blob_ids(user, cid)
-    old_refs = {m["image"][5:] for m in msgs if isinstance(m.get("image"), str)}
-    if old_refs - have:
+    if msg_refs(msgs) - have:
         return 400, {"error": "訊息引用了不存在的附圖"}
-    for i, mime, raw in new:
+    placed = {}
+    for i, k, mime, raw in new:
         bid = secrets.token_hex(8)
         store.blob_put(user, cid, bid, mime, seal(raw))
-        msgs[i]["image"] = "blob:" + bid
-    refs = {m["image"][5:] for m in msgs if isinstance(m.get("image"), str)}
+        if k is None:
+            msgs[i]["image"] = "blob:" + bid
+            placed[str(i)] = msgs[i]["image"]
+        else:
+            msgs[i]["images"][k] = "blob:" + bid
+            placed[f"{i}.{k}"] = msgs[i]["images"][k]
+    refs = msg_refs(msgs)
     doc = {"msgs": msgs, "settings": settings, **({"summary": summary} if summary else {})}
     raw = json.dumps(doc, ensure_ascii=False).encode()
     if len(raw) > CHAT_MAX:
@@ -290,7 +340,7 @@ def save(store, seal, user, body):
     store.blob_gc(user, cid, refs)
     row = store.chat_get(user, cid)
     return 200, {"id": cid, "title": title, "updated": row["updated"], "created": row["created"],
-                 "images": {str(i): msgs[i]["image"] for i, _, _ in new}}
+                 "images": placed}
 
 
 def load(store, unseal, user, cid):

@@ -2494,6 +2494,7 @@ function sdPicks(max, onChange) {
   draw();
   return {
     node,
+    put,
     list: () => list,
     set: (arr) => { drop(list); list = arr.slice(0, max); drop(arr.slice(max)); draw(); onChange?.(); },
     setMax: (m) => { max = m; drop(list.slice(m)); list = list.slice(0, m); draw(); },
@@ -2750,6 +2751,10 @@ function sdGen(n, rec, redraw, toRec, kind) {
   const picsA = sdPicks(1, () => { syncSize(); syncGo(); checkAdmit(); remember(); });
   const picsB = sdPicks(1, () => { syncGo(); });
   const picsABox = fieldBox("參考圖（選填）", picsA.node, "");
+  dropTarget(kind === "video" ? "當影片的第一格畫面" : "當參考圖", (files) => {
+    if (picsABox.hidden) { toast("這顆模型不吃參考圖，換一顆能改圖或圖生影片的模型再拖進來", "bad"); return; }
+    picsA.put(files.filter((f) => PIC_TYPES.includes(f.type)));
+  });
   const picsBBox = fieldBox("最後一格畫面（選填）", picsB.node, "影片會從第一格演到這一格");
   const fStrength = numInput(0.75);
   fStrength.min = "0.05"; fStrength.max = "1"; fStrength.step = "0.05";
@@ -3436,7 +3441,9 @@ function sdWall(n, kind, opts) {
   return { card: c, reload };
 }
 
-/* ---- 全螢幕檢視器：左右鍵或按鈕切上下張、1:1原尺寸、下載；影片開大播放器。沒有輸入欄位，點背景也能關 */
+/* ---- 全螢幕檢視器：左右鍵或按鈕切上下張、滾輪縮放、拖曳平移、雙擊切1:1原尺寸、下載；影片開大播放器。沒有輸入欄位，點背景也能關
+   opts.shot(item)：圖由呼叫端給（畫布、對話附圖）；opts.plain：不是作品，沒有提示詞與「用同樣的設定」 */
+const VIEW_ZOOM_MAX = 8;
 function sdViewer(n, items, start, opts = {}) {
   if (!items.length) return;
   let at = Math.min(Math.max(0, start), items.length - 1);
@@ -3445,45 +3452,106 @@ function sdViewer(n, items, start, opts = {}) {
   const ov = el("div", "sd-viewer");
   ov.setAttribute("role", "dialog");
   ov.setAttribute("aria-modal", "true");
-  ov.setAttribute("aria-label", "作品檢視");
+  ov.setAttribute("aria-label", opts.plain ? "看圖" : "作品檢視");
   const stage = el("div", "sd-viewer-stage");
   const prev = el("button", "sd-viewer-nav prev", "‹");
-  prev.setAttribute("aria-label", "上一件作品");
+  prev.setAttribute("aria-label", opts.plain ? "上一張" : "上一件作品");
   const next = el("button", "sd-viewer-nav next", "›");
-  next.setAttribute("aria-label", "下一件作品");
+  next.setAttribute("aria-label", opts.plain ? "下一張" : "下一件作品");
   const top = el("div", "sd-viewer-top");
   const pos = el("span", "sd-viewer-pos");
+  const zoomT = el("span", "sd-viewer-pos");
   const one = el("button", "btn sm", "1:1原尺寸");
-  const dl = el("button", "btn sm", "下載");
+  one.title = "也可以在圖上按兩下；滾輪縮放、按住拖曳移動";
+  const dl = el("button", "btn sm", opts.plain ? "存檔" : "下載");
   const cp = el("button", "btn sm", "複製提示詞");
   const again = el("button", "btn sm", "用同樣的設定");
   const close = el("button", "btn sm", "關閉");
   close.setAttribute("aria-label", "關閉（Esc）");
-  top.append(pos, el("span", "spacer"), one, dl, cp, again, close);
+  top.append(pos, zoomT, el("span", "spacer"), one, dl, ...(opts.plain ? [] : [cp, again]), close);
   const cap = el("div", "sd-viewer-cap");
   cap.dataset.i18nSkip = "";
   ov.append(top, stage, prev, next, cap);
   // 畫布上自己上傳的圖不是作品，由畫布給圖
   const shotOf = (it) => (opts.shot ? opts.shot(it) : sdShot(n.id, it.job.id, it.i, false));
 
+  // 縮放與平移：在「整張放進畫面」的大小上再放大（1～8倍），以游標位置為中心；回到1倍就置中
+  const view = { k: 1, x: 0, y: 0 };
+  let shown = null;
+  const media = () => (shown?.tagName === "IMG" && shown.isConnected ? shown : null);
+  const apply = () => {
+    const m = media();
+    if (!m) return;
+    if (view.k <= 1) { view.k = 1; view.x = 0; view.y = 0; }
+    m.style.transform = view.k === 1 ? "" : `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
+    stage.classList.toggle("zoomed", view.k > 1);
+    zoomT.textContent = view.k > 1 ? `${Math.round(view.k * 100)}%` : "";
+  };
+  const zoomAt = (k, cx, cy) => {
+    const r = stage.getBoundingClientRect();
+    const px = cx - (r.left + r.width / 2), py = cy - (r.top + r.height / 2);
+    const nk = Math.min(VIEW_ZOOM_MAX, Math.max(1, k));
+    view.x = px - ((px - view.x) * nk) / view.k;
+    view.y = py - ((py - view.y) * nk) / view.k;
+    view.k = nk;
+    apply();
+  };
+  stage.addEventListener("wheel", (e) => {
+    if (actual || !media()) return;
+    e.preventDefault();
+    zoomAt(view.k * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY);
+  }, { passive: false });
+  let drag = null;
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !media() || (!actual && view.k <= 1)) return;
+    drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, sl: stage.scrollLeft, st: stage.scrollTop, moved: false };
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (actual) { stage.scrollLeft = drag.sl - dx; stage.scrollTop = drag.st - dy; return; }
+    view.x = drag.vx + dx;
+    view.y = drag.vy + dy;
+    apply();
+  });
+  const endDrag = () => { if (drag?.moved) stage.dataset.dragged = "1"; drag = null; };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+  const setActual = (on) => {
+    actual = on;
+    one.setAttribute("aria-pressed", String(actual));
+    stage.classList.toggle("actual", actual);
+    view.k = 1;
+    apply();
+  };
+  // 放大後按下會被拖曳的pointer capture接走，dblclick的目標變成stage，所以兩種都算
+  stage.addEventListener("dblclick", (e) => { const m = media(); if (m && (e.target === m || e.target === stage)) setActual(!actual); });
+
   const show = async () => {
     const { job, i } = items[at];
     pos.textContent = `${at + 1}／${items.length}`;
     prev.disabled = at === 0;
     next.disabled = at === items.length - 1;
-    cap.textContent = job.prompt;
+    cap.textContent = job.prompt || "";
+    cap.hidden = !job.prompt;
     one.hidden = job.kind === "video";
     again.hidden = !opts.reuseOf?.(job);
     stage.replaceChildren(el("p", "sd-viewer-wait", "讀取中…"));
+    view.k = 1;
+    apply();
     const want = at;
     let sh;
     try { sh = await shotOf(items[at]); } catch (ex) { stage.replaceChildren(el("p", "sd-viewer-wait", ex.message)); return; }
     if (want !== at || !ov.isConnected) return;
     const m = el(sh.mime.startsWith("video") ? "video" : "img");
     m.src = sh.url;
-    if (m.tagName === "VIDEO") { m.controls = true; m.loop = true; m.autoplay = true; m.playsInline = true; } else m.alt = job.prompt;
+    m.draggable = false;
+    if (m.tagName === "VIDEO") { m.controls = true; m.loop = true; m.autoplay = true; m.playsInline = true; } else m.alt = job.prompt || "";
     stage.classList.toggle("actual", actual && m.tagName === "IMG");
     stage.replaceChildren(m);
+    shown = m;
   };
   const move = (d) => { const to = at + d; if (to >= 0 && to < items.length) { at = to; show(); } };
   const shut = () => {
@@ -3500,7 +3568,7 @@ function sdViewer(n, items, start, opts = {}) {
   };
   prev.onclick = () => move(-1);
   next.onclick = () => move(1);
-  one.onclick = () => { actual = !actual; one.setAttribute("aria-pressed", String(actual)); stage.classList.toggle("actual", actual); };
+  one.onclick = () => setActual(!actual);
   dl.onclick = async () => {
     if (!opts.shot) { sdDownload(n.id, items[at].job, items[at].i); return; }
     const sh = await shotOf(items[at]);
@@ -3514,12 +3582,211 @@ function sdViewer(n, items, start, opts = {}) {
   cp.onclick = () => copyText(items[at].job.prompt);
   again.onclick = () => { const { job } = items[at]; const r = opts.reuseOf?.(job); shut(); r?.(job); };
   close.onclick = shut;
-  ov.addEventListener("click", (e) => { if (e.target === ov || e.target === stage) shut(); });
+  ov.addEventListener("click", (e) => {
+    // 拖曳平移放開時也會觸發click：剛拖過就不當成點背景
+    if (stage.dataset.dragged) { delete stage.dataset.dragged; return; }
+    if (e.target === ov || (e.target === stage && view.k <= 1 && !actual)) shut();
+  });
   document.addEventListener("keydown", onKey, true);
   document.documentElement.classList.add("viewer-open");       // 背後的頁面不跟著滾輪捲走
   $("#modal-host").appendChild(ov);
   close.focus();
   show();
+}
+
+// 一般的圖（對話附圖、工具回的圖、操作電腦的截圖）用同一個檢視器：list＝[{url, name, mime, caption}]
+function openImages(list, start = 0) {
+  const items = list.filter((x) => x?.url).map((x) => ({ job: { id: "", prompt: x.caption || "", kind: "image" }, i: 0, it: x }));
+  sdViewer(null, items, start, { plain: true, shot: (it) => Promise.resolve({ mime: it.it.mime || "image/png", name: it.it.name || "image.png", url: it.it.url }) });
+}
+
+/* ---- 可拖曳的欄寬：拖中間那條調寬窄、按兩下回到預設、記在這個瀏覽器。
+   edge＝側欄在左（left）或右（right）；寬度寫進holder的CSS變數name，版面由CSS的grid自己排 */
+function paneResizer(holder, { name, key, def, min, max, edge, label }) {
+  const bar = el("div", "pane-resizer");
+  bar.setAttribute("role", "separator");
+  bar.setAttribute("aria-orientation", "vertical");
+  bar.setAttribute("aria-label", label);
+  bar.title = `${label}（按兩下回到預設寬度）`;
+  bar.tabIndex = 0;
+  const limit = (w) => Math.round(Math.max(min, Math.min(max, holder.clientWidth ? holder.clientWidth - 360 : max, w)));
+  const pad = () => parseFloat(getComputedStyle(holder)[edge === "left" ? "paddingLeft" : "paddingRight"]) || 0;
+  const place = (w) => {
+    holder.style.setProperty(name, `${w}px`);
+    const gap = parseFloat(getComputedStyle(holder).columnGap) || 16;
+    bar.style[edge] = `${pad() + w + gap / 2 - 5}px`;
+    bar.setAttribute("aria-valuenow", String(w));
+  };
+  let saved = NaN;
+  try { saved = parseInt(localStorage.getItem(key), 10); } catch (_) { /* 無痕：用預設 */ }
+  let w = Number.isFinite(saved) ? Math.max(min, Math.min(max, saved)) : def;
+  const keep = (x) => { w = x; place(w); try { localStorage.setItem(key, String(w)); } catch (_) { /* 無痕 */ } };
+  bar.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add("on");
+    const r = holder.getBoundingClientRect();
+    const k = r.width / (holder.offsetWidth || r.width || 1);      // 字體大小用CSS zoom放大時，滑鼠座標與CSS像素差這個倍數
+    const p0 = pad();
+    bar.onpointermove = (ev) => place(w = limit((edge === "left" ? ev.clientX - r.left : r.right - ev.clientX) / k - p0));
+    bar.onpointerup = bar.onpointercancel = () => {
+      bar.onpointermove = bar.onpointerup = bar.onpointercancel = null;
+      bar.classList.remove("on");
+      keep(w);
+    };
+  };
+  bar.ondblclick = () => { keep(def); try { localStorage.removeItem(key); } catch (_) { /* 無痕 */ } };
+  bar.onkeydown = (e) => {
+    const d = e.key === "ArrowLeft" ? -16 : e.key === "ArrowRight" ? 16 : 0;
+    if (!d) return;
+    e.preventDefault();
+    keep(limit(w + (edge === "left" ? d : -d)));
+  };
+  holder.appendChild(bar);
+  place(w);
+  return bar;
+}
+
+/* ---- 語音輸入：用說話的那台電腦自己的聽寫（不經過主控台、不經過模型）。
+   應用程式視窗在Windows上：主控台就在這台，直接替你按Win＋H；其他情況告訴你在自己的電腦上怎麼叫出聽寫 */
+function clientOs() {
+  const p = `${navigator.userAgentData?.platform || ""} ${navigator.platform || ""} ${navigator.userAgent || ""}`;
+  if (/android|iphone|ipad|ipod/i.test(p)) return "mobile";
+  if (/win/i.test(p)) return "windows";
+  if (/mac/i.test(p)) return navigator.maxTouchPoints > 1 ? "mobile" : "mac";
+  return "linux";
+}
+function voiceButton(input) {
+  const os = (S.appWindow && S.me?.host_os) || clientOs();
+  if (os === "linux") return null;                 // Linux桌面沒有內建的系統聽寫，放了按鈕也沒東西可叫
+  const b = el("button", "iconbtn voice-btn");
+  b.type = "button";
+  b.title = "語音輸入";
+  b.setAttribute("aria-label", "語音輸入");
+  b.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  b.onclick = async () => {
+    input.focus();
+    if (S.appWindow && os === "windows") {
+      try {
+        await api("/api/desktop/dictation", { method: "POST", body: {} });
+        toast("已叫出Windows聽寫：直接說話，字會打進輸入框；說完按Esc或再按一次麥克風", "ok");
+        return;
+      } catch (_) { /* 叫不出來就改成告訴他怎麼按 */ }
+    }
+    const how = { windows: "按鍵盤的Win＋H叫出Windows聽寫，直接說話，字就會打進輸入框。",
+      mac: "連按兩下Fn鍵（或地球鍵）叫出macOS的聽寫，直接說話，字就會打進輸入框；第一次用要先到「系統設定 › 鍵盤 › 聽寫」打開。",
+      mobile: "點輸入框叫出鍵盤，按鍵盤上的麥克風直接說話。" }[os];
+    const d = el("div");
+    d.appendChild(el("p", null, how));
+    d.appendChild(el("p", "small muted", S.appWindow ? "聽寫用的是這台電腦的麥克風與作業系統內建的聽寫，不會把聲音送到主控台或模型。"
+      : "聽寫用的是你現在操作的這台電腦（開著瀏覽器的這台）的麥克風與作業系統內建聽寫，不是主控台所在的那台機器，聲音也不會送到主控台或模型。"));
+    modal({ title: "語音輸入", bodyNode: d });
+    input.focus();
+  };
+  return b;
+}
+
+/* ---- 整個視窗都能拖檔進來：每一頁登記「放到哪裡」（例：對話的附件），換頁時清掉；
+   頁面裡自己有收檔的地方（例：Agent的附件區）先處理掉就不再重複收 */
+function dropTarget(label, fn) { S.dropTo = { label, fn, view: S.view }; }
+(function dropAnywhere() {
+  const ov = el("div", "drop-all");
+  ov.hidden = true;
+  const t = el("b");
+  const sub = el("div", "small");
+  const card = el("div", "drop-card");
+  card.append(t, sub);
+  ov.appendChild(card);
+  document.body.appendChild(ov);
+  let timer = 0;
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  const target = () => (S.dropTo && S.dropTo.view === S.view && !$("#app").hidden ? S.dropTo : null);
+  window.addEventListener("dragover", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    const to = target();
+    e.dataTransfer.dropEffect = to ? "copy" : "none";
+    if (ov.hidden || t.textContent !== (to ? to.label : "這一頁不收檔案")) {
+      t.textContent = to ? to.label : "這一頁不收檔案";
+      sub.textContent = to ? "鬆開滑鼠就放進來" : "到對話、Agent或畫圖頁再拖進來";
+      ov.classList.toggle("no", !to);
+      ov.hidden = false;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => { ov.hidden = true; }, 200);
+  });
+  window.addEventListener("drop", (e) => {
+    ov.hidden = true;
+    if (!hasFiles(e)) return;
+    if (e.defaultPrevented) return;                 // 頁面裡的收檔區已經收了
+    e.preventDefault();                             // 不讓瀏覽器把檔案直接打開、離開主控台
+    const to = target();
+    if (to && e.dataTransfer.files.length) to.fn([...e.dataTransfer.files]);
+  });
+})();
+
+/* ---- 外觀：深淺色（含跟隨系統）、字體大小、全螢幕。設定記在這個瀏覽器 */
+const THEME_KEY = "xconsole-theme";
+const ZOOM_KEY = "xconsole-zoom";
+const ZOOMS = [[0.9, "小"], [1, "標準"], [1.1, "大"], [1.25, "更大"], [1.4, "最大"]];
+const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
+function themePref() { try { return localStorage.getItem(THEME_KEY) || "system"; } catch (_) { return "system"; } }
+function applyTheme() {
+  const p = themePref();
+  document.documentElement.setAttribute("data-theme", p === "system" ? (darkQuery?.matches ? "dark" : "light") : p);
+}
+function zoomPref() { try { const z = parseFloat(localStorage.getItem(ZOOM_KEY)); return ZOOMS.some(([v]) => v === z) ? z : 1; } catch (_) { return 1; } }
+function applyZoom() { const z = zoomPref(); document.documentElement.style.zoom = z === 1 ? "" : String(z); }
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  else document.documentElement.requestFullscreen?.().catch((ex) => toast(`這個瀏覽器不讓網頁切全螢幕：${ex.message}`, "bad"));
+}
+function openLook(anchor) {
+  if (document.querySelector(".look-pop")) { document.querySelector(".look-pop").remove(); return; }
+  const pop = el("div", "look-pop");
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", "外觀");
+  const seg = (title, opts, cur, pick) => {
+    pop.appendChild(el("div", "look-h", title));
+    const row = el("div", "look-seg");
+    opts.forEach(([v, l]) => {
+      const b = el("button", "btn sm" + (v === cur ? " primary" : ""), l);
+      b.setAttribute("aria-pressed", String(v === cur));
+      b.onclick = () => { pick(v); row.querySelectorAll("button").forEach((x, k) => { const on = opts[k][0] === v; x.classList.toggle("primary", on); x.setAttribute("aria-pressed", String(on)); }); };
+      row.appendChild(b);
+    });
+    pop.appendChild(row);
+  };
+  seg("深淺色", [["system", "跟隨系統"], ["light", "淺色"], ["dark", "深色"]], themePref(), (v) => {
+    try { localStorage.setItem(THEME_KEY, v); } catch (_) { /* 無痕：這次有效 */ }
+    applyTheme();
+  });
+  seg("字體大小", ZOOMS, zoomPref(), (v) => {
+    try { localStorage.setItem(ZOOM_KEY, String(v)); } catch (_) { /* 無痕 */ }
+    applyZoom();
+  });
+  if (document.fullscreenEnabled) {
+    const fs = el("button", "btn sm look-fs", document.fullscreenElement ? "離開全螢幕" : "全螢幕");
+    fs.title = S.appWindow ? "也可以按F11" : "也可以按瀏覽器的全螢幕鍵";
+    fs.onclick = () => { pop.remove(); toggleFullscreen(); };
+    pop.appendChild(fs);
+  }
+  const tb = $("#topbar");
+  tb.appendChild(pop);
+  const r = anchor.getBoundingClientRect(), t = tb.getBoundingClientRect();
+  const k = t.width / (tb.offsetWidth || t.width || 1);
+  pop.style.top = `${(r.bottom - t.top) / k + 8}px`;
+  pop.style.right = `${Math.max(8, (t.right - r.right) / k)}px`;
+  const close = (e) => {
+    if (e.type === "keydown" ? e.key !== "Escape" : pop.contains(e.target) || anchor.contains(e.target)) return;
+    pop.remove();
+    document.removeEventListener("pointerdown", close, true);
+    document.removeEventListener("keydown", close, true);
+  };
+  document.addEventListener("pointerdown", close, true);
+  document.addEventListener("keydown", close, true);
 }
 
 /* ---- 匯入模型檔：電腦裡已經有的主體檔上傳到這台，從檔名認是哪一家，其他元件照清單上那一家下載 */
@@ -5716,17 +5983,52 @@ async function settingsUpdate(wrap) {
   tiles.append(tileOf("主控台版本", ov.current || "未知", `來源：github.com/${ov.repo}`), agentsTile);
   const jobBox = el("div");
   body.appendChild(jobBox);
+  // 下載中只換進度數字與長條，不整塊重畫：取消鈕才不會在滑鼠底下一直被換掉
+  let dl = null;
   const drawJob = (job) => {
+    if (job?.state === "downloading" && dl) { dlFill(job); return; }
     jobBox.textContent = "";
+    dl = null;
     if (!job?.state) return;
-    const msg = { checking: "檢查更新包…", downloading: `下載中…${job.got ? `（${fmt(job.got / 1048576, 1)} MB）` : ""}`, installing: "安裝相依套件…",
-      applying: "備份並換上新版…", restarting: `換好了，主控台重新啟動中（備份 ${job.backup || ""}）…`, failed: `更新沒有成功：${job.error}` }[job.state] || job.state;
-    jobBox.appendChild(el("p", "note " + (job.state === "failed" ? "bad" : "warn"), msg));
+    if (job.state === "downloading") {
+      const box = el("div", "note warn upd-dl");
+      const txt = el("div", "upd-dl-t");
+      const bar = el("div", "bar thin");
+      const seg = el("div", "seg");
+      bar.appendChild(seg);
+      const rate = el("span", "small muted");
+      const stop = el("button", "btn sm", "取消下載");
+      stop.onclick = async () => {
+        stop.disabled = true;
+        try { await api("/api/update/cancel", { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); stop.disabled = false; }
+      };
+      const row = el("div", "upd-dl-row");
+      row.append(rate, el("span", "spacer"), stop);
+      box.append(txt, bar, row);
+      jobBox.appendChild(box);
+      dl = { txt, seg, rate };
+      dlFill(job);
+      return;
+    }
+    const msg = { checking: "檢查更新包…", installing: "安裝相依套件…", applying: "備份並換上新版…",
+      restarting: `換好了，主控台重新啟動中（備份 ${job.backup || ""}）…`, failed: `更新沒有成功：${job.error}`,
+      cancelled: "已取消下載，目前的版本照常使用；要更新時再按一次就好。", installer_ready: job.message || "安裝檔已下載並核對過" }[job.state] || job.state;
+    jobBox.appendChild(el("p", "note " + (job.state === "failed" ? "bad" : job.state === "cancelled" ? "" : "warn"), msg));
+  };
+  const dlFill = (job) => {
+    const mb = (x) => fmt(x / 1048576, 1);
+    const t = job.total ? `下載中：${mb(job.got || 0)} / ${mb(job.total)} MB（${Math.floor(((job.got || 0) / job.total) * 100)}%）`
+      : `下載中：已下載${mb(job.got || 0)} MB`;
+    if (dl.txt.textContent !== t) dl.txt.textContent = t;
+    dl.seg.style.width = job.total ? `${Math.min(100, ((job.got || 0) / job.total) * 100)}%` : "0%";
+    const r = [job.bps ? `每秒${mb(job.bps)} MB` : null,
+      job.eta != null ? (job.eta < 60 ? `大約還要${job.eta}秒` : `大約還要${Math.ceil(job.eta / 60)}分鐘`) : null].filter(Boolean).join("・");
+    if (dl.rate.textContent !== r) dl.rate.textContent = r;
   };
   drawJob(ov.job);
   const watchJob = async () => {
     for (;;) {
-      await new Promise((ok) => setTimeout(ok, 2000));
+      await new Promise((ok) => setTimeout(ok, dl ? 1000 : 2000));
       let r;
       try { r = await api("/api/update"); } catch (_) { r = null; }
       if (!r) { jobBox.textContent = ""; jobBox.appendChild(el("p", "note warn", "主控台重新啟動中，等它回來…")); continue; }
@@ -8821,19 +9123,14 @@ $("#refresh").addEventListener("click", async () => {
   if (S.view === "run" || (S.view === "models" && S.libTab !== "hf")) render();
 });
 
-$("#theme").addEventListener("click", () => {
-  const now = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", now);
-  try { localStorage.setItem("xconsole-theme", now); } catch (_) { /* 無痕模式會丟錯，不影響畫面 */ }
+$("#theme").addEventListener("click", (e) => openLook(e.currentTarget));
+applyTheme();
+applyZoom();
+darkQuery?.addEventListener?.("change", () => { if (themePref() === "system") applyTheme(); });
+// 應用程式視窗沒有瀏覽器的全螢幕鍵：F11由頁面自己切
+document.addEventListener("keydown", (e) => {
+  if (e.key === "F11" && S.appWindow && !e.repeat) { e.preventDefault(); toggleFullscreen(); }
 });
-
-try {
-  const saved = localStorage.getItem("xconsole-theme");
-  if (saved) document.documentElement.setAttribute("data-theme", saved);
-  else if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) {
-    document.documentElement.setAttribute("data-theme", "dark");
-  }
-} catch (_) { /* 讀不到就用預設淺色 */ }
 
 // 頂列玻璃化：捲動超過 20px 就加深
 window.addEventListener("scroll", () => {

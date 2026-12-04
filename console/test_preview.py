@@ -65,7 +65,10 @@ def main():
     url = out["url"]
     st, raw, h = req("GET", url, cookie=a)
     csp = h.get("Content-Security-Policy") or ""
-    check("建立者看得到，內容原樣", st == 200 and raw.decode() == html)
+    check("建立者看得到，內容原樣（前面多一段讓localStorage在沙盒裡能用的程式）", st == 200 and raw.decode() == x.preview_shim(html))
+    check("  那段程式放在doctype後面，不會變成怪異模式", raw.decode().startswith("<!doctype html><script>(function(){"))
+    check("  有<head>時放在<head>裡最前面", x.preview_shim("<html><head lang='x'><title>t</title>").startswith("<html><head lang='x'><script>"))
+    check("  不會把<header>當成<head>", x.preview_shim("<header>a</header>").startswith("<script>"))
     check("CSP 是 sandbox（不透明來源），允許 scripts／forms／modals／popups",
           csp.startswith("sandbox allow-scripts allow-forms allow-modals allow-popups") and "allow-same-origin" not in csp, csp)
     check("  可以載入外部 CDN 的腳本與 inline 的 script／style", "script-src 'unsafe-inline'" in csp and "https:" in csp

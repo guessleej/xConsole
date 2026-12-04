@@ -2956,8 +2956,8 @@
 },
 "上一張": {
 "en": "Previous",
-"ja": "前の証明書",
-"ko": "이전 인증서"
+"ja": "前へ",
+"ko": "이전"
 },
 "上一張：{0}，{1} 到期": {
 "en": "Previous: {0}, expires {1}",
@@ -39943,5 +39943,870 @@
 "en": "Only web pages, images and documents can be opened with the default app",
 "ja": "既定のアプリで開けるのはWebページ、画像、文書などのファイルだけです",
 "ko": "기본 프로그램으로는 웹 페이지, 이미지, 문서 같은 파일만 열 수 있습니다"
+},
+"當影片的第一格畫面": {
+"en": "Use as the video's first frame",
+"ja": "動画の最初のフレームにする",
+"ko": "동영상 첫 프레임으로 사용"
+},
+"當參考圖": {
+"en": "Use as reference image",
+"ja": "参考画像にする",
+"ko": "참고 이미지로 사용"
+},
+"這顆模型不吃參考圖，換一顆能改圖或圖生影片的模型再拖進來": {
+"en": "This model doesn't take reference images. Switch to an image-editing or image-to-video model, then drag it in again.",
+"ja": "このモデルは参考画像を使えません。画像編集か画像から動画を作れるモデルに切り替えてから、もう一度ドラッグしてください。",
+"ko": "이 모델은 참고 이미지를 받지 않습니다. 이미지 편집 또는 이미지-동영상 모델로 바꾼 뒤 다시 끌어다 놓으세요."
+},
+"下一張": {
+"en": "Next",
+"ja": "次へ",
+"ko": "다음"
+},
+"也可以在圖上按兩下；滾輪縮放、按住拖曳移動": {
+"en": "You can also double-click the image. Scroll to zoom, drag to move.",
+"ja": "画像をダブルクリックしても切り替えられます。ホイールで拡大縮小、ドラッグで移動。",
+"ko": "이미지를 두 번 클릭해도 됩니다. 휠로 확대/축소, 드래그로 이동."
+},
+"存檔": {
+"en": "Save",
+"ja": "保存",
+"ko": "저장"
+},
+"{0}（按兩下回到預設寬度）": {
+"en": "{0} (double-click to reset width)",
+"ja": "{0}（ダブルクリックで既定の幅に戻す）",
+"ko": "{0}(두 번 클릭하면 기본 너비로)"
+},
+"按兩下回到預設寬度": {
+"en": "double-click to reset width",
+"ja": "ダブルクリックで既定の幅に戻す",
+"ko": "두 번 클릭하면 기본 너비로"
+},
+"語音輸入": {
+"en": "Voice input",
+"ja": "音声入力",
+"ko": "음성 입력"
+},
+"已叫出Windows聽寫：直接說話，字會打進輸入框；說完按Esc或再按一次麥克風": {
+"en": "Windows dictation is on: just speak and the text goes into the input box. Press Esc or the microphone again when done.",
+"ja": "Windows の音声入力を起動しました。話すと入力欄に入力されます。終わったら Esc かマイクをもう一度押してください。",
+"ko": "Windows 받아쓰기를 열었습니다. 말하면 입력란에 입력됩니다. 끝나면 Esc 또는 마이크를 다시 누르세요."
+},
+"按鍵盤的Win＋H叫出Windows聽寫，直接說話，字就會打進輸入框。": {
+"en": "Press Win+H to open Windows dictation, then speak and the text goes into the input box.",
+"ja": "Win+H を押すと Windows の音声入力が開きます。話すと入力欄に入力されます。",
+"ko": "Win+H를 눌러 Windows 받아쓰기를 열고 말하면 입력란에 입력됩니다."
+},
+"連按兩下Fn鍵（或地球鍵）叫出macOS的聽寫，直接說話，字就會打進輸入框；第一次用要先到「系統設定 › 鍵盤 › 聽寫」打開。": {
+"en": "Press Fn (or the Globe key) twice to open macOS dictation, then speak and the text goes into the input box. The first time, turn it on in System Settings › Keyboard › Dictation.",
+"ja": "Fn キー（または地球儀キー）を2回押すと macOS の音声入力が開きます。話すと入力欄に入力されます。初回は「システム設定 › キーボード › 音声入力」でオンにしてください。",
+"ko": "Fn 키(또는 지구본 키)를 두 번 누르면 macOS 받아쓰기가 열립니다. 말하면 입력란에 입력됩니다. 처음에는 '시스템 설정 › 키보드 › 받아쓰기'에서 켜세요."
+},
+"點輸入框叫出鍵盤，按鍵盤上的麥克風直接說話。": {
+"en": "Tap the input box to bring up the keyboard, then tap its microphone and speak.",
+"ja": "入力欄をタップしてキーボードを出し、キーボードのマイクを押して話してください。",
+"ko": "입력란을 눌러 키보드를 띄우고 키보드의 마이크를 눌러 말하세요."
+},
+"聽寫用的是這台電腦的麥克風與作業系統內建的聽寫，不會把聲音送到主控台或模型。": {
+"en": "Dictation uses this computer's microphone and the operating system's built-in dictation. Your voice is not sent to the console or the model.",
+"ja": "音声入力はこのコンピューターのマイクと OS 内蔵の音声入力を使います。音声がコンソールやモデルに送られることはありません。",
+"ko": "받아쓰기는 이 컴퓨터의 마이크와 운영 체제 내장 받아쓰기를 사용합니다. 음성은 콘솔이나 모델로 보내지지 않습니다."
+},
+"聽寫用的是你現在操作的這台電腦（開著瀏覽器的這台）的麥克風與作業系統內建聽寫，不是主控台所在的那台機器，聲音也不會送到主控台或模型。": {
+"en": "Dictation uses the microphone and built-in dictation of the computer you're using right now (the one running this browser), not the machine the console runs on. Your voice is not sent to the console or the model.",
+"ja": "音声入力は、いま操作しているコンピューター（このブラウザーを開いているもの）のマイクと OS 内蔵の音声入力を使います。コンソールが動いているマシンではありません。音声がコンソールやモデルに送られることもありません。",
+"ko": "받아쓰기는 지금 사용 중인 컴퓨터(이 브라우저를 연 컴퓨터)의 마이크와 운영 체제 내장 받아쓰기를 사용합니다. 콘솔이 실행되는 머신이 아니며, 음성은 콘솔이나 모델로 보내지지 않습니다."
+},
+"這一頁不收檔案": {
+"en": "This page doesn't accept files",
+"ja": "このページはファイルを受け付けません",
+"ko": "이 페이지는 파일을 받지 않습니다"
+},
+"鬆開滑鼠就放進來": {
+"en": "Release the mouse to add it",
+"ja": "マウスを離すと追加されます",
+"ko": "마우스를 놓으면 추가됩니다"
+},
+"到對話、Agent或畫圖頁再拖進來": {
+"en": "Drag it into the Chat, Agent or Image page instead",
+"ja": "チャット、Agent、画像生成のページでドラッグしてください",
+"ko": "대화, Agent 또는 이미지 페이지에서 끌어다 놓으세요"
+},
+"小": {
+"en": "Small",
+"ja": "小",
+"ko": "작게"
+},
+"標準": {
+"en": "Normal",
+"ja": "標準",
+"ko": "보통"
+},
+"大": {
+"en": "Large",
+"ja": "大",
+"ko": "크게"
+},
+"更大": {
+"en": "Larger",
+"ja": "より大",
+"ko": "더 크게"
+},
+"最大": {
+"en": "Largest",
+"ja": "最大",
+"ko": "가장 크게"
+},
+"這個瀏覽器不讓網頁切全螢幕：{0}": {
+"en": "This browser doesn't let pages go full screen: {0}",
+"ja": "このブラウザーではページを全画面にできません：{0}",
+"ko": "이 브라우저는 페이지 전체 화면을 허용하지 않습니다: {0}"
+},
+"這個瀏覽器不讓網頁切全螢幕": {
+"en": "This browser doesn't let pages go full screen",
+"ja": "このブラウザーではページを全画面にできません",
+"ko": "이 브라우저는 페이지 전체 화면을 허용하지 않습니다"
+},
+"外觀": {
+"en": "Appearance",
+"ja": "外観",
+"ko": "모양"
+},
+"深淺色": {
+"en": "Theme",
+"ja": "テーマ",
+"ko": "테마"
+},
+"跟隨系統": {
+"en": "Follow system",
+"ja": "システムに合わせる",
+"ko": "시스템 설정 따르기"
+},
+"淺色": {
+"en": "Light",
+"ja": "ライト",
+"ko": "밝게"
+},
+"深色": {
+"en": "Dark",
+"ja": "ダーク",
+"ko": "어둡게"
+},
+"字體大小": {
+"en": "Text size",
+"ja": "文字サイズ",
+"ko": "글자 크기"
+},
+"離開全螢幕": {
+"en": "Exit full screen",
+"ja": "全画面を終了",
+"ko": "전체 화면 종료"
+},
+"全螢幕": {
+"en": "Full screen",
+"ja": "全画面",
+"ko": "전체 화면"
+},
+"也可以按F11": {
+"en": "You can also press F11",
+"ja": "F11 キーでも切り替えられます",
+"ko": "F11 키로도 전환할 수 있습니다"
+},
+"也可以按瀏覽器的全螢幕鍵": {
+"en": "You can also use the browser's full-screen key",
+"ja": "ブラウザーの全画面キーでも切り替えられます",
+"ko": "브라우저의 전체 화면 키로도 전환할 수 있습니다"
+},
+"取消下載": {
+"en": "Cancel download",
+"ja": "ダウンロードをキャンセル",
+"ko": "다운로드 취소"
+},
+"已取消下載，目前的版本照常使用；要更新時再按一次就好。": {
+"en": "Download canceled. The current version keeps running; click update again whenever you're ready.",
+"ja": "ダウンロードをキャンセルしました。現在のバージョンはそのまま使えます。更新するときはもう一度押してください。",
+"ko": "다운로드를 취소했습니다. 현재 버전은 그대로 사용됩니다. 업데이트하려면 다시 누르세요."
+},
+"安裝檔已下載並核對過": {
+"en": "Installer downloaded and verified",
+"ja": "インストーラーをダウンロードして検証しました",
+"ko": "설치 파일을 내려받아 검증했습니다"
+},
+"下載中：{0} / {1} MB（{2}%）": {
+"en": "Downloading: {0} / {1} MB ({2}%)",
+"ja": "ダウンロード中：{0} / {1} MB（{2}%）",
+"ko": "다운로드 중: {0} / {1} MB ({2}%)"
+},
+"下載中：已下載{0} MB": {
+"en": "Downloading: {0} MB so far",
+"ja": "ダウンロード中：{0} MB 完了",
+"ko": "다운로드 중: {0} MB 받음"
+},
+"下載中：已下載": {
+"en": "Downloading: so far",
+"ja": "ダウンロード中：完了",
+"ko": "다운로드 중: 받음"
+},
+"大約還要{0}秒": {
+"en": "about {0} s left",
+"ja": "残り約 {0} 秒",
+"ko": "약 {0}초 남음"
+},
+"大約還要": {
+"en": "about",
+"ja": "残り約",
+"ko": "약"
+},
+"大約還要{0}分鐘": {
+"en": "about {0} min left",
+"ja": "残り約 {0} 分",
+"ko": "약 {0}분 남음"
+},
+"重新執行這段程式（例：動畫、遊戲從頭開始）": {
+"en": "Run this code again (e.g. restart an animation or game)",
+"ja": "このコードをもう一度実行します（アニメーションやゲームを最初から）",
+"ko": "이 코드를 다시 실행합니다(예: 애니메이션, 게임을 처음부터)"
+},
+"調整任務清單欄寬": {
+"en": "Resize the task list",
+"ja": "タスク一覧の幅を調整",
+"ko": "작업 목록 너비 조정"
+},
+"附到這個Agent任務": {
+"en": "Attach to this Agent task",
+"ja": "この Agent タスクに添付",
+"ko": "이 Agent 작업에 첨부"
+},
+"主控台連不到這台機器，可能關機或網路斷了。": {
+"en": "The console can't reach this machine; it may be off or offline.",
+"ja": "コンソールからこのマシンに接続できません。電源が切れているかネットワークが切れている可能性があります。",
+"ko": "콘솔이 이 머신에 연결할 수 없습니다. 꺼졌거나 네트워크가 끊겼을 수 있습니다."
+},
+"這顆模型已經沒有在執行，可能被停掉或換成別的模型了。": {
+"en": "This model is no longer running; it may have been stopped or replaced.",
+"ja": "このモデルはもう動いていません。停止されたか別のモデルに切り替えられた可能性があります。",
+"ko": "이 모델은 더 이상 실행 중이 아닙니다. 중지되었거나 다른 모델로 바뀌었을 수 있습니다."
+},
+"{0}：圖片最大 20 MB": {
+"en": "{0}: images can be at most 20 MB",
+"ja": "{0}：画像は最大 20 MB です",
+"ko": "{0}: 이미지는 최대 20 MB입니다"
+},
+"圖片最大 20 MB": {
+"en": "images can be at most 20 MB",
+"ja": "画像は最大 20 MB です",
+"ko": "이미지는 최대 20 MB입니다"
+},
+"{0}：讀不出這張圖": {
+"en": "{0}: can't read this image",
+"ja": "{0}：この画像を読み込めません",
+"ko": "{0}: 이미지를 읽을 수 없습니다"
+},
+"讀不出這張圖": {
+"en": "can't read this image",
+"ja": "この画像を読み込めません",
+"ko": "이미지를 읽을 수 없습니다"
+},
+"{0}：縮小後還是太大": {
+"en": "{0}: still too large after shrinking",
+"ja": "{0}：縮小してもまだ大きすぎます",
+"ko": "{0}: 줄여도 여전히 너무 큽니다"
+},
+"縮小後還是太大": {
+"en": "still too large after shrinking",
+"ja": "縮小してもまだ大きすぎます",
+"ko": "줄여도 여전히 너무 큽니다"
+},
+"（先前附了「{0}」，內容在較早的訊息裡，這次沒有再附上；需要的話請使用者重新附）\n": {
+"en": "(\"{0}\" was attached earlier; its content is in an earlier message and isn't included again this time. Ask the user to re-attach it if needed.)\n",
+"ja": "（以前「{0}」が添付されました。内容は前のメッセージにあり、今回は再添付していません。必要ならユーザーに再添付を依頼してください）\n",
+"ko": "(앞에서 \"{0}\"을(를) 첨부했습니다. 내용은 이전 메시지에 있으며 이번에는 다시 넣지 않았습니다. 필요하면 사용자에게 다시 첨부해 달라고 하세요)\n"
+},
+"」，內容在較早的訊息裡，這次沒有再附上；需要的話請使用者重新附）\n": {
+"en": "\"; its content is in an earlier message and isn't included again this time. Ask the user to re-attach it if needed.)\n",
+"ja": "」の内容は前のメッセージにあり、今回は再添付していません。必要ならユーザーに再添付を依頼してください）\n",
+"ko": "\"의 내용은 이전 메시지에 있으며 이번에는 다시 넣지 않았습니다. 필요하면 다시 첨부해 달라고 하세요)\n"
+},
+"（另有{0}張圖這次沒有帶上）": {
+"en": "({0} more images were not included this time)",
+"ja": "（ほかに {0} 枚の画像は今回含めていません）",
+"ko": "(이번에는 이미지 {0}장을 더 넣지 않았습니다)"
+},
+"張圖這次沒有帶上": {
+"en": "images were not included this time",
+"ja": "枚の画像は今回含めていません",
+"ko": "장의 이미지는 이번에 넣지 않았습니다"
+},
+"（先前附了{0}張圖，已經讀不到了）{1}": {
+"en": "({0} images were attached earlier but can no longer be read) {1}",
+"ja": "（以前添付された {0} 枚の画像はもう読み込めません）{1}",
+"ko": "(앞에서 첨부한 이미지 {0}장을 더 이상 읽을 수 없습니다) {1}"
+},
+"先前附了": {
+"en": "attached earlier",
+"ja": "以前添付",
+"ko": "앞에서 첨부"
+},
+"張圖，已經讀不到了": {
+"en": "images, which can no longer be read",
+"ja": "枚の画像はもう読み込めません",
+"ko": "장의 이미지를 더 이상 읽을 수 없습니다"
+},
+"（先前附了{0}張圖）{1}": {
+"en": "({0} images were attached earlier) {1}",
+"ja": "（以前 {0} 枚の画像が添付されました）{1}",
+"ko": "(앞에서 이미지 {0}장을 첨부했습니다) {1}"
+},
+"回答到一半連線就斷了": {
+"en": "The connection dropped partway through the answer",
+"ja": "回答の途中で接続が切れました",
+"ko": "답변 도중 연결이 끊겼습니다"
+},
+"依分類或標籤篩選": {
+"en": "Filter by category or tag",
+"ja": "カテゴリーまたはタグで絞り込む",
+"ko": "분류 또는 태그로 필터"
+},
+"選取": {
+"en": "Select",
+"ja": "選択",
+"ko": "선택"
+},
+"勾選好幾則對話一次刪除": {
+"en": "Check several chats and delete them at once",
+"ja": "複数のチャットを選んでまとめて削除",
+"ko": "여러 대화를 선택해 한 번에 삭제"
+},
+"收起對話紀錄（寬螢幕會記住）": {
+"en": "Hide chat history (remembered on wide screens)",
+"ja": "チャット履歴を隠す（ワイド画面では記憶されます）",
+"ko": "대화 기록 숨기기(넓은 화면에서는 기억됨)"
+},
+"調整對話紀錄欄寬": {
+"en": "Resize the chat history",
+"ja": "チャット履歴の幅を調整",
+"ko": "대화 기록 너비 조정"
+},
+"所有分類與標籤": {
+"en": "All categories and tags",
+"ja": "すべてのカテゴリーとタグ",
+"ko": "모든 분류와 태그"
+},
+"沒有符合這個分類或標籤的對話。": {
+"en": "No chats match this category or tag.",
+"ja": "このカテゴリーまたはタグに該当するチャットはありません。",
+"ko": "이 분류 또는 태그에 맞는 대화가 없습니다."
+},
+"選取這則對話": {
+"en": "Select this chat",
+"ja": "このチャットを選択",
+"ko": "이 대화 선택"
+},
+"全部取消": {
+"en": "Deselect all",
+"ja": "すべて解除",
+"ko": "모두 해제"
+},
+"全選": {
+"en": "Select all",
+"ja": "すべて選択",
+"ko": "모두 선택"
+},
+"刪除所選（{0}）": {
+"en": "Delete selected ({0})",
+"ja": "選択を削除（{0}）",
+"ko": "선택 항목 삭제({0})"
+},
+"刪除所選": {
+"en": "Delete selected",
+"ja": "選択を削除",
+"ko": "선택 항목 삭제"
+},
+"刪除{0}則對話": {
+"en": "Delete {0} chats",
+"ja": "{0} 件のチャットを削除",
+"ko": "대화 {0}개 삭제"
+},
+"勾選的{0}則對話連同附圖會從主控台刪掉，不能復原。": {
+"en": "The {0} selected chats and their images will be deleted from the console. This can't be undone.",
+"ja": "選択した {0} 件のチャットは添付画像ごとコンソールから削除され、元に戻せません。",
+"ko": "선택한 대화 {0}개가 첨부 이미지와 함께 콘솔에서 삭제되며 되돌릴 수 없습니다."
+},
+"勾選的": {
+"en": "selected",
+"ja": "選択した",
+"ko": "선택한"
+},
+"則對話連同附圖會從主控台刪掉，不能復原": {
+"en": "chats and their images will be deleted from the console; this can't be undone",
+"ja": "件のチャットは添付画像ごとコンソールから削除され、元に戻せません",
+"ko": "개의 대화가 첨부 이미지와 함께 콘솔에서 삭제되며 되돌릴 수 없습니다"
+},
+"回答還在產生，先按停止再刪": {
+"en": "An answer is still being generated. Press Stop before deleting.",
+"ja": "回答を生成中です。削除する前に停止を押してください。",
+"ko": "답변을 생성 중입니다. 삭제하기 전에 중지를 누르세요."
+},
+"刪了{0}則，{1}則沒刪成：{2}": {
+"en": "Deleted {0}; {1} couldn't be deleted: {2}",
+"ja": "{0} 件削除しました。{1} 件は削除できませんでした：{2}",
+"ko": "{0}개를 삭제했고 {1}개는 삭제하지 못했습니다: {2}"
+},
+"刪了": {
+"en": "Deleted",
+"ja": "削除しました",
+"ko": "삭제함"
+},
+"則沒刪成": {
+"en": "couldn't be deleted",
+"ja": "件は削除できませんでした",
+"ko": "개는 삭제하지 못함"
+},
+"已刪除{0}則對話": {
+"en": "Deleted {0} chats",
+"ja": "{0} 件のチャットを削除しました",
+"ko": "대화 {0}개를 삭제했습니다"
+},
+"（還沒有載入對話模型：可以直接畫圖、做影片）": {
+"en": "(No chat model loaded yet: you can still make images and videos)",
+"ja": "（チャットモデルはまだ読み込まれていません：画像や動画はそのまま作れます）",
+"ko": "(아직 대화 모델이 로드되지 않았습니다: 이미지와 동영상은 바로 만들 수 있습니다)"
+},
+"{0}的其他模型": {
+"en": "Other models from {0}",
+"ja": "{0} のほかのモデル",
+"ko": "{0}의 다른 모델"
+},
+"的其他模型": {
+"en": "other models",
+"ja": "のほかのモデル",
+"ko": "의 다른 모델"
+},
+"讓第三方API的模型呼叫工具：查時間、計算機、讀網頁、聯網搜尋、MCP服務；工具在主控台執行，工作資料夾的檔案工具只給本機模型": {
+"en": "Let the third-party API model call tools: time, calculator, read web pages, web search, MCP services. Tools run on the console; file tools for work folders are only for local models.",
+"ja": "サードパーティー API のモデルにツールを使わせます：時刻、計算機、Web ページ読み取り、Web 検索、MCP サービス。ツールはコンソールで実行され、作業フォルダーのファイルツールはローカルモデル専用です。",
+"ko": "서드파티 API 모델이 도구를 호출하게 합니다: 시간, 계산기, 웹 페이지 읽기, 웹 검색, MCP 서비스. 도구는 콘솔에서 실행되며 작업 폴더의 파일 도구는 로컬 모델 전용입니다."
+},
+"附圖{0}": {
+"en": "Image {0}",
+"ja": "画像{0}",
+"ko": "이미지 {0}"
+},
+"附圖": {
+"en": "Image",
+"ja": "画像",
+"ko": "이미지"
+},
+"點一下看大圖": {
+"en": "Click to view larger",
+"ja": "クリックで拡大表示",
+"ko": "클릭하면 크게 보기"
+},
+"附圖{0}.png": {
+"en": "image{0}.png",
+"ja": "画像{0}.png",
+"ko": "image{0}.png"
+},
+"拿掉附圖{0}": {
+"en": "Remove image {0}",
+"ja": "画像{0}を外す",
+"ko": "이미지 {0} 제거"
+},
+"拿掉附圖": {
+"en": "Remove image",
+"ja": "画像を外す",
+"ko": "이미지 제거"
+},
+"附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）；一則最多{0}張圖、5個檔案，也可以把檔案拖進視窗任何地方": {
+"en": "Attach documents (PDF, Word, Excel, PowerPoint, text, code) or images (to ask about, edit, or use as a video's first frame). Up to {0} images and 5 files per message; you can also drop files anywhere in the window.",
+"ja": "文書（PDF、Word、Excel、PowerPoint、テキスト、コード）や画像（画像の質問、編集、動画の最初のフレーム）を添付します。1件につき画像 {0} 枚・ファイル 5 個まで。ウィンドウのどこにでもドロップできます。",
+"ko": "문서(PDF, Word, Excel, PowerPoint, 텍스트, 코드)나 이미지(이미지 질문, 편집, 동영상 첫 프레임)를 첨부합니다. 메시지당 이미지 {0}장, 파일 5개까지이며 창 어디에나 끌어다 놓을 수 있습니다."
+},
+"附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）；一則最多": {
+"en": "Attach documents (PDF, Word, Excel, PowerPoint, text, code) or images (to ask about, edit, or use as a video's first frame). Per message up to",
+"ja": "文書（PDF、Word、Excel、PowerPoint、テキスト、コード）や画像（画像の質問、編集、動画の最初のフレーム）を添付します。1件につき最大",
+"ko": "문서(PDF, Word, Excel, PowerPoint, 텍스트, 코드)나 이미지(이미지 질문, 편집, 동영상 첫 프레임)를 첨부합니다. 메시지당 최대"
+},
+"張圖、5個檔案，也可以把檔案拖進視窗任何地方": {
+"en": "images and 5 files; you can also drop files anywhere in the window",
+"ja": "枚の画像と 5 個のファイル。ウィンドウのどこにでもドロップできます",
+"ko": "장의 이미지와 파일 5개이며 창 어디에나 끌어다 놓을 수 있습니다"
+},
+"一則最多附 {0} 張圖": {
+"en": "Up to {0} images per message",
+"ja": "1件につき画像は {0} 枚まで",
+"ko": "메시지당 이미지는 최대 {0}장"
+},
+"一則最多附": {
+"en": "Per message, up to",
+"ja": "1件につき最大",
+"ko": "메시지당 최대"
+},
+"{0}：圖片只收PNG、JPEG、WebP": {
+"en": "{0}: only PNG, JPEG and WebP images are accepted",
+"ja": "{0}：画像は PNG、JPEG、WebP のみです",
+"ko": "{0}: 이미지는 PNG, JPEG, WebP만 받습니다"
+},
+"附到這則對話": {
+"en": "Attach to this chat",
+"ja": "このチャットに添付",
+"ko": "이 대화에 첨부"
+},
+"還沒有載入對話模型：在上面選一顆，或按「畫圖」「影片」直接產生": {
+"en": "No chat model is loaded: pick one above, or press Image or Video to generate directly.",
+"ja": "チャットモデルが読み込まれていません。上で選ぶか、「画像」「動画」を押して直接生成してください。",
+"ko": "대화 모델이 로드되지 않았습니다. 위에서 하나를 고르거나 '이미지', '동영상'을 눌러 바로 생성하세요."
+},
+"「{0}」跑在Strata引擎上，Strata目前只處理文字，看不了圖。": {
+"en": "\"{0}\" runs on the Strata engine, which currently handles text only and can't see images.",
+"ja": "「{0}」は Strata エンジンで動いています。Strata は現在テキストのみで、画像は扱えません。",
+"ko": "\"{0}\"은(는) Strata 엔진에서 실행 중이며, Strata는 현재 텍스트만 처리해 이미지를 볼 수 없습니다."
+},
+"」跑在Strata引擎上，Strata目前只處理文字，看不了圖": {
+"en": "\" runs on the Strata engine, which currently handles text only and can't see images",
+"ja": "」は Strata エンジンで動いています。Strata は現在テキストのみで、画像は扱えません",
+"ko": "\"은(는) Strata 엔진에서 실행 중이며 이미지를 볼 수 없습니다"
+},
+"要問圖，請在上面換一顆標了「看圖」的模型（llama.cpp引擎、有看圖組件），或到「模型」下載看圖模型。": {
+"en": "To ask about images, switch above to a model marked Vision (llama.cpp engine with a vision projector), or download a vision model on the Models page.",
+"ja": "画像について質問するには、上で「画像認識」の付いたモデル（llama.cpp エンジン、画像コンポーネントあり）に切り替えるか、「モデル」で画像認識モデルをダウンロードしてください。",
+"ko": "이미지에 대해 물으려면 위에서 '비전' 표시가 있는 모델(llama.cpp 엔진, 비전 구성 요소 포함)로 바꾸거나 '모델'에서 비전 모델을 내려받으세요."
+},
+"「{0}」先前顯示卡計算出錯，退到兼容模式第{1}級，這一級會拿掉看圖元件，所以現在看不了圖。": {
+"en": "\"{0}\" hit a GPU compute error earlier and fell back to compatibility level {1}, which removes the vision projector, so it can't see images now.",
+"ja": "「{0}」は以前 GPU の計算エラーが起き、互換モードのレベル {1} に下がりました。このレベルでは画像コンポーネントを外すため、今は画像を扱えません。",
+"ko": "\"{0}\"은(는) 이전에 GPU 계산 오류가 나서 호환 모드 {1}단계로 내려갔습니다. 이 단계에서는 비전 구성 요소를 빼므로 지금은 이미지를 볼 수 없습니다."
+},
+"」先前顯示卡計算出錯，退到兼容模式第": {
+"en": "\" hit a GPU compute error earlier and fell back to compatibility level",
+"ja": "」は以前 GPU の計算エラーが起き、互換モードのレベル",
+"ko": "\"은(는) 이전에 GPU 계산 오류가 나서 호환 모드"
+},
+"級，這一級會拿掉看圖元件，所以現在看不了圖": {
+"en": ", which removes the vision projector, so it can't see images now",
+"ja": "に下がりました。このレベルでは画像コンポーネントを外すため、今は画像を扱えません",
+"ko": "단계로 내려갔고, 이 단계에서는 비전 구성 요소를 빼므로 지금은 이미지를 볼 수 없습니다"
+},
+"按「恢復看圖並重新啟動」會改回一般模式再載入一次；如果又出錯，會照崩潰自動重啟的規則再退回兼容模式。": {
+"en": "\"Restore vision and restart\" switches back to normal mode and loads it again. If it errors again, crash auto-restart will step back down to compatibility mode.",
+"ja": "「画像認識を戻して再起動」を押すと通常モードに戻して読み込み直します。またエラーになった場合は、クラッシュ自動再起動のルールに従って互換モードに戻ります。",
+"ko": "'비전 복구 후 다시 시작'을 누르면 일반 모드로 돌려 다시 로드합니다. 다시 오류가 나면 충돌 자동 재시작 규칙에 따라 호환 모드로 되돌아갑니다."
+},
+"恢復看圖並重新啟動": {
+"en": "Restore vision and restart",
+"ja": "画像認識を戻して再起動",
+"ko": "비전 복구 후 다시 시작"
+},
+"「{0}」載入時沒有帶看圖組件（mmproj），所以看不了圖。": {
+"en": "\"{0}\" was loaded without a vision projector (mmproj), so it can't see images.",
+"ja": "「{0}」は画像コンポーネント（mmproj）なしで読み込まれたため、画像を扱えません。",
+"ko": "\"{0}\"은(는) 비전 구성 요소(mmproj) 없이 로드되어 이미지를 볼 수 없습니다."
+},
+"」載入時沒有帶看圖組件（mmproj），所以看不了圖": {
+"en": "\" was loaded without a vision projector (mmproj), so it can't see images",
+"ja": "」は画像コンポーネント（mmproj）なしで読み込まれたため、画像を扱えません",
+"ko": "\"은(는) 비전 구성 요소(mmproj) 없이 로드되어 이미지를 볼 수 없습니다"
+},
+"很多看圖模型的GGUF把看圖組件放成另一個檔。按「下載看圖組件」會到這顆模型的Hugging Face頁找配套的mmproj，": {
+"en": "Many vision models ship the vision projector as a separate GGUF file. \"Download vision projector\" looks for the matching mmproj on this model's Hugging Face page, ",
+"ja": "多くの画像認識モデルは画像コンポーネントを別の GGUF ファイルにしています。「画像コンポーネントをダウンロード」を押すと、このモデルの Hugging Face ページで対応する mmproj を探し、",
+"ko": "많은 비전 모델은 비전 구성 요소를 별도 GGUF 파일로 제공합니다. '비전 구성 요소 내려받기'를 누르면 이 모델의 Hugging Face 페이지에서 짝이 되는 mmproj를 찾아 "
+},
+"下載到同一個資料夾後重新載入；這顆本來就不會看圖的話會告訴你。也可以自己把mmproj檔放進模型資料夾，再重新載入。": {
+"en": "downloads it into the same folder and reloads the model; if this model can't do vision at all, you'll be told. You can also put an mmproj file into the model folder yourself and reload.",
+"ja": "同じフォルダーにダウンロードして読み込み直します。もともと画像を扱えないモデルならそう表示します。mmproj ファイルを自分でモデルフォルダーに置いて読み込み直すこともできます。",
+"ko": "같은 폴더에 내려받은 뒤 다시 로드합니다. 원래 이미지를 못 보는 모델이면 알려 줍니다. mmproj 파일을 직접 모델 폴더에 넣고 다시 로드해도 됩니다."
+},
+"下載看圖組件": {
+"en": "Download vision projector",
+"ja": "画像コンポーネントをダウンロード",
+"ko": "비전 구성 요소 내려받기"
+},
+"下載模型檔要管理員帳號，請管理員幫忙，或換一顆標了「看圖」的模型。": {
+"en": "Downloading model files needs an admin account. Ask an admin for help, or switch to a model marked Vision.",
+"ja": "モデルファイルのダウンロードには管理者アカウントが必要です。管理者に依頼するか、「画像認識」の付いたモデルに切り替えてください。",
+"ko": "모델 파일을 내려받으려면 관리자 계정이 필요합니다. 관리자에게 부탁하거나 '비전' 표시가 있는 모델로 바꾸세요."
+},
+"附的圖還留在輸入框，修好或換了模型再送就好。": {
+"en": "Your images are still in the input box; send again after fixing this or switching models.",
+"ja": "添付した画像は入力欄に残っています。直すかモデルを切り替えてから送信してください。",
+"ko": "첨부한 이미지는 입력란에 남아 있습니다. 고치거나 모델을 바꾼 뒤 다시 보내세요."
+},
+"這個模型看不懂圖片": {
+"en": "This model can't see images",
+"ja": "このモデルは画像を理解できません",
+"ko": "이 모델은 이미지를 이해하지 못합니다"
+},
+"知道了": {
+"en": "OK",
+"ja": "了解",
+"ko": "확인"
+},
+"在模型庫裡找不到這顆模型的檔案": {
+"en": "Can't find this model's file in the model library",
+"ja": "モデルライブラリにこのモデルのファイルが見つかりません",
+"ko": "모델 라이브러리에서 이 모델의 파일을 찾을 수 없습니다"
+},
+"正在重新載入{0}…": {
+"en": "Reloading {0}…",
+"ja": "{0} を読み込み直しています…",
+"ko": "{0} 다시 로드 중…"
+},
+"正在重新載入": {
+"en": "Reloading",
+"ja": "読み込み直しています",
+"ko": "다시 로드 중"
+},
+"{0}重新載入好了，可以送圖了": {
+"en": "{0} has reloaded; you can send images now",
+"ja": "{0} の読み込みが終わりました。画像を送れます",
+"ko": "{0} 다시 로드 완료. 이제 이미지를 보낼 수 있습니다"
+},
+"重新載入好了，可以送圖了": {
+"en": "has reloaded; you can send images now",
+"ja": "の読み込みが終わりました。画像を送れます",
+"ko": "다시 로드 완료. 이제 이미지를 보낼 수 있습니다"
+},
+"放不下：{0}": {
+"en": "Won't fit: {0}",
+"ja": "載せられません：{0}",
+"ko": "들어가지 않습니다: {0}"
+},
+"開始下載看圖組件{0}（{1} GiB）": {
+"en": "Started downloading vision projector {0} ({1} GiB)",
+"ja": "画像コンポーネント {0}（{1} GiB）のダウンロードを開始しました",
+"ko": "비전 구성 요소 {0}({1} GiB) 내려받기를 시작했습니다"
+},
+"開始下載看圖組件": {
+"en": "Started downloading vision projector",
+"ja": "画像コンポーネントのダウンロードを開始しました",
+"ko": "비전 구성 요소 내려받기를 시작했습니다"
+},
+"看不到這個下載了，請到「模型」頁確認": {
+"en": "This download is no longer listed; check the Models page",
+"ja": "このダウンロードが見当たりません。「モデル」ページで確認してください",
+"ko": "이 다운로드가 보이지 않습니다. '모델' 페이지에서 확인하세요"
+},
+"下載看圖組件中…{0}%": {
+"en": "Downloading vision projector… {0}%",
+"ja": "画像コンポーネントをダウンロード中…{0}%",
+"ko": "비전 구성 요소 내려받는 중… {0}%"
+},
+"下載看圖組件中…": {
+"en": "Downloading vision projector…",
+"ja": "画像コンポーネントをダウンロード中…",
+"ko": "비전 구성 요소 내려받는 중…"
+},
+"看圖組件沒有下載成功：{0}": {
+"en": "The vision projector failed to download: {0}",
+"ja": "画像コンポーネントのダウンロードに失敗しました：{0}",
+"ko": "비전 구성 요소를 내려받지 못했습니다: {0}"
+},
+"看圖組件沒有下載成功": {
+"en": "The vision projector failed to download",
+"ja": "画像コンポーネントのダウンロードに失敗しました",
+"ko": "비전 구성 요소를 내려받지 못했습니다"
+},
+"刪除這個問題和它的回答": {
+"en": "Delete this question and its answer",
+"ja": "この質問と回答を削除",
+"ko": "이 질문과 답변 삭제"
+},
+"這個問題和下面的回答會一起刪掉，刪了不能復原。": {
+"en": "This question and the answer below will both be deleted. This can't be undone.",
+"ja": "この質問と下の回答が一緒に削除されます。元に戻せません。",
+"ko": "이 질문과 아래 답변이 함께 삭제되며 되돌릴 수 없습니다."
+},
+"一則最多附{0}張圖，先移掉一張": {
+"en": "Up to {0} images per message; remove one first",
+"ja": "1件につき画像は {0} 枚までです。先に1枚外してください",
+"ko": "메시지당 이미지는 최대 {0}장입니다. 먼저 하나를 빼세요"
+},
+"張圖，先移掉一張": {
+"en": "images; remove one first",
+"ja": "枚までです。先に1枚外してください",
+"ko": "장까지입니다. 먼저 하나를 빼세요"
+},
+"只儲存": {
+"en": "Save only",
+"ja": "保存のみ",
+"ko": "저장만"
+},
+"分類不能以#開頭（#是標籤的記號）": {
+"en": "Categories can't start with # (# marks tags)",
+"ja": "カテゴリーは # で始められません（# はタグの記号です）",
+"ko": "분류는 #으로 시작할 수 없습니다(#은 태그 표시입니다)"
+},
+"（附了{0}張圖）": {
+"en": "(attached {0} images)",
+"ja": "（画像を {0} 枚添付）",
+"ko": "(이미지 {0}장 첨부)"
+},
+"附了": {
+"en": "attached",
+"ja": "添付",
+"ko": "첨부"
+},
+"工具回傳": {
+"en": "Tool result",
+"ja": "ツールの結果",
+"ko": "도구 결과"
+},
+"點一下放大看": {
+"en": "Click to enlarge",
+"ja": "クリックで拡大",
+"ko": "클릭하면 확대"
+},
+"用了{0}個工具（{1}個沒成功）": {
+"en": "Used {0} tools ({1} failed)",
+"ja": "ツールを {0} 個使用（{1} 個失敗）",
+"ko": "도구 {0}개 사용({1}개 실패)"
+},
+"個沒成功": {
+"en": "failed",
+"ja": "個失敗",
+"ko": "개 실패"
+},
+"用了{0}個工具": {
+"en": "Used {0} tools",
+"ja": "ツールを {0} 個使用",
+"ko": "도구 {0}개 사용"
+},
+"你拒絕了": {
+"en": "You declined",
+"ja": "拒否しました",
+"ko": "거부함"
+},
+"螢幕截圖.png": {
+"en": "screenshot.png",
+"ja": "スクリーンショット.png",
+"ko": "screenshot.png"
+},
+"外觀：深淺色、字體大小、全螢幕": {
+"en": "Appearance: theme, text size, full screen",
+"ja": "外観：テーマ、文字サイズ、全画面",
+"ko": "모양: 테마, 글자 크기, 전체 화면"
+},
+"讀工作資料夾裡的一個檔案：文字檔（最多1 MB），或PDF、Word、Excel、PowerPoint（抽出文字）": {
+"en": "Read a file in the work folder: a text file (up to 1 MB), or PDF, Word, Excel, PowerPoint (text extracted)",
+"ja": "作業フォルダー内のファイルを読む：テキストファイル（最大 1 MB）、または PDF、Word、Excel、PowerPoint（テキストを抽出）",
+"ko": "작업 폴더의 파일 읽기: 텍스트 파일(최대 1 MB) 또는 PDF, Word, Excel, PowerPoint(텍스트 추출)"
+},
+"只有Windows能從這裡叫出系統聽寫": {
+"en": "Only Windows can open system dictation from here",
+"ja": "ここからシステムの音声入力を開けるのは Windows だけです",
+"ko": "여기서 시스템 받아쓰기를 열 수 있는 것은 Windows뿐입니다"
+},
+"（附了{0}張圖，": {
+"en": "(attached {0} images, ",
+"ja": "（画像を {0} 枚添付、",
+"ko": "(이미지 {0}장 첨부, "
+},
+"（附了": {
+"en": "(attached ",
+"ja": "（添付 ",
+"ko": "(첨부 "
+},
+"張圖，": {
+"en": "images, ",
+"ja": "枚、",
+"ko": "장, "
+},
+"這次沒有帶給你）": {
+"en": "not included this time)",
+"ja": "今回は渡していません）",
+"ko": "이번에는 전달하지 않음)"
+},
+"這個模型看不懂圖）": {
+"en": "this model can't see images)",
+"ja": "このモデルは画像を理解できません）",
+"ko": "이 모델은 이미지를 이해하지 못함)"
+},
+"第三方API只有管理員能用": {
+"en": "Only admins can use third-party APIs",
+"ja": "サードパーティー API は管理者のみ使えます",
+"ko": "서드파티 API는 관리자만 사용할 수 있습니다"
+},
+"只有xConsole應用程式的視窗能叫出這台的語音輸入": {
+"en": "Only the xConsole app window can open voice input on this machine",
+"ja": "このマシンの音声入力を開けるのは xConsole アプリのウィンドウだけです",
+"ko": "이 머신의 음성 입력은 xConsole 앱 창에서만 열 수 있습니다"
+},
+"工具步驟格式不對": {
+"en": "Invalid tool step format",
+"ja": "ツール手順の形式が正しくありません",
+"ko": "도구 단계 형식이 올바르지 않습니다"
+},
+"工具名稱": {
+"en": "tool name",
+"ja": "ツール名",
+"ko": "도구 이름"
+},
+"一則最多附 ": {
+"en": "Per message, up to ",
+"ja": "1件につき最大 ",
+"ko": "메시지당 최대 "
+},
+" 張圖": {
+"en": " images",
+"ja": " 枚の画像",
+"ko": " 장의 이미지"
+},
+"現在沒有在下載更新": {
+"en": "No update is downloading right now",
+"ja": "現在ダウンロード中の更新はありません",
+"ko": "지금 내려받는 업데이트가 없습니다"
+},
+"已取消下載": {
+"en": "Download canceled",
+"ja": "ダウンロードをキャンセルしました",
+"ko": "다운로드를 취소했습니다"
+},
+"這顆已經有看圖組件了，重新載入就會帶上": {
+"en": "This model already has a vision projector; reload it to use it",
+"ja": "このモデルにはすでに画像コンポーネントがあります。読み込み直すと使われます",
+"ko": "이 모델에는 이미 비전 구성 요소가 있습니다. 다시 로드하면 사용됩니다"
+},
+"這顆不在存放區自己的資料夾裡：請把它的mmproj檔放進模型所在的資料夾，再重新載入": {
+"en": "This model isn't in its own folder in the model store: put its mmproj file in the model's folder, then reload",
+"ja": "このモデルはモデル保存先の専用フォルダーにありません。mmproj ファイルをモデルのフォルダーに置いてから読み込み直してください",
+"ko": "이 모델은 저장소의 자체 폴더에 있지 않습니다. mmproj 파일을 모델 폴더에 넣은 뒤 다시 로드하세요"
+},
+"磁碟不夠：看圖組件要 {0} GiB，存放區只剩 {1} GiB": {
+"en": "Not enough disk: the vision projector needs {0} GiB, only {1} GiB left in the model store",
+"ja": "ディスク容量不足：画像コンポーネントに {0} GiB 必要ですが、保存先の残りは {1} GiB です",
+"ko": "디스크 부족: 비전 구성 요소에 {0} GiB가 필요한데 저장소에 {1} GiB만 남았습니다"
+},
+"磁碟不夠：看圖組件要": {
+"en": "Not enough disk: the vision projector needs",
+"ja": "ディスク容量不足：画像コンポーネントに必要",
+"ko": "디스크 부족: 비전 구성 요소에 필요"
+},
+"這顆模型的資料夾不在存放區裡": {
+"en": "This model's folder isn't inside the model store",
+"ja": "このモデルのフォルダーは保存先の中にありません",
+"ko": "이 모델의 폴더가 저장소 안에 없습니다"
+},
+"；這顆模型可能本來就不會看圖，或要另外找配套的mmproj檔": {
+"en": "; this model may not support vision at all, or you may need to find a matching mmproj file yourself",
+"ja": "。このモデルはもともと画像を扱えないか、対応する mmproj ファイルを別に探す必要があります",
+"ko": ". 이 모델은 원래 이미지를 못 보거나, 짝이 되는 mmproj 파일을 따로 찾아야 할 수 있습니다"
+},
+"磁碟不夠：看圖組件要 ": {
+"en": "Not enough disk: the vision projector needs ",
+"ja": "ディスク容量不足：画像コンポーネントに必要 ",
+"ko": "디스크 부족: 비전 구성 요소에 필요 "
+},
+"已經有一個下載在進行，一次只下載一個，等它下完再補看圖組件": {
+"en": "Another download is in progress. Only one runs at a time; get the vision projector after it finishes.",
+"ja": "別のダウンロードが進行中です。一度に1つだけなので、終わってから画像コンポーネントを取得してください。",
+"ko": "다른 다운로드가 진행 중입니다. 한 번에 하나만 받으므로 끝난 뒤 비전 구성 요소를 받으세요."
+},
+"在Hugging Face找不到這顆的看圖組件（mmproj）": {
+"en": "Couldn't find this model's vision projector (mmproj) on Hugging Face",
+"ja": "Hugging Face でこのモデルの画像コンポーネント（mmproj）が見つかりません",
+"ko": "Hugging Face에서 이 모델의 비전 구성 요소(mmproj)를 찾을 수 없습니다"
 }
 }

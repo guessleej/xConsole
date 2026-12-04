@@ -10,10 +10,14 @@
      管理員另外可以查主控台與執行指令；寫檔與執行指令一律先問，可勾「本次對話不再詢問同類操作」。
      管理者接上的MCP服務也在這裡：旁邊的選單可以逐項關掉工具，MCP依服務分組；沒設「呼叫前不詢問」的服務一樣先問。
    - 頂列「思考：開／關」：每次請求帶chat_template_kwargs.enable_thinking，不必重新載入模型。
-   - 左欄可以篩「全部／收藏」與分類，每則對話可以設分類與標籤；附件可以拖進來或貼上截圖。
+   - 左欄可以篩「全部／收藏」、分類與標籤，可以勾選多則一次刪除；欄寬可以拖，寬螢幕也能收起。
+   - 一則可以附好幾張圖與文件（拖進整個視窗、貼上截圖都行），點圖開看圖器；模型看不懂圖時說明原因並給一鍵修法。
+   - 還沒載入對話模型也能直接畫圖、做影片；第三方API可以挑它提供的模型，工具照樣能用。
    共用的 renderRich、codeBlock、openPreview 在 pages.js。 */
 
-const CHAT2 = { list: null, cur: null, q: "", blob: {}, media: {}, ctx: {}, migrated: false, sideOpen: false, filter: "all", cat: "" };
+const CHAT2 = { list: null, cur: null, q: "", blob: {}, media: {}, ctx: {}, migrated: false, sideOpen: false, filter: "all", cat: "",
+  picking: false, picked: new Set() };
+const CHAT_SIDE_HIDDEN_KEY = "xconsole-chat-side-hidden";
 const TOOL_LABEL = { current_time: "查時間", calculator: "計算機", list_machines: "列出機器", machine_detail: "看這台的狀態", recommend_models: "查推薦模型", installed_models: "查已下載的模型",
   read_web_page: "讀網頁", web_search: "聯網搜尋", list_files: "列出檔案", read_file: "讀檔", write_file: "寫檔", run_command: "執行指令" };
 const TOOL_KIND_ZH = { file_write: "寫檔", command: "執行指令" };
@@ -40,24 +44,104 @@ const CHAT_PARAMS = [
 ];
 const STD_PARAMS = ["temperature", "top_p", "presence_penalty", "max_tokens", "seed"];
 
+// 寬螢幕收起左欄：記在這台瀏覽器；給值就存，不給就讀
+function chatSideHidden(v) {
+  try {
+    if (v === undefined) return localStorage.getItem(CHAT_SIDE_HIDDEN_KEY) === "1";
+    if (v) localStorage.setItem(CHAT_SIDE_HIDDEN_KEY, "1"); else localStorage.removeItem(CHAT_SIDE_HIDDEN_KEY);
+  } catch (_) { /* 無痕：只這一頁 */ }
+  return !!v;
+}
+
 const chatDefaults = () => { try { return JSON.parse(localStorage.getItem(CHAT_DEF_KEY) || "{}") || {}; } catch (_) { return {}; } };
 
-function chatTargets2() {
+const CHAT_IMG_MAX = 6;           // 一則最多附幾張圖（主控台 chats.IMGS_PER_MSG）
+const CHAT_IMG_HIST = 3;          // 圖與文件全文只帶最近幾則有附的使用者訊息，更早的只告訴模型附過什麼
+const CHAT_IMG_SEND = 8;          // 一次請求最多帶幾張圖
+const CHAT_IMG_EDGE = 2048;       // 附圖長邊超過就縮：模型看圖本來就會縮小，原圖太大只會把請求撐爆
+const CHAT_IMG_SHRINK = 1.5 * 1024 * 1024;
+const PROV_MODELS_TTL = 10 * 60 * 1000;
+
+// 這則訊息附的圖（多張存images；舊紀錄只有一張image）。工具回傳的圖不算使用者附的
+const msgImgs = (m) => (m.images?.length ? m.images : m.image && !m.gen && !m.tool_img ? [m.image] : []);
+
+// 工具步驟存進回答：之後打開這段對話還看得到模型用了哪些工具、帶了什麼參數、哪一步出錯
+function stepCards(steps) {
+  return (steps || []).slice(0, 40).map((x) => ({ tool: x.tool, label: x.label || TOOL_LABEL[x.tool] || x.tool,
+    args: typeof x.args === "string" ? x.args : JSON.stringify(x.args || {}), ...(x.error ? { error: String(x.error) } : {}),
+    ...(x.denied ? { denied: true } : {}) }));
+}
+
+// 回答到一半出錯：重新讀一次機器狀態，講出是機器斷線、模型崩潰還是模型被停掉
+async function whyCut(t, since) {
+  if (!t?.local) return "";
+  try { await refresh(); } catch (_) { return "主控台連不到這台機器，可能關機或網路斷了。"; }
+  const n = (S.fleet?.nodes || []).find((x) => x.id === t.n.id);
+  if (!n?.online) return "主控台連不到這台機器，可能關機或網路斷了。";
+  const s = (n.state?.slots || []).find((x) => x.id === t.s.id);
+  if (s?.crash && s.crash.at * 1000 >= since - 5000) return crashText(n, s, s.crash);
+  if (!s?.busy) return "這顆模型已經沒有在執行，可能被停掉或換成別的模型了。";
+  return "";
+}
+
+function provTarget(p, model) {
+  const mod = model || p.default_model || "";
+  return { key: `prov:${p.id}` + (model && model !== p.default_model ? `|${encodeURIComponent(model)}` : ""), group: "第三方 API",
+    label: `${p.name}・${mod}`, prov: p, model: mod, local: false, url: `/api/providers/${p.id}/chat`, cn: p.cn_origin, ctx: 32768 };
+}
+
+// 看圖：欄位標了「看圖」，而且沒有因為兼容模式第4級以上被拿掉看圖元件
+function slotVision(s) {
+  return (s.caps || []).includes("看圖") && !((s.config?.safe_level || 0) >= 4 && s.config?.mmproj);
+}
+
+function chatTargets2(want) {
   const out = [];
   (S.fleet?.nodes || []).filter((n) => n.online).forEach((n) => (n.state.slots || [])
     .filter((s) => isApiSlot(s) && s.busy && ((s.caps || []).includes("文字") || s.kind === "llama" || s.kind === "strata"))
     .forEach((s) => out.push({ key: `slot:${n.id}:${s.id}`, group: "本機模型", label: `${s.model || s.unit}（${n.name}）`, n, s,
-      vision: (s.caps || []).includes("看圖"), local: true, url: `/api/node/${n.id}/chat/${s.id}`,
+      vision: slotVision(s), local: true, url: `/api/node/${n.id}/chat/${s.id}`,
       think: (s.caps || []).includes("思考"), thinkDefault: s.config?.thinking !== "off",
       ctx: s.config?.max_context || null })));
-  (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push({ key: `prov:${p.id}`, group: "第三方 API",
-    label: `${p.name}・${p.default_model || ""}`, prov: p, local: false, url: `/api/providers/${p.id}/chat`, cn: p.cn_origin, ctx: 32768 }));
+  (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push(provTarget(p)));
+  // 存著的對話用的是第三方的另一個模型：清單還沒抓回來也先放進去，不要被換回預設模型
+  const mt = String(want || "").match(/^prov:([0-9a-f]{12})\|(.+)$/);
+  const p = mt && (S.providers || []).find((x) => x.id === mt[1] && x.key_set);
+  if (p) { try { out.push(provTarget(p, decodeURIComponent(mt[2]))); } catch (_) { /* 網址編碼壞掉就用預設模型 */ } }
+  return out;
+}
+
+// 第三方API提供的模型清單（每家最多30個），十分鐘內不重抓
+async function provModels(p) {
+  S.provModels = S.provModels || {};
+  const hit = S.provModels[p.id];
+  if (hit && Date.now() - hit.at < PROV_MODELS_TTL) return hit.ids;
+  const r = await api(`/api/providers/${p.id}/models`, { method: "POST", body: {} });
+  const ids = (r.models || []).map((x) => x.id).slice(0, 30);
+  S.provModels[p.id] = { at: Date.now(), ids };
+  return ids;
+}
+
+// 附圖太大就縮：長邊超過CHAT_IMG_EDGE或檔案超過1.5 MB才重新編碼，小圖原樣保留（截圖的文字才不會糊）
+async function chatImage(f) {
+  if (f.size > 20 * 1024 * 1024) throw new Error(`${f.name}：圖片最大 20 MB`);
+  const raw = "data:" + f.type + ";base64," + await readB64(f);
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error(`${f.name}：讀不出這張圖`)); i.src = raw; });
+  const big = Math.max(img.naturalWidth, img.naturalHeight);
+  if (big <= CHAT_IMG_EDGE && f.size <= CHAT_IMG_SHRINK) return raw;
+  const k = Math.min(1, CHAT_IMG_EDGE / big);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth * k));
+  c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const out = c.toDataURL(f.type === "image/png" && f.size <= 4 * 1024 * 1024 ? "image/png" : "image/jpeg", 0.9);
+  if (out.length > 5.5 * 1024 * 1024) throw new Error(`${f.name}：縮小後還是太大`);
   return out;
 }
 
 function newChat(target) {
   return { id: null, title: "新對話", target, msgs: [], settings: { ...chatDefaults() }, summary: null, mode: "chat",
-    draft: "", image: null, docs: [], busy: false };
+    draft: "", images: [], docs: [], busy: false };
 }
 
 /* ---- 存取主控台 */
@@ -97,7 +181,10 @@ function packMsg(m) {
   const o = { role: m.role, content: m.content || "" };
   ["reasoning", "stat", "error"].forEach((k) => { if (m[k]) o[k] = m[k]; });
   if (m.image) o.image = m.image;
+  if (m.images?.length) o.images = m.images.slice(0, CHAT_IMG_MAX);
   if (m.image_lost) o.image_lost = true;
+  if (m.steps?.length) o.steps = m.steps.slice(-40).map(({ tool, label, args, error, denied }) => ({ tool, ...(label ? { label } : {}),
+    ...(args ? { args: typeof args === "string" ? args : JSON.stringify(args) } : {}), ...(error ? { error } : {}), ...(denied ? { denied } : {}) }));
   if (m.tool_img) o.tool_img = true;
   if (m.docs?.length) o.docs = m.docs.map(({ name, text, chars, truncated, lost }) => ({ name, ...(text ? { text } : {}), ...(chars != null ? { chars } : {}), ...(truncated ? { truncated } : {}), ...(lost ? { lost } : {}) }));
   if (m.alts?.length > 1) { o.alts = m.alts.map(({ content, reasoning, stat }) => ({ content: content || "", ...(reasoning ? { reasoning } : {}), ...(stat ? { stat } : {}) })); o.alt = m.alt ?? m.alts.length - 1; }
@@ -124,7 +211,14 @@ function saveChat(cur) {
       msgs: kept.map(packMsg), settings: cur.settings, summary: cur.summary } });
     const first = !cur.id;
     cur.id = r.id;
-    Object.entries(r.images || {}).forEach(([i, ref]) => { const m = kept[Number(i)]; if (m) { CHAT2.blob[ref] = m.image; m.image = ref; } });
+    // 新附圖存好換成blob編號："3"＝第3則的image，"3.1"＝第3則images的第2張
+    Object.entries(r.images || {}).forEach(([at, ref]) => {
+      const [i, k] = at.split(".").map(Number);
+      const m = kept[i];
+      if (!m) return;
+      if (Number.isNaN(k) || k === undefined) { CHAT2.blob[ref] = m.image; m.image = ref; return; }
+      if (m.images?.[k] !== undefined) { CHAT2.blob[ref] = m.images[k]; m.images[k] = ref; }
+    });
     if (first || CHAT2.list) { await loadChatList(); CHAT2.drawSide?.(); }
   };
   cur._save = (cur._save || Promise.resolve()).then(run).catch((ex) => {
@@ -160,30 +254,49 @@ async function imgDataUrl(ref) {
 /* ---- 送給模型的內容 */
 
 const estTokens = (s) => Math.ceil(new TextEncoder().encode(s || "").length / 3);
-const withDocs = (m) => (m.docs || []).map((d) => (d.text ? `【附件：${d.name}】\n${d.text}\n【附件結束】\n\n`
-  : `（先前附了「${d.name}」，內容已經看不到了）\n`)).join("") + (m.content || "");
+const withDocs = (m, full = true) => (m.docs || []).map((d) => (d.text && full ? `【附件：${d.name}】\n${d.text}\n【附件結束】\n\n`
+  : d.text ? `（先前附了「${d.name}」，內容在較早的訊息裡，這次沒有再附上；需要的話請使用者重新附）\n` : `（先前附了「${d.name}」，內容已經看不到了）\n`)).join("") + (m.content || "");
 const genText = (g) => (g.state === "done" ? `（已產生${g.kind === "video" ? "一段影片" : ` ${g.count || 1} 張圖`}，提示詞：${g.prompt || g.asked || ""}）`
   : `（${g.kind === "video" ? "影片" : "圖片"}沒有產生成功）`);
 
 const pcText = (cp) => `（操作電腦：${cp.goal}；${cp.state === "done" ? "完成，" + (cp.result || "") : cp.state === "stopped" ? "使用者停止" : "沒有完成，" + (cp.error || "")}）`;
 
+// 最近CHAT_IMG_HIST則有附圖／附文件的使用者訊息才帶原圖與全文，更早的只寫附過什麼：長對話不必每次重送
+function recentWith(sent, has) {
+  const out = new Set();
+  for (let i = sent.length - 1; i >= 0 && out.size < CHAT_IMG_HIST; i--) if (sent[i].role === "user" && has(sent[i])) out.add(i);
+  return out;
+}
+
 async function buildHistory(cur, msgs, t) {
   const start = cur.summary?.upto || 0;
   const sent = msgs.slice(start).filter((m) => !m.pending && !m.error);
-  const lastImg = t.vision ? sent.map((m) => !!m.image && !m.gen && !m.tool_img).lastIndexOf(true) : -1;
+  const imgAt = t?.vision || (t && !t.local) ? recentWith(sent, (m) => msgImgs(m).length) : new Set();
+  const docAt = recentWith(sent, (m) => m.docs?.some((d) => d.text));
+  let room = CHAT_IMG_SEND;
   const out = [];
   const sys = [cur.settings?.system, cur.summary?.text ? `以下是這段對話較早部分的摘要，請當作已知的前情：\n${cur.summary.text}` : null].filter(Boolean).join("\n\n");
   if (sys) out.push({ role: "system", content: sys });
-  for (let i = 0; i < sent.length; i++) {
+  const parts = [];
+  for (let i = sent.length - 1; i >= 0; i--) {
     const m = sent[i];
-    const text = m.gen ? genText(m.gen) : m.computer ? pcText(m.computer) : withDocs(m);
-    if (m.image && i === lastImg) {
-      let url = null;
-      try { url = await imgDataUrl(m.image); } catch (_) { url = null; }
-      out.push({ role: m.role, content: url ? [{ type: "text", text }, { type: "image_url", image_url: { url } }] : `（先前附了一張圖，已經讀不到了）${text}` });
-    } else out.push({ role: m.role, content: m.tool_img ? `（工具回了一張圖）${text}` : m.image && !m.gen ? `（先前附了一張圖）${text}` : m.image_lost ? `（先前附了一張圖，已經看不到了）${text}` : text });
+    const text = m.gen ? genText(m.gen) : m.computer ? pcText(m.computer) : withDocs(m, docAt.has(i));
+    const imgs = msgImgs(m);
+    if (imgs.length && imgAt.has(i) && room > 0) {
+      const urls = [];
+      for (const ref of imgs.slice(0, room)) {
+        try { urls.push(await imgDataUrl(ref)); } catch (_) { /* 讀不到的那張略過 */ }
+      }
+      room -= urls.length;
+      const lost = imgs.length - urls.length;
+      parts.push({ role: m.role, content: urls.length ? [{ type: "text", text: (lost ? `（另有${lost}張圖這次沒有帶上）` : "") + text },
+        ...urls.map((url) => ({ type: "image_url", image_url: { url } }))] : `（先前附了${imgs.length}張圖，已經讀不到了）${text}` });
+    } else {
+      parts.push({ role: m.role, content: m.tool_img ? `（工具回了一張圖）${text}` : imgs.length ? `（先前附了${imgs.length}張圖）${text}`
+        : m.image_lost ? `（先前附了一張圖，已經看不到了）${text}` : text });
+    }
   }
-  return out;
+  return out.concat(parts.reverse());
 }
 
 function sampleBody(cur, t) {
@@ -197,7 +310,7 @@ function sampleBody(cur, t) {
 
 // 一次性（不串流）的請求：摘要、改寫畫圖提示詞用
 async function askOnce(t, messages, maxTokens) {
-  const body = { messages, stream: false, max_tokens: maxTokens || 1024, temperature: 0.2, ...(t.prov ? { model: t.prov.default_model } : {}) };
+  const body = { messages, stream: false, max_tokens: maxTokens || 1024, temperature: 0.2, ...(t.prov ? { model: t.model } : {}) };
   const r = await api(t.url, { method: "POST", body });
   const msg = r.choices?.[0]?.message || {};
   return (msg.content || "").trim();
@@ -207,7 +320,8 @@ async function askOnce(t, messages, maxTokens) {
 async function maybeCompress(cur, t, msgs, note) {
   const ctx = t.ctx || 32768;
   const hist = await buildHistory(cur, msgs, t);
-  const used = hist.reduce((a, m) => a + estTokens(typeof m.content === "string" ? m.content : m.content[0].text) + (Array.isArray(m.content) ? 800 : 0), 0);
+  const used = hist.reduce((a, m) => a + estTokens(typeof m.content === "string" ? m.content : m.content[0].text)
+    + (Array.isArray(m.content) ? 800 * (m.content.length - 1) : 0), 0);
   const reserve = Math.min(sampleBody(cur, t).max_tokens || 4096, Math.floor(ctx / 4));
   const from = cur.summary?.upto || 0;
   if (used + reserve <= ctx * 0.75 || msgs.length - from <= 6) return hist;
@@ -244,7 +358,7 @@ async function streamInto(t, body, reply, paint, signal) {
   }
   const rd = res.body.getReader();
   const dec = new TextDecoder();
-  let buf = "", timings = null, usage = null, last = 0, n = 0, t1 = 0;
+  let buf = "", timings = null, usage = null, last = 0, n = 0, t1 = 0, ended = false;
   reply.pending = false;
   for (;;) {
     const { value, done } = await rd.read();
@@ -256,11 +370,13 @@ async function streamInto(t, body, reply, paint, signal) {
       buf = buf.slice(i + 1);
       if (!ln.startsWith("data:")) continue;
       const d = ln.slice(5).trim();
-      if (d === "[DONE]") continue;
+      if (d === "[DONE]") { ended = true; continue; }
       let j;
       try { j = JSON.parse(d); } catch (_) { continue; }
+      if (j.error) throw new Error(j.error.message || j.error);
       if (j.timings) timings = j.timings;
       if (j.usage) usage = j.usage;
+      if (j.choices?.[0]?.finish_reason) ended = true;
       const delta = j.choices?.[0]?.delta || {};
       if (delta.reasoning_content) reply.reasoning = (reply.reasoning || "") + delta.reasoning_content;
       if (delta.content) reply.content += delta.content;
@@ -271,6 +387,8 @@ async function streamInto(t, body, reply, paint, signal) {
     // 只重畫這一則（最多每 120 毫秒一次）；使用者往上捲在看舊訊息時不把他拉回底部
     if (performance.now() - last > 120) { last = performance.now(); paint(); }
   }
+  // 連線斷了卻沒收到結束記號：多半是模型行程在回答到一半時退出
+  if (!ended) { const e = new Error("回答到一半連線就斷了"); e.cut = true; throw e; }
   return { timings, usage };
 }
 
@@ -392,7 +510,9 @@ function genNodeOf(t) {
   return curNode();
 }
 
-async function runGen(cur, t, reply, text, intent, initImage, paint) {
+// initImages：附的圖（data網址），第一張是改圖的原圖或影片第一格；吃多圖參考的模型全部給它（最多4張）
+async function runGen(cur, t, reply, text, intent, initImages, paint) {
+  const initImage = initImages?.[0] || null;
   const n = genNodeOf(t);
   const prev = lastGenPrompt(cur, intent.kind);
   const g = reply.gen = { node: n?.id || "-", kind: intent.kind, count: intent.count || 1, asked: text, edit: !!intent.edit, state: "prepare",
@@ -419,7 +539,7 @@ async function runGen(cur, t, reply, text, intent, initImage, paint) {
   const body = { model: model.id, prompt: g.prompt, negative: "", width: opt.width, height: opt.height,
     steps: d.steps ?? 20, cfg: d.cfg ?? 1, seed: -1, sampler: d.sampler || "euler",
     ...(intent.kind === "video" ? { frames: opt.frames, fps: opt.fps } : { count: g.count }),
-    ...(initImage && takesImage ? model.defaults?.image === "ref" ? { ref_images: [initImage] }
+    ...(initImage && takesImage ? model.defaults?.image === "ref" ? { ref_images: initImages.slice(0, 4) }
       : { init_image: initImage, ...(intent.kind === "image" ? { strength: 0.65 } : {}) } : {}) };
   let r;
   try { r = await api(`/api/node/${n.id}/sd/generate`, { method: "POST", body }); } catch (ex) {
@@ -484,10 +604,12 @@ async function viewChat() {
   main.appendChild(wrap);
   wrap.appendChild(el("div", "crash-holder"));         // 模型崩潰停下來時的橫幅（pages.js的syncCrashBanner管）
   syncCrashBanner();
-  const targets = chatTargets2();
+  const targets = chatTargets2(CHAT2.cur?.target);
   const shell = el("section", "card chat-shell");
+  shell.classList.toggle("side-hidden", chatSideHidden());
   wrap.appendChild(shell);
-  if (!targets.length && !CHAT2.list.length) {
+  // 沒有對話模型也沒有紀錄：有連得上的機器就照樣進對話頁（畫圖、做影片不用先載入對話模型），連機器都沒有才擋
+  if (!targets.length && !CHAT2.list.length && !curNode()?.online) {
     shell.classList.add("chat-none");
     shell.appendChild(el("h2", null, "還沒有可以對話的模型"));
     shell.appendChild(el("p", "small muted", "到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。"));
@@ -497,7 +619,7 @@ async function viewChat() {
     shell.appendChild(b);
     return;
   }
-  let cur = CHAT2.cur && (CHAT2.cur.id || CHAT2.cur.msgs.length || CHAT2.cur.draft) ? CHAT2.cur : null;
+  let cur = CHAT2.cur && (CHAT2.cur.id || CHAT2.cur.msgs.length || CHAT2.cur.draft || CHAT2.cur.images?.length) ? CHAT2.cur : null;
   if (!cur) cur = CHAT2.cur = newChat(targets[0]?.key || "");
   if (targets.length && !targets.some((t) => t.key === cur.target)) cur.target = targets[0].key;
 
@@ -514,15 +636,25 @@ async function viewChat() {
   const fAll = el("button", "chip-btn", "全部");
   const fFav = el("button", "chip-btn", "收藏");
   const catSel = el("select", "chat-cat");
-  catSel.setAttribute("aria-label", "依分類篩選");
-  filt.append(fAll, fFav, catSel);
+  catSel.setAttribute("aria-label", "依分類或標籤篩選");
+  const pickB = el("button", "chip-btn", "選取");
+  pickB.title = "勾選好幾則對話一次刪除";
+  filt.append(fAll, fFav, catSel, pickB);
+  const bulk = el("div", "chat-bulk");
+  bulk.hidden = true;
   const sideX = el("button", "btn sm chat-side-x", "收起");
-  sideX.onclick = () => { CHAT2.sideOpen = false; side.classList.remove("open"); };
+  sideX.title = "收起對話紀錄（寬螢幕會記住）";
+  sideX.onclick = () => {
+    CHAT2.sideOpen = false;
+    side.classList.remove("open");
+    if (window.matchMedia("(min-width: 861px)").matches) { chatSideHidden(true); shell.classList.add("side-hidden"); }
+  };
   const sideTop = el("div", "chat-side-top");
   sideTop.append(newB, sideX);
-  side.append(sideTop, search, filt, listBox);
+  side.append(sideTop, search, filt, bulk, listBox);
   const mainCol = el("div", "chat-main");
   shell.append(side, mainCol);
+  paneResizer(shell, { name: "--chat-side", key: "xconsole-chat-side", def: 260, min: 200, max: 520, edge: "left", label: "調整對話紀錄欄寬" });
 
   // 換對話、刪對話是使用者自己按的，整頁換掉；搜尋與存檔後只重畫左邊清單（drawSide）
   const pickChat = async (it) => {
@@ -548,18 +680,41 @@ async function viewChat() {
     if (CHAT2.cleared) listBox.appendChild(clearedNote());
     fAll.setAttribute("aria-pressed", String(CHAT2.filter !== "fav"));
     fFav.setAttribute("aria-pressed", String(CHAT2.filter === "fav"));
+    // 篩選選單：分類的值是分類名，標籤的值前面加「#」（分類名不會以#開頭：編輯時會擋）
     const cats = [...new Set(CHAT2.list.map((it) => it.category).filter(Boolean))].sort();
-    if (CHAT2.cat && !cats.includes(CHAT2.cat)) CHAT2.cat = "";
+    const tags = [...new Set(CHAT2.list.flatMap((it) => it.tags || []))].sort();
+    const keys = [...cats, ...tags.map((t) => "#" + t)];
+    if (CHAT2.cat && !keys.includes(CHAT2.cat)) CHAT2.cat = "";
     catSel.textContent = "";
-    [["", "所有分類"], ...cats.map((c) => [c, c])].forEach(([v, t]) => { const o = el("option", null, t); o.value = v; catSel.appendChild(o); });
+    catSel.appendChild(Object.assign(el("option", null, "所有分類與標籤"), { value: "" }));
+    const og = (label, list) => {
+      if (!list.length) return;
+      const g = el("optgroup");
+      g.label = label;
+      list.forEach(([v, t]) => { const o = el("option", null, t); o.value = v; o.dataset.i18nSkip = ""; g.appendChild(o); });
+      catSel.appendChild(g);
+    };
+    og("分類", cats.map((c) => [c, c]));
+    og("標籤", tags.map((t) => ["#" + t, "#" + t]));
     catSel.value = CHAT2.cat;
-    catSel.hidden = !cats.length;
-    const rows = CHAT2.list.filter((it) => (CHAT2.filter !== "fav" || it.fav) && (!CHAT2.cat || it.category === CHAT2.cat));
+    catSel.hidden = !keys.length;
+    const hit = (it) => !CHAT2.cat || (CHAT2.cat.startsWith("#") ? (it.tags || []).includes(CHAT2.cat.slice(1)) : it.category === CHAT2.cat);
+    const rows = CHAT2.list.filter((it) => (CHAT2.filter !== "fav" || it.fav) && hit(it));
+    drawBulk(rows);
     if (!rows.length) listBox.appendChild(el("p", "small muted", CHAT2.q ? "找不到符合的對話。" : CHAT2.filter === "fav" ? "還沒有收藏的對話；在對話旁按星號收藏。"
-      : CHAT2.cat ? "這個分類沒有對話。" : "還沒有存下來的對話。"));
+      : CHAT2.cat ? "沒有符合這個分類或標籤的對話。" : "還沒有存下來的對話。"));
     rows.forEach((it) => {
       const row = el("div", "chat-item");
       if (cur.id === it.id) row.setAttribute("aria-current", "true");
+      if (CHAT2.picking) {
+        const cb = el("input");
+        cb.type = "checkbox";
+        cb.className = "chat-pick";
+        cb.checked = CHAT2.picked.has(it.id);
+        cb.setAttribute("aria-label", "選取這則對話");
+        cb.onchange = () => { if (cb.checked) CHAT2.picked.add(it.id); else CHAT2.picked.delete(it.id); drawBulk(rows); };
+        row.appendChild(cb);
+      }
       const star = el("button", "icon-btn chat-star" + (it.fav ? " on" : ""));
       star.innerHTML = STAR_SVG;
       star.setAttribute("aria-label", it.fav ? "取消收藏" : "收藏");
@@ -586,6 +741,40 @@ async function viewChat() {
       listBox.appendChild(row);
     });
   };
+  // 批次刪除：先按「選取」，勾好再刪；「全選」只選目前篩出來的那些
+  function drawBulk(rows) {
+    pickB.setAttribute("aria-pressed", String(!!CHAT2.picking));
+    pickB.textContent = CHAT2.picking ? "完成" : "選取";
+    bulk.hidden = !CHAT2.picking;
+    if (!CHAT2.picking) return;
+    CHAT2.picked = new Set([...CHAT2.picked].filter((id) => CHAT2.list.some((it) => it.id === id)));
+    bulk.textContent = "";
+    const all = el("button", "btn sm", rows.length && rows.every((it) => CHAT2.picked.has(it.id)) ? "全部取消" : "全選");
+    all.onclick = () => {
+      const on = !rows.every((it) => CHAT2.picked.has(it.id));
+      rows.forEach((it) => { if (on) CHAT2.picked.add(it.id); else CHAT2.picked.delete(it.id); });
+      drawSide();
+    };
+    const del = el("button", "btn sm danger", `刪除所選（${CHAT2.picked.size}）`);
+    del.disabled = !CHAT2.picked.size;
+    del.onclick = () => dropMany([...CHAT2.picked]);
+    bulk.append(all, del);
+  }
+  const dropMany = (ids) => modal({ title: `刪除${ids.length}則對話`, bodyNode: el("p", null, `勾選的${ids.length}則對話連同附圖會從主控台刪掉，不能復原。`),
+    confirmText: "刪除", danger: true, onConfirm: async () => {
+      if (cur.busy && ids.includes(cur.id)) { toast("回答還在產生，先按停止再刪", "bad"); return; }
+      let ok = 0;
+      const bad = [];
+      for (const id of ids) {
+        try { await api(`/api/chats/${id}/delete`, { method: "POST", body: {} }); ok += 1; CHAT2.picked.delete(id); } catch (ex) { bad.push(ex.message); }
+      }
+      if (ids.includes(cur.id)) CHAT2.cur = null;
+      toast(bad.length ? `刪了${ok}則，${bad.length}則沒刪成：${bad[0]}` : `已刪除${ok}則對話`, bad.length ? "bad" : "ok");
+      if (!CHAT2.picked.size) CHAT2.picking = false;
+      await loadChatList();
+      viewChat();
+    } });
+  pickB.onclick = () => { CHAT2.picking = !CHAT2.picking; CHAT2.picked = new Set(); drawSide(); };
   fAll.onclick = () => { CHAT2.filter = "all"; drawSide(); };
   fFav.onclick = () => { CHAT2.filter = "fav"; drawSide(); };
   catSel.onchange = () => { CHAT2.cat = catSel.value; drawSide(); };
@@ -603,7 +792,15 @@ async function viewChat() {
   // ---- 右：頂列
   const bar = el("div", "chat-bar");
   const sideT = el("button", "btn sm chat-side-t", "對話紀錄");
-  sideT.onclick = () => { CHAT2.sideOpen = !CHAT2.sideOpen; side.classList.toggle("open", CHAT2.sideOpen); };
+  sideT.onclick = () => {
+    if (shell.classList.contains("side-hidden") && window.matchMedia("(min-width: 861px)").matches) {
+      chatSideHidden(false);
+      shell.classList.remove("side-hidden");
+      return;
+    }
+    CHAT2.sideOpen = !CHAT2.sideOpen;
+    side.classList.toggle("open", CHAT2.sideOpen);
+  };
   const sel = el("select", "chat-target");
   const grp = {};
   targets.forEach((t) => {
@@ -612,8 +809,29 @@ async function viewChat() {
     o.value = t.key;
     grp[t.group].appendChild(o);
   });
-  if (!targets.length) { const o = el("option", null, "（目前沒有執行中的模型，只能看紀錄）"); o.value = ""; sel.appendChild(o); sel.disabled = true; }
+  if (!targets.length) { const o = el("option", null, "（還沒有載入對話模型：可以直接畫圖、做影片）"); o.value = ""; sel.appendChild(o); sel.disabled = true; }
   sel.value = cur.target;
+  // 第三方API：把它提供的其他模型也列出來，直接切換（每家最多30個），不必回設定頁改預設模型
+  targets.filter((t) => t.prov && t.model === t.prov.default_model).forEach((t0) => {
+    provModels(t0.prov).then((ids) => {
+      const more = ids.filter((id) => id !== t0.prov.default_model);
+      if (!more.length || !sel.isConnected) return;
+      const g = el("optgroup");
+      g.label = `${t0.prov.name}的其他模型`;
+      more.forEach((id) => {
+        const t = provTarget(t0.prov, id);
+        if (!targets.some((x) => x.key === t.key)) targets.push(t);
+        const o = el("option", null, `${t0.prov.name}・${id}`);
+        o.value = t.key;
+        o.dataset.i18nSkip = "";
+        g.appendChild(o);
+      });
+      // 存著的對話用的那個模型先前放在第三方API那組：搬到這組，不要出現兩次
+      [...grp["第三方 API"]?.children || []].forEach((o) => { if (o.value.includes("|") && more.some((id) => provTarget(t0.prov, id).key === o.value)) o.remove(); });
+      sel.appendChild(g);
+      sel.value = cur.target;
+    }).catch(() => {});
+  });
   const status = el("span", "small muted chat-status");
   const thinkB = el("button", "btn sm toggle chat-think");
   const setB = el("button", "btn sm", "對話設定");
@@ -712,10 +930,11 @@ async function viewChat() {
     pcB.title = "讓看得懂圖的模型看這台的螢幕、控制滑鼠鍵盤，一步一步完成你交代的事；預設每一步都先問你";
     toolB.setAttribute("aria-pressed", String(!!cur.settings?.tools));
     const t = tgt();
-    toolB.disabled = !t?.local;
-    toolPick.hidden = !t?.local || !cur.settings?.tools;
-    toolB.title = t?.local ? (isAdmin() ? "讓模型呼叫工具：查主控台、讀網頁、聯網搜尋、讀寫Agent工作資料夾、執行指令；寫檔與執行指令會先問你"
-      : "讓模型呼叫工具：讀網頁、聯網搜尋、讀寫你自己的Agent工作資料夾；寫檔會先問你") : "第三方API不開放主控台的工具";
+    toolB.disabled = !t;
+    toolPick.hidden = !t || !cur.settings?.tools || (!t.local && !curNode());
+    toolB.title = !t ? "先在上面選一個模型" : !t.local ? "讓第三方API的模型呼叫工具：查時間、計算機、讀網頁、聯網搜尋、MCP服務；工具在主控台執行，工作資料夾的檔案工具只給本機模型"
+      : isAdmin() ? "讓模型呼叫工具：查主控台、讀網頁、聯網搜尋、讀寫Agent工作資料夾、執行指令；寫檔與執行指令會先問你"
+        : "讓模型呼叫工具：讀網頁、聯網搜尋、讀寫你自己的Agent工作資料夾；寫檔會先問你";
     ta.placeholder = cur.mode === "computer" ? "交代電腦要做的事，例：打開記事本，寫一段會議通知並存到桌面。Enter 送出"
       : cur.mode === "image" ? "描述想要的畫面，可以說「直式」「畫4張」；附一張圖，或接著說「把背景換成海邊」就是改圖。Enter 送出"
       : cur.mode === "video" ? "描述影片內容，可以說「直式」「5秒」；附一張圖當第一格。Enter 送出"
@@ -740,17 +959,22 @@ async function viewChat() {
   imgB.onclick = () => { cur.mode = cur.mode === "image" ? "chat" : "image"; syncMode(); ta.focus(); };
   vidB.onclick = () => { cur.mode = cur.mode === "video" ? "chat" : "video"; syncMode(); ta.focus(); };
   toolB.onclick = () => { cur.settings = { ...(cur.settings || {}), tools: !cur.settings?.tools }; if (!cur.settings.tools) delete cur.settings.tools; syncMode(); };
-  toolPick.onclick = (e) => { e.stopPropagation(); const t = tgt(); if (t?.local) openToolMenu(toolPick, t.n.id); };
+  toolPick.onclick = (e) => { e.stopPropagation(); const t = tgt(); const nid = t?.local ? t.n.id : curNode()?.id; if (nid) openToolMenu(toolPick, nid); };
   const drawDocs = () => {
     docsRow.textContent = "";
-    if (cur.image) {
-      const c = el("span", "chat-doc", "圖片");
-      const x = el("button", null, "×");
-      x.setAttribute("aria-label", "拿掉圖片");
-      x.onclick = () => { cur.image = null; drawDocs(); };
-      c.appendChild(x);
+    cur.images.forEach((src, i) => {
+      const c = el("span", "chat-thumb");
+      const im = el("img");
+      im.src = imgSrc(src);
+      im.alt = `附圖${i + 1}`;
+      im.title = "點一下看大圖";
+      im.onclick = () => openImages(cur.images.map((x, k) => ({ url: imgSrc(x), name: `附圖${k + 1}.png`, mime: "image/png" })), i);
+      const x = el("button", "chat-thumb-x", "×");
+      x.setAttribute("aria-label", `拿掉附圖${i + 1}`);
+      x.onclick = () => { cur.images.splice(i, 1); drawDocs(); };
+      c.append(im, x);
       docsRow.appendChild(c);
-    }
+    });
     cur.docs.forEach((d, i) => {
       const c = el("span", "chat-doc", d.busy ? `${d.name}（讀取中…）` : `${d.name}・${int(d.chars)} 字${d.truncated ? "（太長，只取前段）" : ""}`);
       if (!d.busy) {
@@ -761,11 +985,11 @@ async function viewChat() {
       }
       docsRow.appendChild(c);
     });
-    docsRow.hidden = !cur.image && !cur.docs.length;
+    docsRow.hidden = !cur.images.length && !cur.docs.length;
   };
   attBtn.onclick = () => attach.click();
   attach.accept = ".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log,.html,.xml,.yaml,.yml,.py,.js,.ts,.sh,.sql,image/png,image/jpeg,image/webp";
-  attBtn.title = "附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）";
+  attBtn.title = `附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）；一則最多${CHAT_IMG_MAX}張圖、5個檔案，也可以把檔案拖進視窗任何地方`;
   attach.onchange = () => { const files = [...attach.files]; attach.value = ""; addFiles(files); };
   // 拖檔進輸入區、在輸入框貼上截圖：跟按「附件」走同一條路（同樣的大小與數量上限）
   inputRow.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); inputRow.classList.add("drop"); } });
@@ -785,12 +1009,13 @@ async function viewChat() {
   });
   async function addFiles(files) {
     for (const f of files) {
-      if (/^image\//.test(f.type)) {
-        if (f.size > 4 * 1024 * 1024) { toast("圖片最大 4 MB", "bad"); continue; }
-        cur.image = "data:" + f.type + ";base64," + await readB64(f);
+      if (/^image\/(png|jpeg|webp)$/.test(f.type)) {
+        if (cur.images.length >= CHAT_IMG_MAX) { toast(`一則最多附 ${CHAT_IMG_MAX} 張圖`, "bad"); continue; }
+        try { cur.images.push(await chatImage(f)); } catch (ex) { toast(ex.message, "bad"); }
         drawDocs();
         continue;
       }
+      if (/^image\//.test(f.type)) { toast(`${f.name}：圖片只收PNG、JPEG、WebP`, "bad"); continue; }
       if (cur.docs.length >= 5) { toast("一則最多附 5 個檔案", "bad"); break; }
       if (f.size > 15 * 1024 * 1024) { toast(`${f.name} 超過 15 MB`, "bad"); continue; }
       const d = { name: f.name, busy: true };
@@ -809,9 +1034,10 @@ async function viewChat() {
   const send = el("button", "btn primary", "送出");
   const stopB = el("button", "btn sm danger", "停止");
   stopB.hidden = true;
-  // 工具（查機器的助理）與操作電腦只有管理員能用：一般使用者不顯示，伺服器端也擋
   // 工具每個人都有（能用哪些由主控台依身分決定）；操作電腦只有管理員能用：一般使用者不顯示，伺服器端也擋
-  tools.append(attach, attBtn, toolB, toolPick, ...(isAdmin() ? [pcB] : []), imgB, vidB, el("span", "spacer"), stopB, send);
+  const mic = voiceButton(ta);
+  tools.append(attach, attBtn, toolB, toolPick, ...(isAdmin() ? [pcB] : []), imgB, vidB, ...(mic ? [mic] : []), el("span", "spacer"), stopB, send);
+  dropTarget("附到這則對話", (files) => addFiles(files));
   inputRow.append(docsRow, ta, tools);
   drawDocs();
   mainCol.append(noteRow, inputRow);
@@ -890,19 +1116,18 @@ async function viewChat() {
       paintReply(reply, box, false, acts);
     }
     lock(true);
-    const t0 = performance.now();
+    const t0 = performance.now(), t0w = Date.now();
     cur.ctl = new AbortController();
     try {
       const before = cur.summary;
       let history = await maybeCompress(cur, t, msgsForCtx, setNote);
       if (cur.summary !== before) { drawAll(); syncStatus(); }
       if (extra) history = history.concat(extra);
-      const hasImg = history.some((m) => Array.isArray(m.content));
-      if (cur.settings?.tools && t.local && hasImg) setNote("這一則有附圖：工具只能處理文字，這次改用一般對話回答（看得到圖）");
-      if (cur.settings?.tools && t.local && !hasImg) {
+      if (cur.settings?.tools) {
         // 系統提示詞與長對話的摘要都在 system 那一則：一起交給助理，壓縮過的前情才不會掉
         const sys = history.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
-        let r = await api("/api/assistant", { method: "POST", signal: cur.ctl.signal, body: { node: t.n.id, slot: t.s.id,
+        const who = t.local ? { node: t.n.id, slot: t.s.id } : { provider: t.prov.id, model: t.model };
+        let r = await api("/api/assistant", { method: "POST", signal: cur.ctl.signal, body: { ...who,
           messages: history.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: m.content })),
           system: sys, sampling: sampleBody(cur, t), tool_allow: cur.settings?.tool_allow || [], tools_off: toolsOff(), mcp_off: mcpOff(),
           ...(t.think ? { think: thinkOn() } : {}) } });
@@ -917,6 +1142,7 @@ async function viewChat() {
           r = await api("/api/assistant/continue", { method: "POST", signal: cur.ctl.signal, body: { run: r.run, ...ans } });
         }
         const used = (r.steps || []).map((x) => (x.label || TOOL_LABEL[x.tool] || x.tool) + (x.denied ? "（你拒絕了）" : ""));
+        reply.steps = stepCards(r.steps);
         // MCP工具回傳的圖：第一張存進這則回答（標成工具回傳，下一輪不當成使用者附的圖），其他張數寫在統計裡
         if (r.images?.length) Object.assign(reply, { image: r.images[0], tool_img: true });
         Object.assign(reply, { content: r.content, reasoning: r.reasoning, pending: false,
@@ -924,7 +1150,7 @@ async function viewChat() {
             `${fmt((performance.now() - t0) / 1000, 1)} 秒`].filter(Boolean).join("・") });
         return;
       }
-      const body = { messages: history, stream: true, ...sampleBody(cur, t), ...thinkBody(t), ...(t.prov ? { model: t.prov.default_model } : {}) };
+      const body = { messages: history, stream: true, ...sampleBody(cur, t), ...thinkBody(t), ...(t.prov ? { model: t.model } : {}) };
       const { timings, usage } = await streamInto(t, body, reply, paintOf(reply), cur.ctl.signal);
       const sp = timings?.predicted_per_second;
       reply.live = null;
@@ -938,7 +1164,11 @@ async function viewChat() {
     } catch (ex) {
       reply.pending = false;
       if (ex.name === "AbortError") reply.stat = "已停止";
-      else reply.error = ex.message;
+      else {
+        if (ex.data?.steps) reply.steps = stepCards(ex.data.steps);
+        const why = await whyCut(t, t0w);
+        reply.error = why ? `${ex.message}。${why}` : ex.message;
+      }
     } finally {
       cur.ctl = null;
       reply.live = null;
@@ -964,26 +1194,26 @@ async function viewChat() {
     const t = tgt();
     if (cur.mode === "computer") { await runComputer(text); return; }
     const lastG = lastGenImage(cur);
-    const intent = detectGen(text, !!cur.image, cur.mode, !!lastG);
-    if (!t && !intent) { toast("這則對話的模型目前沒有在執行，先在上面換一個", "bad"); return; }
-    if (cur.image && !intent && !t.vision) { toast("這個模型看不懂圖片；要問圖請換一個標了「看圖」的模型，要改圖請說「把…改成…」或按「畫圖」", "bad"); return; }
-    const user = { role: "user", content: text, image: cur.image || null,
+    const intent = detectGen(text, cur.images.length > 0, cur.mode, !!lastG);
+    if (!t && !intent) { toast("還沒有載入對話模型：在上面選一顆，或按「畫圖」「影片」直接產生", "bad"); return; }
+    if (cur.images.length && !intent && t.local && !t.vision) { visionHelp(t, () => { ta.focus(); }); return; }
+    const user = { role: "user", content: text, ...(cur.images.length ? { images: cur.images.slice() } : {}),
       ...(cur.docs.length ? { docs: cur.docs.map(({ name, text: tx, chars, truncated }) => ({ name, text: tx, chars, truncated })) } : {}) };
     if (!cur.msgs.length) cur.title = text.replace(/\s+/g, " ").slice(0, 30);
     cur.msgs.push(user);
     const reply = { role: "assistant", content: "", pending: true };
     cur.msgs.push(reply);
-    let initImage = intent && cur.image ? cur.image : null;
+    let initImages = intent ? cur.images.slice() : [];
     if (intent?.last) {
-      try { initImage = await genImageUrl(lastG); intent.base = { node: lastG.node, job: lastG.job }; } catch (_) { intent.edit = false; }
+      try { initImages = [await genImageUrl(lastG)]; intent.base = { node: lastG.node, job: lastG.job }; } catch (_) { intent.edit = false; }
     }
-    ta.value = ""; cur.draft = ""; cur.image = null; cur.docs = []; drawDocs();
+    ta.value = ""; cur.draft = ""; cur.images = []; cur.docs = []; drawDocs();
     if (box.querySelector(".chat-empty")) box.textContent = "";
     box.append(chatBubble(user, cur.msgs.length - 2, acts), chatBubble(reply, cur.msgs.length - 1, acts));
     box.scrollTop = box.scrollHeight;
     if (intent) {
       lock(true);
-      try { await runGen(cur, t, reply, intent.text || text, intent, initImage, paintOf(reply)); } finally {
+      try { await runGen(cur, t, reply, intent.text || text, intent, initImages, paintOf(reply)); } finally {
         reply.content = genText(reply.gen);
         lock(false);
         paintReply(reply, box, true, acts);
@@ -993,6 +1223,75 @@ async function viewChat() {
     }
     await answer(reply, cur.msgs.slice(0, -1));
   };
+
+  // 模型看不懂圖：講清楚是哪個原因，給能一鍵做的修法（補下載看圖組件、恢復看圖），做完回到這則對話
+  function visionHelp(t, done) {
+    const s0 = t.s, n = t.n;
+    const cfg = s0.config || {};
+    const d = el("div");
+    let fix = null;
+    if (s0.kind === "strata") {
+      d.appendChild(el("p", null, `「${s0.model}」跑在Strata引擎上，Strata目前只處理文字，看不了圖。`));
+      d.appendChild(el("p", "small muted", "要問圖，請在上面換一顆標了「看圖」的模型（llama.cpp引擎、有看圖組件），或到「模型」下載看圖模型。"));
+    } else if (cfg.mmproj && (cfg.safe_level || 0) >= 4) {
+      d.appendChild(el("p", null, `「${s0.model}」先前顯示卡計算出錯，退到兼容模式第${cfg.safe_level}級，這一級會拿掉看圖元件，所以現在看不了圖。`));
+      d.appendChild(el("p", "small muted", "按「恢復看圖並重新啟動」會改回一般模式再載入一次；如果又出錯，會照崩潰自動重啟的規則再退回兼容模式。"));
+      if (canOperate()) fix = ["恢復看圖並重新啟動", () => restoreVision(n, s0)];
+    } else {
+      d.appendChild(el("p", null, `「${s0.model}」載入時沒有帶看圖組件（mmproj），所以看不了圖。`));
+      d.appendChild(el("p", "small muted", "很多看圖模型的GGUF把看圖組件放成另一個檔。按「下載看圖組件」會到這顆模型的Hugging Face頁找配套的mmproj，"
+        + "下載到同一個資料夾後重新載入；這顆本來就不會看圖的話會告訴你。也可以自己把mmproj檔放進模型資料夾，再重新載入。"));
+      if (isAdmin()) fix = ["下載看圖組件", () => fetchMmproj(n, s0)];
+      else d.appendChild(el("p", "small muted", "下載模型檔要管理員帳號，請管理員幫忙，或換一顆標了「看圖」的模型。"));
+    }
+    d.appendChild(el("p", "small muted", "附的圖還留在輸入框，修好或換了模型再送就好。"));
+    const ov = modal({ title: "這個模型看不懂圖片", bodyNode: d, confirmText: fix?.[0], onConfirm: async () => { await fix[1](); done?.(); } });
+    if (!fix) ov.querySelector(".actions .btn").textContent = "知道了";
+  }
+
+  async function slotModelId(n, s0) {
+    const lib = await api(`/api/node/${n.id}/library`);
+    const m = (lib.gguf || []).find((x) => x.path === s0.config?.model);
+    if (!m) throw new Error("在模型庫裡找不到這顆模型的檔案");
+    return m.id;
+  }
+
+  async function reloadSlot(n, s0, mid) {
+    status.textContent = `正在重新載入${s0.model}…`;
+    const r = await api(`/api/node/${n.id}/slot/${s0.id}/model`, { method: "POST", body: { engine: "llama", model: mid } });
+    (r.warnings || []).forEach((w) => toast(w, "warn"));
+    await refresh();
+    toast(`${s0.model}重新載入好了，可以送圖了`, "ok");
+    if (S.view === v) viewChat();
+  }
+
+  async function restoreVision(n, s0) {
+    try {
+      const mid = await slotModelId(n, s0);
+      await api(`/api/node/${n.id}/llama/safe/reset`, { method: "POST", body: { model: mid } });
+      await reloadSlot(n, s0, mid);
+    } catch (ex) { toast(ex.data?.admit ? `放不下：${ex.data.admit.reasons.join("；")}` : ex.message, "bad"); syncStatus(); }
+  }
+
+  async function fetchMmproj(n, s0) {
+    let mid, r;
+    try {
+      mid = await slotModelId(n, s0);
+      r = await api(`/api/node/${n.id}/library/mmproj`, { method: "POST", body: { model: mid } });
+    } catch (ex) { toast(ex.message, "bad"); return; }
+    toast(`開始下載看圖組件${r.file}（${fmt(r.size_gib, 2)} GiB）`, "ok");
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      let lib;
+      try { lib = await api(`/api/node/${n.id}/library`); } catch (_) { continue; }
+      const j = (lib.downloads || []).find((x) => x.id === r.id);
+      if (!j) { toast("看不到這個下載了，請到「模型」頁確認", "bad"); return; }
+      if (S.view === v) status.textContent = `下載看圖組件中…${j.total ? Math.floor((j.done / j.total) * 100) : 0}%`;
+      if (j.state === "done") break;
+      if (j.state !== "running" && j.state !== "queued") { toast(`看圖組件沒有下載成功：${j.error || j.state}`, "bad"); syncStatus(); return; }
+    }
+    try { await reloadSlot(n, s0, mid); } catch (ex) { toast(ex.data?.admit ? `放不下：${ex.data.admit.reasons.join("；")}` : ex.message, "bad"); syncStatus(); }
+  }
 
   // ---- 操作電腦：開一個任務，每秒問一次進度（截圖沒變就不重送），等人按允許
   async function runComputer(goal) {
@@ -1007,7 +1306,7 @@ async function viewChat() {
     box.append(chatBubble(user, cur.msgs.length - 2, acts), chatBubble(reply, cur.msgs.length - 1, acts));
     box.scrollTop = box.scrollHeight;
     lock(true);
-    const model = t.local ? { kind: "local", node: t.n.id, slot: t.s.id } : { kind: "provider", id: t.prov.id, model: t.prov.default_model };
+    const model = t.local ? { kind: "local", node: t.n.id, slot: t.s.id } : { kind: "provider", id: t.prov.id, model: t.model };
     let r;
     try { r = await api("/api/computer/tasks", { method: "POST", body: { node: nid, model, goal } }); } catch (ex) {
       Object.assign(reply.computer, { state: "failed", error: ex.message });
@@ -1081,18 +1380,30 @@ async function viewChat() {
     },
     edit: (i) => editMsg(i),
     del: (i) => {
-      cur.msgs.splice(i, 1);
-      if (cur.summary && i < cur.summary.upto) cur.summary = null;
-      drawAll();
-      if (cur.msgs.length) saveChat(cur);
-      else if (cur.id) api(`/api/chats/${cur.id}/delete`, { method: "POST", body: {} }).then(() => { cur.id = null; loadChatList().then(drawSide); }).catch(() => {});
-      syncStatus();
+      const m = cur.msgs[i];
+      // 刪問題連同它的回答一起刪：只刪問題會留下一則沒頭沒尾的回答，下一輪模型也會看錯前後文
+      let n = 1;
+      while (m.role === "user" && cur.msgs[i + n]?.role === "assistant") n++;
+      const go = () => {
+        cur.msgs.splice(i, n);
+        if (cur.summary && i < cur.summary.upto) cur.summary = null;
+        drawAll();
+        if (cur.msgs.length) saveChat(cur);
+        else if (cur.id) api(`/api/chats/${cur.id}/delete`, { method: "POST", body: {} }).then(() => { cur.id = null; loadChatList().then(drawSide); }).catch(() => {});
+        syncStatus();
+      };
+      if (n === 1) { go(); return; }
+      modal({ title: "刪除這個問題和它的回答", danger: true, confirmText: "刪除", onConfirm: go,
+        bodyNode: el("p", null, "這個問題和下面的回答會一起刪掉，刪了不能復原。") });
     },
     decide: async (m, allow, always) => {
       const cp = m.computer;
       try { await api(`/api/computer/tasks/${cp.task}/decide`, { method: "POST", body: { allow, always, pending: cp._pending?.id } }); } catch (ex) { toast(ex.message, "bad"); }
     },
-    reuse: (dataUrl) => { cur.image = dataUrl; drawDocs(); ta.focus(); toast("已把這張圖放進附件：說「把…改成…」就會照著改", "ok"); },
+    reuse: (dataUrl) => {
+      if (cur.images.length >= CHAT_IMG_MAX) { toast(`一則最多附${CHAT_IMG_MAX}張圖，先移掉一張`, "bad"); return; }
+      cur.images.push(dataUrl); drawDocs(); ta.focus(); toast("已把這張圖放進附件：說「把…改成…」就會照著改", "ok");
+    },
     pc: (m) => { if (m.computer?.task && !m.computer._watch) watchComputer(m); },
     gen: (m) => {
       const g = m.gen;
@@ -1108,9 +1419,9 @@ async function viewChat() {
     const u = cur.msgs[i - 1];
     const t = tgt();
     const intent = { kind: m.gen.kind, count: m.gen.count || 1, edit: !!m.gen.edit, ...(m.gen.base ? { base: m.gen.base } : {}) };
-    let init = null;
-    if (m.gen.edit && u?.image) { try { init = await imgDataUrl(u.image); } catch (_) { init = null; } }
-    else if (m.gen.edit && m.gen.base) { try { init = await genImageUrl(m.gen.base); } catch (_) { init = null; } }
+    let init = [];
+    if (m.gen.edit && msgImgs(u || {}).length) { try { init = await Promise.all(msgImgs(u).map(imgDataUrl)); } catch (_) { init = []; } }
+    else if (m.gen.edit && m.gen.base) { try { init = [await genImageUrl(m.gen.base)]; } catch (_) { init = []; } }
     const asked = m.gen.asked || u?.content || "";
     m.gen = null; m.content = ""; m.pending = true;
     paintReply(m, box, false, acts);
@@ -1130,10 +1441,21 @@ async function viewChat() {
     const row = el("div", "msg-acts");
     const cancel = el("button", "btn sm", "取消");
     const ok = el("button", "btn sm primary", m.role === "user" ? "儲存並重新送出" : "儲存");
-    row.append(el("span", "spacer"), cancel, ok);
+    // 只改字不重問：修正打錯的字、留下紀錄用，下面的回答保持原樣
+    const keep = m.role === "user" ? el("button", "btn sm", "只儲存") : null;
+    row.append(el("span", "spacer"), cancel, ...(keep ? [keep] : []), ok);
     b.append(ed, row);
     ed.focus();
     cancel.onclick = () => paintReply(m, box, true, acts);
+    if (keep) keep.onclick = () => {
+      const v = ed.value.trim();
+      if (!v) { toast("內容不能空白", "bad"); return; }
+      if (cur.summary && i < cur.summary.upto) cur.summary = null;
+      m.content = v;
+      if (i === 0) cur.title = v.replace(/\s+/g, " ").slice(0, 30);
+      paintReply(m, box, true, acts);
+      saveChat(cur);
+    };
     ok.onclick = async () => {
       const v = ed.value.trim();
       if (!v) { toast("內容不能空白", "bad"); return; }
@@ -1152,10 +1474,10 @@ async function viewChat() {
       const reply = { role: "assistant", content: "", pending: true };
       cur.msgs.push(reply);
       drawAll();
-      const intent = detectGen(v, !!m.image, wasGen || "chat");
+      const intent = detectGen(v, msgImgs(m).length > 0, wasGen || "chat");
       if (intent) {
-        let init = null;
-        if (m.image) { try { init = await imgDataUrl(m.image); } catch (_) { init = null; } }
+        let init = [];
+        try { init = await Promise.all(msgImgs(m).map(imgDataUrl)); } catch (_) { init = []; }
         lock(true);
         try { await runGen(cur, tgt(), reply, intent.text || v, intent, init, paintOf(reply)); } finally {
           reply.content = genText(reply.gen); lock(false); paintReply(reply, box, true, acts); saveChat(cur);
@@ -1197,6 +1519,7 @@ function editChat(it, all, done) {
   modal({ title: "編輯對話", bodyNode: d, hasInput: true, confirmText: "儲存", onConfirm: async () => {
     const v = inp.value.trim();
     if (!v) { toast("標題不能空白", "bad"); return; }
+    if (cat.value.trim().startsWith("#")) { toast("分類不能以#開頭（#是標籤的記號）", "bad"); return; }
     const tl = [...new Set(tags.value.split(/[,，、\s]+/).map((x) => x.trim().replace(/^#/, "")).filter(Boolean))];
     if (tl.length > 10) { toast("標籤最多10個", "bad"); return; }
     try {
@@ -1324,7 +1647,8 @@ function exportChat(cur) {
   cur.msgs.forEach((m) => {
     lines.push(m.role === "user" ? "## 我" : "## 模型", "");
     (m.docs || []).forEach((d) => lines.push(`（附件：${d.name}）`));
-    if (m.image) lines.push("（附了一張圖）");
+    const nImg = msgImgs(m).length;
+    if (nImg) lines.push(nImg > 1 ? `（附了${nImg}張圖）` : "（附了一張圖）");
     lines.push(m.gen ? genText(m.gen) : (m.content || ""), "");
   });
   download(`${(cur.title || "對話").replace(/[\\/:*?"<>|]/g, "_").slice(0, 40)}.md`, lines.join("\n"), "text/markdown;charset=utf-8");
@@ -1350,8 +1674,20 @@ function paintMsg(m, final, acts) {
   const b = m._el;
   if (!b) return;
   b.textContent = "";
-  if (m.image && !m.gen) { const im = el("img", "msg-img"); im.src = imgSrc(m.image); im.alt = m.tool_img ? "工具回傳的圖片" : "附加的圖片"; b.appendChild(im); }
-  else if (m.image_lost) b.appendChild(el("p", "small muted", "這則附的圖當時沒有存下來；要繼續問這張圖請重新附上。"));
+  const pics = m.gen ? [] : m.tool_img ? [m.image] : msgImgs(m);
+  if (pics.length) {
+    const row = el("div", "msg-imgs" + (pics.length > 1 ? " many" : ""));
+    const list = pics.map((x, k) => ({ url: imgSrc(x), name: `${m.tool_img ? "工具回傳" : "附圖"}${k + 1}.png`, mime: "image/png" }));
+    pics.forEach((x, k) => {
+      const im = el("img", "msg-img");
+      im.src = imgSrc(x);
+      im.alt = m.tool_img ? "工具回傳的圖片" : "附加的圖片";
+      im.title = "點一下放大看";
+      im.onclick = () => openImages(list, k);
+      row.appendChild(im);
+    });
+    b.appendChild(row);
+  } else if (m.image_lost) b.appendChild(el("p", "small muted", "這則附的圖當時沒有存下來；要繼續問這張圖請重新附上。"));
   if (m.docs?.length) {
     const row = el("div", "chat-docs");
     m.docs.forEach((d) => row.appendChild(el("span", "chat-doc", `${d.name}・${int(d.chars || 0)} 字${d.lost ? "（內容沒存下來，要再問請重新附上）" : ""}`)));
@@ -1366,12 +1702,31 @@ function paintMsg(m, final, acts) {
     d.appendChild(el("div", "small muted", m.reasoning));
     b.appendChild(d);
   }
+  if (m.steps?.length) b.appendChild(stepList(m.steps));
   if (m.role === "assistant") renderRich(b, m.content || (m.pending ? "…" : ""), !final && !m.stat && !m.error);
   else b.appendChild(el("div", "msg-text", m.content));
   if (m.stat) b.appendChild(el("div", "msg-stat small muted", m.stat));
   else if (!final && m.live) b.appendChild(el("div", "msg-stat small muted mono", m.live));
   if (m.error) b.appendChild(el("p", "note bad", m.error));
   if (final && !m.pending && acts) b.appendChild(msgActs(m, acts));
+}
+
+// 用了哪些工具：預設收起，展開看每一步的參數與錯誤
+function stepList(steps) {
+  const d = el("details", "msg-steps");
+  const bad = steps.filter((x) => x.error || x.denied).length;
+  d.appendChild(el("summary", null, bad ? `用了${steps.length}個工具（${bad}個沒成功）` : `用了${steps.length}個工具`));
+  const ol = el("ol");
+  steps.forEach((x) => {
+    const li = el("li");
+    li.appendChild(el("b", null, x.label || TOOL_LABEL[x.tool] || x.tool));
+    if (x.denied) li.appendChild(el("span", "small warn-t", "你拒絕了"));
+    if (x.args && x.args !== "{}") { const a = el("div", "small muted mono"); a.dataset.i18nSkip = ""; a.textContent = x.args; li.appendChild(a); }
+    if (x.error) li.appendChild(el("div", "small bad-t", x.error));
+    ol.appendChild(li);
+  });
+  d.appendChild(ol);
+  return d;
 }
 
 function msgActs(m, acts, media) {
@@ -1452,11 +1807,17 @@ function paintGen(m, b, acts) {
   b.appendChild(row);
   genMedia(g).then((shots) => {
     holder.textContent = "";
+    const pics = shots.filter((sh) => !sh.mime.startsWith("video")).map((sh) => ({ url: sh.url, name: sh.name || "image.png", mime: sh.mime, caption: g.prompt || "" }));
     shots.forEach((sh) => {
       const cell = el("div", "msg-shot");
       const media = el(sh.mime.startsWith("video") ? "video" : "img");
       media.src = sh.url;
-      if (media.tagName === "VIDEO") { media.controls = true; media.loop = true; } else media.alt = g.prompt || "";
+      if (media.tagName === "VIDEO") { media.controls = true; media.loop = true; } else {
+        media.alt = g.prompt || "";
+        media.title = "點一下放大看";
+        media.classList.add("zoomable");
+        media.onclick = () => openImages(pics, pics.findIndex((x) => x.url === sh.url));
+      }
       const dl = el("a", "link-btn", "下載");
       dl.href = sh.url; dl.download = sh.name || (g.kind === "video" ? "video.mp4" : "image.png");
       cell.append(media, dl);
@@ -1489,6 +1850,9 @@ function paintComputer(m, b, final, acts) {
     const im = el("img", "pc-shot");
     im.src = "data:image/png;base64," + cp._shot;
     im.alt = "這台目前的螢幕";
+    im.title = "點一下放大看";
+    im.classList.add("zoomable");
+    im.onclick = () => openImages([{ url: im.src, name: "螢幕截圖.png", mime: "image/png" }]);
     b.appendChild(im);
   }
   if (live && cp._pending) {

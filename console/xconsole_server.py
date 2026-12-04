@@ -1124,7 +1124,7 @@ EXTRA_TOOLS = {
     "web_search": (_fn("web_search", "用搜尋引擎找資料，回標題、網址與摘要；要細看再用read_web_page讀那一頁",
                        {"query": {"type": "string"}}, ["query"]), None),
     "list_files": (_fn("list_files", "列出工作資料夾（或其中一個子資料夾）裡的檔案", _FP, ["folder"]), None),
-    "read_file": (_fn("read_file", "讀工作資料夾裡的一個文字檔（最多1 MB）", _FP, ["folder", "path"]), None),
+    "read_file": (_fn("read_file", "讀工作資料夾裡的一個檔案：文字檔（最多1 MB），或PDF、Word、Excel、PowerPoint（抽出文字）", _FP, ["folder", "path"]), None),
     "write_file": (_fn("write_file", "在工作資料夾裡建立或覆寫一個檔案（整份內容）；會先問使用者",
                        {**_FP, "content": {"type": "string"}}, ["folder", "path", "content"]), "file_write"),
     "run_command": (_fn("run_command", "在工作資料夾裡執行一條指令；每條都會先問使用者",
@@ -1281,7 +1281,7 @@ def assist_toolset(user, is_admin, node_id):
     if search_cfg():
         tools.append(EXTRA_TOOLS["web_search"][0])
     folders, osname = [], ""
-    code, out = call_node(node_id, "/agent/folders", timeout=20)
+    code, out = call_node(node_id, "/agent/folders", timeout=20) if node_id else (404, {})
     if code == 200:
         folders = [f["name"] for f in out.get("folders") or []
                    if is_admin or STORE.folder_owner(node_id, f.get("name")) == user]
@@ -1425,11 +1425,24 @@ def assist_exec(run, name, args, audit, via=None):
         rows = out.get("files") or []
         return {"files": [r["path"] + ("/" if r["dir"] else "") for r in rows[:400]], "truncated": len(rows) > 400 or out.get("truncated")}
     if name == "read_file":
+        leaf = path.rsplit("/", 1)[-1]
+        if "." in leaf and leaf.rsplit(".", 1)[1].lower() in AGENT_DOC_EXT:
+            # PDF與Office檔：原檔拿回來交給extract.py抽字（跟Agent讀文件同一條路）
+            code, out = call_node(node, "/agent/fs/read", "POST", {"folder": folder, "path": path, "raw": True}, timeout=120)
+            if code != 200:
+                return {"error": out.get("error")}
+            if not isinstance(out.get("b64"), str):
+                return {"error": "這台的代理版本較舊，還不能讀PDF與Office檔；請管理者先更新這台"}
+            code, ex = extract_doc(leaf, out["b64"])
+            if code != 200:
+                return {"error": ex.get("error")}
+            c = ex.get("text") or ""
+            return {"path": path, "content": c[:24000], "truncated": bool(ex.get("truncated")) or len(c) > 24000}
         code, out = call_node(node, "/agent/fs/read", "POST", {"folder": folder, "path": path}, timeout=60)
         if code != 200:
             return {"error": out.get("error")}
         if out.get("binary"):
-            return {"path": out["path"], "size": out["size"], "note": "這是二進位檔，不顯示內容"}
+            return {"path": out["path"], "size": out["size"], "note": "這是二進位檔，不顯示內容；read_file讀得了文字檔與PDF、Word、Excel、PowerPoint"}
         c = out.get("content") or ""
         return {"path": out["path"], "size": out["size"], "content": c[:24000], "truncated": out.get("truncated") or len(c) > 24000}
     if name == "write_file":
@@ -1482,6 +1495,43 @@ def _ask_view(name, args):
 
 
 ASSIST_ROUNDS = 8
+
+
+ASSIST_IMGS = 8                       # 一次請求最多帶幾張使用者附的圖（較新的優先）
+ASSIST_IMG_B64 = 8 * 1024 * 1024
+ASSIST_IMG_RX = re.compile(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+")
+
+
+def assist_history(msgs, sees):
+    """畫面送來的對話整理成給模型的訊息：文字每則截在8000字；圖只收PNG／JPEG／WebP的data網址，
+    最多ASSIST_IMGS張（從最新的往回算），模型看不懂圖就換成一句說明。"""
+    out, room = [], ASSIST_IMGS
+    for m in reversed(msgs):
+        c = m.get("content")
+        if not isinstance(c, list):
+            out.append({"role": m["role"], "content": str(c or "")[:8000]})
+            continue
+        text = "".join(str(p.get("text") or "") for p in c if isinstance(p, dict) and p.get("type") == "text")[:8000]
+        urls = [str(((p.get("image_url") or {}).get("url")) or "") for p in c
+                if isinstance(p, dict) and p.get("type") == "image_url" and isinstance(p.get("image_url"), dict)]
+        urls = [u for u in urls if len(u) <= ASSIST_IMG_B64 and ASSIST_IMG_RX.fullmatch(u)]
+        keep = urls[:room] if sees and m["role"] == "user" else []
+        room -= len(keep)
+        if not keep:
+            note = f"（附了{len(urls)}張圖，" + ("這次沒有帶給你）" if sees else "這個模型看不懂圖）") if urls else ""
+            out.append({"role": m["role"], "content": note + text})
+        else:
+            out.append({"role": m["role"], "content": [{"type": "text", "text": text}]
+                        + [{"type": "image_url", "image_url": {"url": u}} for u in keep]})
+    return out[::-1]
+
+
+def assist_call(run, req):
+    """對話工具這一輪呼叫模型：本機欄位經代理；第三方API直接連（不送llama.cpp專用的參數）。"""
+    if run.get("prov"):
+        req = {k: v for k, v in req.items() if k != "chat_template_kwargs"}
+        return model_call_json(run["prov"], req)
+    return call_node(run["node"], f"/chat/{run['slot']}", "POST", req, timeout=600)
 
 
 def assist_drive(run, audit, decision=None):
@@ -1541,13 +1591,13 @@ def assist_drive(run, audit, decision=None):
         else:
             # 最後一輪不給工具：小模型會一直重複查同一個工具、不肯作答，這一輪逼它用查到的資料回答
             convo.append({"role": "user", "content": "資料已經查好了，請直接根據上面查到的內容回答，不要再查。"})
-        code, out = call_node(run["node"], f"/chat/{run['slot']}", "POST", req, timeout=600)
+        code, out = assist_call(run, req)
         if code != 200 and "tools" in req:
             # 帶工具時llama.cpp會用文法限制輸出格式，小模型偶爾產出不合格式的東西就整個500：改成不帶工具作答
             last = True
             req.pop("tools")
             convo.append({"role": "user", "content": "資料已經查好了，請直接根據上面查到的內容回答，不要再查。"})
-            code, out = call_node(run["node"], f"/chat/{run['slot']}", "POST", req, timeout=600)
+            code, out = assist_call(run, req)
         if code != 200:
             return code, {"error": out.get("error") or f"模型回{code}", "steps": steps}
         msg = ((out.get("choices") or [{}])[0]).get("message") or {}
@@ -3351,13 +3401,50 @@ def extract_doc(name, b64):
     return (422 if out.get("error") else 200), out
 
 
+# 沙盒是不透明來源，碰localStorage／sessionStorage會丟SecurityError：模型寫的小遊戲一存最高分整頁就停住。
+# 換成只活在這一頁的記憶體版，關掉預覽就沒了（本來就不該存進主控台）
+PREVIEW_SHIM = ("<script>(function(){function m(){var d=Object.create(null);return{getItem:function(k){k=String(k);return k in d?d[k]:null},"
+                "setItem:function(k,v){d[String(k)]=String(v)},removeItem:function(k){delete d[String(k)]},clear:function(){d=Object.create(null)},"
+                "key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}"
+                "['localStorage','sessionStorage'].forEach(function(n){try{window[n].length}catch(e){try{Object.defineProperty(window,n,"
+                "{value:m(),configurable:true})}catch(_){}}})})();</script>")
+_HEAD_RX = re.compile(r"<head\b[^>]*>", re.I)
+_DOCTYPE_RX = re.compile(r"\s*<!doctype[^>]*>", re.I)
+
+
+def preview_shim(html):
+    """把PREVIEW_SHIM放在頁面所有程式之前：有<head>放它後面，沒有就放在doctype後面（放在doctype前面會變成怪異模式）。"""
+    mt = _HEAD_RX.search(html)
+    if mt:
+        return html[:mt.end()] + PREVIEW_SHIM + html[mt.end():]
+    mt = _DOCTYPE_RX.match(html)
+    at = mt.end() if mt else 0
+    return html[:at] + PREVIEW_SHIM + html[at:]
+
+
+def host_os():
+    return "windows" if os.name == "nt" else "mac" if sys.platform == "darwin" else "linux"
+
+
+def press_dictation():
+    """Windows的系統聽寫（Win+H）。應用程式的視窗就在這台而且有焦點，聽寫出來的字會直接打進目前的輸入框。"""
+    if os.name != "nt":
+        return 400, {"error": "只有Windows能從這裡叫出系統聽寫"}
+    import ctypes
+    user32 = ctypes.windll.user32
+    for vk, flag in ((0x5B, 0), (0x48, 0), (0x48, 2), (0x5B, 2)):          # Win按下、H按下、H放開、Win放開
+        user32.keybd_event(vk, 0, flag, 0)
+    return 200, {"ok": True}
+
+
 def preview_put(sid, user, html):
     """回 (id, 錯誤)。"""
     if not isinstance(html, str) or not html.strip():
         return None, "沒有 HTML 內容"
-    data = html.encode("utf-8")
-    if len(data) > PREVIEW_MAX:
-        return None, f"預覽內容最多 2 MB（這次 {len(data) / 1048576:.1f} MB）"
+    size = len(html.encode("utf-8"))
+    if size > PREVIEW_MAX:
+        return None, f"預覽內容最多 2 MB（這次 {size / 1048576:.1f} MB）"
+    data = preview_shim(html).encode("utf-8")
     pid = secrets.token_urlsafe(16)
     now = time.time()
     with _PREVIEW_LOCK:
@@ -3585,7 +3672,7 @@ def provider_json(prov, method, path, body=None, timeout=120):
         conn.close()
 
 
-HF_TOKEN_PATHS = re.compile(r"/api/node/[\w.-]+/(?:library/(?:hf|hf/tree|hf/search|download)|sd/download)")
+HF_TOKEN_PATHS = re.compile(r"/api/node/[\w.-]+/(?:library/(?:hf|hf/tree|hf/search|download|mmproj)|sd/download)")
 
 
 def mirror_urls():
@@ -7686,16 +7773,29 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(200, {"ok": True, **mcp_admin_view()})
 
     def _assist(self, body):
-        """對話的工具：模型要查資料就呼叫工具，會動到電腦的先停下來問。每一步（用了什麼工具）也回給畫面看。"""
+        """對話的工具：模型要查資料就呼叫工具，會動到電腦的先停下來問。每一步（用了什麼工具）也回給畫面看。
+        模型可以是這台的本機欄位（node＋slot），或管理員設的第三方API（provider＋model；沒有工作資料夾，檔案工具不給）。"""
         node_id, slot_id = str(body.get("node") or ""), str(body.get("slot") or "")
+        prov_id = str(body.get("provider") or "")
         msgs = [m for m in (body.get("messages") or []) if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-20:]
         if not msgs:
             return self._json(400, {"error": "沒有問題"})
-        if not any(n["id"] == node_id for n in fleet()["nodes"]) or not self._in_scope(node_id) or not re.fullmatch(r"[\w.-]{1,64}", slot_id):
+        prov = None
+        if prov_id:
+            if not self.is_admin:
+                return self._json(403, {"error": "第三方API只有管理員能用"})
+            prov = STORE.provider_get(prov_id) if re.fullmatch(r"[0-9a-f]{12}", prov_id) else None
+            if not prov:
+                return self._json(404, {"error": "沒有這筆第三方 API"})
+            model = str(body.get("model") or prov.get("default_model") or "").strip()
+            if not model or not PROVIDER_MODEL_RX.fullmatch(model):
+                return self._json(400, {"error": "請先選模型（這筆第三方 API 沒有設預設模型）"})
+            node_id = slot_id = ""
+        elif not any(n["id"] == node_id for n in fleet()["nodes"]) or not self._in_scope(node_id) or not re.fullmatch(r"[\w.-]{1,64}", slot_id):
             return self._json(404, {"error": "沒有這台機器或欄位"})
         extra = str(body.get("system") or "")[:8000].strip()
         try:
-            samp = chats.sampling(body.get("sampling") or {})
+            samp = chats.sampling(body.get("sampling") or {}, only=chats.OPENAI_STD if prov else None)
         except chats.Bad as exc:
             return self._json(400, {"error": str(exc)})
         samp.pop("seed", None) if samp.get("seed") == -1 else None
@@ -7707,13 +7807,15 @@ class Handler(BaseHTTPRequestHandler):
         tools = [t for t in tools + mtools if t["function"]["name"] not in off]
         midx = {k: v for k, v in midx.items() if k not in off}
         allow = {k for k in body.get("tool_allow")[:60] if chats.tool_kind_ok(k)} if isinstance(body.get("tool_allow"), list) else set()
+        # 第三方API看不看得懂圖不知道：使用者自己附的圖照送（送錯對方會回錯誤），工具回的圖不送
+        sees = True if prov else slot_vision(node_id, slot_id)
         assist_gc()
         run = {"id": secrets.token_hex(8), "user": self.user, "ip": self.ip, "admin": self.is_admin, "node": node_id, "slot": slot_id,
-               "mcp": midx, "vision": bool(midx) and slot_vision(node_id, slot_id), "shots": [], "pending_imgs": [],
+               "prov": {"kind": "provider", "id": prov_id, "model": model} if prov else None,
+               "mcp": midx, "vision": bool(midx) and not prov and sees, "shots": [], "pending_imgs": [],
                "tools": tools, "names": {t["function"]["name"] for t in tools}, "folders": folders, "os": osname, "samp": samp,
-               "think": body.get("think") if isinstance(body.get("think"), bool) else None,
-               "convo": [{"role": "system", "content": assist_system(tools, folders, self.is_admin, extra)}]
-               + [{"role": m["role"], "content": str(m.get("content") or "")[:8000]} for m in msgs],
+               "think": body.get("think") if isinstance(body.get("think"), bool) and not prov else None,
+               "convo": [{"role": "system", "content": assist_system(tools, folders, self.is_admin, extra)}] + assist_history(msgs, sees),
                "steps": [], "seen": {}, "allow": allow, "queue": [], "round": 0, "ask": None,
                "touched": time.time(), "n_msgs": len(msgs)}
         return self._assist_reply(run, None)
@@ -7731,7 +7833,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 ASSIST_RUNS.pop(run["id"], None)
         if not out.get("ask"):
-            self._audit("assist", f"{run['node']}/{run['slot']}", code == 200,
+            self._audit("assist", f"provider/{run['prov']['id']}" if run.get("prov") else f"{run['node']}/{run['slot']}", code == 200,
                         {"messages": run["n_msgs"], "steps": len(run["steps"]), "status": code, "message": out.get("error")})
         return self._json(code, out)
 
@@ -7997,6 +8099,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "scope": sorted(scope_of(w) or []),
                                     "ent": {"loaded": MODULES.state["loaded"], "static": bool(MODULES.static_dir)},
                                     "app_window": bool(getattr(self, "loopback", False)),
+                                    # 應用程式的視窗跟主控台在同一台：畫面要知道是哪一種系統（語音輸入用哪個快速鍵）
+                                    **({"host_os": host_os()} if getattr(self, "loopback", False) else {}),
                                     "lan_access": bool(fleet().get("lan_access")) if DESKTOP else True, "tls": {
                 "level": cur.get("level"), "daysLeft": cur.get("daysLeft"),
                 "validToTaipei": cur.get("validToTaipei"), "selfSigned": cur.get("selfSigned")}})
@@ -8419,7 +8523,7 @@ class Handler(BaseHTTPRequestHandler):
         if not anon and self._gate("POST", path, drain=True):
             return None
         body = self._body(MAX_ANON_BODY if anon else EXTRACT_BODY if path == "/api/extract"
-                          else CHAT_BODY if path == "/api/chats/save" else AGENT_UPLOAD_BODY if AGENT_UPLOAD_RX.fullmatch(path)
+                          else CHAT_BODY if path in ("/api/chats/save", "/api/assistant") else AGENT_UPLOAD_BODY if AGENT_UPLOAD_RX.fullmatch(path)
                           else SD_GEN_BODY if re.fullmatch(r"/api/(node/[\w.-]+/sd|sdremote)/generate", path) else MAX_BODY)
         self._headers_done()             # 本文讀完才停計時：後面像換模型這種要等好幾分鐘的處理不受影響
         if body is None:
@@ -8478,6 +8582,10 @@ class Handler(BaseHTTPRequestHandler):
             return None
         if path.startswith("/api/ent/"):
             return self._ent("POST", path, body, {})
+        if path == "/api/desktop/dictation":
+            if not (DESKTOP and getattr(self, "loopback", False)):
+                return self._json(403, {"error": "只有xConsole應用程式的視窗能叫出這台的語音輸入"})
+            return self._json(*press_dictation())
 
         # ---- 納管的機器：加入、改名與位址、移除
         if path == "/api/nodes/join-code":
@@ -8850,6 +8958,10 @@ class Handler(BaseHTTPRequestHandler):
                 UPDATE_NOTICE.update(checked=time.time(), ok=True, **{k: out.get(k) for k in ("current", "latest", "newer", "notes", "published", "url")})
             self._audit("update.check", out.get("latest") or "", code == 200, {"message": out.get("error")})
             return self._json(code, out)
+        if path == "/api/update/cancel":
+            code, out = updater.cancel()
+            self._audit("update.cancel", "", code == 200, {"message": out.get("error")})
+            return self._json(code, out)
         if path == "/api/update/apply" and DESKTOP:
             # 桌面版：換的是整個應用程式（含內附的 Python），所以下載新版安裝檔、核對 sha256、打開它
             code, info = updater.check()
@@ -9085,9 +9197,16 @@ class Handler(BaseHTTPRequestHandler):
                          "network": (out.get("network") or {}).get("ok"), "gateway": (out.get("gateway") or {}).get("ok")})
             return self._json(code, out)
         # ---- 模型庫：查 Hugging Face、下載、取消、刪除（權杖只轉給代理，不寫稽核）
-        m = re.fullmatch(r"/api/node/([\w.-]+)/library/(hf|hf/tree|download|delete|dirs)", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/(hf|hf/tree|download|delete|dirs|mmproj)", path)
         if m:
             node_id, act = m.groups()
+            if act == "mmproj":
+                # 替已下載的模型補看圖組件：repo由代理從資料夾名稱推，畫面不必知道
+                want = {"model": str(body.get("model") or ""), "token": body.get("token")}
+                code, out = call_node(node_id, "/library/mmproj", "POST", want, timeout=90)
+                self._audit("library.mmproj", f"{node_id}/{want['model']}", code == 200,
+                            {"repo": out.get("repo"), "file": out.get("file"), "message": out.get("error")})
+                return self._json(code, out)
             if act == "dirs":
                 want = {k: str(body[k]) for k in ("add", "remove") if body.get(k)}
                 code, out = call_node(node_id, "/library/dirs", "POST", want, timeout=60)

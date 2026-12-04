@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """介面語言的自我檢查：
-- 三份字典（i18n-en／ja／ko.json）存在、是合法 JSON、佔位符 {n} 跟原文一致
+- 三份字典（i18n-en／ja／ko.json）存在、是合法 JSON、佔位符 {n} 跟原文一致；簡體中文（i18n-zh-CN.json）另有逐字對照
 - 涵蓋率：目前抽得到的介面字串，三種語言都翻到 95% 以上（新加的字串沒翻會讓這項掉下來）
 - i18n.js 在 app.js 之前載入；不翻的區塊（模型回答、程式碼、輸入框）有列在跳過清單
 - 翻譯函式（有 node 時實際跑）：整句、帶變數的樣板、拼起來的片段都換得掉，沒有中文的字不動
@@ -61,6 +61,22 @@ def main():
         check(f"{lang}：涵蓋率 {cov:.1%}（至少 95%）", cov >= 0.95)
         han = [v for v in d.values() if lang != "ja" and re.search(r"[一-鿿]", v)]
         check(f"{lang}：譯文沒有殘留中文", len(han) <= len(d) * 0.01, han[:3])
+    # 簡體中文：程式轉出來的字典（OpenCC），另附逐字對照；轉了以後跟原文一樣的字串不必收
+    try:
+        cn = json.load(open(os.path.join(ST, "i18n-zh-CN.json"), encoding="utf-8"))
+    except (OSError, ValueError) as ex:
+        cn = {}
+        check("zh-CN 字典讀得到", False, str(ex))
+    pairs = cn.pop("@chars", "")
+    chars = dict(zip(pairs[0::2], pairs[1::2]))
+    check("zh-CN：有逐字對照（字典沒收的句子逐字轉）", len(chars) > 2000, len(chars))
+    bad = [k for k, v in cn.items() if sorted(PH.findall(k)) != sorted(PH.findall(v))]
+    check("zh-CN：佔位符跟原文一致", not bad, bad[:3])
+    same = lambda z: "".join(chars.get(c, c) for c in z) == z  # noqa: E731
+    cov = sum(1 for z in src if z in cn or same(z)) / max(1, len(src))
+    check(f"zh-CN：涵蓋率 {cov:.1%}（至少 95%）", cov >= 0.95)
+    left = [v for v in cn.values() if any(c in chars for c in v)]
+    check("zh-CN：譯文沒有殘留繁體字", len(left) <= len(cn) * 0.01, left[:3])
     html = open(os.path.join(ST, "index.html"), encoding="utf-8").read()
     check("i18n.js 在 app.js 之前載入", 0 <= html.find('src="i18n.js"') < html.find('src="app.js"'))
     js = open(os.path.join(ST, "i18n.js"), encoding="utf-8").read()

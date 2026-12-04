@@ -2924,6 +2924,18 @@
 "pattern": false
 },
 {
+"zh": "當影片的第一格畫面",
+"pattern": false
+},
+{
+"zh": "當參考圖",
+"pattern": false
+},
+{
+"zh": "這顆模型不吃參考圖，換一顆能改圖或圖生影片的模型再拖進來",
+"pattern": false
+},
+{
 "zh": "最後一格畫面（選填）",
 "pattern": false
 },
@@ -3404,7 +3416,15 @@
 "pattern": false
 },
 {
+"zh": "上一張",
+"pattern": false
+},
+{
 "zh": "上一件作品",
+"pattern": false
+},
+{
+"zh": "下一張",
 "pattern": false
 },
 {
@@ -3416,7 +3436,131 @@
 "pattern": false
 },
 {
+"zh": "也可以在圖上按兩下；滾輪縮放、按住拖曳移動",
+"pattern": false
+},
+{
+"zh": "存檔",
+"pattern": false
+},
+{
 "zh": "關閉（Esc）",
+"pattern": false
+},
+{
+"zh": "{0}（按兩下回到預設寬度）",
+"pattern": true
+},
+{
+"zh": "按兩下回到預設寬度",
+"pattern": false
+},
+{
+"zh": "語音輸入",
+"pattern": false
+},
+{
+"zh": "已叫出Windows聽寫：直接說話，字會打進輸入框；說完按Esc或再按一次麥克風",
+"pattern": false
+},
+{
+"zh": "按鍵盤的Win＋H叫出Windows聽寫，直接說話，字就會打進輸入框。",
+"pattern": false
+},
+{
+"zh": "連按兩下Fn鍵（或地球鍵）叫出macOS的聽寫，直接說話，字就會打進輸入框；第一次用要先到「系統設定 › 鍵盤 › 聽寫」打開。",
+"pattern": false
+},
+{
+"zh": "點輸入框叫出鍵盤，按鍵盤上的麥克風直接說話。",
+"pattern": false
+},
+{
+"zh": "聽寫用的是這台電腦的麥克風與作業系統內建的聽寫，不會把聲音送到主控台或模型。",
+"pattern": false
+},
+{
+"zh": "聽寫用的是你現在操作的這台電腦（開著瀏覽器的這台）的麥克風與作業系統內建聽寫，不是主控台所在的那台機器，聲音也不會送到主控台或模型。",
+"pattern": false
+},
+{
+"zh": "這一頁不收檔案",
+"pattern": false
+},
+{
+"zh": "鬆開滑鼠就放進來",
+"pattern": false
+},
+{
+"zh": "到對話、Agent或畫圖頁再拖進來",
+"pattern": false
+},
+{
+"zh": "小",
+"pattern": false
+},
+{
+"zh": "標準",
+"pattern": false
+},
+{
+"zh": "大",
+"pattern": false
+},
+{
+"zh": "更大",
+"pattern": false
+},
+{
+"zh": "最大",
+"pattern": false
+},
+{
+"zh": "這個瀏覽器不讓網頁切全螢幕：{0}",
+"pattern": true
+},
+{
+"zh": "這個瀏覽器不讓網頁切全螢幕",
+"pattern": false
+},
+{
+"zh": "外觀",
+"pattern": false
+},
+{
+"zh": "深淺色",
+"pattern": false
+},
+{
+"zh": "跟隨系統",
+"pattern": false
+},
+{
+"zh": "淺色",
+"pattern": false
+},
+{
+"zh": "深色",
+"pattern": false
+},
+{
+"zh": "字體大小",
+"pattern": false
+},
+{
+"zh": "離開全螢幕",
+"pattern": false
+},
+{
+"zh": "全螢幕",
+"pattern": false
+},
+{
+"zh": "也可以按F11",
+"pattern": false
+},
+{
+"zh": "也可以按瀏覽器的全螢幕鍵",
 "pattern": false
 },
 {
@@ -5712,15 +5856,11 @@
 "pattern": false
 },
 {
-"zh": "檢查更新包…",
+"zh": "取消下載",
 "pattern": false
 },
 {
-"zh": "下載中…{0}",
-"pattern": true
-},
-{
-"zh": "下載中…",
+"zh": "檢查更新包…",
 "pattern": false
 },
 {
@@ -5746,6 +5886,38 @@
 {
 "zh": "更新沒有成功",
 "pattern": false
+},
+{
+"zh": "已取消下載，目前的版本照常使用；要更新時再按一次就好。",
+"pattern": false
+},
+{
+"zh": "安裝檔已下載並核對過",
+"pattern": false
+},
+{
+"zh": "下載中：{0} / {1} MB（{2}%）",
+"pattern": true
+},
+{
+"zh": "下載中：已下載{0} MB",
+"pattern": true
+},
+{
+"zh": "下載中：已下載",
+"pattern": false
+},
+{
+"zh": "大約還要{0}秒",
+"pattern": true
+},
+{
+"zh": "大約還要",
+"pattern": false
+},
+{
+"zh": "大約還要{0}分鐘",
+"pattern": true
 },
 {
 "zh": "主控台重新啟動中，等它回來…",
@@ -7254,10 +7426,6 @@
 {
 "zh": "上一張：{0}，{1} 到期",
 "pattern": true
-},
-{
-"zh": "上一張",
-"pattern": false
 },
 {
 "zh": "沒有上一張",
@@ -10988,6 +11156,10 @@
 "pattern": false
 },
 {
+"zh": "重新執行這段程式（例：動畫、遊戲從頭開始）",
+"pattern": false
+},
+{
 "zh": "選這台的ComfyUI資料夾（根目錄或models）",
 "pattern": false
 },
@@ -11065,6 +11237,10 @@
 },
 {
 "zh": "（中國來源）",
+"pattern": false
+},
+{
+"zh": "調整任務清單欄寬",
 "pattern": false
 },
 {
@@ -11217,6 +11393,10 @@
 },
 {
 "zh": "是空的",
+"pattern": false
+},
+{
+"zh": "附到這個Agent任務",
 "pattern": false
 },
 {
@@ -12156,7 +12336,39 @@
 "pattern": false
 },
 {
+"zh": "主控台連不到這台機器，可能關機或網路斷了。",
+"pattern": false
+},
+{
+"zh": "這顆模型已經沒有在執行，可能被停掉或換成別的模型了。",
+"pattern": false
+},
+{
 "zh": "本機模型",
+"pattern": false
+},
+{
+"zh": "{0}：圖片最大 20 MB",
+"pattern": true
+},
+{
+"zh": "圖片最大 20 MB",
+"pattern": false
+},
+{
+"zh": "{0}：讀不出這張圖",
+"pattern": true
+},
+{
+"zh": "讀不出這張圖",
+"pattern": false
+},
+{
+"zh": "{0}：縮小後還是太大",
+"pattern": true
+},
+{
+"zh": "縮小後還是太大",
 "pattern": false
 },
 {
@@ -12208,12 +12420,20 @@
 "pattern": false
 },
 {
-"zh": "（先前附了「{0}」，內容已經看不到了）\n",
+"zh": "（先前附了「{0}」，內容在較早的訊息裡，這次沒有再附上；需要的話請使用者重新附）\n",
 "pattern": true
 },
 {
 "zh": "先前附了「",
 "pattern": false
+},
+{
+"zh": "」，內容在較早的訊息裡，這次沒有再附上；需要的話請使用者重新附）\n",
+"pattern": false
+},
+{
+"zh": "（先前附了「{0}」，內容已經看不到了）\n",
+"pattern": true
 },
 {
 "zh": "」，內容已經看不到了）\n",
@@ -12268,11 +12488,23 @@
 "pattern": false
 },
 {
-"zh": "（先前附了一張圖，已經讀不到了）{0}",
+"zh": "（另有{0}張圖這次沒有帶上）",
 "pattern": true
 },
 {
-"zh": "先前附了一張圖，已經讀不到了",
+"zh": "張圖這次沒有帶上",
+"pattern": false
+},
+{
+"zh": "（先前附了{0}張圖，已經讀不到了）{1}",
+"pattern": true
+},
+{
+"zh": "先前附了",
+"pattern": false
+},
+{
+"zh": "張圖，已經讀不到了",
 "pattern": false
 },
 {
@@ -12284,12 +12516,8 @@
 "pattern": false
 },
 {
-"zh": "（先前附了一張圖）{0}",
+"zh": "（先前附了{0}張圖）{1}",
 "pattern": true
-},
-{
-"zh": "先前附了一張圖",
-"pattern": false
 },
 {
 "zh": "（先前附了一張圖，已經看不到了）{0}",
@@ -12321,6 +12549,10 @@
 },
 {
 "zh": "\n\n接著的對話：\n",
+"pattern": false
+},
+{
+"zh": "回答到一半連線就斷了",
 "pattern": false
 },
 {
@@ -12416,11 +12648,27 @@
 "pattern": false
 },
 {
-"zh": "依分類篩選",
+"zh": "依分類或標籤篩選",
+"pattern": false
+},
+{
+"zh": "選取",
+"pattern": false
+},
+{
+"zh": "勾選好幾則對話一次刪除",
 "pattern": false
 },
 {
 "zh": "收起",
+"pattern": false
+},
+{
+"zh": "收起對話紀錄（寬螢幕會記住）",
+"pattern": false
+},
+{
+"zh": "調整對話紀錄欄寬",
 "pattern": false
 },
 {
@@ -12440,7 +12688,11 @@
 "pattern": false
 },
 {
-"zh": "所有分類",
+"zh": "所有分類與標籤",
+"pattern": false
+},
+{
+"zh": "分類",
 "pattern": false
 },
 {
@@ -12452,11 +12704,15 @@
 "pattern": false
 },
 {
-"zh": "這個分類沒有對話。",
+"zh": "沒有符合這個分類或標籤的對話。",
 "pattern": false
 },
 {
 "zh": "還沒有存下來的對話。",
+"pattern": false
+},
+{
+"zh": "選取這則對話",
 "pattern": false
 },
 {
@@ -12472,11 +12728,71 @@
 "pattern": false
 },
 {
+"zh": "全部取消",
+"pattern": false
+},
+{
+"zh": "全選",
+"pattern": false
+},
+{
+"zh": "刪除所選（{0}）",
+"pattern": true
+},
+{
+"zh": "刪除所選",
+"pattern": false
+},
+{
+"zh": "刪除{0}則對話",
+"pattern": true
+},
+{
+"zh": "勾選的{0}則對話連同附圖會從主控台刪掉，不能復原。",
+"pattern": true
+},
+{
+"zh": "勾選的",
+"pattern": false
+},
+{
+"zh": "則對話連同附圖會從主控台刪掉，不能復原",
+"pattern": false
+},
+{
+"zh": "回答還在產生，先按停止再刪",
+"pattern": false
+},
+{
+"zh": "刪了{0}則，{1}則沒刪成：{2}",
+"pattern": true
+},
+{
+"zh": "刪了",
+"pattern": false
+},
+{
+"zh": "則沒刪成",
+"pattern": false
+},
+{
+"zh": "已刪除{0}則對話",
+"pattern": true
+},
+{
 "zh": "對話紀錄",
 "pattern": false
 },
 {
-"zh": "（目前沒有執行中的模型，只能看紀錄）",
+"zh": "（還沒有載入對話模型：可以直接畫圖、做影片）",
+"pattern": false
+},
+{
+"zh": "{0}的其他模型",
+"pattern": true
+},
+{
+"zh": "的其他模型",
 "pattern": false
 },
 {
@@ -12612,15 +12928,19 @@
 "pattern": false
 },
 {
+"zh": "先在上面選一個模型",
+"pattern": false
+},
+{
+"zh": "讓第三方API的模型呼叫工具：查時間、計算機、讀網頁、聯網搜尋、MCP服務；工具在主控台執行，工作資料夾的檔案工具只給本機模型",
+"pattern": false
+},
+{
 "zh": "讓模型呼叫工具：查主控台、讀網頁、聯網搜尋、讀寫Agent工作資料夾、執行指令；寫檔與執行指令會先問你",
 "pattern": false
 },
 {
 "zh": "讓模型呼叫工具：讀網頁、聯網搜尋、讀寫你自己的Agent工作資料夾；寫檔會先問你",
-"pattern": false
-},
-{
-"zh": "第三方API不開放主控台的工具",
 "pattern": false
 },
 {
@@ -12637,10 +12957,6 @@
 },
 {
 "zh": "問點什麼（Enter 送出，Shift+Enter 換行）；要畫圖或做影片先按下面的「畫圖」「影片」，或打 /畫、/影片",
-"pattern": false
-},
-{
-"zh": "先在上面選一個模型",
 "pattern": false
 },
 {
@@ -12680,7 +12996,27 @@
 "pattern": false
 },
 {
-"zh": "拿掉圖片",
+"zh": "附圖{0}",
+"pattern": true
+},
+{
+"zh": "附圖",
+"pattern": false
+},
+{
+"zh": "點一下看大圖",
+"pattern": false
+},
+{
+"zh": "附圖{0}.png",
+"pattern": true
+},
+{
+"zh": "拿掉附圖{0}",
+"pattern": true
+},
+{
+"zh": "拿掉附圖",
 "pattern": false
 },
 {
@@ -12704,7 +13040,15 @@
 "pattern": true
 },
 {
-"zh": "附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）",
+"zh": "附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）；一則最多{0}張圖、5個檔案，也可以把檔案拖進視窗任何地方",
+"pattern": true
+},
+{
+"zh": "附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）；一則最多",
+"pattern": false
+},
+{
+"zh": "張圖、5個檔案，也可以把檔案拖進視窗任何地方",
 "pattern": false
 },
 {
@@ -12712,8 +13056,16 @@
 "pattern": true
 },
 {
-"zh": "圖片最大 4 MB",
+"zh": "一則最多附 {0} 張圖",
+"pattern": true
+},
+{
+"zh": "一則最多附",
 "pattern": false
+},
+{
+"zh": "{0}：圖片只收PNG、JPEG、WebP",
+"pattern": true
 },
 {
 "zh": "一則最多附 5 個檔案",
@@ -12725,6 +13077,10 @@
 },
 {
 "zh": "超過 15 MB",
+"pattern": false
+},
+{
+"zh": "附到這則對話",
 "pattern": false
 },
 {
@@ -12808,10 +13164,6 @@
 "pattern": false
 },
 {
-"zh": "這一則有附圖：工具只能處理文字，這次改用一般對話回答（看得到圖）",
-"pattern": false
-},
-{
 "zh": "模型想呼叫「{0}」的工具，等你決定…",
 "pattern": true
 },
@@ -12872,7 +13224,127 @@
 "pattern": false
 },
 {
-"zh": "這個模型看不懂圖片；要問圖請換一個標了「看圖」的模型，要改圖請說「把…改成…」或按「畫圖」",
+"zh": "還沒有載入對話模型：在上面選一顆，或按「畫圖」「影片」直接產生",
+"pattern": false
+},
+{
+"zh": "「{0}」跑在Strata引擎上，Strata目前只處理文字，看不了圖。",
+"pattern": true
+},
+{
+"zh": "」跑在Strata引擎上，Strata目前只處理文字，看不了圖",
+"pattern": false
+},
+{
+"zh": "要問圖，請在上面換一顆標了「看圖」的模型（llama.cpp引擎、有看圖組件），或到「模型」下載看圖模型。",
+"pattern": false
+},
+{
+"zh": "「{0}」先前顯示卡計算出錯，退到兼容模式第{1}級，這一級會拿掉看圖元件，所以現在看不了圖。",
+"pattern": true
+},
+{
+"zh": "」先前顯示卡計算出錯，退到兼容模式第",
+"pattern": false
+},
+{
+"zh": "級，這一級會拿掉看圖元件，所以現在看不了圖",
+"pattern": false
+},
+{
+"zh": "按「恢復看圖並重新啟動」會改回一般模式再載入一次；如果又出錯，會照崩潰自動重啟的規則再退回兼容模式。",
+"pattern": false
+},
+{
+"zh": "恢復看圖並重新啟動",
+"pattern": false
+},
+{
+"zh": "「{0}」載入時沒有帶看圖組件（mmproj），所以看不了圖。",
+"pattern": true
+},
+{
+"zh": "」載入時沒有帶看圖組件（mmproj），所以看不了圖",
+"pattern": false
+},
+{
+"zh": "很多看圖模型的GGUF把看圖組件放成另一個檔。按「下載看圖組件」會到這顆模型的Hugging Face頁找配套的mmproj，",
+"pattern": false
+},
+{
+"zh": "下載到同一個資料夾後重新載入；這顆本來就不會看圖的話會告訴你。也可以自己把mmproj檔放進模型資料夾，再重新載入。",
+"pattern": false
+},
+{
+"zh": "下載看圖組件",
+"pattern": false
+},
+{
+"zh": "下載模型檔要管理員帳號，請管理員幫忙，或換一顆標了「看圖」的模型。",
+"pattern": false
+},
+{
+"zh": "附的圖還留在輸入框，修好或換了模型再送就好。",
+"pattern": false
+},
+{
+"zh": "這個模型看不懂圖片",
+"pattern": false
+},
+{
+"zh": "知道了",
+"pattern": false
+},
+{
+"zh": "在模型庫裡找不到這顆模型的檔案",
+"pattern": false
+},
+{
+"zh": "正在重新載入{0}…",
+"pattern": true
+},
+{
+"zh": "正在重新載入",
+"pattern": false
+},
+{
+"zh": "{0}重新載入好了，可以送圖了",
+"pattern": true
+},
+{
+"zh": "重新載入好了，可以送圖了",
+"pattern": false
+},
+{
+"zh": "放不下：{0}",
+"pattern": true
+},
+{
+"zh": "開始下載看圖組件{0}（{1} GiB）",
+"pattern": true
+},
+{
+"zh": "開始下載看圖組件",
+"pattern": false
+},
+{
+"zh": "看不到這個下載了，請到「模型」頁確認",
+"pattern": false
+},
+{
+"zh": "下載看圖組件中…{0}%",
+"pattern": true
+},
+{
+"zh": "下載看圖組件中…",
+"pattern": false
+},
+{
+"zh": "看圖組件沒有下載成功：{0}",
+"pattern": true
+},
+{
+"zh": "看圖組件沒有下載成功",
 "pattern": false
 },
 {
@@ -12900,11 +13372,31 @@
 "pattern": false
 },
 {
+"zh": "刪除這個問題和它的回答",
+"pattern": false
+},
+{
+"zh": "這個問題和下面的回答會一起刪掉，刪了不能復原。",
+"pattern": false
+},
+{
+"zh": "一則最多附{0}張圖，先移掉一張",
+"pattern": true
+},
+{
+"zh": "張圖，先移掉一張",
+"pattern": false
+},
+{
 "zh": "已把這張圖放進附件：說「把…改成…」就會照著改",
 "pattern": false
 },
 {
 "zh": "儲存並重新送出",
+"pattern": false
+},
+{
+"zh": "只儲存",
 "pattern": false
 },
 {
@@ -12928,10 +13420,6 @@
 "pattern": false
 },
 {
-"zh": "分類",
-"pattern": false
-},
-{
 "zh": "一則對話放一個分類；左欄可以依分類篩選",
 "pattern": false
 },
@@ -12945,6 +13433,10 @@
 },
 {
 "zh": "標題不能空白",
+"pattern": false
+},
+{
+"zh": "分類不能以#開頭（#是標籤的記號）",
 "pattern": false
 },
 {
@@ -13088,11 +13580,27 @@
 "pattern": true
 },
 {
+"zh": "（附了{0}張圖）",
+"pattern": true
+},
+{
+"zh": "附了",
+"pattern": false
+},
+{
 "zh": "（附了一張圖）",
 "pattern": false
 },
 {
+"zh": "工具回傳",
+"pattern": false
+},
+{
 "zh": "附加的圖片",
+"pattern": false
+},
+{
+"zh": "點一下放大看",
 "pattern": false
 },
 {
@@ -13105,6 +13613,26 @@
 },
 {
 "zh": "思考中…",
+"pattern": false
+},
+{
+"zh": "用了{0}個工具（{1}個沒成功）",
+"pattern": true
+},
+{
+"zh": "個工具",
+"pattern": false
+},
+{
+"zh": "個沒成功",
+"pattern": false
+},
+{
+"zh": "用了{0}個工具",
+"pattern": true
+},
+{
+"zh": "你拒絕了",
 "pattern": false
 },
 {
@@ -13233,6 +13761,10 @@
 },
 {
 "zh": "這台目前的螢幕",
+"pattern": false
+},
+{
+"zh": "螢幕截圖.png",
 "pattern": false
 },
 {
@@ -13685,6 +14217,10 @@
 },
 {
 "zh": "選一張圖",
+"pattern": false
+},
+{
+"zh": "圖片最大 4 MB",
 "pattern": false
 },
 {
@@ -14182,10 +14718,6 @@
 {
 "zh": "{0}個工具",
 "pattern": true
-},
-{
-"zh": "個工具",
-"pattern": false
 },
 {
 "zh": "不詢問",
@@ -14972,7 +15504,7 @@
 "pattern": false
 },
 {
-"zh": "切換深淺色",
+"zh": "外觀：深淺色、字體大小、全螢幕",
 "pattern": false
 },
 {
@@ -15576,7 +16108,7 @@
 "pattern": false
 },
 {
-"zh": "讀工作資料夾裡的一個文字檔（最多1 MB）",
+"zh": "讀工作資料夾裡的一個檔案：文字檔（最多1 MB），或PDF、Word、Excel、PowerPoint（抽出文字）",
 "pattern": false
 },
 {
@@ -16544,7 +17076,7 @@
 "pattern": false
 },
 {
-"zh": "這是二進位檔，不顯示內容",
+"zh": "這是二進位檔，不顯示內容；read_file讀得了文字檔與PDF、Word、Excel、PowerPoint",
 "pattern": false
 },
 {
@@ -16741,6 +17273,10 @@
 },
 {
 "zh": "讀不出這個檔案（解析器中止，可能太大或檔案損毀）",
+"pattern": false
+},
+{
+"zh": "只有Windows能從這裡叫出系統聽寫",
 "pattern": false
 },
 {
@@ -17264,10 +17800,6 @@
 "pattern": false
 },
 {
-"zh": "這是二進位檔，不顯示內容；read_file讀得了文字檔與PDF、Word、Excel、PowerPoint",
-"pattern": false
-},
-{
 "zh": "這個工具（MCP服務可能已停用或斷線）",
 "pattern": false
 },
@@ -17578,6 +18110,10 @@
 {
 "zh": "），沒有經過核准不能執行",
 "pattern": false
+},
+{
+"zh": "（附了{0}張圖，",
+"pattern": true
 },
 {
 "zh": "這個剛剛已經查過了，結果在前面；請直接回答",
@@ -18252,10 +18788,6 @@
 "pattern": false
 },
 {
-"zh": "沒有這台機器或欄位",
-"pattern": false
-},
-{
 "zh": "{0}：照填的檔名湊不出一組完整的檔，請確認每個元件的檔名或檔名開頭",
 "pattern": true
 },
@@ -18341,6 +18873,22 @@
 },
 {
 "zh": "設了金鑰，但沒帶金鑰打對話端點回 ",
+"pattern": false
+},
+{
+"zh": "（附了",
+"pattern": false
+},
+{
+"zh": "張圖，",
+"pattern": false
+},
+{
+"zh": "這次沒有帶給你）",
+"pattern": false
+},
+{
+"zh": "這個模型看不懂圖）",
 "pattern": false
 },
 {
@@ -18800,6 +19348,14 @@
 "pattern": false
 },
 {
+"zh": "第三方API只有管理員能用",
+"pattern": false
+},
+{
+"zh": "沒有這台機器或欄位",
+"pattern": false
+},
+{
 "zh": "對話工具出錯：\n",
 "pattern": false
 },
@@ -18865,6 +19421,10 @@
 },
 {
 "zh": "請從 xConsole 應用程式打開",
+"pattern": false
+},
+{
+"zh": "只有xConsole應用程式的視窗能叫出這台的語音輸入",
 "pattern": false
 },
 {
@@ -19568,6 +20128,18 @@
 "pattern": false
 },
 {
+"zh": "附圖只收 PNG、JPEG、WebP",
+"pattern": false
+},
+{
+"zh": "附圖最大 6 MB",
+"pattern": false
+},
+{
+"zh": "工具步驟格式不對",
+"pattern": false
+},
+{
 "zh": "訊息格式不對（最多 {0} 則）",
 "pattern": true
 },
@@ -19613,6 +20185,10 @@
 },
 {
 "zh": "改圖來源的格式不對",
+"pattern": false
+},
+{
+"zh": "附圖內容壞了",
 "pattern": false
 },
 {
@@ -19728,11 +20304,15 @@
 "pattern": false
 },
 {
-"zh": "附圖只收 PNG、JPEG、WebP",
+"zh": "工具名稱",
 "pattern": false
 },
 {
-"zh": "附圖最大 6 MB",
+"zh": "一則最多附 ",
+"pattern": false
+},
+{
+"zh": " 張圖",
 "pattern": false
 },
 {
@@ -19741,10 +20321,6 @@
 },
 {
 "zh": "數字",
-"pattern": false
-},
-{
-"zh": "附圖內容壞了",
 "pattern": false
 },
 {
@@ -23136,6 +23712,10 @@
 "pattern": false
 },
 {
+"zh": "現在沒有在下載更新",
+"pattern": false
+},
+{
 "zh": "更新包太大（上限 {0} MB）",
 "pattern": true
 },
@@ -23201,6 +23781,10 @@
 },
 {
 "zh": "）。這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」",
+"pattern": false
+},
+{
+"zh": "已取消下載",
 "pattern": false
 },
 {
@@ -26900,6 +27484,22 @@
 "pattern": false
 },
 {
+"zh": "這顆已經有看圖組件了，重新載入就會帶上",
+"pattern": false
+},
+{
+"zh": "這顆不在存放區自己的資料夾裡：請把它的mmproj檔放進模型所在的資料夾，再重新載入",
+"pattern": false
+},
+{
+"zh": "磁碟不夠：看圖組件要 {0} GiB，存放區只剩 {1} GiB",
+"pattern": true
+},
+{
+"zh": "磁碟不夠：看圖組件要",
+"pattern": false
+},
+{
 "zh": "沒有這個下載",
 "pattern": false
 },
@@ -28376,6 +28976,22 @@
 "pattern": false
 },
 {
+"zh": "這顆模型的資料夾不在存放區裡",
+"pattern": false
+},
+{
+"zh": "；這顆模型可能本來就不會看圖，或要另外找配套的mmproj檔",
+"pattern": false
+},
+{
+"zh": "磁碟不夠：看圖組件要 ",
+"pattern": false
+},
+{
+"zh": "已經有一個下載在進行，一次只下載一個，等它下完再補看圖組件",
+"pattern": false
+},
+{
 "zh": "{0} 大小不對（{1}／{2}），可能連線中斷，重新下載會接續",
 "pattern": true
 },
@@ -29465,6 +30081,10 @@
 },
 {
 "zh": "磁碟不夠：檔案",
+"pattern": false
+},
+{
+"zh": "在Hugging Face找不到這顆的看圖組件（mmproj）",
 "pattern": false
 },
 {
