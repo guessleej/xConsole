@@ -78,7 +78,7 @@ async function viewSchedule() {
   wrap.appendChild(listBox);
   loading(listBox);
   if (!S.providers && isAdmin()) {
-    try { S.providers = (await api("/api/providers")).items || []; } catch (_) { S.providers = []; }
+    try { S.providers = usableProviders(await api("/api/providers")); } catch (_) { S.providers = []; }
   }
   let data;
   try { data = await api("/api/schedules"); } catch (ex) { errNote(listBox, ex.message); return; }

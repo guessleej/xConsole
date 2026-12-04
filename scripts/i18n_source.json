@@ -6272,6 +6272,10 @@
 "pattern": false
 },
 {
+"zh": "外部 API",
+"pattern": false
+},
+{
 "zh": "功耗上限",
 "pattern": false
 },
@@ -6529,6 +6533,26 @@
 },
 {
 "zh": "只准用的模型（一行一個；空的就是不限）",
+"pattern": false
+},
+{
+"zh": "不限",
+"pattern": false
+},
+{
+"zh": "只用本機模型，不連外部 API",
+"pattern": false
+},
+{
+"zh": "只准下面這些主機",
+"pattern": false
+},
+{
+"zh": "外部 API（第三方 API 與連外的 MCP 服務，由每台的主控台強制）",
+"pattern": false
+},
+{
+"zh": "准連的主機（一行一個：api.openai.com、*.example.com、203.0.113.0/24；本機一律可以）",
 "pattern": false
 },
 {
@@ -11076,7 +11100,23 @@
 "pattern": false
 },
 {
+"zh": "這台受群組管理，管理者設定只准用本機模型：第三方 API 都不能用。",
+"pattern": false
+},
+{
+"zh": "這台受群組管理，外部 API 只准連：{0}。",
+"pattern": true
+},
+{
+"zh": "這台受群組管理，外部 API 只准連",
+"pattern": false
+},
+{
 "zh": "還沒有第三方 API。",
+"pattern": false
+},
+{
+"zh": "群組不允許",
 "pattern": false
 },
 {
@@ -14304,6 +14344,18 @@
 "pattern": false
 },
 {
+"zh": "這台受群組管理，外部API只准連：{0}。{1} 不在名單內，要用請洽管理者",
+"pattern": true
+},
+{
+"zh": "這台受群組管理，外部API只准連",
+"pattern": false
+},
+{
+"zh": "不在名單內，要用請洽管理者",
+"pattern": false
+},
+{
 "zh": "取消中",
 "pattern": false
 },
@@ -14497,6 +14549,30 @@
 },
 {
 "zh": "[已遮罩]",
+"pattern": false
+},
+{
+"zh": "讀不到這台所屬群組的外部API白名單（系統代理沒有回應），先不連外",
+"pattern": false
+},
+{
+"zh": "這台受群組管理，只准用本機模型，不能連外部API（{0}）。要用請洽管理者",
+"pattern": true
+},
+{
+"zh": "這台受群組管理，只准用本機模型，不能連外部API",
+"pattern": false
+},
+{
+"zh": "要用請洽管理者",
+"pattern": false
+},
+{
+"zh": "這台受群組管理，外部API只准連：",
+"pattern": false
+},
+{
+"zh": " 不在名單內，要用請洽管理者",
 "pattern": false
 },
 {
@@ -15053,6 +15129,14 @@
 },
 {
 "zh": "網址只收 https://主機/路徑（不能帶帳密、查詢字串）",
+"pattern": false
+},
+{
+"zh": "這台受群組管理，只准用本機模型，不能連外部API（",
+"pattern": false
+},
+{
+"zh": "）。要用請洽管理者",
 "pattern": false
 },
 {
@@ -22184,6 +22268,14 @@
 "pattern": false
 },
 {
+"zh": "外部API白名單要是清單，最多 {0} 項",
+"pattern": true
+},
+{
+"zh": "外部API白名單要是清單，最多",
+"pattern": false
+},
+{
 "zh": "設定要是一個物件",
 "pattern": false
 },
@@ -22396,6 +22488,18 @@
 "pattern": false
 },
 {
+"zh": "外部API白名單要是清單，最多 ",
+"pattern": false
+},
+{
+"zh": " 項",
+"pattern": false
+},
+{
+"zh": "外部API白名單每一項都要是文字（主機名稱、*.網域、IP或網段）",
+"pattern": false
+},
+{
 "zh": "不認得的設定欄位：",
 "pattern": false
 },
@@ -22588,11 +22692,27 @@
 "pattern": false
 },
 {
+"zh": "外部API白名單的「{0}」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）",
+"pattern": true
+},
+{
+"zh": "外部API白名單的「",
+"pattern": false
+},
+{
+"zh": "」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24",
+"pattern": false
+},
+{
 "zh": "建議改用 ",
 "pattern": false
 },
 {
 "zh": " 放不下，請改小上下文或換小一點的量化",
+"pattern": false
+},
+{
+"zh": "」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）",
 "pattern": false
 },
 {
