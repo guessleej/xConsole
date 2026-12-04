@@ -15,6 +15,7 @@ import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 TMP = tempfile.mkdtemp(prefix="xc-sched-")
@@ -136,9 +137,13 @@ def fake_model(t, req):
 PUSH = []
 
 
+def host(url):
+    return urllib.parse.urlsplit(url).hostname
+
+
 def fake_push(method, url, payload=None, headers=None, timeout=20, allow=chattools.ip_ok):
     PUSH.append({"method": method, "url": url, "payload": payload, "headers": headers or {}, "allow": allow})
-    if "telegram" in url:
+    if host(url) == "api.telegram.org":
         return 200, {"ok": True}, ""
     return 204, None, ""
 
@@ -217,8 +222,8 @@ check("  模型叫了任務沒開放的工具（執行指令）就回拒絕，�
       and not any(p for _, p in CALLS if "agent" in p), run.get("steps"))
 check("  系統提示帶了現在時間、不准反問", "現在是" in MODEL[0]["messages"][0]["content"] and "不要反問" in MODEL[0]["messages"][0]["content"])
 check("  工具只給查時間與計算機（沒勾聯網）", {t["function"]["name"] for t in MODEL[0]["tools"]} == {"current_time", "calculator"})
-tg = next(p for p in PUSH if "telegram" in p["url"])
-hk = next(p for p in PUSH if "hooks.example.com" in p["url"])
+tg = next(p for p in PUSH if host(p["url"]) == "api.telegram.org")
+hk = next(p for p in PUSH if host(p["url"]) == "hooks.example.com")
 check("  推送到Telegram：送到設定的Chat ID、內容是結果", tg["payload"]["chat_id"] == "42" and "答案是42" in tg["payload"]["text"])
 check("  推送到Webhook：JSON格式、Bearer放在標頭不在網址", hk["payload"] == {"title": "算數", "content": "答案是42。", "source": "xConsole"}
       and hk["headers"].get("Authorization") == "Bearer bearer-xyz-123" and "bearer" not in hk["url"])
