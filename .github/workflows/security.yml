@@ -17,12 +17,13 @@ concurrency:
   group: security-${{ github.ref }}
   cancel-in-progress: true
 
+# 依功能分給.50的runner，掃描排隊不會卡住測試：xconsole-test跑測試、xconsole-scan跑資安掃描、xconsole跑要Docker的工作
 jobs:
   # ── 0. 測試（含 test/security/ 安全測試）──────────────────
   tests:
     name: 0 Tests
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-test"]') }}
     # .50上整個工作約10分鐘、NAS忙的時候約45分鐘；卡住時到上限就結束，不佔著runner
     timeout-minutes: 90
     steps:
@@ -165,7 +166,7 @@ jobs:
   codeql:
     name: 1 SAST (CodeQL)
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-scan"]') }}
     permissions:
       contents: read
       security-events: write
@@ -188,7 +189,7 @@ jobs:
   gitleaks:
     name: 2 Secrets (gitleaks)
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-scan"]') }}
     env:
       GITLEAKS_VERSION: 8.30.1
     steps:
@@ -211,7 +212,7 @@ jobs:
   deps:
     name: 3 Dependencies (pip-audit)
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-scan"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -227,7 +228,7 @@ jobs:
   sbom:
     name: 4+5 SBOM (syft) + Vulns (grype)
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-scan"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
