@@ -5056,18 +5056,6 @@
 "pattern": false
 },
 {
-"zh": "主控台版本",
-"pattern": false
-},
-{
-"zh": "來源：github.com/{0}",
-"pattern": true
-},
-{
-"zh": "來源：github.com/",
-"pattern": false
-},
-{
 "zh": "各機代理",
 "pattern": false
 },
@@ -5081,6 +5069,18 @@
 },
 {
 "zh": "跟主控台隨附的那一份比",
+"pattern": false
+},
+{
+"zh": "主控台版本",
+"pattern": false
+},
+{
+"zh": "來源：github.com/{0}",
+"pattern": true
+},
+{
+"zh": "來源：github.com/",
 "pattern": false
 },
 {
@@ -5260,7 +5260,19 @@
 "pattern": false
 },
 {
-"zh": "<thead><tr><th>機器</th><th>狀態</th><th></th></tr></thead>",
+"zh": "各機代理與桌面App",
+"pattern": false
+},
+{
+"zh": "<thead><tr><th>機器</th><th>群組</th><th>代理</th><th>桌面App</th><th></th></tr></thead>",
+"pattern": false
+},
+{
+"zh": "代理",
+"pattern": false
+},
+{
+"zh": "桌面App",
 "pattern": false
 },
 {
@@ -5293,6 +5305,298 @@
 },
 {
 "zh": "代理一分鐘內沒有回來，請到那台看服務狀態",
+"pattern": false
+},
+{
+"zh": "{0}：代理退回上一版",
+"pattern": true
+},
+{
+"zh": "代理退回上一版",
+"pattern": false
+},
+{
+"zh": "換回上次更新前的那一份代理並重新啟動；結果在上面「最近的分批更新」看得到。再退一次會回到現在這一版。",
+"pattern": false
+},
+{
+"zh": "已排進分批更新",
+"pattern": false
+},
+{
+"zh": "沒有安裝",
+"pattern": false
+},
+{
+"zh": "代理換成主控台隨附的版本",
+"pattern": false
+},
+{
+"zh": "桌面App換成",
+"pattern": false
+},
+{
+"zh": "已暫停",
+"pattern": false
+},
+{
+"zh": "失敗停下",
+"pattern": false
+},
+{
+"zh": "持續中",
+"pattern": false
+},
+{
+"zh": "待做",
+"pattern": false
+},
+{
+"zh": "等待中",
+"pattern": false
+},
+{
+"zh": "被新的一批取代",
+"pattern": false
+},
+{
+"zh": "分批更新",
+"pattern": false
+},
+{
+"zh": "一次更新很多台：先試前幾台（先導），全部成功才做其餘；任何一台失敗整批停下，等你看過原因再決定重試、略過或取消。離線的機器等它連上再做。",
+"pattern": false
+},
+{
+"zh": "更新桌面App",
+"pattern": false
+},
+{
+"zh": "留空＝GitHub 最新正式版，例 2026.12.1",
+"pattern": false
+},
+{
+"zh": "桌面App版本",
+"pattern": false
+},
+{
+"zh": "每台自己問 GitHub 拿安裝檔與官方 sha256，核對過才裝；使用者開著App就等關掉，不替人關",
+"pattern": false
+},
+{
+"zh": "全部機器",
+"pattern": false
+},
+{
+"zh": "指定群組",
+"pattern": false
+},
+{
+"zh": "指定機器",
+"pattern": false
+},
+{
+"zh": "要做什麼",
+"pattern": false
+},
+{
+"zh": "先導台數",
+"pattern": false
+},
+{
+"zh": "這幾台先做，成功了才做其餘",
+"pattern": false
+},
+{
+"zh": "同時幾台",
+"pattern": false
+},
+{
+"zh": "{0}（{1} 台）",
+"pattern": true
+},
+{
+"zh": "只在這個時段做（主控台這台的時間，可以跨午夜）",
+"pattern": false
+},
+{
+"zh": "到",
+"pattern": false
+},
+{
+"zh": "持續（還原卡教室）：做完之後每 10 分鐘再查，重開機被還原回舊版就重做",
+"pattern": false
+},
+{
+"zh": "開始分批更新",
+"pattern": false
+},
+{
+"zh": "勾選至少一個群組",
+"pattern": false
+},
+{
+"zh": "勾選至少一台機器",
+"pattern": false
+},
+{
+"zh": "版本號要像 2026.12.1；留空就用 GitHub 最新正式版",
+"pattern": false
+},
+{
+"zh": "GitHub 最新正式版",
+"pattern": false
+},
+{
+"zh": "桌面App換成 {0}",
+"pattern": true
+},
+{
+"zh": "{0}，範圍約 {1} 台。",
+"pattern": true
+},
+{
+"zh": "範圍約",
+"pattern": false
+},
+{
+"zh": "先做 {0} 台，全部成功才做其餘；",
+"pattern": true
+},
+{
+"zh": "先做",
+"pattern": false
+},
+{
+"zh": "台，全部成功才做其餘",
+"pattern": false
+},
+{
+"zh": "不先試，直接分批做；",
+"pattern": false
+},
+{
+"zh": "同時最多 {0} 台，任何一台失敗就整批停下。",
+"pattern": true
+},
+{
+"zh": "同時最多",
+"pattern": false
+},
+{
+"zh": "台，任何一台失敗就整批停下",
+"pattern": false
+},
+{
+"zh": "只在 {0}～{1} 之間做。",
+"pattern": true
+},
+{
+"zh": "只在",
+"pattern": false
+},
+{
+"zh": "之間做",
+"pattern": false
+},
+{
+"zh": "做完之後持續檢查，被還原就重做。",
+"pattern": false
+},
+{
+"zh": "開始",
+"pattern": false
+},
+{
+"zh": "已開始分批更新",
+"pattern": false
+},
+{
+"zh": "最近的分批更新",
+"pattern": false
+},
+{
+"zh": "還沒有分批更新的紀錄。",
+"pattern": false
+},
+{
+"zh": "<thead><tr><th>機器</th><th>順序</th><th>狀態</th><th>說明</th><th></th></tr></thead>",
+"pattern": false
+},
+{
+"zh": "順序",
+"pattern": false
+},
+{
+"zh": "先導",
+"pattern": false
+},
+{
+"zh": "其餘",
+"pattern": false
+},
+{
+"zh": "各台進度",
+"pattern": false
+},
+{
+"zh": "，略過 {0}",
+"pattern": true
+},
+{
+"zh": "{0}／{1} 台完成{2}",
+"pattern": true
+},
+{
+"zh": "台完成",
+"pattern": false
+},
+{
+"zh": "等時段：{0}～{1}",
+"pattern": true
+},
+{
+"zh": "等時段",
+"pattern": false
+},
+{
+"zh": "做完了，持續檢查中（被還原就重做）",
+"pattern": false
+},
+{
+"zh": "繼續",
+"pattern": false
+},
+{
+"zh": "已繼續",
+"pattern": false
+},
+{
+"zh": "重試失敗的",
+"pattern": false
+},
+{
+"zh": "重試中",
+"pattern": false
+},
+{
+"zh": "取消這一批",
+"pattern": false
+},
+{
+"zh": "還沒做的機器不再做；已經做完的不會退回（要退回請另開一批「代理退回上一版」）。",
+"pattern": false
+},
+{
+"zh": "略過這台",
+"pattern": false
+},
+{
+"zh": "已略過 {0}",
+"pattern": true
+},
+{
+"zh": "已略過",
 "pattern": false
 },
 {
@@ -5592,10 +5896,6 @@
 "pattern": false
 },
 {
-"zh": "各台進度",
-"pattern": false
-},
-{
 "zh": "設定 v{0}；就緒 {1}/{2}、已套用 {3}/{4}",
 "pattern": true
 },
@@ -5848,10 +6148,6 @@
 "pattern": false
 },
 {
-"zh": "到",
-"pattern": false
-},
-{
 "zh": "加一段限速時段",
 "pattern": false
 },
@@ -6081,10 +6377,6 @@
 },
 {
 "zh": "上次沒送成",
-"pattern": false
-},
-{
-"zh": "要做什麼",
 "pattern": false
 },
 {
@@ -8630,10 +8922,6 @@
 {
 "zh": "開始{0}，可以關掉這個視窗，之後再回來看進度",
 "pattern": true
-},
-{
-"zh": "開始",
-"pattern": false
 },
 {
 "zh": "可以關掉這個視窗，之後再回來看進度",
@@ -12148,10 +12436,6 @@
 "pattern": false
 },
 {
-"zh": "已暫停",
-"pattern": false
-},
-{
 "zh": "暫停這個任務",
 "pattern": false
 },
@@ -12640,6 +12924,18 @@
 "pattern": false
 },
 {
+"zh": "已換成 {0}",
+"pattern": true
+},
+{
+"zh": "已退回 {0}",
+"pattern": true
+},
+{
+"zh": "已退回",
+"pattern": false
+},
+{
 "zh": "{0}・{1}・可放模型約 {2} GiB",
 "pattern": true
 },
@@ -12974,6 +13270,102 @@
 {
 "zh": "原因",
 "pattern": false
+},
+{
+"zh": "主控台隨附的代理已經換了版本（主控台更新過），這一批不再送；請重新開一批",
+"pattern": false
+},
+{
+"zh": "代理太舊，沒有遠端更新功能；請在那台用安裝程式更新一次",
+"pattern": false
+},
+{
+"zh": "已經是這一版",
+"pattern": false
+},
+{
+"zh": "換版後 {0} 秒內沒有以新版回來（目前 {1}）；可在這台按「退回上一版」",
+"pattern": true
+},
+{
+"zh": "換版後",
+"pattern": false
+},
+{
+"zh": "秒內沒有以新版回來（目前",
+"pattern": false
+},
+{
+"zh": "可在這台按「退回上一版」",
+"pattern": false
+},
+{
+"zh": "已換成 ",
+"pattern": false
+},
+{
+"zh": "代理太舊，沒有退回功能",
+"pattern": false
+},
+{
+"zh": "這台沒有上一版可以退回",
+"pattern": false
+},
+{
+"zh": "退回後 {0} 秒內沒有以上一版回來",
+"pattern": true
+},
+{
+"zh": "退回後",
+"pattern": false
+},
+{
+"zh": "秒內沒有以上一版回來",
+"pattern": false
+},
+{
+"zh": "已退回 ",
+"pattern": false
+},
+{
+"zh": "代理太舊，沒有遠端更新桌面App的功能；請先更新代理",
+"pattern": false
+},
+{
+"zh": "這台的更新元件 {0} 分鐘都沒有回這一筆的結果",
+"pattern": true
+},
+{
+"zh": "這台的更新元件",
+"pattern": false
+},
+{
+"zh": "分鐘都沒有回這一筆的結果",
+"pattern": false
+},
+{
+"zh": "超過 {0} 小時還停在「{1}」",
+"pattern": true
+},
+{
+"zh": "超過",
+"pattern": false
+},
+{
+"zh": "小時還停在「",
+"pattern": false
+},
+{
+"zh": "{0} 台的版本被還原回去，重做",
+"pattern": true
+},
+{
+"zh": "台的版本被還原回去，重做",
+"pattern": false
+},
+{
+"zh": "{0} 失敗：{1}",
+"pattern": true
 },
 {
 "zh": "・可放模型約 ",
@@ -13508,6 +13900,70 @@
 "pattern": false
 },
 {
+"zh": "時段格式要像 22:00～06:00",
+"pattern": false
+},
+{
+"zh": "這個範圍沒有可以更新的機器",
+"pattern": false
+},
+{
+"zh": "換版後 ",
+"pattern": false
+},
+{
+"zh": " 秒內沒有以新版回來（目前 ",
+"pattern": false
+},
+{
+"zh": "）；可在這台按「退回上一版」",
+"pattern": false
+},
+{
+"zh": "退回後 ",
+"pattern": false
+},
+{
+"zh": " 秒內沒有以上一版回來",
+"pattern": false
+},
+{
+"zh": "這台不能遠端更新桌面App",
+"pattern": false
+},
+{
+"zh": "這台的更新元件 ",
+"pattern": false
+},
+{
+"zh": " 分鐘都沒有回這一筆的結果",
+"pattern": false
+},
+{
+"zh": "超過 ",
+"pattern": false
+},
+{
+"zh": " 小時還停在「",
+"pattern": false
+},
+{
+"zh": "主控台處理時出錯：{0}",
+"pattern": true
+},
+{
+"zh": "主控台處理時出錯",
+"pattern": false
+},
+{
+"zh": " 台的版本被還原回去，重做",
+"pattern": false
+},
+{
+"zh": " 失敗：",
+"pattern": false
+},
+{
 "zh": "推薦清單裡沒有這種機型跑得動的模型，請改指定一顆小一點的模型",
 "pattern": false
 },
@@ -13682,10 +14138,6 @@
 {
 "zh": "同時最多 {0} 件在跑，等前面的跑完再送",
 "pattern": true
-},
-{
-"zh": "同時最多",
-"pattern": false
 },
 {
 "zh": "件在跑，等前面的跑完再送",
@@ -14188,6 +14640,30 @@
 "pattern": false
 },
 {
+"zh": "先導台數與同時台數要是數字",
+"pattern": false
+},
+{
+"zh": "主控台這裡沒有隨附的代理程式",
+"pattern": false
+},
+{
+"zh": "主控台處理時出錯：",
+"pattern": false
+},
+{
+"zh": "版本被還原回去，重做",
+"pattern": false
+},
+{
+"zh": "分批更新出錯：{0}",
+"pattern": true
+},
+{
+"zh": "分批更新出錯",
+"pattern": false
+},
+{
 "zh": "跟 {0} 拿推理引擎包沒成功：{1}",
 "pattern": true
 },
@@ -14628,6 +15104,14 @@
 "pattern": false
 },
 {
+"zh": "管理者暫停",
+"pattern": false
+},
+{
+"zh": "管理者略過",
+"pattern": false
+},
+{
 "zh": "已變更，請用新密碼重新登入",
 "pattern": false
 },
@@ -14725,6 +15209,22 @@
 },
 {
 "zh": "送安全指令出錯：",
+"pattern": false
+},
+{
+"zh": "不支援的更新種類",
+"pattern": false
+},
+{
+"zh": "更新中",
+"pattern": false
+},
+{
+"zh": "這台已經不在主控台的清單",
+"pattern": false
+},
+{
+"zh": "分批更新出錯：",
 "pattern": false
 },
 {
@@ -15060,7 +15560,15 @@
 "pattern": false
 },
 {
-"zh": "主控台這裡沒有隨附的代理程式",
+"zh": "沒有這一批",
+"pattern": false
+},
+{
+"zh": "這一批現在的狀態不能這樣做",
+"pattern": false
+},
+{
+"zh": "這台現在不能略過（正在送或已經結束）",
 "pattern": false
 },
 {
@@ -15241,6 +15749,10 @@
 },
 {
 "zh": "代理回 ",
+"pattern": false
+},
+{
+"zh": "版本號格式不對（例 2026.12.1）",
 "pattern": false
 },
 {
@@ -15545,6 +16057,10 @@
 },
 {
 "zh": "要用硬碟",
+"pattern": false
+},
+{
+"zh": "問不到 GitHub 上最新的正式版",
 "pattern": false
 },
 {
@@ -20956,6 +21472,14 @@
 "pattern": true
 },
 {
+"zh": "這台的代理就是桌面App本身，請在那台的App裡更新",
+"pattern": false
+},
+{
+"zh": "這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有遠端更新桌面App的元件；用新版安裝程式重裝一次就有",
+"pattern": false
+},
+{
 "zh": "桌面版第一次啟動：記憶體架構自動套用偵測結果 {0}",
 "pattern": true
 },
@@ -22384,6 +22908,34 @@
 "pattern": false
 },
 {
+"zh": "新版編譯不過，不更新：{0}",
+"pattern": true
+},
+{
+"zh": "新版編譯不過，不更新",
+"pattern": false
+},
+{
+"zh": "這台沒有上一版的代理可以退回（還沒經主控台更新過）",
+"pattern": false
+},
+{
+"zh": "上一版編譯不過，不退回：{0}",
+"pattern": true
+},
+{
+"zh": "上一版編譯不過，不退回",
+"pattern": false
+},
+{
+"zh": "遠端更新元件不是 root 擁有、或別人改得了，不使用",
+"pattern": false
+},
+{
+"zh": "版本號或要求編號格式不對",
+"pattern": false
+},
+{
 "zh": "桌面版第一次啟動：記憶體架構自動套用偵測結果 ",
 "pattern": false
 },
@@ -23524,11 +24076,11 @@
 "pattern": false
 },
 {
-"zh": "新版編譯不過，不更新：{0}",
-"pattern": true
+"zh": "新版編譯不過，不更新：",
+"pattern": false
 },
 {
-"zh": "新版編譯不過，不更新",
+"zh": "上一版編譯不過，不退回：",
 "pattern": false
 },
 {
@@ -24221,10 +24773,6 @@
 },
 {
 "zh": "請確認有人登入這台的桌面",
-"pattern": false
-},
-{
-"zh": "新版編譯不過，不更新：",
 "pattern": false
 },
 {

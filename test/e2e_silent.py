@@ -84,6 +84,84 @@ def healthy():
         return False
 
 
+OLD_APP, NEW_APP = "2026.11.18", "2026.11.19"     # 真的發行版：先裝舊的，再從主控台換成新的
+
+
+def app_preinstall():
+    """先在這台裝一份舊版桌面App（從 GitHub 下載、核對官方 sha256）。Linux 的 .deb 要拉兩百多個圖形套件，不在 CI 裝。"""
+    sys.path.insert(0, os.path.join(ROOT, "install"))
+    import app_updater as U
+    if not (WIN or MAC):
+        return U
+    name, url, sha = U.release_asset(OLD_APP)
+    path = U.download(url, sha, os.path.join(W, name))
+    if MAC:
+        mnt = tempfile.mkdtemp(prefix="xc-old-")
+        sh(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", mnt, path])
+        r = sh(["sudo", "ditto", os.path.join(mnt, "xConsole.app"), "/Applications/xConsole.app"])
+        sh(["hdiutil", "detach", mnt, "-force"])
+    else:
+        r = sh(["powershell", "-NoProfile", "-Command", f"Start-Process '{path}' -ArgumentList '/S' -Wait"])
+    print("先裝舊版：", r.returncode, r.stderr[-300:], flush=True)
+    return U
+
+
+def app_installed_now(U):
+    return U.installed() if WIN or MAC else []     # Windows 測試以系統管理員執行，跟代理一樣查得到各使用者裝的版本
+
+
+def campaign(cport, ccert, ck, body, secs=900):
+    st, c = T.https(cport, ccert, "POST", "/api/update/campaigns", body, ck)[:2]
+    if st != 200:
+        return st, c
+    end = time.time() + secs
+    while time.time() < end:
+        time.sleep(5)
+        _, out = T.https(cport, ccert, "GET", "/api/update/campaigns", None, ck)[:2]
+        c = next(x for x in out["items"] if x["id"] == c["id"])
+        if c["state"] in ("done", "stopped", "keeping"):
+            break
+    return st, c
+
+
+def remote_update(cport, ccert, ck):
+    """遠端更新（清單 #30）：主控台開一批 → 代理 → 這台的更新元件（Linux、macOS 由 root 擁有、root 執行）→ 問 GitHub → 裝上。"""
+    if WIN:
+        helper = os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "xConsole", "xconsole", "app_updater.py")
+        check("  更新元件放在代理旁邊（只有 SYSTEM 與系統管理員改得了）", os.path.isfile(helper), helper)
+    elif MAC:
+        p = "/Library/Application Support/xConsole/libexec/app_updater.py"
+        st = os.stat(p) if os.path.exists(p) else None
+        check("  macOS：更新元件由 root 擁有、別人改不了", st and st.st_uid == 0 and not st.st_mode & 0o022)
+        check("  macOS：LaunchDaemon 載入了", sh(["sudo", "launchctl", "print", "system/tw.xcloudinfo.xconsole-app-update"]).returncode == 0)
+    else:
+        st = os.stat("/usr/local/libexec/xconsole/app_updater.py")
+        check("  Linux：更新元件由 root 擁有、別人改不了", st.st_uid == 0 and not st.st_mode & 0o022)
+        check("  Linux：systemd path 單元在看要求檔", sh(["systemctl", "is-active", "xconsole-app-update.path"]).stdout.strip() == "active")
+
+    st, c = campaign(cport, ccert, ck, {"kind": "agent", "scope": {"nodes": ["LAB01"]}, "canary": 1}, 120)
+    check("  分批更新代理：已經是主控台隨附的那一版，直接完成", st == 200 and c["state"] == "done"
+          and c["steps"][0]["state"] == "done", c)
+    st, c = campaign(cport, ccert, ck, {"kind": "rollback", "scope": {"nodes": ["LAB01"]}, "canary": 0}, 120)
+    check("  退回上一版：還沒更新過，略過並說明", st == 200 and c["steps"][0]["state"] == "skipped", c)
+
+    U = app_preinstall()
+    before = app_installed_now(U)
+    print("更新前：", before, flush=True)
+    st, c = campaign(cport, ccert, ck, {"kind": "app", "version": NEW_APP, "scope": {"nodes": ["LAB01"]}, "canary": 1})
+    step = (c.get("steps") or [{}])[0]
+    print("桌面App這一批：", c.get("state"), step.get("state"), step.get("detail"), step.get("error"), flush=True)
+    if WIN or MAC:
+        after = app_installed_now(U)
+        print("更新後：", after, flush=True)
+        check(f"  桌面App：主控台一下指令，這台的 {OLD_APP} 換成 {NEW_APP}（核對 GitHub 公布的 sha256 後安裝）",
+              before and all(r["version"] == OLD_APP for r in before) and c["state"] == "done"
+              and after and all(r["version"] == NEW_APP for r in after), (before, after, step))
+    else:
+        check("  Linux 沒裝桌面App：root 那一份查過後回「略過」，主控台照實顯示", c["state"] == "done"
+              and step.get("state") == "skipped" and "沒有裝桌面App" in (step.get("detail") or ""), step)
+
+
 def main():
     procs = []
     try:
@@ -171,6 +249,8 @@ def main():
             check("  socket 權限 0666、通道資料夾只有專用帳號寫得進去",
                   st.st_mode & 0o777 == 0o666 and not os.stat(os.path.dirname(userchan.DEFAULT)).st_mode & 0o022, oct(st.st_mode))
 
+        remote_update(cport, ccert, ck)
+
         pid = agent_pid()
         if WIN:
             sh(["taskkill", "/F", "/PID", pid])
@@ -200,6 +280,12 @@ def main():
         check("  移除後代理不在了", not agent_pid(), agent_pid())
         if not WIN and not MAC:
             check("  Linux：主機板識別碼的開機服務也移除了", not os.path.exists("/etc/systemd/system/xconsole-hwid.service"))
+            check("  Linux：遠端更新的 path 單元與 root 那一份也移除了", not os.path.exists("/etc/systemd/system/xconsole-app-update.path")
+                  and not os.path.exists("/usr/local/libexec/xconsole"))
+        if MAC:
+            check("  macOS：遠端更新的 LaunchDaemon 與 root 那一份也移除了",
+                  not os.path.exists("/Library/LaunchDaemons/tw.xcloudinfo.xconsole-app-update.plist")
+                  and not os.path.exists("/Library/Application Support/xConsole/libexec"))
         for p in procs:
             p.terminate()
         if FAILS:
