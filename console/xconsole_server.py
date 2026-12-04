@@ -1838,6 +1838,296 @@ def safety_worker():
             print(f"送安全指令出錯：{exc}", flush=True)
 
 
+# ---------------------------------------------------------------- 分批更新（清單 #30）
+# 一批＝一種動作送到一組機器：代理換成主控台隨附的那一版、代理退回上一版、桌面App換成指定的正式版。
+# 先試前幾台（先導），全部成功才做其餘；任何一台失敗整批停下等管理者決定。離線的機器等它連上再做；
+# 「持續」模式給還原卡教室：做完之後每 10 分鐘再查，版本被還原回去就重做。
+UPD_WAKE = threading.Event()
+UPD_RETRY = 60               # 連不上的機器隔多久再試
+UPD_APP_RESEND = 120         # 桌面App在等使用者（關App、登入）：隔多久再請代理試一次
+UPD_APP_STALL = 1800         # 桌面App的更新元件一直沒有回這一筆的結果：當成失敗
+UPD_APP_SLOW = 3 * 3600      # 回了但一直停在「下載、安裝中」：當成失敗
+UPD_KEEP_EVERY = 600
+UPD_VERIFY = 120             # 代理換版重啟後，等它以新版回來的時間
+UPD_POLL = 3                 # 等結果時多久問一次
+UPD_APP_WATCH = 120          # 請代理更新桌面App之後，這一趟最多盯多久（之後交給下一輪）
+_UPD_BUSY = set()
+_UPD_LOCK = threading.Lock()
+UPD_VER_RX = re.compile(r"\d{4}\.\d{1,2}\.\d{1,3}")
+HHMM_RX = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
+
+
+def in_window(win, now=None):
+    """時段（主控台這台的當地時間）；起訖相同或沒設＝不限。跨午夜（例 22:00～06:00）也算。"""
+    if not win or win.get("start") == win.get("end"):
+        return True
+    t = time.strftime("%H:%M", time.localtime(now))
+    a, b = win["start"], win["end"]
+    return a <= t < b if a < b else (t >= a or t < b)
+
+
+def upd_targets(scope):
+    """範圍 → [(機器代號, 名稱)]，依清單順序。撤銷身分、疑似複製的不列。"""
+    fl = fleet()
+    groups_sel = set(scope.get("groups") or [])
+    nodes_sel = set(scope.get("nodes") or [])
+    out = []
+    for n in fl["nodes"]:
+        if n.get("revoked") or n.get("link") == "user":
+            continue
+        if scope.get("all") or n["id"] in nodes_sel or (n.get("group") or groups.DEFAULT) in groups_sel:
+            out.append((n["id"], n["name"]))
+    return out
+
+
+def upd_create(body, by):
+    """回 (狀態碼, 回應)。"""
+    kind = str(body.get("kind") or "")
+    scope = body.get("scope") if isinstance(body.get("scope"), dict) else {}
+    try:
+        canary = max(0, min(50, int(body.get("canary", 1))))
+        parallel = max(1, min(20, int(body.get("parallel", 4))))
+    except (TypeError, ValueError):
+        return 400, {"error": "先導台數與同時台數要是數字"}
+    win = body.get("window") or None
+    if win and not (isinstance(win, dict) and HHMM_RX.fullmatch(str(win.get("start") or ""))
+                    and HHMM_RX.fullmatch(str(win.get("end") or ""))):
+        return 400, {"error": "時段格式要像 22:00～06:00"}
+    if kind == "agent":
+        _, target = updater.bundled_agent()
+        if not target:
+            return 404, {"error": "主控台這裡沒有隨附的代理程式"}
+    elif kind == "rollback":
+        target = ""
+    elif kind == "app":
+        target = str(body.get("version") or "")
+        if not target:
+            code, info = updater.check()
+            target = info.get("latest") if code == 200 else ""
+            if not target:
+                return 502, {"error": info.get("error") or "問不到 GitHub 上最新的正式版"}
+        if not UPD_VER_RX.fullmatch(target):
+            return 400, {"error": "版本號格式不對（例 2026.12.1）"}
+    else:
+        return 400, {"error": "不支援的更新種類"}
+    nodes = upd_targets(scope)
+    if not nodes:
+        return 400, {"error": "這個範圍沒有可以更新的機器"}
+    opts = {"canary": min(canary, len(nodes)), "parallel": parallel, "window": win, "keep": bool(body.get("keep")) and kind != "rollback",
+            "scope": {k: scope.get(k) for k in ("all", "groups", "nodes") if scope.get(k)}}
+    cid = STORE.upd_create(kind, target, opts, by, nodes, opts["canary"])
+    UPD_WAKE.set()
+    return 200, STORE.upd_get(cid)
+
+
+def _upd_fail(c, s, error):
+    if STORE.upd_step(c["id"], s["node"], only_from=("sending",), state="failed", error=str(error)[:300], finished=time.time()):
+        STORE.audit(c["by"], "", "update.step", s["node"], False, {"campaign": c["id"], "kind": c["kind"], "message": str(error)[:300]})
+        UPD_WAKE.set()
+
+
+def _upd_done(c, s, detail, state="done"):
+    if STORE.upd_step(c["id"], s["node"], only_from=("sending",), state=state, detail=str(detail)[:300], error=None,
+                      finished=time.time()):
+        STORE.audit(c["by"], "", "update.step", s["node"], True, {"campaign": c["id"], "kind": c["kind"], "state": state})
+        UPD_WAKE.set()
+
+
+def _upd_later(c, s, error):
+    """連不上：放回待送，隔一段時間再試，不算失敗。"""
+    STORE.upd_step(c["id"], s["node"], only_from=("sending",), state="pending", error=str(error)[:300], sent=time.time(), tried=True)
+
+
+def _wait_self(nid, ok):
+    """代理重啟後等它回來：ok(/self 的回應) 成立才算。回 (成功與否, 最後一次的回應)。"""
+    end, out = time.time() + UPD_VERIFY, {}
+    while time.time() < end:
+        time.sleep(UPD_POLL)
+        code, out = call_node(nid, "/self", timeout=5)
+        if code == 200 and ok(out):
+            return True, out
+    return False, out
+
+
+def _upd_agent(c, s):
+    data, sha = updater.bundled_agent()
+    if sha != c["target"]:
+        return _upd_fail(c, s, "主控台隨附的代理已經換了版本（主控台更新過），這一批不再送；請重新開一批")
+    code, out = call_node(s["node"], "/self", timeout=8)
+    if code == 404:
+        return _upd_done(c, s, "代理太舊，沒有遠端更新功能；請在那台用安裝程式更新一次", "skipped")
+    if code != 200:
+        return _upd_later(c, s, out.get("error") or f"HTTP {code}")
+    if out.get("sha256") == sha:
+        return _upd_done(c, s, "已經是這一版")
+    code, out = call_node(s["node"], "/self/update", "POST", {"code": base64.b64encode(data).decode(), "sha256": sha}, timeout=60)
+    if code != 200:
+        return _upd_later(c, s, out["error"]) if out.get("offline") else _upd_fail(c, s, out.get("error") or f"HTTP {code}")
+    ok, last = _wait_self(s["node"], lambda o: o.get("sha256") == sha)
+    if not ok:
+        return _upd_fail(c, s, f"換版後 {UPD_VERIFY} 秒內沒有以新版回來（目前 {str(last.get('sha256') or '連不上')[:12]}）；"
+                               "可在這台按「退回上一版」")
+    _upd_done(c, s, f"已換成 {sha[:12]}")
+
+
+def _upd_rollback(c, s):
+    code, out = call_node(s["node"], "/self", timeout=8)
+    if code == 404:
+        return _upd_done(c, s, "代理太舊，沒有退回功能", "skipped")
+    if code != 200:
+        return _upd_later(c, s, out.get("error") or f"HTTP {code}")
+    if not out.get("bak"):
+        return _upd_done(c, s, "這台沒有上一版可以退回", "skipped")
+    code, out = call_node(s["node"], "/self/rollback", "POST", {}, timeout=30)
+    if code != 200:
+        return _upd_later(c, s, out["error"]) if out.get("offline") else _upd_fail(c, s, out.get("error") or f"HTTP {code}")
+    want = out.get("sha256")
+    ok, _ = _wait_self(s["node"], lambda o: o.get("sha256") == want)
+    if not ok:
+        return _upd_fail(c, s, f"退回後 {UPD_VERIFY} 秒內沒有以上一版回來")
+    _upd_done(c, s, f"已退回 {str(want)[:12]}")
+
+
+def _upd_app(c, s):
+    """請代理更新桌面App，再一直看結果：做完、略過、失敗就結束；在等使用者就放著，隔一段時間再請一次。"""
+    code, st = call_node(s["node"], "/self/app", timeout=30)
+    if code == 404:
+        return _upd_done(c, s, "代理太舊，沒有遠端更新桌面App的功能；請先更新代理", "skipped")
+    if code != 200:
+        return _upd_later(c, s, st.get("error") or f"HTTP {code}")
+    if not st.get("supported"):
+        return _upd_done(c, s, st.get("why") or "這台不能遠端更新桌面App", "skipped")
+    cur = st.get("status") or {}
+    mine = cur.get("id") == c["id"]
+    if not (mine and cur.get("state") == "working") and not st.get("busy") \
+            and (not mine or cur.get("state") != "waiting" or time.time() - (s.get("sent") or 0) > UPD_APP_RESEND):
+        code, out = call_node(s["node"], "/self/app", "POST", {"version": c["target"], "id": c["id"]}, timeout=30)
+        if code != 200:
+            return _upd_later(c, s, out["error"]) if out.get("offline") else _upd_fail(c, s, out.get("error") or f"HTTP {code}")
+        STORE.upd_step(c["id"], s["node"], sent=time.time(), started=s.get("started") or time.time())
+    end, cur = time.time() + UPD_APP_WATCH, {}
+    while time.time() < end:
+        time.sleep(UPD_POLL)
+        code, st = call_node(s["node"], "/self/app", timeout=30)
+        cur = (st.get("status") or {}) if code == 200 else {}
+        if cur.get("id") != c["id"]:
+            cur = {}
+            continue
+        state = cur.get("state")
+        if state in ("done", "skipped"):
+            return _upd_done(c, s, cur.get("detail") or "", state)
+        if state == "failed":
+            return _upd_fail(c, s, cur.get("detail") or "更新失敗")
+        if state == "waiting":
+            STORE.upd_step(c["id"], s["node"], only_from=("sending",), state="waiting", detail=str(cur.get("detail") or "")[:300])
+            return None
+    since = time.time() - (s.get("started") or time.time())
+    if not cur and since > UPD_APP_STALL:
+        return _upd_fail(c, s, f"這台的更新元件 {UPD_APP_STALL // 60} 分鐘都沒有回這一筆的結果")
+    if cur and since > UPD_APP_SLOW:
+        return _upd_fail(c, s, f"超過 {UPD_APP_SLOW // 3600} 小時還停在「{cur.get('detail')}」")
+    STORE.upd_step(c["id"], s["node"], only_from=("sending",), state="waiting", detail=str(cur.get("detail") or "更新中")[:300])
+
+
+UPD_RUN = {"agent": _upd_agent, "rollback": _upd_rollback, "app": _upd_app}
+
+
+def _upd_go(c, s):
+    try:
+        UPD_RUN[c["kind"]](c, s)
+    except Exception as exc:  # noqa: BLE001
+        _upd_fail(c, s, f"主控台處理時出錯：{exc}")
+    finally:
+        with _UPD_LOCK:
+            _UPD_BUSY.discard((c["id"], s["node"]))
+        UPD_WAKE.set()
+
+
+def _upd_keep(c):
+    """持續模式：做完的機器再查一次，版本被還原回去（還原卡）就改回待送。"""
+    if time.time() - (c.get("checked") or 0) < UPD_KEEP_EVERY:
+        return
+    STORE.upd_checked(c["id"])
+    back = 0
+    for s in c["steps"]:
+        if s["state"] != "done":
+            continue
+        if c["kind"] == "agent":
+            code, out = call_node(s["node"], "/self", timeout=8)
+            drift = code == 200 and out.get("sha256") != c["target"]
+        else:
+            code, out = call_node(s["node"], "/self", timeout=8)
+            rows = out.get("app") if code == 200 else None
+            drift = bool(rows) and any(r.get("version") != c["target"] for r in rows)
+        if drift and STORE.upd_step(c["id"], s["node"], only_from=("done",), state="pending", detail="版本被還原回去，重做"):
+            back += 1
+    if back and STORE.upd_state(c["id"], "running", f"{back} 台的版本被還原回去，重做", only_from=("keeping",)):
+        STORE.audit(c["by"], "", "update.keep", c["id"], True, {"redo": back})
+
+
+def upd_tick(now=None):
+    """看每一批該做什麼。工作執行緒每 5 秒（有變化就馬上）叫一次；測試直接呼叫。"""
+    nodes = {n["id"]: n for n in fleet()["nodes"]}
+    for c in STORE.upd_live():
+        steps = c["steps"]
+        if c["state"] == "keeping":
+            _upd_keep(c)
+            continue
+        if c["state"] != "running":
+            continue
+        failed = [s for s in steps if s["state"] == "failed"]
+        if failed:
+            note = f"{failed[0]['name']} 失敗：{failed[0]['error']}"
+            if STORE.upd_state(c["id"], "stopped", note, only_from=("running",)):
+                STORE.audit(c["by"], "", "update.stopped", c["id"], False, {"message": note})
+            continue
+        if all(s["state"] in STORE.UPD_DONE for s in steps):
+            fin = "keeping" if c["opts"].get("keep") else "done"
+            if STORE.upd_state(c["id"], fin, None, only_from=("running",)):
+                STORE.audit(c["by"], "", "update.finished", c["id"], True, {"kind": c["kind"], "state": fin})
+            continue
+        if not in_window(c["opts"].get("window"), now):
+            continue
+        wave = 0 if any(s["wave"] == 0 and s["state"] not in STORE.UPD_DONE for s in steps) else 1
+        with _UPD_LOCK:
+            busy = sum(1 for k in _UPD_BUSY if k[0] == c["id"])
+        room = c["opts"].get("parallel", 4) - busy
+        for s in steps:
+            if room <= 0:
+                break
+            if s["wave"] != wave or s["state"] not in ("pending", "waiting"):
+                continue
+            n = nodes.get(s["node"])
+            if not n or n.get("revoked"):
+                STORE.upd_step(c["id"], s["node"], state="skipped", detail="這台已經不在主控台的清單", finished=time.time())
+                continue
+            if s["state"] == "waiting" and time.time() - (s.get("sent") or 0) < UPD_APP_RESEND:
+                continue
+            if n.get("link") == "push" and not LINK.online(s["node"]):
+                continue
+            if s["state"] == "pending" and s["tries"] and time.time() - (s.get("sent") or 0) < UPD_RETRY:
+                continue
+            with _UPD_LOCK:
+                if (c["id"], s["node"]) in _UPD_BUSY:
+                    continue
+                _UPD_BUSY.add((c["id"], s["node"]))
+            STORE.upd_step(c["id"], s["node"], state="sending", started=s.get("started") or time.time(), finished=None)
+            s = dict(s, state="sending", started=s.get("started") or time.time())
+            threading.Thread(target=_upd_go, args=(c, s), daemon=True).start()
+            room -= 1
+
+
+def upd_worker():
+    STORE.upd_unstick()
+    while True:
+        UPD_WAKE.wait(5)
+        UPD_WAKE.clear()
+        try:
+            upd_tick()
+        except Exception as exc:  # noqa: BLE001
+            print(f"分批更新出錯：{exc}", flush=True)
+
+
 # ---------------------------------------------------------------- 群組設定對齊（清單 #5）
 # 每分鐘（改了群組設定就馬上）把每台所屬群組的設定送過去，附主控台的時間；代理自己分「準備」與「套用」兩段做，
 # 回報兩個版本號與每一步。主動連回的機器不在線就跳過（不排舊指令，等它連上再送）。
@@ -3139,7 +3429,8 @@ def update_overview():
     def probe(n):
         code, out = call_node(n["id"], "/self", timeout=4)
         return {"id": n["id"], "name": n["name"], "online": code == 200, "sha256": out.get("sha256") if code == 200 else None,
-                "os": out.get("os"), "current": code == 200 and out.get("sha256") == sha,
+                "os": out.get("os"), "current": code == 200 and out.get("sha256") == sha, "group": n.get("group") or groups.DEFAULT,
+                "bak": bool(out.get("bak")) if code == 200 else None, "app": out.get("app") if code == 200 else None,
                 "old_agent": code == 404}                 # 太舊的代理沒有 /self：要用安裝程式或部署腳本更新一次
     # 各機同時問、每台最多等 4 秒：幾台離線也不會讓這頁卡上好幾分鐘
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(16, len(fl)))) as ex:
@@ -6089,6 +6380,11 @@ class Handler(BaseHTTPRequestHandler):
                                     "limits": {"steps": AGENT_MAX_STEPS, "seconds": AGENT_MAX_SEC}})
         if path == "/api/update":
             return self._json(200, update_overview())
+        if path == "/api/update/campaigns":
+            items = STORE.upd_list(10)
+            for c in items:
+                c["in_window"] = in_window(c["opts"].get("window"))
+            return self._json(200, {"items": items, "groups": [g["name"] for g in fleet().get("groups", [])]})
         if path == "/api/update/notice":
             return self._json(200, update_notice())
         if path == "/api/modules":
@@ -6806,6 +7102,40 @@ class Handler(BaseHTTPRequestHandler):
             code, out = updater.rollback(STATE_DIR, restart_console)
             self._audit("update.rollback", out.get("version") or "", code == 200, {"message": out.get("error")})
             return self._json(code, out)
+        if path == "/api/update/campaigns":
+            code, out = upd_create(body, self.user or "")
+            self._audit("update.campaign", out.get("id") or "", code == 200,
+                        {"kind": body.get("kind"), "target": out.get("target"), "nodes": len(out.get("steps") or []),
+                         "opts": out.get("opts"), "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/update/campaigns/([0-9a-f]{12})/(pause|resume|retry|cancel)", path)
+        if m:
+            cid, act = m.groups()
+            if not STORE.upd_get(cid):
+                return self._json(404, {"error": "沒有這一批"})
+            if act == "pause":
+                ok = STORE.upd_state(cid, "paused", "管理者暫停", only_from=("running", "keeping"))
+            elif act == "resume":
+                ok = STORE.upd_state(cid, "running", None, only_from=("paused",))
+            elif act == "retry":
+                STORE.upd_retry_failed(cid)
+                ok = STORE.upd_state(cid, "running", None, only_from=("stopped", "paused"))
+            else:
+                ok = STORE.upd_cancel(cid)
+            self._audit("update.campaign_" + act, cid, ok)
+            UPD_WAKE.set()
+            return self._json(200 if ok else 409, STORE.upd_get(cid) if ok else {"error": "這一批現在的狀態不能這樣做"})
+        m = re.fullmatch(r"/api/update/campaigns/([0-9a-f]{12})/skip/([\w.-]+)", path)
+        if m:
+            cid, nid = m.groups()
+            ok = STORE.upd_step(cid, nid, only_from=("pending", "waiting", "failed"), state="skipped", detail="管理者略過",
+                                finished=time.time())
+            c = STORE.upd_get(cid)
+            if ok and c and c["state"] == "stopped" and not any(x["state"] == "failed" for x in c["steps"]):
+                STORE.upd_state(cid, "running", None, only_from=("stopped",))
+            self._audit("update.step_skip", nid, ok, {"campaign": cid})
+            UPD_WAKE.set()
+            return self._json(200 if ok else 409, STORE.upd_get(cid) if ok else {"error": "這台現在不能略過（正在送或已經結束）"})
         m = re.fullmatch(r"/api/update/agent/([\w.-]+)", path)
         if m:
             data, sha = updater.bundled_agent()
@@ -7743,6 +8073,7 @@ def main():
     threading.Thread(target=safety_worker, daemon=True).start()
     if DESKTOP:
         threading.Thread(target=chats_clear_worker, daemon=True).start()
+    threading.Thread(target=upd_worker, daemon=True).start()
     threading.Thread(target=MIRROR.worker, daemon=True).start()
     threading.Thread(target=issue_worker, daemon=True).start()
     ALIGN_WAKE.set()

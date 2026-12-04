@@ -4970,8 +4970,8 @@ async function settingsUpdate(wrap) {
   body.textContent = "";
   body.appendChild(el("div", "tiles light", null));
   const tiles = body.lastChild;
-  tiles.append(tileOf("主控台版本", ov.current || "未知", `來源：github.com/${ov.repo}`),
-    tileOf("各機代理", `${ov.nodes.filter((n) => n.current).length}/${ov.nodes.length} 台是最新`, "跟主控台隨附的那一份比"));
+  const agentsTile = tileOf("各機代理", `${ov.nodes.filter((n) => n.current).length}/${ov.nodes.length} 台是最新`, "跟主控台隨附的那一份比");
+  tiles.append(tileOf("主控台版本", ov.current || "未知", `來源：github.com/${ov.repo}`), agentsTile);
   const jobBox = el("div");
   body.appendChild(jobBox);
   const drawJob = (job) => {
@@ -5070,17 +5070,21 @@ async function settingsUpdate(wrap) {
     body.appendChild(rb);
   }
 
-  // ---- 各機代理
-  body.appendChild(el("h4", "pick-h", "各機代理"));
+  // ---- 分批更新（清單 #30）：放在各機清單前面，一次更新很多台是最常做的事
+  const camps = updCampaignList(() => redrawNodes());
+  body.append(updCampaignForm(ov, camps.refresh), camps.box);
+
+  // ---- 各機：代理與桌面App
+  body.appendChild(el("h4", "pick-h", "各機代理與桌面App"));
   const tb = el("table", "api-table");
-  tb.innerHTML = "<thead><tr><th>機器</th><th>狀態</th><th></th></tr></thead>";
+  tb.innerHTML = "<thead><tr><th>機器</th><th>群組</th><th>代理</th><th>桌面App</th><th></th></tr></thead>";
   const tbody = el("tbody");
-  ov.nodes.forEach((n) => {
+  const nodeRow = (n) => {
     const tr = el("tr");
-    tr.appendChild(el("td", null, n.name));
+    tr.append(el("td", null, n.name), el("td", "small", n.group || ""));
     const stTd = el("td", "small " + (n.current ? "ok-t" : "warn-t"), !n.online ? (n.old_agent ? "代理太舊（沒有線上更新），請用安裝程式或部署腳本更新一次" : "連不上")
       : n.current ? "最新" : `跟主控台隨附的不同（${(n.sha256 || "").slice(0, 8)}）`);
-    tr.appendChild(stTd);
+    tr.append(stTd, el("td", "small", updAppText(n)));
     const td = el("td", "row-acts");
     if (n.online && !n.current) {
       const b = el("button", "btn sm primary", "更新這台代理");
@@ -5105,12 +5109,272 @@ async function settingsUpdate(wrap) {
       };
       td.appendChild(b);
     }
+    if (n.online && n.bak) {
+      const rb = el("button", "btn sm", "退回上一版");
+      rb.onclick = () => modal({ title: `${n.name}：代理退回上一版`, bodyNode: el("p", null, "換回上次更新前的那一份代理並重新啟動；結果在上面「最近的分批更新」看得到。再退一次會回到現在這一版。"),
+        confirmText: "退回", danger: true, onConfirm: async () => {
+          try { await api("/api/update/campaigns", { method: "POST", body: { kind: "rollback", scope: { nodes: [n.id] }, canary: 0 } }); } catch (ex) { toast(ex.message, "bad"); return; }
+          toast("已排進分批更新", "ok");
+          camps.refresh();
+        } });
+      td.appendChild(rb);
+    }
     tr.appendChild(td);
+    return tr;
+  };
+  const rowSig = (n) => JSON.stringify([n.name, n.group, n.online, n.current, n.sha256, n.bak, n.app, n.old_agent]);
+  const rows = new Map();
+  ov.nodes.forEach((n) => {
+    const tr = nodeRow(n);
+    rows.set(n.id, { tr, sig: rowSig(n) });
     tbody.appendChild(tr);
   });
+  // 分批更新有機器做完時呼叫：只換內容變了的那幾列與台數，不整張重畫
+  const redrawNodes = async () => {
+    let r;
+    try { r = await api("/api/update"); } catch (_) { return; }
+    if (S.view !== v) return;
+    const cnt = agentsTile.querySelector(".v");
+    const text = `${r.nodes.filter((n) => n.current).length}/${r.nodes.length} 台是最新`;
+    if (cnt && cnt.textContent !== text) cnt.textContent = text;
+    r.nodes.forEach((n) => {
+      const old = rows.get(n.id);
+      const sig = rowSig(n);
+      if (old?.sig === sig) return;
+      const tr = nodeRow(n);
+      if (old) old.tr.replaceWith(tr); else tbody.appendChild(tr);
+      rows.set(n.id, { tr, sig });
+    });
+  };
   tb.appendChild(tbody);
   body.appendChild(tb);
   if (["checking", "downloading", "installing", "applying", "restarting"].includes(ov.job?.state)) watchJob();
+}
+
+function updAppText(n) {
+  if (!n.online) return "";
+  if (n.app == null) return "—";
+  if (!n.app.length) return "沒有安裝";
+  return n.app.map((r) => (r.user ? `${r.version}（${String(r.user).split("\\").pop()}）` : r.version)).join("、");
+}
+
+const UPD_KIND = { agent: "代理換成主控台隨附的版本", app: "桌面App換成", rollback: "代理退回上一版" };
+const UPD_STATE = { running: ["進行中", "info"], paused: ["已暫停", "warn"], stopped: ["失敗停下", "bad"], keeping: ["持續中", "ok"],
+  done: ["完成", "ok"], canceled: ["已取消", ""] };
+const UPD_STEP = { pending: "待做", sending: "進行中", waiting: "等待中", done: "完成", skipped: "略過", failed: "失敗",
+  superseded: "被新的一批取代", canceled: "已取消" };
+const UPD_STEP_CLS = { done: "ok-t", failed: "bad-t", waiting: "warn-t", sending: "info-t" };
+
+function updCampaignForm(ov, refresh) {
+  const box = el("div", "upd-batch");
+  box.appendChild(el("h4", "pick-h", "分批更新"));
+  box.appendChild(el("p", "small muted", "一次更新很多台：先試前幾台（先導），全部成功才做其餘；任何一台失敗整批停下，等你看過原因再決定重試、略過或取消。離線的機器等它連上再做。"));
+  const grid = el("div", "upd-grid");
+  const fKind = selectInput([["agent", UPD_KIND.agent], ["app", "更新桌面App"], ["rollback", UPD_KIND.rollback]], "agent");
+  const fVer = textInput("", "留空＝GitHub 最新正式版，例 2026.12.1");
+  const verBox = fieldBox("桌面App版本", fVer, "每台自己問 GitHub 拿安裝檔與官方 sha256，核對過才裝；使用者開著App就等關掉，不替人關");
+  const fScope = selectInput([["all", "全部機器"], ["groups", "指定群組"], ["nodes", "指定機器"]], "all");
+  const fCanary = numInput(1);
+  fCanary.step = "1";
+  const fPar = numInput(4);
+  fPar.step = "1";
+  fPar.min = "1";
+  grid.append(fieldBox("要做什麼", fKind), verBox, fieldBox("範圍", fScope), fieldBox("先導台數", fCanary, "這幾台先做，成功了才做其餘"),
+    fieldBox("同時幾台", fPar));
+  box.appendChild(grid);
+  const pick = el("div", "upd-pick");
+  box.appendChild(pick);
+  const groupsList = [...new Set(ov.nodes.map((n) => n.group).filter(Boolean))];
+  const boxes = new Map();
+  const drawPick = () => {
+    pick.textContent = "";
+    boxes.clear();
+    const items = fScope.value === "groups" ? groupsList.map((g) => [g, `${g}（${ov.nodes.filter((n) => n.group === g).length} 台）`])
+      : fScope.value === "nodes" ? ov.nodes.map((n) => [n.id, n.name]) : [];
+    items.forEach(([val, label]) => {
+      const cb = el("input");
+      cb.type = "checkbox";
+      boxes.set(val, cb);
+      const row = el("label", "upd-check");
+      row.append(cb, document.createTextNode(label));
+      pick.appendChild(row);
+    });
+  };
+  const fWinOn = el("input");
+  fWinOn.type = "checkbox";
+  const fFrom = el("input");
+  fFrom.type = "time";
+  fFrom.value = "22:00";
+  const fTo = el("input");
+  fTo.type = "time";
+  fTo.value = "06:00";
+  const winRow = el("div", "upd-win");
+  const winLabel = el("label", "upd-check");
+  winLabel.append(fWinOn, document.createTextNode("只在這個時段做（主控台這台的時間，可以跨午夜）"));
+  winRow.append(winLabel, fFrom, el("span", "small muted", "到"), fTo);
+  const fKeep = el("input");
+  fKeep.type = "checkbox";
+  const keepRow = el("label", "upd-check");
+  keepRow.append(fKeep, document.createTextNode("持續（還原卡教室）：做完之後每 10 分鐘再查，重開機被還原回舊版就重做"));
+  box.append(winRow, keepRow);
+  const sync = () => {
+    verBox.hidden = fKind.value !== "app";
+    keepRow.hidden = fKind.value === "rollback";
+    fFrom.disabled = fTo.disabled = !fWinOn.checked;
+  };
+  fKind.onchange = sync;
+  fWinOn.onchange = sync;
+  fScope.onchange = drawPick;
+  sync();
+  const err = el("div");
+  const go = el("button", "btn primary", "開始分批更新");
+  box.append(go, err);
+  go.onclick = () => {
+    errNote(err, "");
+    const picked = [...boxes].filter(([, cb]) => cb.checked).map(([k]) => k);
+    if (fScope.value !== "all" && !picked.length) { errNote(err, fScope.value === "groups" ? "勾選至少一個群組" : "勾選至少一台機器"); return; }
+    const ver = fVer.value.trim();
+    if (fKind.value === "app" && ver && !/^\d{4}\.\d{1,2}\.\d{1,3}$/.test(ver)) { errNote(err, "版本號要像 2026.12.1；留空就用 GitHub 最新正式版"); return; }
+    const canary = Math.max(0, parseInt(fCanary.value, 10) || 0);
+    const par = Math.max(1, parseInt(fPar.value, 10) || 1);
+    const count = fScope.value === "all" ? ov.nodes.length : fScope.value === "nodes" ? picked.length
+      : ov.nodes.filter((n) => picked.includes(n.group)).length;
+    const scope = fScope.value === "all" ? { all: true } : { [fScope.value]: picked };
+    const body = { kind: fKind.value, scope, canary, parallel: par, keep: fKeep.checked && fKind.value !== "rollback",
+      window: fWinOn.checked ? { start: fFrom.value, end: fTo.value } : null, ...(fKind.value === "app" && ver ? { version: ver } : {}) };
+    const what = fKind.value === "app" ? `桌面App換成 ${ver || "GitHub 最新正式版"}` : UPD_KIND[fKind.value];
+    const plan = [`${what}，範圍約 ${count} 台。`, canary ? `先做 ${Math.min(canary, count)} 台，全部成功才做其餘；` : "不先試，直接分批做；",
+      `同時最多 ${par} 台，任何一台失敗就整批停下。`, body.window ? `只在 ${body.window.start}～${body.window.end} 之間做。` : "",
+      body.keep ? "做完之後持續檢查，被還原就重做。" : ""].join("");
+    modal({ title: "開始分批更新", bodyNode: el("p", null, plan), confirmText: "開始", onConfirm: async () => {
+      try { await api("/api/update/campaigns", { method: "POST", body }); } catch (ex) { errNote(err, ex.message); return; }
+      toast("已開始分批更新", "ok");
+      refresh();
+    } });
+  };
+  return box;
+}
+
+// 最近的分批更新：每 4 秒（有在跑的才這麼勤）只換有變的字，不整個重畫
+function updCampaignList(onSettled) {
+  const box = el("div", "upd-camps");
+  box.appendChild(el("h4", "pick-h", "最近的分批更新"));
+  const list = el("div", "upd-list");
+  const empty = el("p", "small muted", "還沒有分批更新的紀錄。");
+  box.append(list, empty);
+  const views = new Map();
+  const v = S.view;
+  let timer = null;
+  let settled = null;
+  const setText = (node, text, cls) => {
+    if (node.textContent !== text) node.textContent = text;
+    if (cls !== undefined && node.className !== cls) node.className = cls;
+  };
+  const act = async (url, label) => {
+    try { await api(url, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); return; }
+    toast(label, "ok");
+    refresh();
+  };
+  const build = (c) => {
+    const root = el("div", "upd-camp");
+    const head = el("div", "upd-camp-head");
+    const title = el("strong", null, (c.kind === "app" ? `${UPD_KIND.app} ${c.target}` : UPD_KIND[c.kind]));
+    const chip = el("span", "chip");
+    const prog = el("span", "small");
+    const when = el("span", "small muted", `${new Date(c.created * 1000).toLocaleString(uiLocale(), { hour12: false })}　${c.by || ""}`);
+    head.append(title, chip, prog, when);
+    const note = el("p", "note");
+    const acts = el("div", "row-acts");
+    const tb = el("table", "api-table");
+    tb.innerHTML = "<thead><tr><th>機器</th><th>順序</th><th>狀態</th><th>說明</th><th></th></tr></thead>";
+    const tbody = el("tbody");
+    tb.appendChild(tbody);
+    const rows = new Map();
+    c.steps.forEach((s) => {
+      const tr = el("tr");
+      const st = el("td", "small");
+      const detail = el("td", "small");
+      const btn = el("td", "row-acts");
+      tr.append(el("td", null, s.name), el("td", "small", s.wave === 0 ? "先導" : "其餘"), st, detail, btn);
+      tbody.appendChild(tr);
+      rows.set(s.node, { st, detail, btn, state: null });
+    });
+    const more = el("details", "upd-steps");
+    more.append(el("summary", null, "各台進度"), tb);
+    root.append(head, note, acts, more);
+    return { root, chip, prog, note, acts, rows, state: null };
+  };
+  const draw = (items) => {
+    empty.hidden = items.length > 0;
+    items.forEach((c, i) => {
+      let w = views.get(c.id);
+      if (!w) {
+        w = build(c);
+        views.set(c.id, w);
+        list.insertBefore(w.root, list.children[i] || null);
+      }
+      const [label, tone] = UPD_STATE[c.state] || [c.state, ""];
+      setText(w.chip, label, "chip " + tone);
+      const fin = c.steps.filter((s) => s.state === "done").length;
+      const skip = c.steps.filter((s) => s.state === "skipped").length;
+      setText(w.prog, `${fin}／${c.steps.length} 台完成${skip ? `，略過 ${skip}` : ""}`);
+      const why = c.state === "stopped" ? c.note : c.state === "running" && !c.in_window && c.opts.window
+        ? `等時段：${c.opts.window.start}～${c.opts.window.end}` : c.state === "keeping" ? "做完了，持續檢查中（被還原就重做）" : c.note || "";
+      setText(w.note, why || "", "note " + (c.state === "stopped" ? "bad" : "warn"));
+      w.note.hidden = !why;
+      if (w.state !== c.state) {
+        w.state = c.state;
+        w.acts.textContent = "";
+        const b = (t, path, msg, cls = "btn sm") => { const x = el("button", cls, t); x.onclick = () => act(`/api/update/campaigns/${c.id}/${path}`, msg); w.acts.appendChild(x); };
+        if (c.state === "running" || c.state === "keeping") b("暫停", "pause", "已暫停");
+        if (c.state === "paused") b("繼續", "resume", "已繼續", "btn sm primary");
+        if (c.state === "stopped") b("重試失敗的", "retry", "重試中", "btn sm primary");
+        if (["running", "paused", "stopped", "keeping"].includes(c.state)) {
+          const x = el("button", "btn sm danger", "取消這一批");
+          x.onclick = () => modal({ title: "取消這一批", bodyNode: el("p", null, "還沒做的機器不再做；已經做完的不會退回（要退回請另開一批「代理退回上一版」）。"),
+            confirmText: "取消這一批", danger: true, onConfirm: () => act(`/api/update/campaigns/${c.id}/cancel`, "已取消") });
+          w.acts.appendChild(x);
+        }
+        if (c.state === "stopped" || c.steps.some((s) => s.state === "waiting")) w.root.querySelector("details").open = true;
+      }
+      c.steps.forEach((s) => {
+        const r = w.rows.get(s.node);
+        if (!r) return;
+        setText(r.st, UPD_STEP[s.state] || s.state, "small " + (UPD_STEP_CLS[s.state] || ""));
+        setText(r.detail, s.state === "failed" || (s.state === "pending" && s.error) ? (s.error || "") : (s.detail || ""));
+        const canSkip = ["pending", "waiting", "failed"].includes(s.state) && ["running", "paused", "stopped"].includes(c.state);
+        if (r.state !== `${s.state}|${canSkip}`) {
+          r.state = `${s.state}|${canSkip}`;
+          r.btn.textContent = "";
+          if (canSkip) {
+            const x = el("button", "btn sm", "略過這台");
+            x.onclick = () => act(`/api/update/campaigns/${c.id}/skip/${encodeURIComponent(s.node)}`, `已略過 ${s.name}`);
+            r.btn.appendChild(x);
+          }
+        }
+      });
+    });
+    const keep = new Set(items.map((c) => c.id));
+    [...views.keys()].filter((k) => !keep.has(k)).forEach((k) => { views.get(k).root.remove(); views.delete(k); });
+  };
+  const refresh = async () => {
+    clearTimeout(timer);
+    if (S.view !== v || (timer !== null && !box.isConnected)) return;
+    let r = null;
+    try { r = await api("/api/update/campaigns"); } catch (_) { r = null; }
+    if (S.view !== v) return;
+    if (r) {
+      draw(r.items);
+      // 有機器做完（或退回）就請版本表重抓：只比對簽名，沒變就不動
+      const sig = r.items.map((c) => c.steps.filter((s) => s.state === "done").map((s) => `${c.id}:${s.node}:${s.finished}`).join()).join("|");
+      if (settled !== null && sig !== settled && onSettled) onSettled();
+      settled = sig;
+    }
+    const live = r?.items.some((c) => ["running", "paused", "stopped", "keeping"].includes(c.state));
+    timer = setTimeout(refresh, live ? 4000 : 15000);
+  };
+  refresh();
+  return { box, refresh };
 }
 
 function card(title, sub) {
