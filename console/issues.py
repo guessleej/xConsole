@@ -112,7 +112,8 @@ def send_mail(smtp, password, to, subject, text):
 class Issues:
     def __init__(self, path, files_dir, mailer=None, background=True):
         self.path, self.files_dir = path, files_dir
-        self.lock = threading.Lock()
+        # 同一條連線由請求與背景寄信執行緒共用，每次讀寫都要拿這把鎖，否則同時讀會讀壞
+        self.lock = threading.RLock()
         new = not os.path.exists(path)
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         if new:
@@ -136,7 +137,8 @@ class Issues:
         return d
 
     def get(self, iid):
-        r = self.db.execute("SELECT * FROM issues WHERE id=?", (int(iid),)).fetchone()
+        with self.lock:
+            r = self.db.execute("SELECT * FROM issues WHERE id=?", (int(iid),)).fetchone()
         return self._row(r) if r else None
 
     def _set(self, iid, **kv):
@@ -146,7 +148,8 @@ class Issues:
         if "checking" in kv:
             kv["checking"] = int(bool(kv["checking"]))
         cols = ", ".join(f"{k}=?" for k in kv)
-        self.db.execute(f"UPDATE issues SET {cols} WHERE id=?", (*kv.values(), int(iid)))
+        with self.lock:
+            self.db.execute(f"UPDATE issues SET {cols} WHERE id=?", (*kv.values(), int(iid)))
 
     def rows(self, state=None, by=None, limit=200):
         q, args = "SELECT * FROM issues", []
@@ -160,7 +163,9 @@ class Issues:
         if conds:
             q += " WHERE " + " AND ".join(conds)
         q += " ORDER BY id DESC LIMIT ?"
-        return [self._row(r) for r in self.db.execute(q, (*args, int(limit))).fetchall()]
+        with self.lock:
+            got = self.db.execute(q, (*args, int(limit))).fetchall()
+        return [self._row(r) for r in got]
 
     # ---- 回報
     def submit(self, user, role, body, cfg, now=None):

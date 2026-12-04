@@ -78,6 +78,8 @@ jobs:
         run: python console/test_cmdfloor.py
       - name: Intel 顯示卡、SSD 判斷、引擎續傳與手動匯入、畫圖參考圖與多張
         run: python agent/test_gaps.py
+      - name: 執行頁效能選項與崩潰處理（KV精度跟著准入、啟動參數、兼容模式分級、引擎與顯示卡配不配、下載剩餘時間）
+        run: python agent/test_run_perf.py
       - name: 對話附件抽文字（PDF、Word、Excel、PowerPoint、純文字）
         run: python console/test_extract.py
       - name: 遠端畫圖服務連線層（金鑰只走標頭、不跟轉址、HTTPS驗證與匯入CA）

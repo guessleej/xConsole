@@ -155,7 +155,7 @@ def main():
     check("執行頁：沒有推理引擎時直接提示、給一鍵安裝與匯入安裝包", "先安裝推理引擎" in pages and "eng.llama_server === false" in pages
           and "importOpen: true" in pages and "opts.importOpen" in app)
     log = fn_body(pages, "function runLogBox(")
-    check("執行頁：執行日誌只接新增的行（不在每次輪詢清空重畫）", "createTextNode" in log and "d.open" in log
+    check("執行頁：執行日誌只接新增的行（不在每次輪詢清空重畫）", "add.forEach((ln) => pre.appendChild(logLine(ln)))" in log and "d.open" in log
           and log.count('pre.textContent = ""') <= 1 and 'addEventListener("toggle"' in log)
     check("  載入中顯示 llama-server 最後一行記錄", "r.last_line" in pages and "load-last" in pages)
     check("頂列有「更新到 vX」按鈕（預設藏起來，只有管理員會打開）", 'id="upd-top"' in html and re.search(r'id="upd-top"[^>]*hidden', html)

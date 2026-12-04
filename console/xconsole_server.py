@@ -152,8 +152,9 @@ VIEWER_ROUTES = [
 ]
 # 維運：檢視能用的，再加上換模型、啟動停止重啟、套用情境、改群組設定。不能加機器、不能改帳號、不能下載或刪模型、不能改欄位
 OPERATOR_ROUTES = [
-    ("POST", r"/api/node/[\w.-]+/slot/[\w.-]+/(start|stop|restart|model)"),
+    ("POST", r"/api/node/[\w.-]+/slot/[\w.-]+/(start|stop|restart|model|crash/dismiss)"),
     ("POST", r"/api/node/[\w.-]+/(all/(start|stop|restart)|admit/[\w.-]+|profile/[\w.-]+)"),
+    ("POST", r"/api/node/[\w.-]+/llama/(prefs|safe/reset)"),     # 執行頁：崩潰自動重啟、恢復一般模式
     ("POST", r"/api/node/[\w.-]+/slots/add"),         # 只限空欄位：這台還沒有欄位時，按「啟動模型」會先自動建一格
     ("POST", r"/api/groups/[0-9a-f]{8}/(update|rollback)"),
     ("POST", r"/api/groups/[0-9a-f]{8}/rejoin/[\w.-]{1,64}/(approve|reject)"),   # 那間教室的老師也能核准接回
@@ -8066,8 +8067,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(*call_node(m.group(1), f"/slot/{m.group(2)}/progress", timeout=15))
         m = re.fullmatch(r"/api/node/([\w.-]+)/llama/args", path)
         if m:
-            q = (parse_qs(urlparse(self.path).query).get("model") or [""])[0]
-            return self._json(*call_node(m.group(1), "/llama/args?model=" + urllib.parse.quote(q[:400]), timeout=30))
+            qs = parse_qs(urlparse(self.path).query)
+            q = (qs.get("model") or [""])[0]
+            # 執行頁現在選的上下文與效能選項：還沒啟動也看得到「按下啟動會用的」完整指令
+            extra = "".join(f"&{k}=" + urllib.parse.quote((qs.get(k) or [""])[0][:12])
+                            for k in ("ctx", "fa", "kv", "spec") if (qs.get(k) or [""])[0])
+            return self._json(*call_node(m.group(1), "/llama/args?model=" + urllib.parse.quote(q[:400]) + extra, timeout=60))
         m = re.fullmatch(r"/api/node/([\w.-]+)/(agent|library|comfy)/browse", path)
         if m:
             q = (parse_qs(urlparse(self.path).query).get("path") or [""])[0]
@@ -8990,7 +8995,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/slot/([\w.-]+)/model", path)
         if m:
             want = {k: body.get(k) for k in ("pack", "native", "engine", "model", "ctx", "gpus", "force", "allow_disk",
-                                             "thinking", "lan") if k in body}
+                                             "thinking", "lan", "fa", "kv", "spec") if k in body}
             # 載幾十 GB 的模型加上失敗時的還原，最久可能各要十幾分鐘
             code, out = call_node(m.group(1), f"/slot/{m.group(2)}/model", "POST", want, timeout=2000)
             self._audit("model.swap", f"{m.group(1)}/{m.group(2)}", code == 200,
@@ -9000,7 +9005,27 @@ class Handler(BaseHTTPRequestHandler):
                          "force": bool(body.get("force")), "blocked": code == 409 and "admit" in out,
                          "allow_disk": body.get("allow_disk") is True, "disk_mode": out.get("disk_mode"),
                          "thinking": body.get("thinking"), "lan": body.get("lan"),
+                         "fa": body.get("fa"), "kv": body.get("kv"), "spec": body.get("spec"),
                          "reverted": out.get("reverted"), "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/slot/([\w.-]+)/crash/dismiss", path)
+        if m:
+            code, out = call_node(m.group(1), f"/slot/{m.group(2)}/crash/dismiss", "POST", {}, timeout=20)
+            self._audit("slot.crash_dismiss", f"{m.group(1)}/{m.group(2)}", code == 200, {"message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/llama/(prefs|safe/reset)", path)
+        if m:
+            sub = m.group(2)
+            send = {"auto_restart": body.get("auto_restart")} if sub == "prefs" else {"model": str(body.get("model") or "")[:400]}
+            code, out = call_node(m.group(1), f"/llama/{sub}", "POST", send, timeout=60)
+            self._audit("llama.prefs" if sub == "prefs" else "llama.safe_reset", m.group(1), code == 200,
+                        {**send, "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/engine/cpu", path)
+        if m:
+            # 改用CPU版引擎：整台改成只用CPU並重裝引擎，跟機器設定同一級，只有管理員能做
+            code, out = call_node(m.group(1), "/engine/cpu", "POST", {}, timeout=60)
+            self._audit("engine.cpu", m.group(1), code == 200, {"message": out.get("error")})
             return self._json(code, out)
         # ---- API 串接：網址、模型名稱、上下文、金鑰（改完重啟並驗證，失敗自動換回）
         m = re.fullmatch(r"/api/node/([\w.-]+)/apiinfo/([\w.-]+)/settings", path)
