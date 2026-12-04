@@ -3525,7 +3525,7 @@ async function openSdRemote(after) {
     const fName = textInput(s?.name || "", "例：設計部的 Forge");
     fName.maxLength = 40;
     const fKind = selectInput(Object.entries(kinds), s?.kind || "a1111");
-    const fUrl = textInput(s?.url || "", "例：http://192.168.1.20:7860 或 https://api.example.com/v1");
+    const fUrl = textInput(s?.url || "", "例：http://sd-server.lan:7860 或 https://api.example.com/v1");
     const fKey = el("input");
     fKey.type = "password";
     fKey.autocomplete = "new-password";

@@ -3384,7 +3384,7 @@
 "pattern": false
 },
 {
-"zh": "例：http://192.168.1.20:7860 或 https://api.example.com/v1",
+"zh": "例：http://sd-server.lan:7860 或 https://api.example.com/v1",
 "pattern": false
 },
 {
@@ -19172,7 +19172,7 @@
 "pattern": false
 },
 {
-"zh": "網址要填，例：http://192.168.1.20:7860 或 https://api.example.com/v1",
+"zh": "網址要填，例：http://sd-server.lan:7860 或 https://api.example.com/v1",
 "pattern": false
 },
 {

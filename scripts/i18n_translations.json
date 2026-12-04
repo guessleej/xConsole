@@ -34904,11 +34904,6 @@
 "ja": "例：デザイン部の Forge",
 "ko": "예: 디자인팀 Forge"
 },
-"例：http://192.168.1.20:7860 或 https://api.example.com/v1": {
-"en": "e.g. http://192.168.1.20:7860 or https://api.example.com/v1",
-"ja": "例：http://192.168.1.20:7860 または https://api.example.com/v1",
-"ko": "예: http://192.168.1.20:7860 또는 https://api.example.com/v1"
-},
 "已設定（留空＝不換）": {
 "en": "Set (leave blank to keep)",
 "ja": "設定済み（空欄＝変更しない）",
@@ -35349,11 +35344,6 @@
 "ja": "OpenAI 互換",
 "ko": "OpenAI 호환"
 },
-"網址要填，例：http://192.168.1.20:7860 或 https://api.example.com/v1": {
-"en": "A URL is required, e.g. http://192.168.1.20:7860 or https://api.example.com/v1",
-"ja": "URL は必須です。例：http://192.168.1.20:7860 または https://api.example.com/v1",
-"ko": "URL은 필수입니다. 예: http://192.168.1.20:7860 또는 https://api.example.com/v1"
-},
 "對方沒回圖片（或回的不是PNG、JPEG、WebP）": {
 "en": "The service returned no image (or not PNG, JPEG or WebP)",
 "ja": "相手から画像が返りませんでした（または PNG、JPEG、WebP ではありません）",
@@ -35763,5 +35753,15 @@
 "en": "This remote service doesn't take reference images, so the selected images won't be used; a new image is drawn from the prompt",
 "ja": "このリモートサービスは参照画像を受け付けないため、選択した画像は使いません。プロンプトから新しく描きます",
 "ko": "이 원격 서비스는 참조 이미지를 받지 않아 선택한 이미지는 쓰지 않습니다. 프롬프트로 새로 그립니다"
+},
+"例：http://sd-server.lan:7860 或 https://api.example.com/v1": {
+"en": "e.g. http://sd-server.lan:7860 or https://api.example.com/v1",
+"ja": "例：http://sd-server.lan:7860 または https://api.example.com/v1",
+"ko": "예: http://sd-server.lan:7860 또는 https://api.example.com/v1"
+},
+"網址要填，例：http://sd-server.lan:7860 或 https://api.example.com/v1": {
+"en": "A URL is required, e.g. http://sd-server.lan:7860 or https://api.example.com/v1",
+"ja": "URL は必須です。例：http://sd-server.lan:7860 または https://api.example.com/v1",
+"ko": "URL은 필수입니다. 예: http://sd-server.lan:7860 또는 https://api.example.com/v1"
 }
 }

@@ -30,7 +30,7 @@ def check_url(url):
     """回 (正規化後的網址, 錯誤)。網址可帶路徑（反向代理掛在子路徑），不准帶帳密與查詢字串。"""
     url = str(url or "").strip().rstrip("/")
     if not url or len(url) > 300 or comfy.URL_RX.search(url):
-        return None, "網址要填，例：http://192.168.1.20:7860 或 https://api.example.com/v1"
+        return None, "網址要填，例：http://sd-server.lan:7860 或 https://api.example.com/v1"
     u = urlparse(url)
     if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password or u.query or u.fragment:
         return None, "網址只收 http(s)://主機:埠/路徑（不能帶帳密、查詢字串）"
