@@ -144,7 +144,7 @@ def main():
     case("清單欄位：兩個主體不收", R.check_sd_fields(two)[1], "要有、而且只能有一個主體（完整模型或擴散模型）")
     bad = {**flux_in, "parts": [{"role": "diffusion", "repo": FLUX["repo"], "path": "../../etc/passwd.gguf"}]}
     case("清單欄位：檔名有 .. 不收", "要填" in (R.check_sd_fields(bad)[1] or ""), True)
-    case("清單欄位：影片影格數要 8n+1", R.check_sd_defaults({"frames": 32}, "video")[1], "影格數 1～241 且是 8 的倍數加 1，每秒格數 1～60")
+    case("清單欄位：影片影格數要 8n+1", R.check_sd_defaults({"frames": 32}, "video")[1], "影格數 1～488、而且是 8 的倍數加 1（最長 20 秒）")
     # ---- 與代理同一份常數
     case("中國來源比對：主控台與代理同一條", R.SD_CN_RX.pattern, A.SD_CN_RX.pattern)
     case("計算緩衝、sd-cli 自用量：兩邊一致", (R.SD_COMPUTE, R.SD_RAM_SELF), (A.SD_COMPUTE, A.SD_RAM_SELF))

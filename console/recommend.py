@@ -670,6 +670,8 @@ SD_CN_RX = re.compile(r"(?<![a-z0-9])(qwen|wan|z[-_ ]?image|hunyuan|minimax|hidr
                       r"moonshot|baichuan|internlm|doubao)(?![a-z])", re.I)
 SD_COMPUTE = {"image": 2.0, "video": 0.3}
 SD_RAM_SELF = 2.0
+SD_MAX_SIDE = {"image": 4096, "video": 2048}
+SD_MAX_SECS = 20
 SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w*?|BF16|F16|F32|FP16|FP8\w*)\.(?:gguf|safetensors|sft)$", re.I)
 SAFE_PATH_RX = re.compile(r"[\w.+-]+(?:/[\w.+-]+)*")
 
@@ -817,13 +819,67 @@ def sd_edit_cap(kind, defaults):
     return "draw"
 
 
+def sd_video_caps(kind, defaults, tags):
+    """影片模型能吃什麼圖：i2v（照一張圖動起來）、t2v（不給圖也能產）、end_frame（首尾幀）、refs（多圖參考）、hd（能到720P）。
+    由清單的標籤與defaults推出來；不在清單上的只看defaults，720P與首尾幀當作不支援。"""
+    if kind != "video":
+        return None
+    d, t = defaults or {}, set(tags or [])
+    return {"i2v": bool(d.get("needs_image") or d.get("image") == "ref" or "圖生影片" in t),
+            "t2v": not d.get("needs_image"), "end_frame": "首尾幀" in t, "refs": d.get("image") == "ref", "hd": "720P" in t}
+
+
+# 匯入的模型檔從檔名認家族：順序有意義（改圖版要排在同家族之前，ref2va要排在fl2va之前，TI2V要排在I2V之前）
+SD_FAMILY_RX = [
+    (re.compile(r"qwen[-_. ]?image[-_. ]?edit", re.I), "unsloth/Qwen-Image-Edit-2511-GGUF"),
+    (re.compile(r"qwen[-_. ]?image", re.I), "QuantStack/Qwen-Image-GGUF"),
+    (re.compile(r"z[-_. ]?image", re.I), "leejet/Z-Image-Turbo-GGUF"),
+    (re.compile(r"flux[-_. ]?2|klein", re.I), "leejet/FLUX.2-klein-4B-GGUF"),
+    (re.compile(r"flux[-_. ]?1|flux[-_. ]?(?:schnell|dev)", re.I), "leejet/FLUX.1-schnell-gguf"),
+    (re.compile(r"chroma", re.I), "silveroxides/Chroma-GGUF"),
+    (re.compile(r"sd[-_. ]?3[-_. ]?5|stable[-_. ]?diffusion[-_. ]?3", re.I), "second-state/stable-diffusion-3.5-medium-GGUF"),
+    (re.compile(r"v1[-_. ]?5|sd[-_. ]?1[-_. ]?5", re.I), "second-state/stable-diffusion-v1-5-GGUF"),
+    (re.compile(r"ref2va", re.I), "leejet/MiniMax-H3-GGUF"),
+    (re.compile(r"minimax[-_. ]?h3|fl2va", re.I), "unsloth/MiniMax-H3-GGUF"),
+    (re.compile(r"ltx", re.I), "unsloth/LTX-2.3-GGUF"),
+    (re.compile(r"ti2v", re.I), "QuantStack/Wan2.2-TI2V-5B-GGUF"),
+    (re.compile(r"wan[-_. ]?2[-_. ]?2.{0,40}i2v|i2v.{0,40}a14b", re.I), "QuantStack/Wan2.2-I2V-A14B-GGUF"),
+    (re.compile(r"wan[-_. ]?2[-_. ]?1", re.I), "Comfy-Org/Wan-2.1"),
+]
+
+
+def sd_guess(name, catalog):
+    """匯入檔名對到清單上哪一顆（回repo），認不出回None讓使用者自己選。"""
+    have = {e["repo"] for e in catalog}
+    return next((repo for rx, repo in SD_FAMILY_RX if repo in have and rx.search(name or "")), None)
+
+
+def sd_adopt_spec(entry, name):
+    """匯入的主體檔＋清單上同家族的其他元件（照主體的位元數挑），組成交給代理的規格；缺的元件代理會去下載。"""
+    bits = sd_bits(sd_quant(name))
+    files = entry.get("files") or {}
+    parts = []
+    for p in entry.get("parts") or []:
+        if p["role"] in SD_MAIN:
+            parts.append({"role": p["role"], "local": name})
+            continue
+        o = sd_follow(sd_options(p, files.get(p["repo"]) or {}), bits)
+        if not o:
+            return None, f"清單上「{entry['title']}」還沒抓到{SD_ROLES[p['role']]}的檔案，請管理者先在清單按「更新」"
+        parts.append({"role": p["role"], "repo": p["repo"], "path": o["path"]})
+    return {"id": sd_model_id("local/" + os.path.splitext(name)[0], ""), "title": f"{entry['title']}（匯入）"[:60],
+            "kind": entry["kind"], "parts": parts, "defaults": entry.get("defaults") or {}, "desc": entry.get("desc") or "",
+            "quant": sd_quant(name), "catalog": entry["repo"]}, None
+
+
 def recommend_sd(state, sdlib, catalog):
     cap = sd_capacity(state)
     lib = sdlib or {}
     have = {m["id"]: m for m in lib.get("models") or []}
     # 已經在這台的檔（別顆下載過的共用 t5xxl、VAE…）不會再下載，空間只算還沒有的（同代理 _sd_have 的判斷）
-    present = {(p["repo"], p["path"]) for m in have.values() for p in m.get("parts") or []
+    present = {(p.get("repo"), p.get("path")) for m in have.values() for p in m.get("parts") or []
                if p["role"] not in (m.get("missing") or [])}
+    by_repo = {e["repo"]: e for e in catalog}
     jobs = [j for j in lib.get("downloads") or [] if j.get("state") in ("running", "queued")]
     items = []
     for i, e in enumerate(catalog):
@@ -850,7 +906,9 @@ def recommend_sd(state, sdlib, catalog):
     rank = {"smooth": 0, "ok": 1, "no": 2, "unknown": 3}
     order = sorted(items, key=lambda x: (rank[x["level"]], x["order"]))
     return {"capacity": cap, "items": items, "featured": next((x["repo"] for x in order if x["level"] == "smooth"), None),
-            "models": [{**m, "edit": sd_edit_cap(m.get("kind"), m.get("defaults"))} for m in lib.get("models") or []],
+            "models": [{**m, "edit": sd_edit_cap(m.get("kind"), m.get("defaults")),
+                        "caps": sd_video_caps(m.get("kind"), m.get("defaults"), (by_repo.get(m.get("catalog")) or {}).get("tags"))}
+                       for m in lib.get("models") or []],
             "root": lib.get("root"), "free_gib": lib.get("free_gib"),
             "sd_cli": lib.get("sd_cli"), "building": lib.get("building")}
 
@@ -865,8 +923,9 @@ def check_sd_defaults(d, kind):
             out.update(frames=int(d.get("frames") or 33), fps=int(d.get("fps") or 24))
     except (TypeError, ValueError):
         return None, "尺寸、步數、引導強度要是數字"
-    if not all(64 <= out[k] <= 2048 and out[k] % 16 == 0 for k in ("width", "height")):
-        return None, "寬與高要在 64～2048 之間，而且是 16 的倍數"
+    side = SD_MAX_SIDE[kind]
+    if not all(64 <= out[k] <= side and out[k] % 16 == 0 for k in ("width", "height")):
+        return None, f"寬與高要在 64～{side} 之間，而且是 16 的倍數"
     if not 1 <= out["steps"] <= 150 or not 0 <= out["cfg"] <= 30:
         return None, "步數 1～150、引導強度 0～30"
     if out["sampler"] not in SD_SAMPLERS:
@@ -874,8 +933,12 @@ def check_sd_defaults(d, kind):
     step = d.get("frame_step") or 8
     if step not in (1, 4, 8):
         return None, "影格規則只能是 1（不限）、4（4n+1）、8（8n+1）"
-    if kind == "video" and not (1 <= out["frames"] <= 241 and (step == 1 or out["frames"] % step == 1) and 1 <= out["fps"] <= 60):
-        return None, f"影格數 1～241{'' if step == 1 else f' 且是 {step} 的倍數加 1'}，每秒格數 1～60"
+    if kind == "video":
+        top = SD_MAX_SECS * out["fps"] + step
+        if not 1 <= out["fps"] <= 60:
+            return None, "每秒格數 1～60"
+        if not (1 <= out["frames"] <= top and (step == 1 or out["frames"] % step == 1)):
+            return None, f"影格數 1～{top}{'' if step == 1 else f'、而且是 {step} 的倍數加 1'}（最長 {SD_MAX_SECS} 秒）"
     if step != 8:
         out["frame_step"] = step
     # 這顆模型固定的參數（與代理 sd_check_defaults 同一套規則）

@@ -145,11 +145,12 @@ EXPECT_USER = {
     ("POST", "/api/assistant"), ("POST", "/api/assistant/continue"), ("GET", "/api/issues/mine"), ("GET", "/api/issues/checking"),
     ("POST", "/api/issues"),
     ("GET", "/api/comfy"), ("GET", "/api/comfy/jobs"), ("POST", "/api/comfy/generate"),
+    ("GET", "/api/sdremote"), ("GET", "/api/sdremote/jobs"), ("POST", "/api/sdremote/generate"),
     ("GET", "/api/agent/skills"), ("GET", "/api/agent/notices"), ("POST", "/api/agent/notices/ack"),
 }
 EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/agent/tasks/[0-9a]{12}",
-                  r"GET /api/node/a/(agent/folders|sd/recommend|sd/folder)",
-                  r"GET /api/node/a/sd/jobs(/[0-9a]{8}(/output(/0)?|/thumb/0|/init)?)?",
+                  r"GET /api/node/a/(agent/folders|sd/recommend|sd/folder|sd/loras)",
+                  r"GET /api/node/a/sd/jobs(/[0-9a]{8}(/output(/0)?|/thumb/0|/init|/end|/ref/0)?)?",
                   r"POST /api/chats/[0-9a]{12}/(rename|delete|meta)", r"POST /api/agent/tasks/[0-9a]{12}/(approve|stop|delete|continue|insert|withdraw|open)",
                   r"POST /api/node/a/chat/a", r"POST /api/node/a/agent/(folders/create|fs/list|fs/read|upload|folder/open)",
                   r"GET /api/agent/skills/[0-9a]{12}", r"POST /api/node/a/agent/memory(/save)?",
@@ -157,6 +158,7 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
                   r"POST /api/keys/[0-9a]{8}/(update|revoke)", r"POST /api/schedules/[0-9a]{12}/(delete|run|stop|toggle)",
                   r"POST /api/push/[0-9a]{12}/(delete|test)",
                   r"GET /api/comfy/jobs/[0-9a]{12}(/output/[0-9]{1,2})?", r"POST /api/comfy/jobs/[0-9a]{12}/(cancel|delete)",
+                  r"GET /api/sdremote/jobs/[0-9a]{12}(/output/0|/init)?", r"POST /api/sdremote/jobs/[0-9a]{12}/(cancel|delete)",
                   r"(GET|POST) /api/node/a/signal"]
 
 

@@ -4,6 +4,7 @@
 設定一改（內容真的不同）版本號就加一，只增不減；代理對齊（清單 #5）靠這個版本號判斷要不要重拿設定。
 種類只是顯示用的標籤，核心不依種類做任何事。
 """
+import ipaddress
 import json
 import re
 import secrets
@@ -17,15 +18,17 @@ APPLY = ("now", "boot", "at")
 NAME_RX = re.compile(r"[^\x00-\x1f<>\"'`\\]{1,30}")
 MODEL_RX = re.compile(r"[A-Za-z0-9][\w./:+-]{0,159}")
 HISTORY_MAX = 20
-FIELD_NAMES = ("models", "allowed_models", "profile", "reserve_user_gib", "gpu_power_limit", "storage_root",
+FIELD_NAMES = ("models", "allowed_models", "allowed_providers", "profile", "reserve_user_gib", "gpu_power_limit", "storage_root",
                "sources", "locked", "apply_at", "rate_limit", "overrides", "user_first", "laptop_care", "allow_rejoin")
 USER_FIRST = ("unload", "keep")                      # 使用者的程式把記憶體吃光時：先卸載模型（工作站預設）、或不動
 HHMM_RX = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
+HOST_RX = re.compile(r"(\*\.)?[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?)*")
+PROVIDERS_MAX = 32
 
 
 def defaults():
     return {"models": [], "profile": {}, "locked": [], "reserve_user_gib": None, "storage_root": "",
-            "sources": ["huggingface"], "allowed_models": [], "apply_at": {"mode": "now"}, "gpu_power_limit": None,
+            "sources": ["huggingface"], "allowed_models": [], "allowed_providers": None, "apply_at": {"mode": "now"}, "gpu_power_limit": None,
             "rate_limit": None, "overrides": {}, "user_first": "unload", "laptop_care": True,
             "allow_rejoin": False}
 
@@ -55,6 +58,52 @@ def _models(v, name):
     return out
 
 
+def _hosts(v):
+    """外部API白名單：主機名稱、*.網域、IP或網段（CIDR）。None是不限，空清單是只用本機模型。"""
+    if v is None:
+        return None
+    if not isinstance(v, list) or len(v) > PROVIDERS_MAX:
+        raise ValueError(f"外部API白名單要是清單，最多 {PROVIDERS_MAX} 項")
+    out = []
+    for h in v:
+        if not isinstance(h, str):
+            raise ValueError("外部API白名單每一項都要是文字（主機名稱、*.網域、IP或網段）")
+        h = h.strip().lower().rstrip(".")
+        try:
+            h = str(ipaddress.ip_network(h, strict=False)) if "/" in h else str(ipaddress.ip_address(h))
+        except ValueError:
+            if len(h) > 253 or not HOST_RX.fullmatch(h):
+                raise ValueError(f"外部API白名單的「{h[:60]}」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）") from None
+        if h not in out:
+            out.append(h)
+    return out
+
+
+def provider_ok(host, allowed):
+    """這個主機准不准連。allowed是None就不限；本機回環一律准（同一台，不算連外）。"""
+    if allowed is None:
+        return True
+    host = (host or "").strip().lower().rstrip(".").strip("[]")
+    if host == "localhost":
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None and ip.is_loopback:
+        return True
+    for a in allowed:
+        if "/" in a:
+            if ip is not None and ip.version == ipaddress.ip_network(a).version and ip in ipaddress.ip_network(a):
+                return True
+        elif a.startswith("*."):
+            if host.endswith(a[1:]):
+                return True
+        elif host == a:
+            return True
+    return False
+
+
 def check(s):
     """檢查並整理群組設定；不合法就丟 ValueError（訊息直接給管理者看）。沒給的欄位用預設值。"""
     if not isinstance(s, dict):
@@ -67,6 +116,7 @@ def check(s):
         out["models"] = _models(s["models"], "要哪些模型")
     if "allowed_models" in s:
         out["allowed_models"] = [m for m in _models(s["allowed_models"], "只准用的模型") if m != "auto"]
+    out["allowed_providers"] = _hosts(s.get("allowed_providers"))
     p = s.get("profile") or {}
     if not isinstance(p, dict):
         raise ValueError("執行參數要是一個物件")
