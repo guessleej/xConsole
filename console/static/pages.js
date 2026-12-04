@@ -1328,15 +1328,19 @@ async function viewAgent() {
     pre.textContent = t.pending.command;
     d.appendChild(pre);
     if (t.pending.why) d.appendChild(el("p", "small muted", t.pending.why));
-    const r = el("label", "check-row");
+    const floor = t.pending.floor;
     const cb = el("input");
     cb.type = "checkbox";
-    r.append(cb, document.createTextNode(" 這個任務之後的指令不再詢問"));
-    d.appendChild(r);
-    const ov = modal({ title: "Agent 想執行一條指令", bodyNode: d, hasInput: true });
+    if (floor) d.appendChild(el("p", "floor-warn", `危險操作：每次都要你核准（${floor}）`));
+    else {
+      const r = el("label", "check-row");
+      r.append(cb, document.createTextNode(" 這個任務之後的指令不再詢問"));
+      d.appendChild(r);
+    }
+    const ov = modal({ title: floor ? "Agent 想執行一條危險指令" : "Agent 想執行一條指令", bodyNode: d, hasInput: true });
     const answer = async (allow) => {
       ov.remove();
-      try { await api(`/api/agent/tasks/${t.id}/approve`, { method: "POST", body: { allow, always: allow && cb.checked } }); }
+      try { await api(`/api/agent/tasks/${t.id}/approve`, { method: "POST", body: { allow, always: allow && !floor && cb.checked } }); }
       catch (ex) { toast(ex.message, "bad"); }
     };
     const actions = ov.querySelector(".actions");
