@@ -6152,7 +6152,7 @@
 "pattern": false
 },
 {
-"zh": "准連的主機（一行一個：api.openai.com、*.example.com、10.0.0.0/8；本機一律可以）",
+"zh": "准連的主機（一行一個：api.openai.com、*.example.com、203.0.113.0/24；本機一律可以）",
 "pattern": false
 },
 {
@@ -20976,7 +20976,7 @@
 "pattern": false
 },
 {
-"zh": "外部API白名單的「{0}」不是主機名稱（例：api.openai.com、*.example.com、10.0.0.0/8）",
+"zh": "外部API白名單的「{0}」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）",
 "pattern": true
 },
 {
@@ -20984,7 +20984,7 @@
 "pattern": false
 },
 {
-"zh": "」不是主機名稱（例：api.openai.com、*.example.com、10.0.0.0/8",
+"zh": "」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24",
 "pattern": false
 },
 {
@@ -20996,7 +20996,7 @@
 "pattern": false
 },
 {
-"zh": "」不是主機名稱（例：api.openai.com、*.example.com、10.0.0.0/8）",
+"zh": "」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）",
 "pattern": false
 },
 {

@@ -34619,15 +34619,15 @@
 "ja": "件",
 "ko": "개"
 },
-"」不是主機名稱（例：api.openai.com、*.example.com、10.0.0.0/8": {
-"en": "\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 10.0.0.0/8",
-"ja": "」はホスト名ではありません（例：api.openai.com、*.example.com、10.0.0.0/8",
-"ko": "\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 10.0.0.0/8"
+"」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24": {
+"en": "\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 203.0.113.0/24",
+"ja": "」はホスト名ではありません（例：api.openai.com、*.example.com、203.0.113.0/24",
+"ko": "\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 203.0.113.0/24"
 },
-"」不是主機名稱（例：api.openai.com、*.example.com、10.0.0.0/8）": {
-"en": "\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 10.0.0.0/8)",
-"ja": "」はホスト名ではありません（例：api.openai.com、*.example.com、10.0.0.0/8）",
-"ko": "\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 10.0.0.0/8)"
+"」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）": {
+"en": "\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 203.0.113.0/24)",
+"ja": "」はホスト名ではありません（例：api.openai.com、*.example.com、203.0.113.0/24）",
+"ko": "\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 203.0.113.0/24)"
 },
 "不在名單內，要用請洽管理者": {
 "en": "is not on the list. Contact your administrator to use it",
@@ -34639,10 +34639,10 @@
 "ja": "制限なし",
 "ko": "제한 없음"
 },
-"准連的主機（一行一個：api.openai.com、*.example.com、10.0.0.0/8；本機一律可以）": {
-"en": "Allowed hosts (one per line: api.openai.com, *.example.com, 10.0.0.0/8; this machine is always allowed)",
-"ja": "許可するホスト（1行に1つ：api.openai.com、*.example.com、10.0.0.0/8。このマシン自身は常に許可）",
-"ko": "허용할 호스트(한 줄에 하나: api.openai.com, *.example.com, 10.0.0.0/8; 이 머신 자체는 항상 허용)"
+"准連的主機（一行一個：api.openai.com、*.example.com、203.0.113.0/24；本機一律可以）": {
+"en": "Allowed hosts (one per line: api.openai.com, *.example.com, 203.0.113.0/24; this machine is always allowed)",
+"ja": "許可するホスト（1行に1つ：api.openai.com、*.example.com、203.0.113.0/24。このマシン自身は常に許可）",
+"ko": "허용할 호스트(한 줄에 하나: api.openai.com, *.example.com, 203.0.113.0/24; 이 머신 자체는 항상 허용)"
 },
 "只准下面這些主機": {
 "en": "Only the hosts below",
@@ -34674,10 +34674,10 @@
 "ja": "外部API許可リストの「",
 "ko": "외부 API 허용 목록의 \""
 },
-"外部API白名單的「{0}」不是主機名稱（例：api.openai.com、*.example.com、10.0.0.0/8）": {
-"en": "\"{0}\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 10.0.0.0/8)",
-"ja": "外部API許可リストの「{0}」はホスト名ではありません（例：api.openai.com、*.example.com、10.0.0.0/8）",
-"ko": "외부 API 허용 목록의 \"{0}\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 10.0.0.0/8)"
+"外部API白名單的「{0}」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）": {
+"en": "\"{0}\" in the external API allowlist is not a host name (e.g. api.openai.com, *.example.com, 203.0.113.0/24)",
+"ja": "外部API許可リストの「{0}」はホスト名ではありません（例：api.openai.com、*.example.com、203.0.113.0/24）",
+"ko": "외부 API 허용 목록의 \"{0}\"은(는) 호스트 이름이 아닙니다(예: api.openai.com, *.example.com, 203.0.113.0/24)"
 },
 "外部API白名單要是清單，最多": {
 "en": "The external API allowlist must be a list of at most",

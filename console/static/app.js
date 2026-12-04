@@ -5841,7 +5841,7 @@ function groupEditor(g, d) {
     const o = el("option", null, t); o.value = v; o.selected = v === (ap == null ? "any" : ap.length ? "list" : "none"); fProvMode.appendChild(o);
   });
   groupField(form, "外部 API（第三方 API 與連外的 MCP 服務，由每台的主控台強制）", fProvMode);
-  const fProv = groupField(form, "准連的主機（一行一個：api.openai.com、*.example.com、10.0.0.0/8；本機一律可以）", el("textarea"), true);
+  const fProv = groupField(form, "准連的主機（一行一個：api.openai.com、*.example.com、203.0.113.0/24；本機一律可以）", el("textarea"), true);
   fProv.value = lines(ap);
   const provSync = () => { fProv.parentElement.hidden = fProvMode.value !== "list"; };
   fProvMode.onchange = provSync;

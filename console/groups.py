@@ -73,7 +73,7 @@ def _hosts(v):
             h = str(ipaddress.ip_network(h, strict=False)) if "/" in h else str(ipaddress.ip_address(h))
         except ValueError:
             if len(h) > 253 or not HOST_RX.fullmatch(h):
-                raise ValueError(f"外部API白名單的「{h[:60]}」不是主機名稱（例：api.openai.com、*.example.com、10.0.0.0/8）") from None
+                raise ValueError(f"外部API白名單的「{h[:60]}」不是主機名稱（例：api.openai.com、*.example.com、203.0.113.0/24）") from None
         if h not in out:
             out.append(h)
     return out
