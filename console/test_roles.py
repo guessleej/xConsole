@@ -156,15 +156,16 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
                   r"POST /api/node/a/sd/(generate|admit|folder/open)", r"POST /api/node/a/sd/jobs/[0-9a]{8}/(cancel|delete)",
                   r"POST /api/keys/[0-9a]{8}/(update|revoke)", r"POST /api/schedules/[0-9a]{12}/(delete|run|stop|toggle)",
                   r"POST /api/push/[0-9a]{12}/(delete|test)",
-                  r"GET /api/comfy/jobs/[0-9a]{12}(/output/[0-9]{1,2})?", r"POST /api/comfy/jobs/[0-9a]{12}/(cancel|delete)"]
+                  r"GET /api/comfy/jobs/[0-9a]{12}(/output/[0-9]{1,2})?", r"POST /api/comfy/jobs/[0-9a]{12}/(cancel|delete)",
+                  r"(GET|POST) /api/node/a/signal"]
 
 
-EXPECT_VIEWER_RX = [r"GET /api/(groups|catalog)", r"GET /api/groups/a{8}/(history|plan)",
+EXPECT_VIEWER_RX = [r"GET /api/(groups|catalog|signals)", r"GET /api/groups/a{8}/(history|plan)",
                     r"GET /api/node/a/(state|counters|live|machine|library|recommend|llama/args|(llama|sd)/build(/progress)?|desktop/status)",
                     r"GET /api/node/a/(logs|catalog)/a", r"GET /api/node/a/slot/a/progress"]
 EXPECT_OPERATOR_RX = [r"POST /api/node/a/slot/a/(start|stop|restart|model)", r"POST /api/node/a/(all/(start|stop|restart)|admit/a|profile/a)",
                       r"POST /api/groups/a{8}/(update|rollback)", r"POST /api/groups/a{8}/rejoin/a/(approve|reject)",
-                      r"POST /api/node/a/slots/add"]
+                      r"POST /api/node/a/slots/add", r"POST /api/signals/a/[0-9]+-[0-9]+"]
 
 
 def expected(method, path, role="user"):

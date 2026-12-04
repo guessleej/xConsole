@@ -34419,6 +34419,196 @@
 "ja": "。先に「設定」で推論エンジンを更新してください",
 "ko": ". 먼저 \"설정\"에서 추론 엔진을 업데이트하세요"
 },
+"等人處理": {
+"en": "Waiting",
+"ja": "対応待ち",
+"ko": "대기 중"
+},
+"已處理": {
+"en": "Handled",
+"ja": "対応済み",
+"ko": "처리됨"
+},
+"你的求助已處理完": {
+"en": "Your help request has been handled",
+"ja": "ヘルプ依頼の対応が完了しました",
+"ko": "도움 요청이 처리되었습니다"
+},
+"{0}看到你的求助了，正在處理": {
+"en": "{0} has seen your help request and is on it",
+"ja": "{0}がヘルプ依頼を確認し、対応中です",
+"ko": "{0}님이 도움 요청을 확인하고 처리 중입니다"
+},
+"看到你的求助了，正在處理": {
+"en": " has seen your help request and is on it",
+"ja": "がヘルプ依頼を確認し、対応中です",
+"ko": "님이 도움 요청을 확인하고 처리 중입니다"
+},
+"{0}（{1}）請求協助{2}": {
+"en": "{0} ({1}) asked for help{2}",
+"ja": "{0}（{1}）がヘルプを依頼{2}",
+"ko": "{0}({1}) 도움 요청{2}"
+},
+"請求協助": {
+"en": "Ask for help",
+"ja": "ヘルプを依頼",
+"ko": "도움 요청"
+},
+"{0} 件待處理": {
+"en": "{0} waiting",
+"ja": "{0}件 対応待ち",
+"ko": "{0}건 대기 중"
+},
+"件待處理": {
+"en": " waiting",
+"ja": "件 対応待ち",
+"ko": "건 대기 중"
+},
+"都處理完了": {
+"en": "All handled",
+"ja": "すべて対応済み",
+"ko": "모두 처리됨"
+},
+"沒有留說明": {
+"en": "No details given",
+"ja": "説明なし",
+"ko": "설명 없음"
+},
+"我來處理": {
+"en": "I'll handle it",
+"ja": "対応する",
+"ko": "내가 처리"
+},
+"另有 {0} 件；處理完的7天後收起來": {
+"en": "{0} more; handled requests are hidden after 7 days",
+"ja": "ほか{0}件。対応済みは7日後に非表示",
+"ko": "외 {0}건. 처리된 요청은 7일 후 숨겨집니다"
+},
+"另有": {
+"en": "",
+"ja": "ほか",
+"ko": "외"
+},
+"件；處理完的7天後收起來": {
+"en": " more; handled requests are hidden after 7 days",
+"ja": "件。対応済みは7日後に非表示",
+"ko": "건. 처리된 요청은 7일 후 숨겨집니다"
+},
+"已記下；那台現在連不上，連上後會通知使用者": {
+"en": "Saved; that machine is offline and the user will be notified once it reconnects",
+"ja": "記録しました。その端末は接続できないため、再接続後に利用者へ通知します",
+"ko": "기록했습니다. 해당 기기가 오프라인이라 다시 연결되면 사용자에게 알립니다"
+},
+"寫一句遇到什麼狀況（可以不寫），送出後管理這台的老師或IT會看到，處理進度會顯示在這裡。": {
+"en": "Describe the problem in a sentence (optional). The teacher or IT staff managing this machine will see it, and progress will show here.",
+"ja": "状況を一言で書いてください（省略可）。送信すると、この端末を管理する先生やIT担当者に届き、対応状況がここに表示されます。",
+"ko": "어떤 상황인지 한 줄로 적어 주세요(선택). 보내면 이 기기를 관리하는 선생님이나 IT 담당자가 보게 되며, 처리 상황이 여기에 표시됩니다."
+},
+"例如：模型一直沒回應、畫面卡住": {
+"en": "e.g. the model isn't responding, the screen is frozen",
+"ja": "例：モデルが応答しない、画面が固まった",
+"ko": "예: 모델이 응답하지 않음, 화면이 멈춤"
+},
+"最近送出的": {
+"en": "Recently sent",
+"ja": "最近の依頼",
+"ko": "최근 보낸 요청"
+},
+"已送出，管理者會看到": {
+"en": "Sent. An administrator will see it",
+"ja": "送信しました。管理者に届きます",
+"ko": "보냈습니다. 관리자가 확인합니다"
+},
+"收求助時出錯：\n": {
+"en": "Error collecting help requests:\n",
+"ja": "ヘルプ依頼の取得でエラー：\n",
+"ko": "도움 요청 수집 중 오류:\n"
+},
+"狀態只能是 seen（處理中）或 done（已處理）": {
+"en": "State must be seen (in progress) or done (handled)",
+"ja": "状態は seen（対応中）か done（対応済み）のみです",
+"ko": "상태는 seen(처리 중) 또는 done(처리됨)만 가능합니다"
+},
+"沒有這筆求助": {
+"en": "No such help request",
+"ja": "該当するヘルプ依頼がありません",
+"ko": "해당 도움 요청이 없습니다"
+},
+"{0}送出了請求協助": {
+"en": "{0} sent a help request",
+"ja": "{0}がヘルプを依頼しました",
+"ko": "{0}님이 도움을 요청했습니다"
+},
+"送出了請求協助": {
+"en": " sent a help request",
+"ja": "がヘルプを依頼しました",
+"ko": "님이 도움을 요청했습니다"
+},
+"說明要是文字": {
+"en": "The details must be text",
+"ja": "説明はテキストで入力してください",
+"ko": "설명은 텍스트여야 합니다"
+},
+"要帶求助的編號與狀態（seen 或 done）": {
+"en": "Include the request number and a state (seen or done)",
+"ja": "依頼番号と状態（seen か done）が必要です",
+"ko": "요청 번호와 상태(seen 또는 done)가 필요합니다"
+},
+"剛送出過，管理者會看到；{0}秒後才能再送": {
+"en": "Already sent; an administrator will see it. You can send again in {0} seconds",
+"ja": "送信済みです。管理者に届きます。{0}秒後に再送できます",
+"ko": "이미 보냈습니다. 관리자가 확인합니다. {0}초 후 다시 보낼 수 있습니다"
+},
+"剛送出過，管理者會看到": {
+"en": "Already sent; an administrator will see it",
+"ja": "送信済みです。管理者に届きます",
+"ko": "이미 보냈습니다. 관리자가 확인합니다"
+},
+"秒後才能再送": {
+"en": " seconds before you can send again",
+"ja": "秒後に再送できます",
+"ko": "초 후 다시 보낼 수 있습니다"
+},
+"剛送出過，管理者會看到；": {
+"en": "Already sent; an administrator will see it. Wait ",
+"ja": "送信済みです。管理者に届きます。",
+"ko": "이미 보냈습니다. 관리자가 확인합니다. "
+},
+"一小時最多送{0}次，請等管理者處理": {
+"en": "You can send at most {0} per hour; please wait for an administrator",
+"ja": "1時間に最大{0}回までです。管理者の対応をお待ちください",
+"ko": "한 시간에 최대 {0}번까지 보낼 수 있습니다. 관리자의 처리를 기다려 주세요"
+},
+"一小時最多送": {
+"en": "You can send at most ",
+"ja": "1時間に最大",
+"ko": "한 시간에 최대 "
+},
+"次，請等管理者處理": {
+"en": " per hour; please wait for an administrator",
+"ja": "回までです。管理者の対応をお待ちください",
+"ko": "번까지 보낼 수 있습니다. 관리자의 처리를 기다려 주세요"
+},
+"這台沒有這筆求助（可能已被較新的擠掉）": {
+"en": "This machine has no such request (it may have been pushed out by newer ones)",
+"ja": "この端末にその依頼はありません（新しい依頼で押し出された可能性があります）",
+"ko": "이 기기에 해당 요청이 없습니다(새 요청에 밀려났을 수 있습니다)"
+},
+"求助紀錄只給本機桌面App看": {
+"en": "Help requests are only shown to the desktop app on this machine",
+"ja": "ヘルプ依頼はこの端末のデスクトップアプリにのみ表示されます",
+"ko": "도움 요청은 이 기기의 데스크톱 앱에만 표시됩니다"
+},
+"求助只收本機桌面App": {
+"en": "Help requests are only accepted from the desktop app on this machine",
+"ja": "ヘルプ依頼はこの端末のデスクトップアプリからのみ受け付けます",
+"ko": "도움 요청은 이 기기의 데스크톱 앱에서만 받습니다"
+},
+"after 要是整數": {
+"en": "after must be an integer",
+"ja": "after は整数で指定してください",
+"ko": "after는 정수여야 합니다"
+},
 "接著交代：要改哪裡、再加什麼（Enter送出，Shift+Enter換行，打/看指令）": {
 "en": "Follow up: what to change or add (Enter to send, Shift+Enter for a new line, type / for commands)",
 "ja": "追加の指示：どこを直すか、何を足すか（Enterで送信、Shift+Enterで改行、/でコマンド）",

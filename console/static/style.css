@@ -1627,6 +1627,18 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .t-add { background: var(--hl-add); display: inline-block; width: 100%; }
 .t-del { background: var(--hl-del); display: inline-block; width: 100%; }
 
+/* 請求協助（清單 #23） */
+.sig-top { white-space: nowrap; }
+.sig-list { display: flex; flex-direction: column; gap: 10px; }
+.sig-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; background: var(--panel); border-radius: var(--radius-sm); }
+.sig-row > .chip { flex: none; margin-top: 2px; }
+.sig-main { flex: 1; min-width: 0; }
+.sig-who { font-weight: 700; margin: 10px 0 6px; }
+.sig-main .sig-who { margin: 0 0 2px; }
+.sig-text { overflow-wrap: anywhere; }
+.sig-row .row-acts { display: flex; gap: 8px; flex: none; }
+.sig-input { width: 100%; font: inherit; margin-bottom: 8px; }
+
 /* ---- MCP服務：設定頁的服務清單、常用服務、JSON；對話頁的工具選單 */
 .chat-tools { position: relative; }
 .tool-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 30; width: min(400px, 92vw); max-height: 60vh; overflow: auto;
