@@ -6296,7 +6296,11 @@
 "pattern": false
 },
 {
-"zh": "停掉模型服務，刪掉Agent工作資料夾、畫圖與影片的產出、模型服務的記錄檔，取消連結進來的外部資料夾（裡面的檔案不動）。勾選後連xConsole存放區裡的模型一起刪。刪了不能復原。",
+"zh": "停掉模型服務，刪掉Agent工作資料夾、畫圖與影片的產出、模型服務的記錄檔，取消連結進來的外部資料夾（裡面的檔案不動），並清除每位使用者桌面App裡的對話。勾選後連xConsole存放區裡的模型一起刪。刪了不能復原。",
+"pattern": false
+},
+{
+"zh": "只清除對話：每位使用者桌面App裡的對話、附圖與Agent任務紀錄。App開著的馬上清，沒開的等下次開啟時清，清完回報則數；模型服務照常執行。刪了不能復原。",
 "pattern": false
 },
 {
@@ -6313,6 +6317,34 @@
 },
 {
 "zh": "被後下的取代",
+"pattern": false
+},
+{
+"zh": "本機App的對話：沒有回報（已被後下的清除取代，或這台現在連不上）",
+"pattern": false
+},
+{
+"zh": "本機App的對話：等使用者開App時清除",
+"pattern": false
+},
+{
+"zh": "本機App已清除：",
+"pattern": false
+},
+{
+"zh": "{0}：{1}則對話、{2}件Agent任務",
+"pattern": true
+},
+{
+"zh": "則對話",
+"pattern": false
+},
+{
+"zh": "件Agent任務",
+"pattern": false
+},
+{
+"zh": "。其他使用者下次開App時清除",
 "pattern": false
 },
 {
@@ -11000,6 +11032,22 @@
 "pattern": true
 },
 {
+"zh": "管理者在{0}（台北時間）清除了這台的對話（{1}則）",
+"pattern": true
+},
+{
+"zh": "管理者在",
+"pattern": false
+},
+{
+"zh": "台北時間）清除了這台的對話",
+"pattern": false
+},
+{
+"zh": "則",
+"pattern": false
+},
+{
 "zh": "還沒有可以對話的模型",
 "pattern": false
 },
@@ -11074,10 +11122,6 @@
 {
 "zh": "{0}・{1}則",
 "pattern": true
-},
-{
-"zh": "則",
-"pattern": false
 },
 {
 "zh": "改標題、分類與標籤",
@@ -13068,6 +13112,10 @@
 "pattern": false
 },
 {
+"zh": "清除對話",
+"pattern": false
+},
+{
 "zh": "撤銷身分",
 "pattern": false
 },
@@ -14184,10 +14232,6 @@
 "pattern": false
 },
 {
-"zh": "件Agent任務",
-"pattern": false
-},
-{
 "zh": "已設定帳號 {0}",
 "pattern": true
 },
@@ -14221,6 +14265,22 @@
 },
 {
 "zh": "已經有了",
+"pattern": false
+},
+{
+"zh": "管理者",
+"pattern": false
+},
+{
+"zh": "管理者清除了這台的對話：{0}則、Agent任務{1}件",
+"pattern": true
+},
+{
+"zh": "管理者清除了這台的對話",
+"pattern": false
+},
+{
+"zh": "則、Agent任務",
 "pattern": false
 },
 {
@@ -15132,6 +15192,10 @@
 "pattern": false
 },
 {
+"zh": "管理者清除了這台的對話：",
+"pattern": false
+},
+{
 "zh": "讀不到設定（",
 "pattern": false
 },
@@ -15852,6 +15916,10 @@
 "pattern": false
 },
 {
+"zh": "檢查清除對話指令時出錯：\n",
+"pattern": false
+},
+{
 "zh": "設了金鑰，但沒帶金鑰打對話端點回 ",
 "pattern": false
 },
@@ -16292,7 +16360,7 @@
 "pattern": false
 },
 {
-"zh": "指令只能是：停用、恢復、清除、撤銷身分",
+"zh": "指令只能是：停用、恢復、清除、清除對話、撤銷身分",
 "pattern": false
 },
 {
@@ -17005,6 +17073,10 @@
 },
 {
 "zh": "摘要",
+"pattern": false
+},
+{
+"zh": "管理者已清除這台的對話，這則不再存回去",
 "pattern": false
 },
 {
@@ -21932,6 +22004,14 @@
 "pattern": false
 },
 {
+"zh": "{0}的桌面App清除了對話：{1}則、Agent任務{2}件",
+"pattern": true
+},
+{
+"zh": "的桌面App清除了對話",
+"pattern": false
+},
+{
 "zh": "管理者撤銷了這台的身分",
 "pattern": false
 },
@@ -22689,6 +22769,10 @@
 },
 {
 "zh": "在跑的模型不在只准用的清單裡，已停掉",
+"pattern": false
+},
+{
+"zh": "的桌面App清除了對話：",
 "pattern": false
 },
 {
@@ -25296,6 +25380,18 @@
 "pattern": false
 },
 {
+"zh": "回報的則數不對",
+"pattern": false
+},
+{
+"zh": "這不是目前要清除的那一筆（可能已被新的清除指令取代）",
+"pattern": false
+},
+{
+"zh": "回報的使用者太多",
+"pattern": false
+},
+{
 "zh": "換上這顆 {0} GiB 的模型",
 "pattern": true
 },
@@ -25869,6 +25965,10 @@
 },
 {
 "zh": "一次最多送 64 MB",
+"pattern": false
+},
+{
+"zh": "清除對話的回報只收本機桌面App",
 "pattern": false
 },
 {
