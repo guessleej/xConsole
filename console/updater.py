@@ -363,8 +363,10 @@ def rollback(state_dir, restart):
 
 def bundled_agent():
     """隨主控台附的代理程式（要推給各機的那一份）：(內容, sha256)。"""
-    p = os.path.join(HERE, "agent", "xconsole_agent.py")
-    if not os.path.isfile(p):
+    # 安裝好的主控台旁邊有 agent/；直接從原始碼目錄跑時代理在上一層的 agent/
+    p = next((x for x in (os.path.join(HERE, "agent", "xconsole_agent.py"),
+                          os.path.join(os.path.dirname(HERE), "agent", "xconsole_agent.py")) if os.path.isfile(x)), None)
+    if not p:
         return None, None
     data = open(p, "rb").read()
     return data, hashlib.sha256(data).hexdigest()

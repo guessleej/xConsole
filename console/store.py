@@ -96,6 +96,12 @@ class Store:
           id TEXT PRIMARY KEY, node TEXT, kind TEXT, opts TEXT, state TEXT, created REAL, by TEXT,
           tried REAL, error TEXT, done REAL, result TEXT, closed_by TEXT);
         CREATE INDEX IF NOT EXISTS safety_node ON safety_cmds(node, state);
+        CREATE TABLE IF NOT EXISTS update_campaigns(
+          id TEXT PRIMARY KEY, kind TEXT, target TEXT, opts TEXT, state TEXT, created REAL, by TEXT, updated REAL,
+          note TEXT, checked REAL);
+        CREATE TABLE IF NOT EXISTS update_steps(
+          campaign TEXT, node TEXT, name TEXT, wave INTEGER, state TEXT, tries INTEGER DEFAULT 0, error TEXT,
+          detail TEXT, started REAL, finished REAL, sent REAL, PRIMARY KEY(campaign, node));
         CREATE TABLE IF NOT EXISTS comfy_workflows(
           id TEXT PRIMARY KEY, name TEXT, kind TEXT, created REAL, updated REAL, by TEXT, body TEXT);
         CREATE TABLE IF NOT EXISTS comfy_jobs(
@@ -186,6 +192,125 @@ class Store:
             cur = self.db.execute("UPDATE safety_cmds SET state='done', done=?, result=?, error=NULL "
                                   "WHERE id=? AND state='sending'", (time.time(), json.dumps(result), cid))
         return cur.rowcount == 1
+
+    # ---- 分批更新（清單 #30）：一批＝一種動作（代理、退回上一版代理、桌面App）送到一組機器，先試幾台、失敗就停
+
+    UPD_KINDS = ("agent", "rollback", "app")
+    UPD_DONE = ("done", "skipped", "failed", "superseded", "canceled")     # 步驟的終點
+    UPD_LIVE = ("running", "paused", "stopped", "keeping")                  # 還沒結束的一批
+
+    def _upd_row(self, r):
+        return {"id": r[0], "kind": r[1], "target": r[2], "opts": json.loads(r[3] or "{}"), "state": r[4], "created": r[5],
+                "by": r[6], "updated": r[7], "note": r[8], "checked": r[9]}
+
+    def _step_row(self, r):
+        return {"campaign": r[0], "node": r[1], "name": r[2], "wave": r[3], "state": r[4], "tries": r[5], "error": r[6],
+                "detail": r[7], "started": r[8], "finished": r[9], "sent": r[10]}
+
+    def _tx(self, fn):
+        """在一個交易裡跑 fn()（連線是自動提交模式，要自己開交易）。"""
+        with self.lock:
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                out = fn()
+            except BaseException:
+                self.db.execute("ROLLBACK")
+                raise
+            self.db.execute("COMMIT")
+            return out
+
+    def upd_create(self, kind, target, opts, by, nodes, canary):
+        """nodes＝[(機器代號, 名稱)]，依序前 canary 台先試。同一台已在別批還沒做完的步驟改成「被新的一批取代」。"""
+        if kind not in self.UPD_KINDS:
+            raise ValueError("不支援的更新種類")
+        if not nodes:
+            raise ValueError("沒有選到任何機器")
+        cid, now = secrets.token_hex(6), time.time()
+        ids = [n for n, _ in nodes]
+        q = ",".join("?" * len(ids))
+
+        def go():
+            self.db.execute(f"UPDATE update_steps SET state='superseded', finished=? WHERE node IN ({q}) AND state NOT IN "
+                            f"({','.join('?' * len(self.UPD_DONE))}) AND campaign IN (SELECT id FROM update_campaigns "
+                            f"WHERE state IN ({','.join('?' * len(self.UPD_LIVE))}))", (now, *ids, *self.UPD_DONE, *self.UPD_LIVE))
+            self.db.execute("INSERT INTO update_campaigns(id, kind, target, opts, state, created, by, updated) VALUES(?,?,?,?,?,?,?,?)",
+                            (cid, kind, target, json.dumps(opts), "running", now, by, now))
+            self.db.executemany("INSERT INTO update_steps(campaign, node, name, wave, state) VALUES(?,?,?,?,?)",
+                                [(cid, n, name, 0 if i < canary else 1, "pending") for i, (n, name) in enumerate(nodes)])
+        self._tx(go)
+        return cid
+
+    def upd_get(self, cid):
+        with self.lock:
+            r = self.db.execute("SELECT * FROM update_campaigns WHERE id=?", (cid,)).fetchone()
+            steps = self.db.execute("SELECT * FROM update_steps WHERE campaign=? ORDER BY wave, rowid", (cid,)).fetchall()
+        if not r:
+            return None
+        c = self._upd_row(r)
+        c["steps"] = [self._step_row(x) for x in steps]
+        return c
+
+    def upd_list(self, limit=10):
+        with self.lock:
+            ids = [r[0] for r in self.db.execute("SELECT id FROM update_campaigns ORDER BY created DESC LIMIT ?", (limit,))]
+        return [self.upd_get(i) for i in ids]
+
+    def upd_live(self):
+        with self.lock:
+            ids = [r[0] for r in self.db.execute(
+                f"SELECT id FROM update_campaigns WHERE state IN ({','.join('?' * len(self.UPD_LIVE))}) ORDER BY created",
+                self.UPD_LIVE)]
+        return [self.upd_get(i) for i in ids]
+
+    def upd_state(self, cid, state, note=None, only_from=None):
+        """回 True 表示有改到。only_from＝只有目前是這幾種狀態才改。"""
+        args = [state, time.time(), note, cid]
+        q = "UPDATE update_campaigns SET state=?, updated=?, note=? WHERE id=?"
+        if only_from:
+            q += f" AND state IN ({','.join('?' * len(only_from))})"
+            args += list(only_from)
+        with self.lock:
+            return self.db.execute(q, args).rowcount == 1
+
+    def upd_checked(self, cid):
+        with self.lock:
+            self.db.execute("UPDATE update_campaigns SET checked=? WHERE id=?", (time.time(), cid))
+
+    def upd_step(self, cid, node, only_from=None, **f):
+        """改一個步驟的欄位。only_from＝只有目前是這幾種狀態才改（避免蓋掉別人剛改的，例如取消）。回 True 表示有改到。"""
+        keys = [k for k in f if k in ("state", "error", "detail", "started", "finished", "sent")]
+        args = [f[k] for k in keys]
+        q = "UPDATE update_steps SET " + ", ".join(f"{k}=?" for k in keys)
+        if f.get("tried"):
+            q += ", tries=tries+1"
+        q += " WHERE campaign=? AND node=?"
+        args += [cid, node]
+        if only_from:
+            q += f" AND state IN ({','.join('?' * len(only_from))})"
+            args += list(only_from)
+        with self.lock:
+            return self.db.execute(q, args).rowcount == 1
+
+    def upd_cancel(self, cid):
+        """取消一批：還沒做完的步驟一起取消（正在送的那幾台照樣做完，結果不會再改回來）。"""
+        now = time.time()
+
+        def go():
+            self.db.execute(f"UPDATE update_steps SET state='canceled', finished=? WHERE campaign=? AND state NOT IN "
+                            f"({','.join('?' * len(self.UPD_DONE))})", (now, cid, *self.UPD_DONE))
+            return self.db.execute(f"UPDATE update_campaigns SET state='canceled', updated=? WHERE id=? AND state IN "
+                                   f"({','.join('?' * len(self.UPD_LIVE))})", (now, cid, *self.UPD_LIVE)).rowcount == 1
+        return self._tx(go)
+
+    def upd_retry_failed(self, cid):
+        with self.lock:
+            return self.db.execute("UPDATE update_steps SET state='pending', error=NULL, finished=NULL "
+                                   "WHERE campaign=? AND state='failed'", (cid,)).rowcount
+
+    def upd_unstick(self):
+        """主控台重開：送到一半的改回待送（同一個版本再送一次結果一樣）。"""
+        with self.lock:
+            self.db.execute("UPDATE update_steps SET state='pending' WHERE state='sending'")
 
     # ---- 稽核
     def audit(self, user, ip, action, target="", ok=True, detail=None):

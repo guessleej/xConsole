@@ -136,8 +136,11 @@ jobs:
         shell: bash
         run: |
           if [ "$RUNNER_OS" = Windows ]; then f='C:\ProgramData\xConsole\.xconsole\agent.log'; tail -n 80 "$f" 2>/dev/null || true
+            cat 'C:\ProgramData\xConsole\.xconsole\app-update\status.json' 2>/dev/null || true
           elif [ "$RUNNER_OS" = macOS ]; then sudo tail -n 80 /opt/xconsole/.xconsole/agent.log || true; sudo launchctl print system/tw.xcloudinfo.xconsole-agent | head -40 || true
-          else sudo journalctl _SYSTEMD_USER_UNIT=xconsole-agent.service -n 80 --no-pager || true; fi
+            sudo cat "/Library/Application Support/xConsole/app-update/updater.log" "/Library/Application Support/xConsole/app-update/status.json" 2>/dev/null || true
+          else sudo journalctl _SYSTEMD_USER_UNIT=xconsole-agent.service -n 80 --no-pager || true
+            sudo journalctl -u xconsole-app-update.service -n 40 --no-pager || true; sudo cat /var/lib/xconsole-app-update/status.json 2>/dev/null || true; fi
           true
 
   install:
