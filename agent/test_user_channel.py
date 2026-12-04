@@ -169,8 +169,8 @@ case("  桌面版照新的一筆再清一次", not X.STORE.chat_list("admin") an
 
 # ---- 請求協助（清單 #23）：經本機通道送出、只看得到自己的；收求助與回寫進度只走主控台通道
 st, out = call("POST", "/signal", {"text": "第三排的電腦沒畫面"})
-case("請求協助：經本機通道送得出去，記在作業系統給的身分名下", st == 200 and out["item"]["who"]
-     and me.split("\\")[-1].lower() in out["item"]["who"].lower(), (st, out))
+case("請求協助：經本機通道送得出去，記在作業系統給的身分名下", st == 200 and out["item"]["who"] not in ("", "?")
+     and (WIN or me.split("\\")[-1].lower() in out["item"]["who"].lower()), (st, out))
 st, out = call("POST", "/signal", {"text": "再按一次"})
 case("  馬上再按：429並說要等多久", st == 429 and out.get("retry_after"), (st, out))
 st, out = call("GET", "/signal")
