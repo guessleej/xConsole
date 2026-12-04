@@ -3115,8 +3115,23 @@ CN_ORIGIN = ("qwen", "deepseek", "glm", "chatglm", "kimi", "moonshot", "minimax"
              "internlm", "baichuan", "doubao", "ernie", "seed-oss")
 
 
-# 跟模型放在一起、但自己不能跑的 GGUF：MTP／DFlash／EAGLE 推測解碼草稿頭、imatrix 量化校正資料
-AUX_GGUF_RX = re.compile(r"(?<![a-z])(mtp|dflash|eagle\d*|imatrix)(?![a-z])", re.I)
+# 跟模型放在一起、但自己不能跑的 GGUF：MTP／DFlash／DSpark／EAGLE 推測解碼草稿頭、imatrix 量化校正資料
+AUX_GGUF_RX = re.compile(r"(?<![a-z])(mtp|dflash|dspark|eagle\d*|imatrix)(?![a-z])", re.I)
+
+# 新架構要夠新的 llama.cpp：舊版遇到不認得的架構會載入失敗，遇到後來才修好的架構（Inkling 2）會一直吐亂碼
+ARCH_MIN_BUILD = {"inkling2": 12611, "inkling2_loop": 12611, "qwen4exp": 12969, "flint": 11803}
+
+
+def engine_too_old(exe, arch):
+    """這支 llama-server 跑不了這個架構就回原因（給人看的一句話），跑得了或查不到版本號回空字串。"""
+    need = ARCH_MIN_BUILD.get(arch or "")
+    if not need or not exe:
+        return ""
+    rc, out, err = exe_version(exe)
+    have = llama_build_no(exe, out + err) if rc == 0 else 0
+    if not have or have >= need:
+        return ""
+    return f"這顆模型要 llama.cpp b{need} 以上，這台是 b{have}；請先到「設定」更新推理引擎再換"
 
 
 def is_mmproj(name):
@@ -4187,6 +4202,9 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     exe = llama_server_exe(reg)
     if not exe:
         return 400, {"error": "這台找不到 llama-server。請先編好 llama.cpp，或在登錄檔 machine.llama_server 指定路徑"}
+    old_engine = engine_too_old(exe, m.get("arch"))
+    if old_engine:
+        return 400, {"error": old_engine, "engine_min": ARCH_MIN_BUILD[m["arch"]]}
 
     hw0 = hardware()
     cards = pools(reg, hw0)["gpus"]
@@ -10232,6 +10250,9 @@ def llama_precheck(slot_id, m, ctx=None, parallel=None):
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
     if not slot or not m:
         return False, "找不到欄位或模型"
+    old_engine = engine_too_old(llama_server_exe(reg), m.get("arch"))
+    if old_engine:
+        return False, old_engine
     hw = hardware()
     cards = pools(reg, hw)["gpus"]
     gpu_ids, err = pick_gpus(slot.get("gpu_ids"), cards)
