@@ -267,6 +267,12 @@ def e2e():
         call("/api/node/ws-1/safety", {"kind": "enable"})
         d = wait(lambda d: not d["disabled"])
         check("恢復：不用輸入名稱，送達後解除停用", not d["disabled"] and d["cmds"][0]["state"] == "done", d["cmds"][:1])
+        check("清除對話：要輸入這台的名稱", call("/api/node/ws-1/safety", {"kind": "chats", "confirm": "教室 02"})[0] == 400)
+        st, out = call("/api/node/ws-1/safety", {"kind": "chats", "confirm": "教室 01"})
+        chid = out["cmd"]["id"]
+        d = wait(lambda d: d["cmds"][0]["id"] == chid and d["cmds"][0]["state"] == "done")
+        check("  送達後代理記下這一筆，畫面讀得到「等使用者開App時清除」", d["chats_report"] and d["chats_report"]["id"] == chid
+              and d["chats_report"]["users"] == {} and d["cmds"][0]["result"].get("chats") == "queued", (d["chats_report"], d["cmds"][:1]))
         call("/api/node/ws-1/safety", {"kind": "revoke", "confirm": "教室 01"})
         st, out = call("/api/node/ws-1/safety", {"kind": "disable", "confirm": "教室 01"})
         d = wait(lambda d: d["revoked"])

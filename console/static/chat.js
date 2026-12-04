@@ -8,6 +8,7 @@
    - 快超過上下文時，把較早的對話摘要起來再送（畫面上原文照留），標示「已壓縮前 N 則」。
    - 「工具」打開時，本機模型可以讀網頁、聯網搜尋（管理者設了搜尋端點才有）、讀寫自己的Agent工作資料夾，
      管理員另外可以查主控台與執行指令；寫檔與執行指令一律先問，可勾「本次對話不再詢問同類操作」。
+     管理者接上的MCP服務也在這裡：旁邊的選單可以逐項關掉工具，MCP依服務分組；沒設「呼叫前不詢問」的服務一樣先問。
    - 頂列「思考：開／關」：每次請求帶chat_template_kwargs.enable_thinking，不必重新載入模型。
    - 左欄可以篩「全部／收藏」與分類，每則對話可以設分類與標籤；附件可以拖進來或貼上截圖。
    共用的 renderRich、codeBlock、openPreview 在 pages.js。 */
@@ -62,7 +63,13 @@ function newChat(target) {
 /* ---- 存取主控台 */
 
 async function loadChatList() {
-  try { CHAT2.list = (await api("/api/chats" + (CHAT2.q ? "?q=" + encodeURIComponent(CHAT2.q) : ""))).items; } catch (_) { CHAT2.list = CHAT2.list || []; }
+  try {
+    const r = await api("/api/chats" + (CHAT2.q ? "?q=" + encodeURIComponent(CHAT2.q) : ""));
+    CHAT2.list = r.items;
+    CHAT2.cleared = r.cleared || null;
+    // 管理者清除過：還留在記憶體裡的那則已經不在主控台了，不能再顯示
+    if (CHAT2.cleared && !CHAT2.q && CHAT2.cur?.id && !CHAT2.list.some((it) => it.id === CHAT2.cur.id)) CHAT2.cur = null;
+  } catch (_) { CHAT2.list = CHAT2.list || []; }
   return CHAT2.list;
 }
 
@@ -91,6 +98,7 @@ function packMsg(m) {
   ["reasoning", "stat", "error"].forEach((k) => { if (m[k]) o[k] = m[k]; });
   if (m.image) o.image = m.image;
   if (m.image_lost) o.image_lost = true;
+  if (m.tool_img) o.tool_img = true;
   if (m.docs?.length) o.docs = m.docs.map(({ name, text, chars, truncated, lost }) => ({ name, ...(text ? { text } : {}), ...(chars != null ? { chars } : {}), ...(truncated ? { truncated } : {}), ...(lost ? { lost } : {}) }));
   if (m.alts?.length > 1) { o.alts = m.alts.map(({ content, reasoning, stat }) => ({ content: content || "", ...(reasoning ? { reasoning } : {}), ...(stat ? { stat } : {}) })); o.alt = m.alt ?? m.alts.length - 1; }
   if (m.computer) {
@@ -119,7 +127,12 @@ function saveChat(cur) {
     Object.entries(r.images || {}).forEach(([i, ref]) => { const m = kept[Number(i)]; if (m) { CHAT2.blob[ref] = m.image; m.image = ref; } });
     if (first || CHAT2.list) { await loadChatList(); CHAT2.drawSide?.(); }
   };
-  cur._save = (cur._save || Promise.resolve()).then(run).catch((ex) => toast("對話沒存進主控台：" + ex.message, "bad"));
+  cur._save = (cur._save || Promise.resolve()).then(run).catch((ex) => {
+    if (ex.status !== 410) { toast("對話沒存進主控台：" + ex.message, "bad"); return; }
+    // 管理者清除了這台的對話：畫面上這則也收掉，換成新對話
+    toast(ex.message, "bad");
+    if (CHAT2.cur === cur) { CHAT2.cur = null; if (S.view === "chat") go("chat"); }
+  });
   return cur._save;
 }
 
@@ -157,7 +170,7 @@ const pcText = (cp) => `（操作電腦：${cp.goal}；${cp.state === "done" ? "
 async function buildHistory(cur, msgs, t) {
   const start = cur.summary?.upto || 0;
   const sent = msgs.slice(start).filter((m) => !m.pending && !m.error);
-  const lastImg = t.vision ? sent.map((m) => !!m.image && !m.gen).lastIndexOf(true) : -1;
+  const lastImg = t.vision ? sent.map((m) => !!m.image && !m.gen && !m.tool_img).lastIndexOf(true) : -1;
   const out = [];
   const sys = [cur.settings?.system, cur.summary?.text ? `以下是這段對話較早部分的摘要，請當作已知的前情：\n${cur.summary.text}` : null].filter(Boolean).join("\n\n");
   if (sys) out.push({ role: "system", content: sys });
@@ -168,7 +181,7 @@ async function buildHistory(cur, msgs, t) {
       let url = null;
       try { url = await imgDataUrl(m.image); } catch (_) { url = null; }
       out.push({ role: m.role, content: url ? [{ type: "text", text }, { type: "image_url", image_url: { url } }] : `（先前附了一張圖，已經讀不到了）${text}` });
-    } else out.push({ role: m.role, content: m.image && !m.gen ? `（先前附了一張圖）${text}` : m.image_lost ? `（先前附了一張圖，已經看不到了）${text}` : text });
+    } else out.push({ role: m.role, content: m.tool_img ? `（工具回了一張圖）${text}` : m.image && !m.gen ? `（先前附了一張圖）${text}` : m.image_lost ? `（先前附了一張圖，已經看不到了）${text}` : text });
   }
   return out;
 }
@@ -453,6 +466,10 @@ async function genMedia(g) {
 
 /* ---- 頁面 */
 
+function clearedNote() {
+  return el("p", "note warn", `管理者在${taipei(CHAT2.cleared.at)}（台北時間）清除了這台的對話（${int(CHAT2.cleared.chats)}則）`);
+}
+
 async function viewChat() {
   const main = $("#main");
   const v = S.view;
@@ -460,7 +477,7 @@ async function viewChat() {
     try { S.providers = (await api("/api/providers")).items || []; } catch (_) { S.providers = []; }
   }
   await migrateOldChats();
-  if (!CHAT2.list) await loadChatList();
+  await loadChatList();                         // 每次進來都重抓：管理者可能剛清除了這台的對話
   if (S.view !== v) return;
   main.textContent = "";
   const wrap = el("div", "wrap chat-wrap");
@@ -472,6 +489,7 @@ async function viewChat() {
     shell.classList.add("chat-none");
     shell.appendChild(el("h2", null, "還沒有可以對話的模型"));
     shell.appendChild(el("p", "small muted", "到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。"));
+    if (CHAT2.cleared) shell.appendChild(clearedNote());
     const b = el("button", "btn primary", "去執行");
     b.onclick = () => go("run");
     shell.appendChild(b);
@@ -525,6 +543,7 @@ async function viewChat() {
   };
   const drawSide = () => {
     listBox.textContent = "";
+    if (CHAT2.cleared) listBox.appendChild(clearedNote());
     fAll.setAttribute("aria-pressed", String(CHAT2.filter !== "fav"));
     fFav.setAttribute("aria-pressed", String(CHAT2.filter === "fav"));
     const cats = [...new Set(CHAT2.list.map((it) => it.category).filter(Boolean))].sort();
@@ -677,6 +696,9 @@ async function viewChat() {
   attach.hidden = true;
   const attBtn = el("button", "btn sm", "附件");
   const toolB = el("button", "btn sm toggle", "工具");
+  const toolPick = el("button", "btn sm tool-pick", "選擇工具");
+  toolPick.setAttribute("aria-haspopup", "true");
+  toolPick.title = "逐項開關模型可以用的工具，MCP服務依服務分組";
   const pcB = el("button", "btn sm toggle", "操作電腦");
   const imgB = el("button", "btn sm toggle", "畫圖");
   const vidB = el("button", "btn sm toggle", "影片");
@@ -689,6 +711,7 @@ async function viewChat() {
     toolB.setAttribute("aria-pressed", String(!!cur.settings?.tools));
     const t = tgt();
     toolB.disabled = !t?.local;
+    toolPick.hidden = !t?.local || !cur.settings?.tools;
     toolB.title = t?.local ? (isAdmin() ? "讓模型呼叫工具：查主控台、讀網頁、聯網搜尋、讀寫Agent工作資料夾、執行指令；寫檔與執行指令會先問你"
       : "讓模型呼叫工具：讀網頁、聯網搜尋、讀寫你自己的Agent工作資料夾；寫檔會先問你") : "第三方API不開放主控台的工具";
     ta.placeholder = cur.mode === "computer" ? "交代電腦要做的事，例：打開記事本，寫一段會議通知並存到桌面。Enter 送出"
@@ -715,6 +738,7 @@ async function viewChat() {
   imgB.onclick = () => { cur.mode = cur.mode === "image" ? "chat" : "image"; syncMode(); ta.focus(); };
   vidB.onclick = () => { cur.mode = cur.mode === "video" ? "chat" : "video"; syncMode(); ta.focus(); };
   toolB.onclick = () => { cur.settings = { ...(cur.settings || {}), tools: !cur.settings?.tools }; if (!cur.settings.tools) delete cur.settings.tools; syncMode(); };
+  toolPick.onclick = (e) => { e.stopPropagation(); const t = tgt(); if (t?.local) openToolMenu(toolPick, t.n.id); };
   const drawDocs = () => {
     docsRow.textContent = "";
     if (cur.image) {
@@ -785,7 +809,7 @@ async function viewChat() {
   stopB.hidden = true;
   // 工具（查機器的助理）與操作電腦只有管理員能用：一般使用者不顯示，伺服器端也擋
   // 工具每個人都有（能用哪些由主控台依身分決定）；操作電腦只有管理員能用：一般使用者不顯示，伺服器端也擋
-  tools.append(attach, attBtn, toolB, ...(isAdmin() ? [pcB] : []), imgB, vidB, el("span", "spacer"), stopB, send);
+  tools.append(attach, attBtn, toolB, toolPick, ...(isAdmin() ? [pcB] : []), imgB, vidB, el("span", "spacer"), stopB, send);
   inputRow.append(docsRow, ta, tools);
   drawDocs();
   mainCol.append(noteRow, inputRow);
@@ -878,11 +902,11 @@ async function viewChat() {
         const sys = history.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
         let r = await api("/api/assistant", { method: "POST", signal: cur.ctl.signal, body: { node: t.n.id, slot: t.s.id,
           messages: history.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: m.content })),
-          system: sys, sampling: sampleBody(cur, t), tool_allow: cur.settings?.tool_allow || [],
+          system: sys, sampling: sampleBody(cur, t), tool_allow: cur.settings?.tool_allow || [], tools_off: toolsOff(), mcp_off: mcpOff(),
           ...(t.think ? { think: thinkOn() } : {}) } });
         // 會動到電腦的工具（寫檔、執行指令）：主控台停下來問，答了再接著跑；同一則回答可能問好幾次
         while (r.ask) {
-          setNote(`模型想${TOOL_KIND_ZH[r.ask.kind] || "動作"}，等你決定…`);
+          setNote(r.ask.tool === "mcp" ? `模型想呼叫「${r.ask.server}」的工具，等你決定…` : `模型想${TOOL_KIND_ZH[r.ask.kind] || "動作"}，等你決定…`);
           const ans = await askTool(r.ask);
           setNote("");
           if (ans.always) {
@@ -890,9 +914,11 @@ async function viewChat() {
           }
           r = await api("/api/assistant/continue", { method: "POST", signal: cur.ctl.signal, body: { run: r.run, ...ans } });
         }
-        const used = (r.steps || []).map((x) => (TOOL_LABEL[x.tool] || x.tool) + (x.denied ? "（你拒絕了）" : ""));
+        const used = (r.steps || []).map((x) => (x.label || TOOL_LABEL[x.tool] || x.tool) + (x.denied ? "（你拒絕了）" : ""));
+        // MCP工具回傳的圖：第一張存進這則回答（標成工具回傳，下一輪不當成使用者附的圖），其他張數寫在統計裡
+        if (r.images?.length) Object.assign(reply, { image: r.images[0], tool_img: true });
         Object.assign(reply, { content: r.content, reasoning: r.reasoning, pending: false,
-          stat: [used.length ? `用了：${[...new Set(used)].join("、")}` : "沒有用到工具",
+          stat: [used.length ? `用了：${[...new Set(used)].join("、")}` : "沒有用到工具", r.images?.length > 1 ? `工具回了${r.images.length}張圖，這裡顯示第一張` : null,
             `${fmt((performance.now() - t0) / 1000, 1)} 秒`].filter(Boolean).join("・") });
         return;
       }
@@ -1180,12 +1206,14 @@ function editChat(it, all, done) {
   } });
 }
 
-// 工具要動到電腦：寫檔給路徑與內容預覽，執行指令給整條指令。回{ allow, always }
+// 工具要動到電腦：寫檔給路徑與內容預覽，執行指令給整條指令，MCP給服務、工具與參數。回{ allow, always }
 function askTool(a) {
   return new Promise((resolve) => {
-    const d = el("div");
+    let d = el("div");
     const kindZh = TOOL_KIND_ZH[a.kind] || "動作";
-    if (a.tool === "write_file") {
+    if (a.tool === "mcp") {
+      d = mcpAskBody(a);
+    } else if (a.tool === "write_file") {
       d.appendChild(el("p", "small", `模型想在工作資料夾「${a.folder}」寫入${a.path}（${int(a.chars || 0)}字），檔案已經存在就會整份覆蓋：`));
       const pre = el("pre", "mono code-pre");
       pre.textContent = (a.preview || "") + (a.chars > (a.preview || "").length ? "\n…（後面還有）" : "");
@@ -1201,10 +1229,11 @@ function askTool(a) {
     if (a.floor) d.appendChild(el("p", "floor-warn", `危險操作：每次都要你核准（${a.floor}）`));
     else {
       const r = el("label", "check-row");
-      r.append(cb, document.createTextNode(` 本次對話不再詢問同類操作（${kindZh}）`));
+      r.append(cb, document.createTextNode(a.tool === "mcp" ? ` 這次對話不再詢問「${a.server}」的工具` : ` 本次對話不再詢問同類操作（${kindZh}）`));
       d.appendChild(r);
     }
-    const ov = modal({ title: a.tool === "write_file" ? "模型想寫入一個檔案" : a.floor ? "模型想執行一條危險指令" : "模型想執行一條指令",
+    const ov = modal({ title: a.tool === "mcp" ? `模型想呼叫「${a.server}」的工具 ${a.mcp_tool}` : a.tool === "write_file" ? "模型想寫入一個檔案"
+      : a.floor ? "模型想執行一條危險指令" : "模型想執行一條指令",
       bodyNode: d, hasInput: true });
     const actions = ov.querySelector(".actions");
     actions.textContent = "";
@@ -1319,7 +1348,7 @@ function paintMsg(m, final, acts) {
   const b = m._el;
   if (!b) return;
   b.textContent = "";
-  if (m.image && !m.gen) { const im = el("img", "msg-img"); im.src = imgSrc(m.image); im.alt = "附加的圖片"; b.appendChild(im); }
+  if (m.image && !m.gen) { const im = el("img", "msg-img"); im.src = imgSrc(m.image); im.alt = m.tool_img ? "工具回傳的圖片" : "附加的圖片"; b.appendChild(im); }
   else if (m.image_lost) b.appendChild(el("p", "small muted", "這則附的圖當時沒有存下來；要繼續問這張圖請重新附上。"));
   if (m.docs?.length) {
     const row = el("div", "chat-docs");

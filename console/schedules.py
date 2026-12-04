@@ -152,7 +152,7 @@ def clean_task(body, channel_ids, may_operate, now=None, old=None):
     chans = body.get("channels") or []
     if not isinstance(chans, list) or any(c not in channel_ids for c in chans):
         raise Bad("推送管道不對（可能已被刪掉）")
-    flags = {k: body.get(k) is True for k in ("web", "auto_start", "auto_stop")}
+    flags = {k: body.get(k) is True for k in ("web", "mcp", "auto_start", "auto_stop")}
     flags["notify_fail"] = body.get("notify_fail", True) is not False
     if (flags["auto_start"] or flags["auto_stop"]) and not may_operate:
         raise Bad("自動啟動與關閉模型要維運或管理員帳號")

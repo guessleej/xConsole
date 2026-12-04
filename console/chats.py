@@ -34,6 +34,11 @@ OPENAI_STD = ("temperature", "top_p", "presence_penalty", "max_tokens", "seed")
 
 
 TOOL_KINDS = ("file_write", "command")
+MCP_KIND_RX = re.compile(r"mcp:[0-9a-f]{12}")      # 「這次對話不再詢問」MCP服務是以服務為單位記的
+
+
+def tool_kind_ok(k):
+    return isinstance(k, str) and (k in TOOL_KINDS or bool(MCP_KIND_RX.fullmatch(k)))
 CATEGORY_MAX = 40
 TAG_MAX = 30
 TAGS_MAX = 10
@@ -91,8 +96,8 @@ def clean_settings(st):
     if isinstance(st.get("think"), bool):
         out["think"] = st["think"]            # 對話頁的「思考：開／關」；沒有這個鍵＝照模型預設
     if isinstance(st.get("tool_allow"), list):
-        # 「本次對話不再詢問同類操作」勾過的類別（寫檔、執行指令）
-        out["tool_allow"] = sorted({x for x in st["tool_allow"] if x in TOOL_KINDS})
+        # 「本次對話不再詢問同類操作」勾過的類別（寫檔、執行指令、某個MCP服務）
+        out["tool_allow"] = sorted({x for x in st["tool_allow"][:60] if tool_kind_ok(x)})
     return out
 
 
@@ -193,6 +198,8 @@ def clean_msgs(msgs):
             raise Bad("附圖格式不對")
         if m.get("image_lost") is True:
             c["image_lost"] = True
+        if m.get("tool_img") is True and "image" in c:
+            c["tool_img"] = True              # 這張圖是工具回傳的，不是使用者附的：下一輪不當成附圖送給模型
         docs = m.get("docs")
         if docs:
             if not isinstance(docs, list) or len(docs) > 5:
@@ -256,6 +263,8 @@ def save(store, seal, user, body):
     owner = store.chat_owner(cid)
     if owner is not None and owner != user:
         return 404, {"error": "沒有這則對話"}
+    if owner is None and store.chat_gone(cid):
+        return 410, {"error": "管理者已清除這台的對話，這則不再存回去", "cleared": True}
     if new:
         add = sum(len(raw) for _, _, raw in new) * 4 // 3 + 64 * len(new)     # 密文是 base64，約 4/3 倍
         if store.blob_bytes(user, cid) + add > BLOB_PER_CHAT:
