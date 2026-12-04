@@ -7003,7 +7003,7 @@ def save_machine(body):
 
 
 def register_candidates(reg=None):
-    """這台可以登記成欄位的服務：使用者自己建立的 systemd 使用者服務（服務檔在家目錄底下），
+    """這台可以登記成欄位的服務：使用者自己建立的 systemd 使用者服務（服務檔在家目錄或執行期目錄底下），
     扣掉 xConsole 自己的、已經登記過的。系統內建的桌面服務（GNOME、音效、印表機…）一台就上百個，全列出來管理者找不到自己的。"""
     if not SYSTEMD:
         return []                     # 沒有 systemd：只能用 xConsole 自己建的模型服務，沒有「既有服務」可登記
@@ -7017,11 +7017,12 @@ def register_candidates(reg=None):
     if not names:
         return []
     _, show, _ = sh(["systemctl", "--user", "show", "-p", "Id", "-p", "FragmentPath", "--", *names], timeout=30)
+    own_dirs = ("/home/", os.path.realpath(HOME) + "/", f"/run/user/{os.getuid()}/systemd/user/")
     mine = []
     for block in show.split("\n\n"):
         kv = dict(ln.split("=", 1) for ln in block.splitlines() if "=" in ln)
         frag = kv.get("FragmentPath", "")
-        if kv.get("Id") in names and frag.startswith(("/home/", os.path.realpath(HOME) + "/")):
+        if kv.get("Id") in names and frag.startswith(own_dirs):
             mine.append(kv["Id"])
     return sorted(mine)
 

@@ -1054,15 +1054,19 @@ function askTool(a) {
       pre.textContent = a.command || "";
       d.appendChild(pre);
     }
-    const r = el("label", "check-row");
     const cb = el("input");
     cb.type = "checkbox";
-    r.append(cb, document.createTextNode(` 本次對話不再詢問同類操作（${kindZh}）`));
-    d.appendChild(r);
-    const ov = modal({ title: a.tool === "write_file" ? "模型想寫入一個檔案" : "模型想執行一條指令", bodyNode: d, hasInput: true });
+    if (a.floor) d.appendChild(el("p", "floor-warn", `危險操作：每次都要你核准（${a.floor}）`));
+    else {
+      const r = el("label", "check-row");
+      r.append(cb, document.createTextNode(` 本次對話不再詢問同類操作（${kindZh}）`));
+      d.appendChild(r);
+    }
+    const ov = modal({ title: a.tool === "write_file" ? "模型想寫入一個檔案" : a.floor ? "模型想執行一條危險指令" : "模型想執行一條指令",
+      bodyNode: d, hasInput: true });
     const actions = ov.querySelector(".actions");
     actions.textContent = "";
-    const finish = (allow) => { ov.remove(); resolve({ allow, always: allow && cb.checked }); };
+    const finish = (allow) => { ov.remove(); resolve({ allow, always: allow && !a.floor && cb.checked }); };
     const no = el("button", "btn", "拒絕");
     no.onclick = () => finish(false);
     const yes = el("button", "btn primary", "允許");
@@ -1314,14 +1318,18 @@ function paintComputer(m, b, final, acts) {
   if (live && cp._pending) {
     const p = el("div", "pc-pending");
     p.appendChild(el("b", null, "下一步：" + cp._pending.text));
+    if (cp._pending.floor) p.appendChild(el("p", "floor-warn", `危險操作：每次都要你核准（${cp._pending.floor}）`));
     const row = el("div", "msg-acts");
     const yes = el("button", "btn sm primary", "允許");
     const no = el("button", "btn sm", "拒絕");
-    const all = el("button", "btn sm", "這次都允許");
     yes.onclick = () => acts?.decide(m, true, false);
     no.onclick = () => acts?.decide(m, false, false);
-    all.onclick = () => acts?.decide(m, true, true);
-    row.append(yes, no, all);
+    row.append(yes, no);
+    if (!cp._pending.floor) {
+      const all = el("button", "btn sm", "這次都允許");
+      all.onclick = () => acts?.decide(m, true, true);
+      row.append(all);
+    }
     p.appendChild(row);
     b.appendChild(p);
   }
