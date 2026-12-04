@@ -268,6 +268,37 @@ def main():
     check("  稽核：執行的指令、核准、寫檔、讀網頁都有記", all(k in acts for k in ("assist.exec", "assist.approve", "assist.tool")), acts[:20])
     check("  稽核沒有搜尋金鑰", "search-key-0001" not in json.dumps(au, ensure_ascii=False))
 
+    # ---- 硬底線：已經帶 tool_allow（執行指令不再問），危險指令照樣停下來問，允許也不會加進不再詢問
+    # 危險指令用 git push --force：測試資料夾不是儲存庫，萬一真的執行也只是失敗
+    SCRIPT[:] = [say("", call("run_command", folder="admin-proj", command="echo plain-ok")),
+                 say("", call("run_command", folder="admin-proj", command="git push --force origin main")), say("好了")]
+    st, out = ask(admin, "推上去", tool_allow=["command"])
+    tool_msgs = [m["content"] for m in REQS[-1]["messages"] if m["role"] == "tool"]
+    check("硬底線：一般指令照 tool_allow 直接執行，危險指令停下來問並帶原因", st == 200 and "plain-ok" in tool_msgs[-1]
+          and out.get("ask", {}).get("floor") == x.cmdfloor.FORCE_PUSH, (out, tool_msgs))
+    st, out = admin.req("POST", "/api/assistant/continue", {"run": out["run"], "allow": True, "always": True})
+    check("  按了允許：執行完、回答結束", st == 200 and "ask" not in out, out)
+    SCRIPT[:] = [say("", call("run_command", folder="admin-proj", command="git push --force-with-lease")),
+                 say("", call("run_command", folder="admin-proj", command="echo after-floor")), say("好了")]
+    st, out = ask(admin, "還沒設不再詢問")
+    st, out = admin.req("POST", "/api/assistant/continue", {"run": out["run"], "allow": True, "always": True})
+    check("  危險指令勾不再詢問也不會生效：下一條一般指令仍要問", out.get("ask", {}).get("command") == "echo after-floor"
+          and "command" not in out.get("allow", []), out)
+    admin.req("POST", "/api/assistant/continue", {"run": out["run"], "allow": False})
+    SCRIPT[:] = [say("", call("run_command", folder="admin-proj", command="git push -f")), say("好了")]
+    st, out = ask(admin, "再推一次", tool_allow=["command"])
+    check("  下一次危險指令一樣要問", out.get("ask", {}).get("floor") == x.cmdfloor.FORCE_PUSH, out)
+    admin.req("POST", "/api/assistant/continue", {"run": out["run"], "allow": False})
+    st, au = admin.req("GET", "/api/admin/audit?limit=300")
+    ex = {a["detail"]["cmd"]: a["detail"] for a in au["items"] if a["action"] == "assist.exec"}
+    check("  稽核記下怎麼放行", ex.get("echo plain-ok", {}).get("approval") == "always"
+          and ex.get("git push --force origin main", {}).get("approval") == "floor" and "git push -f" not in ex, ex)
+    ap = [a["detail"] for a in au["items"] if a["action"] == "assist.approve" and a["detail"].get("floor")]
+    check("  核准紀錄：危險指令的不再詢問記成 false", ap and all(d.get("always") is False for d in ap), ap)
+    run = {"os": "linux", "admin": True, "names": {"run_command"}, "folders": ["admin-proj"], "node": "n1"}
+    res = x.assist_exec(run, "run_command", {"folder": "admin-proj", "command": "git push --force"}, lambda *a, **k: None, "always")
+    check("  沒有逐次核准就呼叫執行（程式繞過畫面）：直接擋", "error" in res and "逐次核准" in res["error"], res)
+
     srv.shutdown()
     web.shutdown()
     print("\n全部通過" if OK else "\n有項目失敗")
