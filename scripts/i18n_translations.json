@@ -28294,6 +28294,146 @@
 "ja": "このマシンにはまだモデルスロットがありません。",
 "ko": "이 머신에는 아직 모델 슬롯이 없습니다."
 },
+" 執行。做法：先用 update_plan 列出步驟，再一步一步做，每做完一步更新計畫；需要時用 list_files、read_file 了解現況，用 write_file 寫整份檔案內容，用 run_command 執行指令（每一條都要使用者按允許，被拒絕就換別的做法或說明原因；刪除工作資料夾以外的檔案、關機、改帳號這類危險指令，就算使用者選了不再詢問，每一次仍要他核准）。不要執行會刪除工作資料夾以外檔案、改系統設定或要互動輸入的指令。全部做完呼叫 finish 並寫總結。": {
+"en": " to run commands. Approach: first list the steps with update_plan, then work step by step, updating the plan after each step; when needed, use list_files and read_file to understand the current state, write_file to write a whole file's contents, and run_command to run commands (each one requires the user to click Allow; if rejected, try another approach or explain why; dangerous commands such as deleting files outside the working folder, shutting down, or changing accounts still need the user's approval every time, even if the user chose not to be asked again). Don't run commands that delete files outside the working folder, change system settings, or require interactive input. When everything is done, call finish and write a summary.",
+"ja": " で実行します。手順：まず update_plan で手順を列挙し、一歩ずつ進め、各ステップが終わるたびに計画を更新します。必要に応じて list_files、read_file で現状を把握し、write_file でファイルの内容全体を書き込み、run_command でコマンドを実行します（毎回ユーザーの許可が必要です。拒否されたら別の方法を取るか理由を説明してください。作業フォルダー外のファイル削除、シャットダウン、アカウント変更などの危険なコマンドは、ユーザーが「今後確認しない」を選んでいても毎回承認が必要です）。作業フォルダー外のファイルを削除するコマンド、システム設定を変更するコマンド、対話入力が必要なコマンドは実行しないでください。すべて完了したら finish を呼び出して要約を書いてください。",
+"ko": "(으)로 실행합니다. 방법: 먼저 update_plan으로 단계를 나열한 뒤 한 단계씩 진행하고, 단계가 끝날 때마다 계획을 업데이트합니다. 필요하면 list_files, read_file로 현재 상태를 파악하고, write_file로 파일 전체 내용을 쓰고, run_command로 명령을 실행합니다(매번 사용자가 허용해야 하며, 거부되면 다른 방법을 쓰거나 이유를 설명하세요. 작업 폴더 밖의 파일 삭제, 시스템 종료, 계정 변경 같은 위험한 명령은 사용자가 다시 묻지 않기를 선택했더라도 매번 승인이 필요합니다). 작업 폴더 밖의 파일을 삭제하거나, 시스템 설정을 바꾸거나, 대화형 입력이 필요한 명령은 실행하지 마세요. 모두 끝나면 finish를 호출하고 요약을 작성하세요."
+},
+"Agent 想執行一條危險指令": {
+"en": "The agent wants to run a dangerous command",
+"ja": "Agent が危険なコマンドを実行しようとしています",
+"ko": "에이전트가 위험한 명령을 실행하려고 합니다"
+},
+"{0} 連不上，換一台看。": {
+"en": "Can't reach {0}. Try another machine.",
+"ja": "{0} に接続できません。別のマシンを試してください。",
+"ko": "{0}에 연결할 수 없습니다. 다른 머신을 확인해 보세요."
+},
+"下載網路上的程式並直接執行": {
+"en": "Downloads a program from the internet and runs it directly",
+"ja": "インターネットからプログラムをダウンロードして直接実行します",
+"ko": "인터넷에서 프로그램을 내려받아 바로 실행합니다"
+},
+"不加密的郵件伺服器不送帳號密碼：要登入請改用 STARTTLS 或 SSL": {
+"en": "Credentials are never sent to an unencrypted mail server: to sign in, use STARTTLS or SSL",
+"ja": "暗号化されていないメールサーバーにはアカウントとパスワードを送信しません。ログインするには STARTTLS または SSL を使用してください",
+"ko": "암호화되지 않은 메일 서버에는 계정과 비밀번호를 보내지 않습니다. 로그인하려면 STARTTLS 또는 SSL을 사용하세요"
+},
+"你是在使用者自己機器上工作的程式設計助理，用繁體中文（台灣用語）跟使用者說明。你只能用提供的工具做事，所有檔案路徑都是相對於工作資料夾「{0}」的路徑；指令在這個資料夾裡用 {1} 執行。做法：先用 update_plan 列出步驟，再一步一步做，每做完一步更新計畫；需要時用 list_files、read_file 了解現況，用 write_file 寫整份檔案內容，用 run_command 執行指令（每一條都要使用者按允許，被拒絕就換別的做法或說明原因；刪除工作資料夾以外的檔案、關機、改帳號這類危險指令，就算使用者選了不再詢問，每一次仍要他核准）。不要執行會刪除工作資料夾以外檔案、改系統設定或要互動輸入的指令。全部做完呼叫 finish 並寫總結。": {
+"en": "You are a programming assistant working on the user's own machine; explain things to the user in English. You can act only through the provided tools. All file paths are relative to the working folder \"{0}\"; in this folder, use {1} to run commands. Approach: first list the steps with update_plan, then work step by step, updating the plan after each step; when needed, use list_files and read_file to understand the current state, write_file to write a whole file's contents, and run_command to run commands (each one requires the user to click Allow; if rejected, try another approach or explain why; dangerous commands such as deleting files outside the working folder, shutting down, or changing accounts still need the user's approval every time, even if the user chose not to be asked again). Don't run commands that delete files outside the working folder, change system settings, or require interactive input. When everything is done, call finish and write a summary.",
+"ja": "あなたはユーザー自身のマシン上で作業するプログラミングアシスタントです。ユーザーへの説明は日本語で行ってください。提供されたツールでのみ作業できます。すべてのファイルパスは作業フォルダー「{0}」からの相対パスです。コマンドはこのフォルダー内で {1} で実行します。手順：まず update_plan で手順を列挙し、一歩ずつ進め、各ステップが終わるたびに計画を更新します。必要に応じて list_files、read_file で現状を把握し、write_file でファイルの内容全体を書き込み、run_command でコマンドを実行します（毎回ユーザーの許可が必要です。拒否されたら別の方法を取るか理由を説明してください。作業フォルダー外のファイル削除、シャットダウン、アカウント変更などの危険なコマンドは、ユーザーが「今後確認しない」を選んでいても毎回承認が必要です）。作業フォルダー外のファイルを削除するコマンド、システム設定を変更するコマンド、対話入力が必要なコマンドは実行しないでください。すべて完了したら finish を呼び出して要約を書いてください。",
+"ko": "당신은 사용자 자신의 머신에서 작업하는 프로그래밍 어시스턴트이며, 사용자에게는 한국어로 설명합니다. 제공된 도구로만 작업할 수 있습니다. 모든 파일 경로는 작업 폴더 \"{0}\" 기준 상대 경로이며, 명령은 이 폴더에서 {1}(으)로 실행합니다. 방법: 먼저 update_plan으로 단계를 나열한 뒤 한 단계씩 진행하고, 단계가 끝날 때마다 계획을 업데이트합니다. 필요하면 list_files, read_file로 현재 상태를 파악하고, write_file로 파일 전체 내용을 쓰고, run_command로 명령을 실행합니다(매번 사용자가 허용해야 하며, 거부되면 다른 방법을 쓰거나 이유를 설명하세요. 작업 폴더 밖의 파일 삭제, 시스템 종료, 계정 변경 같은 위험한 명령은 사용자가 다시 묻지 않기를 선택했더라도 매번 승인이 필요합니다). 작업 폴더 밖의 파일을 삭제하거나, 시스템 설정을 바꾸거나, 대화형 입력이 필요한 명령은 실행하지 마세요. 모두 끝나면 finish를 호출하고 요약을 작성하세요."
+},
+"修改防火牆": {
+"en": "Changes the firewall",
+"ja": "ファイアウォールを変更します",
+"ko": "방화벽을 변경합니다"
+},
+"刪掉所有排程": {
+"en": "Deletes all scheduled jobs",
+"ja": "すべてのスケジュールを削除します",
+"ko": "모든 예약 작업을 삭제합니다"
+},
+"刪除登錄檔": {
+"en": "Deletes registry entries",
+"ja": "レジストリを削除します",
+"ko": "레지스트리를 삭제합니다"
+},
+"危險操作：每次都要你核准": {
+"en": "Dangerous operation: needs your approval every time",
+"ja": "危険な操作：毎回あなたの承認が必要です",
+"ko": "위험한 작업: 매번 승인이 필요합니다"
+},
+"危險操作：每次都要你核准（{0}）": {
+"en": "Dangerous operation: needs your approval every time ({0})",
+"ja": "危険な操作：毎回あなたの承認が必要です（{0}）",
+"ko": "위험한 작업: 매번 승인이 필요합니다({0})"
+},
+"取得系統管理員權限": {
+"en": "Gains administrator privileges",
+"ja": "管理者権限を取得します",
+"ko": "관리자 권한을 얻습니다"
+},
+"執行。做法：先用 update_plan 列出步驟，再一步一步做，每做完一步更新計畫；需要時用 list_files、read_file 了解現況，用 write_file 寫整份檔案內容，用 run_command 執行指令（每一條都要使用者按允許，被拒絕就換別的做法或說明原因；刪除工作資料夾以外的檔案、關機、改帳號這類危險指令，就算使用者選了不再詢問，每一次仍要他核准）。不要執行會刪除工作資料夾以外檔案、改系統設定或要互動輸入的指令。全部做完呼叫 finish 並寫總結": {
+"en": "to run commands. Approach: first list the steps with update_plan, then work step by step, updating the plan after each step; when needed, use list_files and read_file to understand the current state, write_file to write a whole file's contents, and run_command to run commands (each one requires the user to click Allow; if rejected, try another approach or explain why; dangerous commands such as deleting files outside the working folder, shutting down, or changing accounts still need the user's approval every time, even if the user chose not to be asked again). Don't run commands that delete files outside the working folder, change system settings, or require interactive input. When everything is done, call finish and write a summary",
+"ja": "で実行します。手順：まず update_plan で手順を列挙し、一歩ずつ進め、各ステップが終わるたびに計画を更新します。必要に応じて list_files、read_file で現状を把握し、write_file でファイルの内容全体を書き込み、run_command でコマンドを実行します（毎回ユーザーの許可が必要です。拒否されたら別の方法を取るか理由を説明してください。作業フォルダー外のファイル削除、シャットダウン、アカウント変更などの危険なコマンドは、ユーザーが「今後確認しない」を選んでいても毎回承認が必要です）。作業フォルダー外のファイルを削除するコマンド、システム設定を変更するコマンド、対話入力が必要なコマンドは実行しないでください。すべて完了したら finish を呼び出して要約を書いてください",
+"ko": "(으)로 실행합니다. 방법: 먼저 update_plan으로 단계를 나열한 뒤 한 단계씩 진행하고, 단계가 끝날 때마다 계획을 업데이트합니다. 필요하면 list_files, read_file로 현재 상태를 파악하고, write_file로 파일 전체 내용을 쓰고, run_command로 명령을 실행합니다(매번 사용자가 허용해야 하며, 거부되면 다른 방법을 쓰거나 이유를 설명하세요. 작업 폴더 밖의 파일 삭제, 시스템 종료, 계정 변경 같은 위험한 명령은 사용자가 다시 묻지 않기를 선택했더라도 매번 승인이 필요합니다). 작업 폴더 밖의 파일을 삭제하거나, 시스템 설정을 바꾸거나, 대화형 입력이 필요한 명령은 실행하지 마세요. 모두 끝나면 finish를 호출하고 요약을 작성하세요"
+},
+"大範圍改權限或擁有者": {
+"en": "Changes permissions or ownership on a wide scope",
+"ja": "広い範囲の権限または所有者を変更します",
+"ko": "넓은 범위의 권한이나 소유자를 변경합니다"
+},
+"寫檔與執行指令前會先問使用者，被拒絕就換做法或說明原因；刪除工作資料夾以外的檔案、關機、改帳號這類危險指令每一次都要使用者核准。": {
+"en": "Writing files and running commands ask the user first; if declined, try another approach or explain why. Dangerous commands such as deleting files outside the working folder, shutting down, or changing accounts need the user's approval every time.",
+"ja": "ファイルの書き込みとコマンド実行の前にユーザーに確認します。拒否されたら別の方法にするか理由を説明してください。作業フォルダー外のファイル削除、シャットダウン、アカウント変更などの危険なコマンドは毎回ユーザーの承認が必要です。",
+"ko": "파일 쓰기와 명령 실행 전에는 사용자에게 먼저 묻습니다. 거절되면 다른 방법을 쓰거나 이유를 설명하세요. 작업 폴더 밖의 파일 삭제, 시스템 종료, 계정 변경 같은 위험한 명령은 매번 사용자 승인이 필요합니다."
+},
+"強制覆寫遠端的版本紀錄": {
+"en": "Force-overwrites the remote version history",
+"ja": "リモートの履歴を強制的に上書きします",
+"ko": "원격 버전 기록을 강제로 덮어씁니다"
+},
+"新增、刪除或修改系統帳號與密碼": {
+"en": "Adds, deletes, or changes system accounts and passwords",
+"ja": "システムアカウントとパスワードを追加、削除、または変更します",
+"ko": "시스템 계정과 비밀번호를 추가, 삭제 또는 변경합니다"
+},
+"會把整台機器拖垮的指令": {
+"en": "A command that can bring down the whole machine",
+"ja": "マシン全体を停止させる恐れのあるコマンド",
+"ko": "머신 전체를 멈추게 할 수 있는 명령"
+},
+"格式化或直接改寫磁碟": {
+"en": "Formats or directly overwrites a disk",
+"ja": "ディスクをフォーマットまたは直接上書きします",
+"ko": "디스크를 포맷하거나 직접 덮어씁니다"
+},
+"模型想執行一條危險指令": {
+"en": "The model wants to run a dangerous command",
+"ja": "モデルが危険なコマンドを実行しようとしています",
+"ko": "모델이 위험한 명령을 실행하려고 합니다"
+},
+"沒有經過核准不能執行": {
+"en": "can't run without approval",
+"ja": "承認なしでは実行できません",
+"ko": "승인 없이는 실행할 수 없습니다"
+},
+"砍掉整台機器的程序": {
+"en": "Kills processes across the whole machine",
+"ja": "マシン全体のプロセスを強制終了します",
+"ko": "머신 전체의 프로세스를 강제 종료합니다"
+},
+"這條指令要使用者逐次核准": {
+"en": "This command needs the user's approval every time",
+"ja": "このコマンドは毎回ユーザーの承認が必要です",
+"ko": "이 명령은 매번 사용자 승인이 필요합니다"
+},
+"這條指令要使用者逐次核准（": {
+"en": "This command needs the user's approval every time (",
+"ja": "このコマンドは毎回ユーザーの承認が必要です（",
+"ko": "이 명령은 매번 사용자 승인이 필요합니다("
+},
+"這條指令要使用者逐次核准（{0}），沒有經過核准不能執行": {
+"en": "This command needs the user's approval every time ({0}) and can't run without it",
+"ja": "このコマンドは毎回ユーザーの承認が必要です（{0}）。承認なしでは実行できません",
+"ko": "이 명령은 매번 사용자 승인이 필요하며({0}), 승인 없이는 실행할 수 없습니다"
+},
+"遞迴刪除工作資料夾以外（或看不出範圍）的檔案": {
+"en": "Recursively deletes files outside the working folder (or with an unclear scope)",
+"ja": "作業フォルダー外（または範囲が不明）のファイルを再帰的に削除します",
+"ko": "작업 폴더 밖(또는 범위를 알 수 없는) 파일을 재귀적으로 삭제합니다"
+},
+"關機、重開機或停掉系統服務": {
+"en": "Shuts down, restarts, or stops system services",
+"ja": "シャットダウン、再起動、またはシステムサービスを停止します",
+"ko": "시스템 종료, 재시작 또는 시스템 서비스를 중지합니다"
+},
+"），沒有經過核准不能執行": {
+"en": ") and can't run without it",
+"ja": "）。承認なしでは実行できません",
+"ko": "), 승인 없이는 실행할 수 없습니다"
+},
 " 分鐘都沒有回這一筆的結果": {
 "en": " minutes without a result for this request",
 "ja": " 分間この要求の結果がありません",
@@ -28349,11 +28489,6 @@
 "ja": "{0} 失敗：{1}",
 "ko": "{0} 실패: {1}"
 },
-"{0} 連不上，換一台看。": {
-"en": "{0} is unreachable; try another machine.",
-"ja": "{0} に接続できません。別のマシンで試してください。",
-"ko": "{0}에 연결할 수 없습니다. 다른 머신을 확인하세요."
-},
 "{0}（{1} 台）": {
 "en": "{0} ({1} machines)",
 "ja": "{0}（{1} 台）",
@@ -28398,11 +28533,6 @@
 "en": "No canaries, straight to batches; ",
 "ja": "先行なしで一括更新します。",
 "ko": "선행 없이 바로 일괄 진행합니다. "
-},
-"不加密的郵件伺服器不送帳號密碼：要登入請改用 STARTTLS 或 SSL": {
-"en": "Credentials are not sent to an unencrypted mail server; use STARTTLS or SSL to sign in",
-"ja": "暗号化されていないメールサーバーにはアカウントとパスワードを送りません。ログインするには STARTTLS か SSL を使ってください",
-"ko": "암호화되지 않은 메일 서버에는 계정과 비밀번호를 보내지 않습니다. 로그인하려면 STARTTLS 또는 SSL을 사용하세요"
 },
 "不支援的更新種類": {
 "en": "Unsupported update type",
