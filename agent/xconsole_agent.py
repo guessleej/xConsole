@@ -4100,7 +4100,8 @@ def ensure_llama_unit(slot_id, cfg_path):
     unit_dir = os.environ.get("XCONSOLE_UNIT_DIR") or os.path.join(HOME, ".config/systemd/user")
     path = inside(unit_dir, unit)
     body = (f"[Unit]\nDescription=xConsole 欄位 {slot_id}：llama.cpp\nAfter=network.target\n\n"
-            f"[Service]\nType=simple\nExecStart={sys.executable} {os.path.abspath(__file__)} --launch-llama {cfg_path}\n"
+            f"[Service]\nType=simple\nEnvironment=\"HOME={HOME}\"\n"
+            f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-llama {cfg_path}\n"
             f"Restart=on-failure\nRestartSec=10\nStandardOutput=append:{engine_file(slot_id, '-llama.log')}\n"
             f"StandardError=inherit\n\n[Install]\nWantedBy=default.target\n")
     os.makedirs(os.path.dirname(path), exist_ok=True)
