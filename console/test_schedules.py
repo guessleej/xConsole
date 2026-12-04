@@ -7,6 +7,7 @@
 - 計算機只算數學，丟不出程式碼或算到當機的式子
 跑法：python3 test_schedules.py（隔離 HOME，不連外）
 """
+import inspect
 import json
 import os
 import re
@@ -135,7 +136,7 @@ def fake_node(node_id, path, method="GET", body=None, timeout=40):
 MODEL = []
 
 
-def fake_model(t, req):
+def fake_model(m, req):
     MODEL.append(req)
     if len(MODEL) % 2 == 1:
         return 200, {"choices": [{"message": {"content": "", "tool_calls": [
@@ -159,7 +160,10 @@ def fake_push(method, url, payload=None, headers=None, timeout=20, allow=chattoo
 
 
 x.call_node = fake_node
-x.agent_model_call = fake_model
+check("定時任務呼叫的是真的模型函式、參數對得上（替身換掉之前先驗，簽名變了這裡就會失敗）",
+      list(inspect.signature(x.model_call_json).parameters) == ["m", "req"]
+      and 'model_call_json(task["target"], req)' in inspect.getsource(x.sched_llm))
+x.model_call_json = fake_model
 x.chattools.request_json = fake_push
 x.fleet_state = lambda: {"nodes": [{"id": "n1", "name": "本機", "online": True, "state": {"slots": [dict(SLOT)]}}]}
 
