@@ -327,7 +327,9 @@ jobs:
         with:
           target: https://${{ env.ZAP_HOST }}:${{ env.XC_PORT }}
           rules_file_name: .zap/rules.tsv
-          cmd_options: '-a -j -P ${{ env.ZAP_PORT }}'
+          # 用舊模式：新版預設的Automation Framework把OUTOFSCOPE轉成ZAP內部的alert filter，.50忙的時候
+          # 有時沒套上，翻譯字典的誤報就漏出來；舊模式掃完由zap-baseline逐筆比對網址排除，結果固定
+          cmd_options: '-a -j --autooff -P ${{ env.ZAP_PORT }}'
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-report
