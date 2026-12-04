@@ -27,7 +27,7 @@ jobs:
           - { os: macos-15, py: '3.12' }
           - { os: windows-2025, py: '3.12' }
     # Ubuntu 這幾項：同一儲存庫的 PR、push 走 .50／.70 自建 runner，來自 fork 的 PR 留在 GitHub 代管機器；macOS、Windows 照舊
-    runs-on: ${{ fromJSON(startsWith(matrix.os, 'ubuntu') && !github.event.pull_request.head.repo.fork && '["self-hosted","xconsole-ci"]' || format('"{0}"', matrix.os)) }}
+    runs-on: ${{ fromJSON(startsWith(matrix.os, 'ubuntu') && !github.event.pull_request.head.repo.fork && '["self-hosted","xconsole-test"]' || format('"{0}"', matrix.os)) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
