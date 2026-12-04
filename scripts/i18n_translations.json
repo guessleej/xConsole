@@ -32569,6 +32569,146 @@
 "ja": "デスクトップアプリを更新",
 "ko": "데스크톱 앱 업데이트"
 },
+"停掉模型服務，刪掉Agent工作資料夾、畫圖與影片的產出、模型服務的記錄檔，取消連結進來的外部資料夾（裡面的檔案不動），並清除每位使用者桌面App裡的對話。勾選後連xConsole存放區裡的模型一起刪。刪了不能復原。": {
+"en": "Stops model services, deletes the Agent work folders, image and video outputs and model service logs, unlinks external folders (their files stay), and clears every user's chats in the desktop App. If checked, models in the xConsole store are deleted too. This cannot be undone.",
+"ja": "モデルサービスを停止し、Agentの作業フォルダ、画像と動画の出力、モデルサービスのログを削除し、リンクした外部フォルダを解除し（中のファイルはそのまま）、各ユーザーのデスクトップAppの会話を消去します。チェックするとxConsoleストアのモデルも削除します。元に戻せません。",
+"ko": "모델 서비스를 중지하고 Agent 작업 폴더, 이미지·동영상 출력물, 모델 서비스 로그를 삭제하며, 연결된 외부 폴더를 해제하고(안의 파일은 그대로), 각 사용자의 데스크톱 App 대화를 지웁니다. 체크하면 xConsole 저장소의 모델도 함께 삭제합니다. 되돌릴 수 없습니다."
+},
+"只清除對話：每位使用者桌面App裡的對話、附圖與Agent任務紀錄。App開著的馬上清，沒開的等下次開啟時清，清完回報則數；模型服務照常執行。刪了不能復原。": {
+"en": "Clear chats only: every user's chats, attached images and Agent task history in the desktop App. Open Apps clear right away, others the next time they open, then report the counts; model services keep running. This cannot be undone.",
+"ja": "会話のみ消去：各ユーザーのデスクトップAppの会話、添付画像、Agentタスク履歴。開いているAppはすぐに、閉じているAppは次回起動時に消去し、件数を報告します。モデルサービスはそのまま動きます。元に戻せません。",
+"ko": "대화만 지우기: 각 사용자의 데스크톱 App 대화, 첨부 이미지, Agent 작업 기록. 열려 있는 App은 바로, 닫혀 있는 App은 다음에 열 때 지우고 건수를 보고합니다. 모델 서비스는 계속 실행됩니다. 되돌릴 수 없습니다."
+},
+"本機App的對話：沒有回報（已被後下的清除取代，或這台現在連不上）": {
+"en": "Local App chats: no report (replaced by a later clear, or this machine is unreachable now)",
+"ja": "ローカルAppの会話：報告なし（後の消去指示に置き換えられたか、このマシンに接続できません）",
+"ko": "로컬 App 대화: 보고 없음(나중의 지우기로 대체되었거나 지금 이 기기에 연결할 수 없음)"
+},
+"本機App的對話：等使用者開App時清除": {
+"en": "Local App chats: cleared when the user opens the App",
+"ja": "ローカルAppの会話：ユーザーがAppを開いたときに消去",
+"ko": "로컬 App 대화: 사용자가 App을 열 때 지움"
+},
+"本機App已清除：": {
+"en": "Local App cleared: ",
+"ja": "ローカルAppで消去済み：",
+"ko": "로컬 App에서 지움: "
+},
+"{0}：{1}則對話、{2}件Agent任務": {
+"en": "{0}: {1} chats, {2} Agent tasks",
+"ja": "{0}：会話{1}件、Agentタスク{2}件",
+"ko": "{0}: 대화 {1}건, Agent 작업 {2}건"
+},
+"則對話": {
+"en": " chats",
+"ja": "件の会話",
+"ko": "건의 대화"
+},
+"。其他使用者下次開App時清除": {
+"en": ". Other users clear the next time they open the App.",
+"ja": "。他のユーザーは次にAppを開いたときに消去されます",
+"ko": "。다른 사용자는 다음에 App을 열 때 지웁니다"
+},
+"管理者在": {
+"en": "An administrator at ",
+"ja": "管理者が",
+"ko": "관리자가 "
+},
+"清除了這台的對話": {
+"en": " cleared this machine's chats",
+"ja": "このマシンの会話を消去しました",
+"ko": "이 기기의 대화를 지웠습니다"
+},
+"清除對話": {
+"en": "Clear chats",
+"ja": "会話を消去",
+"ko": "대화 지우기"
+},
+"管理者": {
+"en": "Administrator",
+"ja": "管理者",
+"ko": "관리자"
+},
+"管理者清除了這台的對話：{0}則、Agent任務{1}件": {
+"en": "An administrator cleared this machine's chats: {0} chats, {1} Agent tasks",
+"ja": "管理者がこのマシンの会話を消去しました：会話{0}件、Agentタスク{1}件",
+"ko": "관리자가 이 기기의 대화를 지웠습니다: 대화 {0}건, Agent 작업 {1}건"
+},
+"管理者清除了這台的對話": {
+"en": "An administrator cleared this machine's chats",
+"ja": "管理者がこのマシンの会話を消去しました",
+"ko": "관리자가 이 기기의 대화를 지웠습니다"
+},
+"則、Agent任務": {
+"en": " chats, Agent tasks ",
+"ja": "件、Agentタスク",
+"ko": "건, Agent 작업 "
+},
+"管理者清除了這台的對話：": {
+"en": "An administrator cleared this machine's chats: ",
+"ja": "管理者がこのマシンの会話を消去しました：",
+"ko": "관리자가 이 기기의 대화를 지웠습니다: "
+},
+"檢查清除對話指令時出錯：\n": {
+"en": "Error while checking the clear-chats command:\n",
+"ja": "会話消去の指示を確認中にエラー：\n",
+"ko": "대화 지우기 명령 확인 중 오류:\n"
+},
+"指令只能是：停用、恢復、清除、清除對話、撤銷身分": {
+"en": "The command must be one of: disable, restore, wipe, clear chats, revoke identity",
+"ja": "指示は次のいずれか：停止、復帰、消去、会話を消去、ID取り消し",
+"ko": "명령은 다음 중 하나여야 합니다: 사용 중지, 복구, 지우기, 대화 지우기, 신원 취소"
+},
+"管理者已清除這台的對話，這則不再存回去": {
+"en": "An administrator cleared this machine's chats; this one will not be saved back",
+"ja": "管理者がこのマシンの会話を消去したため、この会話は保存し直しません",
+"ko": "관리자가 이 기기의 대화를 지웠으므로 이 대화는 다시 저장하지 않습니다"
+},
+"{0}的桌面App清除了對話：{1}則、Agent任務{2}件": {
+"en": "{0}'s desktop App cleared chats: {1} chats, {2} Agent tasks",
+"ja": "{0}のデスクトップAppが会話を消去しました：会話{1}件、Agentタスク{2}件",
+"ko": "{0}의 데스크톱 App이 대화를 지웠습니다: 대화 {1}건, Agent 작업 {2}건"
+},
+"的桌面App清除了對話": {
+"en": "'s desktop App cleared chats",
+"ja": "のデスクトップAppが会話を消去しました",
+"ko": "의 데스크톱 App이 대화를 지웠습니다"
+},
+"的桌面App清除了對話：": {
+"en": "'s desktop App cleared chats: ",
+"ja": "のデスクトップAppが会話を消去しました：",
+"ko": "의 데스크톱 App이 대화를 지웠습니다: "
+},
+"回報的則數不對": {
+"en": "The reported counts are invalid",
+"ja": "報告された件数が正しくありません",
+"ko": "보고된 건수가 올바르지 않습니다"
+},
+"這不是目前要清除的那一筆（可能已被新的清除指令取代）": {
+"en": "This is not the current clear request (a newer clear command may have replaced it)",
+"ja": "これは現在の消去指示ではありません（新しい消去指示に置き換えられた可能性があります）",
+"ko": "현재 지우기 요청이 아닙니다(새 지우기 명령으로 대체되었을 수 있음)"
+},
+"回報的使用者太多": {
+"en": "Too many users in the report",
+"ja": "報告されたユーザーが多すぎます",
+"ko": "보고된 사용자가 너무 많습니다"
+},
+"清除對話的回報只收本機桌面App": {
+"en": "Clear-chats reports are accepted only from the local desktop App",
+"ja": "会話消去の報告はローカルのデスクトップAppからのみ受け付けます",
+"ko": "대화 지우기 보고는 로컬 데스크톱 App에서만 받습니다"
+},
+"管理者在{0}（台北時間）清除了這台的對話（{1}則）": {
+"en": "An administrator cleared this machine's chats at {0} (Taipei time) ({1} chats)",
+"ja": "管理者が{0}（台北時間）にこのマシンの会話を消去しました（{1}件）",
+"ko": "관리자가 {0}(타이베이 시간)에 이 기기의 대화를 지웠습니다({1}건)"
+},
+"台北時間）清除了這台的對話": {
+"en": "Taipei time) cleared this machine's chats",
+"ja": "台北時間）にこのマシンの会話を消去しました",
+"ko": "타이베이 시간)에 이 기기의 대화를 지웠습니다"
+},
 "剛匯入": {
 "en": "Just imported",
 "ja": "インポート直後",

@@ -6004,10 +6004,19 @@ async function settingsMachines(wrap) {
 const SAFETY_HOW = {
   disable: "停掉這台所有模型服務並取消開機自啟，本機不能再啟動或換模型，群組設定先收著不套用。按「恢復」照原樣開回來。",
   enable: "取消停用：停用前開機自啟的模型服務照原樣開回來，停用期間收到的群組設定開始準備與套用。",
-  wipe: "停掉模型服務，刪掉Agent工作資料夾、畫圖與影片的產出、模型服務的記錄檔，取消連結進來的外部資料夾（裡面的檔案不動）。勾選後連xConsole存放區裡的模型一起刪。刪了不能復原。",
+  wipe: "停掉模型服務，刪掉Agent工作資料夾、畫圖與影片的產出、模型服務的記錄檔，取消連結進來的外部資料夾（裡面的檔案不動），並清除每位使用者桌面App裡的對話。勾選後連xConsole存放區裡的模型一起刪。刪了不能復原。",
+  chats: "只清除對話：每位使用者桌面App裡的對話、附圖與Agent任務紀錄。App開著的馬上清，沒開的等下次開啟時清，清完回報則數；模型服務照常執行。刪了不能復原。",
   revoke: "這台丟掉權杖與連回設定，主控台也不再對它下指令；要重新加入才能再管理。遺失或離職收回的機器，先排「清除」再排這一筆。",
 };
 const SAFETY_STATE = { pending: "待送", sending: "送出中", done: "已完成", canceled: "已取消", superseded: "被後下的取代" };
+
+function chatsReport(r, id) {
+  if (!r || r.id !== id) return "本機App的對話：沒有回報（已被後下的清除取代，或這台現在連不上）";
+  const users = Object.entries(r.users || {});
+  if (!users.length) return "本機App的對話：等使用者開App時清除";
+  return "本機App已清除：" + users.map(([u, x]) => `${u}：${int(x.chats)}則對話、${int(x.tasks)}件Agent任務`).join("；")
+    + "。其他使用者下次開App時清除";
+}
 
 function taipei(ts) {
   return ts ? new Date(ts * 1000).toLocaleString(uiLocale(), { hour12: false, timeZone: "Asia/Taipei" }) : "—";
@@ -6042,6 +6051,7 @@ async function openSafety(n) {
         const st = el("td", c.error ? "bad-t" : null, SAFETY_STATE[c.state] || c.state);
         if (c.state === "pending" && c.error) st.appendChild(el("div", "small", `上次沒送成：${c.error}`));
         if (c.state === "done") st.appendChild(el("div", "small muted", taipei(c.done)));
+        if (c.state === "done" && (c.kind === "chats" || c.kind === "wipe")) st.appendChild(el("div", "small", chatsReport(d.chats_report, c.id)));
         tr.appendChild(st);
         const td = el("td", "nowrap");
         if (c.state === "pending") {
