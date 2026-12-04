@@ -32710,12 +32710,12 @@
 "ko": "타이베이 시간)에 이 기기의 대화를 지웠습니다"
 },
 "件，共": {
-"en": "items, total ",
+"en": "items, total",
 "ja": "件、合計",
-"ko": "건, 총 "
+"ko": "건, 합계"
 },
 "批": {
-"en": " batches",
+"en": "batch",
 "ja": "バッチ",
 "ko": "배치"
 },
@@ -32791,7 +32791,7 @@
 },
 "改": {
 "en": "Edit",
-"ja": "変更",
+"ja": "編集",
 "ko": "수정"
 },
 "選擇工具": {
@@ -32806,33 +32806,33 @@
 },
 "會換掉": {
 "en": "will replace",
-"ja": "置き換えます",
-"ko": "교체됩니다"
+"ja": "を置き換えます",
+"ko": "을(를) 교체합니다"
 },
 "現在在跑的「": {
 "en": "the currently running \"",
-"ja": "現在実行中の「",
-"ko": "현재 실행 중인 \""
+"ja": "現在動いている「",
+"ko": "지금 실행 중인 \""
 },
 "」，載入期間對話與API都暫停": {
-"en": "\"; chat and the API pause while loading",
-"ja": "」。読み込み中は対話とAPIが一時停止します",
-"ko": "\". 로드하는 동안 대화와 API가 일시 중지됩니다"
+"en": "\"; chat and API pause while it loads",
+"ja": "」。読み込み中はチャットと API が止まります",
+"ko": "\". 불러오는 동안 대화와 API가 멈춥니다"
 },
 "載入「": {
-"en": "Load \"",
-"ja": "読み込む「",
-"ko": "로드 \""
+"en": "Loading \"",
+"ja": "「",
+"ko": "\""
 },
 "正在載入": {
 "en": "Loading",
 "ja": "読み込み中",
-"ko": "로드 중"
+"ko": "불러오는 중"
 },
 "…（大模型要一兩分鐘": {
 "en": "… (large models take a minute or two",
-"ja": "…（大きいモデルは1、2分かかります",
-"ko": "… (큰 모델은 1~2분 걸립니다"
+"ja": "…（大きなモデルは1～2分かかります",
+"ko": "…(큰 모델은 1~2분 걸립니다"
 },
 "模型想呼叫「{0}」的工具，等你決定…": {
 "en": "The model wants to call a \"{0}\" tool; waiting for your decision…",
@@ -34390,32 +34390,32 @@
 "ko": "리소스"
 },
 "這顆模型要 llama.cpp b{0} 以上，這台是 b{1}；請先到「設定」更新推理引擎再換": {
-"en": "This model needs llama.cpp b{0} or later and this machine has b{1}; update the inference engine in Settings first",
-"ja": "このモデルにはllama.cpp b{0}以上が必要で、このマシンはb{1}です。先に「設定」で推論エンジンを更新してください",
-"ko": "이 모델은 llama.cpp b{0} 이상이 필요한데 이 머신은 b{1}입니다. 먼저 \"설정\"에서 추론 엔진을 업데이트하세요"
+"en": "This model needs llama.cpp b{0} or later; this machine has b{1}. Update the inference engine in Settings first",
+"ja": "このモデルには llama.cpp b{0} 以上が必要ですが、このマシンは b{1} です。先に「設定」で推論エンジンを更新してください",
+"ko": "이 모델은 llama.cpp b{0} 이상이 필요한데 이 장비는 b{1}입니다. 먼저 \"설정\"에서 추론 엔진을 업데이트하세요"
 },
 "這顆模型要 llama.cpp b": {
 "en": "This model needs llama.cpp b",
-"ja": "このモデルに必要なllama.cpp：b",
-"ko": "이 모델에 필요한 llama.cpp: b"
+"ja": "このモデルには llama.cpp b",
+"ko": "이 모델은 llama.cpp b"
 },
 "以上，這台是 b": {
-"en": " or later; this machine has b",
-"ja": "以上。このマシンはb",
-"ko": " 이상. 이 머신은 b"
+"en": "or later; this machine has b",
+"ja": "以上が必要ですが、このマシンは b",
+"ko": "이상이 필요한데 이 장비는 b"
 },
 "請先到「設定」更新推理引擎再換": {
-"en": "update the inference engine in Settings first",
+"en": "Update the inference engine in Settings first",
 "ja": "先に「設定」で推論エンジンを更新してください",
 "ko": "먼저 \"설정\"에서 추론 엔진을 업데이트하세요"
 },
 " 以上，這台是 b": {
 "en": " or later; this machine has b",
-"ja": " 以上。このマシンはb",
-"ko": " 이상. 이 머신은 b"
+"ja": " 以上が必要ですが、このマシンは b",
+"ko": " 이상이 필요한데 이 장비는 b"
 },
 "；請先到「設定」更新推理引擎再換": {
-"en": "; update the inference engine in Settings first",
+"en": ". Update the inference engine in Settings first",
 "ja": "。先に「設定」で推論エンジンを更新してください",
 "ko": ". 먼저 \"설정\"에서 추론 엔진을 업데이트하세요"
 },
@@ -36033,5 +36033,1355 @@
 "en": "Invalid skill ID",
 "ja": "スキル ID が正しくありません",
 "ko": "스킬 ID가 올바르지 않습니다"
+},
+"匯入模型檔": {
+"en": "Import model file",
+"ja": "モデルファイルをインポート",
+"ko": "모델 파일 가져오기"
+},
+"電腦裡已經有的 GGUF／safetensors 主體檔：上傳到這台，缺的文字編碼器、VAE 自動下載": {
+"en": "A GGUF/safetensors main file you already have: upload it to this machine; missing text encoders and VAE download automatically",
+"ja": "手元にある GGUF／safetensors 本体ファイルをこのマシンにアップロード。足りないテキストエンコーダーと VAE は自動でダウンロード",
+"ko": "이미 가진 GGUF/safetensors 본체 파일을 이 장비에 업로드하면 없는 텍스트 인코더와 VAE는 자동으로 내려받습니다"
+},
+"請管理員下載": {
+"en": "Ask an admin to download",
+"ja": "管理者にダウンロードを依頼",
+"ko": "관리자에게 다운로드 요청"
+},
+"4K比1K慢十倍以上、記憶體也吃很多；建議先用1K出滿意的圖，再用同樣的種子出4K": {
+"en": "4K is over ten times slower than 1K and uses much more memory; get an image you like at 1K first, then render 4K with the same seed",
+"ja": "4K は 1K の10倍以上遅く、メモリも大量に使います。まず 1K で納得いく画像を作り、同じシードで 4K を出すのがおすすめ",
+"ko": "4K는 1K보다 10배 이상 느리고 메모리도 많이 씁니다. 먼저 1K로 마음에 드는 그림을 만든 뒤 같은 시드로 4K를 뽑으세요"
+},
+"2K比1K慢3～4倍": {
+"en": "2K is 3-4x slower than 1K",
+"ja": "2K は 1K の3～4倍遅い",
+"ko": "2K는 1K보다 3~4배 느립니다"
+},
+"原圖比例": {
+"en": "Original aspect",
+"ja": "元画像の比率",
+"ko": "원본 비율"
+},
+"橫式 16:9": {
+"en": "Landscape 16:9",
+"ja": "横長 16:9",
+"ko": "가로 16:9"
+},
+"直式 9:16": {
+"en": "Portrait 9:16",
+"ja": "縦長 9:16",
+"ko": "세로 9:16"
+},
+"自訂": {
+"en": "Custom",
+"ja": "カスタム",
+"ko": "사용자 지정"
+},
+"圖片只收PNG、JPEG、WebP": {
+"en": "Only PNG, JPEG and WebP images are accepted",
+"ja": "画像は PNG、JPEG、WebP のみ",
+"ko": "이미지는 PNG, JPEG, WebP만 받습니다"
+},
+"選圖": {
+"en": "Choose image",
+"ja": "画像を選ぶ",
+"ko": "이미지 선택"
+},
+"拿掉這張": {
+"en": "Remove this one",
+"ja": "この画像を外す",
+"ko": "이 이미지 빼기"
+},
+"再加一張": {
+"en": "Add another",
+"ja": "もう1枚追加",
+"ko": "한 장 더 추가"
+},
+"這台已經有一個不一樣的 {0}，請先刪掉舊的，或把檔案改名": {
+"en": "This machine already has a different {0}; delete the old one first or rename the file",
+"ja": "このマシンには別の {0} が既にあります。古いものを削除するか、ファイル名を変えてください",
+"ko": "이 장비에 이미 다른 {0}이(가) 있습니다. 기존 것을 지우거나 파일 이름을 바꾸세요"
+},
+"這台已經有一個不一樣的": {
+"en": "This machine already has a different",
+"ja": "このマシンには別の",
+"ko": "이 장비에 이미 다른"
+},
+"請先刪掉舊的，或把檔案改名": {
+"en": "Delete the old one first or rename the file",
+"ja": "古いものを削除するか、ファイル名を変えてください",
+"ko": "기존 것을 지우거나 파일 이름을 바꾸세요"
+},
+"要加的LoRA": {
+"en": "LoRA to add",
+"ja": "追加する LoRA",
+"ko": "추가할 LoRA"
+},
+"加上": {
+"en": "Add",
+"ja": "追加",
+"ko": "추가"
+},
+"LoRA要跟模型同一家族才有用（例：FLUX的LoRA只能配FLUX、SD1.5的只能配SD1.5）。強度0～1.5，1是原本的力道。": {
+"en": "A LoRA only works with models of the same family (e.g. FLUX LoRAs with FLUX, SD1.5 LoRAs with SD1.5). Strength 0-1.5; 1 is the original strength.",
+"ja": "LoRA は同じ系統のモデルでしか効きません（例：FLUX の LoRA は FLUX、SD1.5 のものは SD1.5 のみ）。強さは0～1.5、1が本来の強さです。",
+"ko": "LoRA는 같은 계열 모델에서만 효과가 있습니다(예: FLUX LoRA는 FLUX, SD1.5 LoRA는 SD1.5만). 강도 0~1.5, 1이 원래 강도입니다."
+},
+"{0} 的強度": {
+"en": "{0} strength",
+"ja": "{0} の強さ",
+"ko": "{0} 강도"
+},
+"的強度": {
+"en": "strength",
+"ja": "の強さ",
+"ko": "강도"
+},
+"這台還沒有LoRA，可以匯入.safetensors檔。": {
+"en": "No LoRAs on this machine yet; you can import a .safetensors file.",
+"ja": "このマシンにはまだ LoRA がありません。.safetensors ファイルをインポートできます。",
+"ko": "이 장비에는 아직 LoRA가 없습니다. .safetensors 파일을 가져올 수 있습니다."
+},
+"這台還沒有LoRA，要用請找管理員匯入。": {
+"en": "No LoRAs on this machine yet; ask an admin to import one.",
+"ja": "このマシンにはまだ LoRA がありません。使うには管理者にインポートを依頼してください。",
+"ko": "이 장비에는 아직 LoRA가 없습니다. 쓰려면 관리자에게 가져오기를 요청하세요."
+},
+"匯入LoRA": {
+"en": "Import LoRA",
+"ja": "LoRA をインポート",
+"ko": "LoRA 가져오기"
+},
+"已匯入 {0}": {
+"en": "Imported {0}",
+"ja": "{0} をインポートしました",
+"ko": "{0} 가져옴"
+},
+"開啟LoRA資料夾": {
+"en": "Open LoRA folder",
+"ja": "LoRA フォルダーを開く",
+"ko": "LoRA 폴더 열기"
+},
+"刪除LoRA": {
+"en": "Delete LoRA",
+"ja": "LoRA を削除",
+"ko": "LoRA 삭제"
+},
+"從這台刪除LoRA": {
+"en": "Delete a LoRA from this machine",
+"ja": "このマシンから LoRA を削除",
+"ko": "이 장비에서 LoRA 삭제"
+},
+"要刪的LoRA": {
+"en": "LoRA to delete",
+"ja": "削除する LoRA",
+"ko": "삭제할 LoRA"
+},
+"檔案會從這台的LoRA資料夾刪除，救不回來": {
+"en": "The file will be deleted from this machine's LoRA folder and cannot be recovered",
+"ja": "ファイルはこのマシンの LoRA フォルダーから削除され、元に戻せません",
+"ko": "파일이 이 장비의 LoRA 폴더에서 삭제되며 복구할 수 없습니다"
+},
+"{0}（遠端・{1}{2}）": {
+"en": "{0} (remote · {1}{2})",
+"ja": "{0}（リモート・{1}{2}）",
+"ko": "{0}(원격 · {1}{2})"
+},
+"遠端": {
+"en": "Remote",
+"ja": "リモート",
+"ko": "원격"
+},
+"這台還沒有下載好的{0}模型。照這台的記憶體挑好了，按下載就能用：": {
+"en": "No {0} model downloaded on this machine yet. These are picked for its memory; download one to start:",
+"ja": "このマシンにはダウンロード済みの{0}モデルがありません。メモリに合わせて選んであるので、ダウンロードすればすぐ使えます：",
+"ko": "이 장비에는 내려받은 {0} 모델이 없습니다. 메모리에 맞춰 골라 두었으니 내려받으면 바로 쓸 수 있습니다:"
+},
+"模型。照這台的記憶體挑好了，按下載就能用": {
+"en": "model. These are picked for this machine's memory; download one to start",
+"ja": "モデル。メモリに合わせて選んであるので、ダウンロードすればすぐ使えます",
+"ko": "모델. 이 장비 메모리에 맞춰 골라 두었으니 내려받으면 바로 쓸 수 있습니다"
+},
+"這台還沒有下載好的{0}模型，請管理員從下面挑一顆下載：": {
+"en": "No {0} model downloaded on this machine yet; ask an admin to download one of these:",
+"ja": "このマシンにはダウンロード済みの{0}モデルがありません。管理者に下から1つダウンロードしてもらってください：",
+"ko": "이 장비에는 내려받은 {0} 모델이 없습니다. 관리자에게 아래에서 하나를 내려받아 달라고 하세요:"
+},
+"模型，請管理員從下面挑一顆下載": {
+"en": "model; ask an admin to download one of these",
+"ja": "モデル。管理者に下から1つダウンロードしてもらってください",
+"ko": "모델. 관리자에게 아래에서 하나를 내려받아 달라고 하세요"
+},
+"查看全部": {
+"en": "View all",
+"ja": "すべて表示",
+"ko": "전체 보기"
+},
+"這台的模型": {
+"en": "Models on this machine",
+"ja": "このマシンのモデル",
+"ko": "이 장비의 모델"
+},
+"遠端畫圖服務": {
+"en": "Remote image services",
+"ja": "リモート画像生成サービス",
+"ko": "원격 이미지 생성 서비스"
+},
+"想要的畫面與動作。例：一隻橘貓在草地上追蝴蝶，鏡頭跟著移動，陽光明亮，電影感": {
+"en": "The scene and motion you want. E.g. an orange cat chasing a butterfly on grass, camera following, bright sunlight, cinematic",
+"ja": "欲しい映像と動き。例：草むらで蝶を追う茶トラ猫、カメラが追従、明るい日差し、映画風",
+"ko": "원하는 장면과 동작. 예: 풀밭에서 나비를 쫓는 주황 고양이, 카메라가 따라가고 햇살이 밝은 영화 같은 장면"
+},
+"自訂寬高": {
+"en": "Custom width and height",
+"ja": "幅と高さをカスタム",
+"ko": "너비와 높이 직접 지정"
+},
+"長度（秒）": {
+"en": "Length (seconds)",
+"ja": "長さ（秒）",
+"ko": "길이(초)"
+},
+"最後一格畫面（選填）": {
+"en": "Last frame (optional)",
+"ja": "最後のフレーム（任意）",
+"ko": "마지막 프레임(선택)"
+},
+"影片會從第一格演到這一格": {
+"en": "The video moves from the first frame to this one",
+"ja": "動画は最初のフレームからこのフレームまで変化します",
+"ko": "영상이 첫 프레임에서 이 프레임까지 이어집니다"
+},
+"LoRA（選填）": {
+"en": "LoRA (optional)",
+"ja": "LoRA（任意）",
+"ko": "LoRA(선택)"
+},
+"跟著參考圖的比例": {
+"en": "Follows the reference image's aspect",
+"ja": "参照画像の比率に合わせる",
+"ko": "참조 이미지 비율을 따름"
+},
+"實際尺寸 {0}×{1}": {
+"en": "Actual size {0}×{1}",
+"ja": "実際のサイズ {0}×{1}",
+"ko": "실제 크기 {0}×{1}"
+},
+"實際尺寸": {
+"en": "Actual size",
+"ja": "実際のサイズ",
+"ko": "실제 크기"
+},
+"寬高會自動取{0}的倍數，範圍 256～{1}": {
+"en": "Width and height are rounded to multiples of {0}, range 256-{1}",
+"ja": "幅と高さは自動で{0}の倍数、範囲は 256～{1}",
+"ko": "너비와 높이는 자동으로 {0}의 배수, 범위 256~{1}"
+},
+"寬高會自動取": {
+"en": "Width and height are rounded to multiples of",
+"ja": "幅と高さは自動で",
+"ko": "너비와 높이는 자동으로"
+},
+"的倍數，範圍 256～": {
+"en": ", range 256-",
+"ja": "の倍数、範囲は 256～",
+"ko": "의 배수, 범위 256~"
+},
+"還沒選第一格畫面，先照 16:9；選了圖就照圖的比例": {
+"en": "No first frame chosen, so 16:9 for now; once you pick an image it follows that image",
+"ja": "最初のフレームが未選択なのでひとまず 16:9。画像を選ぶとその比率になります",
+"ko": "첫 프레임을 아직 고르지 않아 우선 16:9입니다. 이미지를 고르면 그 비율을 따릅니다"
+},
+"這顆只支援480P": {
+"en": "This model only supports 480P",
+"ja": "このモデルは 480P のみ対応",
+"ko": "이 모델은 480P만 지원합니다"
+},
+"約 {0} 秒（{1} 格）。影片產得比較慢，秒數加倍，時間和記憶體也跟著明顯增加。": {
+"en": "About {0} s ({1} frames). Video is slow to generate; doubling the length clearly increases time and memory too.",
+"ja": "約 {0} 秒（{1} フレーム）。動画は生成が遅く、秒数を倍にすると時間とメモリも大きく増えます。",
+"ko": "약 {0}초({1}프레임). 영상은 생성이 느려서 길이를 두 배로 하면 시간과 메모리도 크게 늘어납니다."
+},
+"格）。影片產得比較慢，秒數加倍，時間和記憶體也跟著明顯增加": {
+"en": "frames). Video is slow to generate; doubling the length clearly increases time and memory too",
+"ja": "フレーム）。動画は生成が遅く、秒数を倍にすると時間とメモリも大きく増えます",
+"ko": "프레임). 영상은 생성이 느려서 길이를 두 배로 하면 시간과 메모리도 크게 늘어납니다"
+},
+"Wan 模型照 5 秒左右訓練，超過 5 秒畫面可能變差。": {
+"en": "Wan models are trained on about 5 seconds; beyond 5 s quality may drop.",
+"ja": "Wan モデルは約5秒で学習されているため、5秒を超えると画質が落ちることがあります。",
+"ko": "Wan 모델은 약 5초 기준으로 학습되어 5초를 넘으면 화질이 떨어질 수 있습니다."
+},
+"這顆要先選至少一張參考圖": {
+"en": "This model needs at least one reference image",
+"ja": "このモデルは参照画像が1枚以上必要です",
+"ko": "이 모델은 참조 이미지가 한 장 이상 필요합니다"
+},
+"參考圖（1～4張）{0}": {
+"en": "Reference images (1-4){0}",
+"ja": "参照画像（1～4枚）{0}",
+"ko": "참조 이미지(1~4장){0}"
+},
+"參考圖（1～4張": {
+"en": "Reference images (1-4",
+"ja": "参照画像（1～4枚",
+"ko": "참조 이미지(1~4장"
+},
+"要改的圖（最多4張）{0}": {
+"en": "Images to edit (up to 4){0}",
+"ja": "編集する画像（最大4枚）{0}",
+"ko": "수정할 이미지(최대 4장){0}"
+},
+"要改的圖（最多4張": {
+"en": "Images to edit (up to 4",
+"ja": "編集する画像（最大4枚",
+"ko": "수정할 이미지(최대 4장"
+},
+"影片裡會出現這些圖的人物、商品或場景": {
+"en": "The people, products or scenes in these images will appear in the video",
+"ja": "これらの画像の人物・商品・場面が動画に登場します",
+"ko": "이 이미지의 인물, 상품, 장면이 영상에 나옵니다"
+},
+"照提示詞改圖：換背景、改顏色、改圖裡的文字、加減東西；第一張決定比例": {
+"en": "Edit by prompt: change the background, colors or text, add or remove things; the first image sets the aspect",
+"ja": "プロンプトで編集：背景の差し替え、色や画像内の文字の変更、物の追加・削除。1枚目が比率を決めます",
+"ko": "프롬프트로 수정: 배경 교체, 색상·이미지 속 글자 변경, 물체 추가·삭제. 첫 장이 비율을 정합니다"
+},
+"。這顆一定要先選圖": {
+"en": ". This model needs an image first",
+"ja": "。このモデルは先に画像の選択が必要です",
+"ko": ". 이 모델은 먼저 이미지를 골라야 합니다"
+},
+"修改圖片": {
+"en": "Edit image",
+"ja": "画像を編集",
+"ko": "이미지 수정"
+},
+"遠端服務：在對方的機器上產生，不佔這台的記憶體": {
+"en": "Remote service: generated on the other machine, using none of this machine's memory",
+"ja": "リモートサービス：相手のマシンで生成するため、このマシンのメモリは使いません",
+"ko": "원격 서비스: 상대 장비에서 생성하므로 이 장비 메모리를 쓰지 않습니다"
+},
+"已帶入這件的全部設定（提示詞、畫幅、張數、步數、引導強度、種子、取樣方法、參考圖、LoRA）": {
+"en": "Loaded every setting from this item (prompt, size, count, steps, guidance, seed, sampler, reference images, LoRA)",
+"ja": "この作品の設定をすべて読み込みました（プロンプト、サイズ、枚数、ステップ数、ガイダンス、シード、サンプラー、参照画像、LoRA）",
+"ko": "이 작품의 설정을 모두 불러왔습니다(프롬프트, 크기, 장수, 스텝, 가이던스, 시드, 샘플러, 참조 이미지, LoRA)"
+},
+"主控台存的檔案": {
+"en": "Files stored on the console",
+"ja": "コンソールに保存されたファイル",
+"ko": "콘솔에 저장된 파일"
+},
+"這台電腦作品資料夾裡的檔案": {
+"en": "Files in this machine's output folder",
+"ja": "このマシンの作品フォルダー内のファイル",
+"ko": "이 장비의 작품 폴더에 있는 파일"
+},
+"{0}{1}也一起刪除，刪了救不回來。": {
+"en": "{0}{1} will be deleted too and cannot be recovered.",
+"ja": "{0}{1}も一緒に削除され、元に戻せません。",
+"ko": "{0}{1}도 함께 삭제되며 복구할 수 없습니다."
+},
+"也一起刪除，刪了救不回來": {
+"en": "will be deleted too and cannot be recovered",
+"ja": "も一緒に削除され、元に戻せません",
+"ko": "도 함께 삭제되며 복구할 수 없습니다"
+},
+"（請選）": {
+"en": "(choose)",
+"ja": "（選択してください）",
+"ko": "(선택)"
+},
+"選了檔案會從檔名認是哪一家": {
+"en": "Once you pick a file, the family is guessed from its name",
+"ja": "ファイルを選ぶと、ファイル名から系統を判別します",
+"ko": "파일을 고르면 파일 이름으로 계열을 알아냅니다"
+},
+"是哪一家": {
+"en": "Model family",
+"ja": "モデル系統",
+"ko": "모델 계열"
+},
+"把電腦裡已經有的畫圖／影片主體檔（GGUF 或 safetensors）上傳到這台。文字編碼器、VAE 這些其他元件照清單上同一家下載，量化跟主體一樣；已經在這台的不會重複下載。": {
+"en": "Upload an image/video main file you already have (GGUF or safetensors) to this machine. Other parts such as text encoders and VAE are downloaded from the same family in the catalog, matching the main file's quantization; parts already here are not downloaded again.",
+"ja": "手元にある画像／動画の本体ファイル（GGUF または safetensors）をこのマシンにアップロードします。テキストエンコーダーや VAE などの部品はリストの同じ系統からダウンロードし、量子化は本体に合わせます。既にあるものは再ダウンロードしません。",
+"ko": "이미 가진 이미지/영상 본체 파일(GGUF 또는 safetensors)을 이 장비에 업로드합니다. 텍스트 인코더, VAE 같은 다른 부품은 목록의 같은 계열에서 본체와 같은 양자화로 내려받으며, 이미 있는 것은 다시 내려받지 않습니다."
+},
+"主體檔": {
+"en": "Main file",
+"ja": "本体ファイル",
+"ko": "본체 파일"
+},
+"匯入畫圖／影片模型檔": {
+"en": "Import image/video model file",
+"ja": "画像／動画モデルファイルをインポート",
+"ko": "이미지/영상 모델 파일 가져오기"
+},
+"從檔名認出是「{0}」；不對的話自己改": {
+"en": "Recognized as \"{0}\" from the file name; change it if that's wrong",
+"ja": "ファイル名から「{0}」と判別しました。違う場合は変更してください",
+"ko": "파일 이름으로 \"{0}\"(으)로 판단했습니다. 틀리면 직접 바꾸세요"
+},
+"從檔名認出是「": {
+"en": "Recognized from the file name as \"",
+"ja": "ファイル名から「",
+"ko": "파일 이름으로 \""
+},
+"」；不對的話自己改": {
+"en": "\"; change it if that's wrong",
+"ja": "」と判別しました。違う場合は変更してください",
+"ko": "\"(으)로 판단했습니다. 틀리면 직접 바꾸세요"
+},
+"從檔名認不出是哪一家，請自己選；選錯了產不出圖": {
+"en": "Couldn't tell the family from the file name; choose it yourself. A wrong choice won't produce images",
+"ja": "ファイル名から系統を判別できません。自分で選んでください。間違えると生成できません",
+"ko": "파일 이름으로 계열을 알 수 없습니다. 직접 고르세요. 잘못 고르면 생성되지 않습니다"
+},
+"只收 .gguf、.safetensors、.sft": {
+"en": "Only .gguf, .safetensors and .sft are accepted",
+"ja": ".gguf、.safetensors、.sft のみ",
+"ko": ".gguf, .safetensors, .sft만 받습니다"
+},
+"先選是哪一家": {
+"en": "Choose the family first",
+"ja": "先に系統を選んでください",
+"ko": "먼저 계열을 고르세요"
+},
+"上傳完成，組合其他元件中…": {
+"en": "Upload finished; assembling the other parts…",
+"ja": "アップロード完了、他の部品を組み合わせ中…",
+"ko": "업로드 완료, 다른 부품을 구성하는 중…"
+},
+"已匯入；缺的文字編碼器、VAE 正在下載": {
+"en": "Imported; the missing text encoders and VAE are downloading",
+"ja": "インポートしました。足りないテキストエンコーダーと VAE をダウンロード中",
+"ko": "가져왔습니다. 없는 텍스트 인코더와 VAE를 내려받는 중"
+},
+"已匯入，可以直接產生": {
+"en": "Imported; ready to generate",
+"ja": "インポートしました。すぐ生成できます",
+"ko": "가져왔습니다. 바로 생성할 수 있습니다"
+},
+"接別台已經在跑的畫圖服務：A1111、Forge、stable-diffusion.cpp 的 sd-server（/sdapi/v1），或 OpenAI 相容的 /v1/images/generations。": {
+"en": "Connect an image service already running elsewhere: A1111, Forge, stable-diffusion.cpp's sd-server (/sdapi/v1), or an OpenAI-compatible /v1/images/generations.",
+"ja": "別のマシンで動いている画像生成サービスに接続します：A1111、Forge、stable-diffusion.cpp の sd-server（/sdapi/v1）、または OpenAI 互換の /v1/images/generations。",
+"ko": "다른 장비에서 실행 중인 이미지 서비스에 연결합니다: A1111, Forge, stable-diffusion.cpp의 sd-server(/sdapi/v1) 또는 OpenAI 호환 /v1/images/generations."
+},
+"只能畫圖、不能套 LoRA；A1111 類可以帶一張參考圖重畫，OpenAI 相容的不行。設好之後，畫圖頁的模型選單就會出現。": {
+"en": "Images only, no LoRA. A1111-type services can redraw from one reference image; OpenAI-compatible ones can't. Once set up, they appear in the model menu on the image page.",
+"ja": "画像のみで LoRA は使えません。A1111 系は参照画像1枚から描き直せますが、OpenAI 互換はできません。設定すると画像ページのモデル一覧に表示されます。",
+"ko": "이미지만 가능하고 LoRA는 쓸 수 없습니다. A1111 계열은 참조 이미지 한 장으로 다시 그릴 수 있지만 OpenAI 호환은 안 됩니다. 설정하면 이미지 페이지의 모델 메뉴에 나타납니다."
+},
+"提示詞與參考圖會送到對方的伺服器。政府案與含個資的內容請用這台的模型；中國來源的服務政府案不得使用。": {
+"en": "Prompts and reference images are sent to the other server. Use this machine's models for government projects and personal data; China-origin services must not be used for government projects.",
+"ja": "プロンプトと参照画像は相手のサーバーに送られます。政府案件や個人情報を含む内容はこのマシンのモデルを使ってください。中国由来のサービスは政府案件では使用できません。",
+"ko": "프롬프트와 참조 이미지는 상대 서버로 전송됩니다. 정부 사업과 개인정보가 담긴 내용은 이 장비의 모델을 쓰세요. 중국 출처 서비스는 정부 사업에 쓸 수 없습니다."
+},
+"還沒有遠端畫圖服務。": {
+"en": "No remote image services yet.",
+"ja": "リモート画像生成サービスはまだありません。",
+"ko": "원격 이미지 서비스가 아직 없습니다."
+},
+"金鑰：已設定": {
+"en": "Key: set",
+"ja": "キー：設定済み",
+"ko": "키: 설정됨"
+},
+"沒有金鑰": {
+"en": "No key",
+"ja": "キーなし",
+"ko": "키 없음"
+},
+"・已匯入對方的 CA": {
+"en": " · their CA imported",
+"ja": "・相手の CA をインポート済み",
+"ko": " · 상대 CA 가져옴"
+},
+"刪除 {0}？": {
+"en": "Delete {0}?",
+"ja": "{0} を削除しますか？",
+"ko": "{0}을(를) 삭제할까요?"
+},
+"設定與加密存著的金鑰一起刪除；用它產過的作品留著。": {
+"en": "The settings and the encrypted key are deleted; items made with it are kept.",
+"ja": "設定と暗号化して保存したキーを削除します。このサービスで作った作品は残ります。",
+"ko": "설정과 암호화해 저장한 키를 함께 삭제합니다. 이 서비스로 만든 작품은 남습니다."
+},
+"新增遠端服務": {
+"en": "Add remote service",
+"ja": "リモートサービスを追加",
+"ko": "원격 서비스 추가"
+},
+"例：設計部的 Forge": {
+"en": "e.g. Design team's Forge",
+"ja": "例：デザイン部の Forge",
+"ko": "예: 디자인팀 Forge"
+},
+"已設定（留空＝不換）": {
+"en": "Set (leave blank to keep)",
+"ja": "設定済み（空欄＝変更しない）",
+"ko": "설정됨(비워 두면 유지)"
+},
+"沒有就留空": {
+"en": "Leave blank if none",
+"ja": "なければ空欄",
+"ko": "없으면 비워 두세요"
+},
+" 清掉已設定的金鑰": {
+"en": " Clear the saved key",
+"ja": " 設定済みのキーを消す",
+"ko": " 저장된 키 지우기"
+},
+"留空＝對方目前載入的那一顆": {
+"en": "Blank = whichever model the service has loaded",
+"ja": "空欄＝相手が今読み込んでいるモデル",
+"ko": "비워 두면 상대가 지금 불러온 모델"
+},
+"-----BEGIN CERTIFICATE-----（對方用自建 CA 才要貼）": {
+"en": "-----BEGIN CERTIFICATE----- (only if they use a private CA)",
+"ja": "-----BEGIN CERTIFICATE-----（相手が自前の CA を使う場合のみ）",
+"ko": "-----BEGIN CERTIFICATE-----(상대가 자체 CA를 쓸 때만)"
+},
+" 拿掉已匯入的 CA": {
+"en": " Remove the imported CA",
+"ja": " インポート済みの CA を外す",
+"ko": " 가져온 CA 제거"
+},
+"測試連線": {
+"en": "Test connection",
+"ja": "接続テスト",
+"ko": "연결 테스트"
+},
+"回清單": {
+"en": "Back to list",
+"ja": "一覧に戻る",
+"ko": "목록으로"
+},
+"金鑰（選填）": {
+"en": "Key (optional)",
+"ja": "キー（任意）",
+"ko": "키(선택)"
+},
+"A1111／Forge 開了 --api-auth 就填「帳號:密碼」，其他填 API 金鑰。只走 Authorization 標頭，加密存在主控台；換了網址要重新填。": {
+"en": "For A1111/Forge with --api-auth enter \"user:password\"; otherwise an API key. Sent only in the Authorization header and stored encrypted on the console; re-enter it if you change the URL.",
+"ja": "A1111／Forge で --api-auth を使う場合は「ユーザー:パスワード」、それ以外は API キーを入力。Authorization ヘッダーでのみ送信し、コンソールに暗号化して保存します。URL を変えたら入力し直してください。",
+"ko": "A1111/Forge에서 --api-auth를 쓰면 \"계정:비밀번호\", 그 외에는 API 키를 입력합니다. Authorization 헤더로만 보내고 콘솔에 암호화해 저장합니다. URL을 바꾸면 다시 입력하세요."
+},
+"對方的 CA 憑證（選填）": {
+"en": "Their CA certificate (optional)",
+"ja": "相手の CA 証明書（任意）",
+"ko": "상대 CA 인증서(선택)"
+},
+"https 一律驗證對方的憑證；對方是自建 CA 就把 CA 憑證貼在這裡，不提供關閉驗證。": {
+"en": "https always verifies their certificate; if they use a private CA, paste its certificate here. Verification cannot be turned off.",
+"ja": "https では常に相手の証明書を検証します。相手が自前の CA なら CA 証明書をここに貼ってください。検証を無効にする設定はありません。",
+"ko": "https는 항상 상대 인증서를 검증합니다. 상대가 자체 CA라면 CA 인증서를 여기에 붙여 넣으세요. 검증을 끄는 기능은 없습니다."
+},
+"介面類型": {
+"en": "API type",
+"ja": "API の種類",
+"ko": "API 유형"
+},
+"http 只能連區網或本機；網際網路上的服務要用 https": {
+"en": "http only reaches the LAN or this machine; internet services need https",
+"ja": "http は LAN かこのマシンのみ。インターネット上のサービスは https が必要です",
+"ko": "http는 내부망이나 이 장비만 연결됩니다. 인터넷 서비스는 https를 써야 합니다"
+},
+"按「測試連線」會列出對方有的模型": {
+"en": "\"Test connection\" lists the models they have",
+"ja": "「接続テスト」で相手のモデルが一覧表示されます",
+"ko": "\"연결 테스트\"를 누르면 상대 모델 목록이 나옵니다"
+},
+"連得上，對方有 {0} 顆模型，可以在「模型」挑": {
+"en": "Connected; they have {0} models to choose from under \"Model\"",
+"ja": "接続できました。相手には {0} 個のモデルがあり、「モデル」で選べます",
+"ko": "연결됐습니다. 상대에 모델이 {0}개 있어 \"모델\"에서 고를 수 있습니다"
+},
+"連得上，對方有": {
+"en": "Connected; they have",
+"ja": "接続できました。相手のモデル数：",
+"ko": "연결됐습니다. 상대 모델 수:"
+},
+"顆模型，可以在「模型」挑": {
+"en": "models to choose from under \"Model\"",
+"ja": "個。「モデル」で選べます",
+"ko": "개. \"모델\"에서 고를 수 있습니다"
+},
+"連得上，但對方沒列出模型（模型欄留空就用對方目前那一顆）": {
+"en": "Connected, but no models were listed (leave Model blank to use their current one)",
+"ja": "接続できましたが、モデル一覧は返りませんでした（モデル欄を空にすると相手の現在のモデルを使います）",
+"ko": "연결됐지만 모델 목록이 없습니다(모델 칸을 비우면 상대의 현재 모델을 씁니다)"
+},
+"已存起來": {
+"en": "Saved",
+"ja": "保存しました",
+"ko": "저장했습니다"
+},
+"表單": {
+"en": "Form",
+"ja": "フォーム",
+"ko": "양식"
+},
+"畫布": {
+"en": "Canvas",
+"ja": "キャンバス",
+"ko": "캔버스"
+},
+"接別台的 A1111、Forge、sd-server，或 OpenAI 相容的畫圖 API": {
+"en": "Connect A1111, Forge, sd-server on another machine, or an OpenAI-compatible image API",
+"ja": "別のマシンの A1111、Forge、sd-server、または OpenAI 互換の画像 API に接続",
+"ko": "다른 장비의 A1111, Forge, sd-server 또는 OpenAI 호환 이미지 API에 연결"
+},
+"這台只有「只能改圖」的模型：先附一張要改的圖，或請管理員下載畫圖模型": {
+"en": "This machine only has edit-only models: attach an image to edit, or ask an admin to download an image model",
+"ja": "このマシンには「編集専用」のモデルしかありません。編集する画像を添付するか、管理者に画像生成モデルのダウンロードを依頼してください",
+"ko": "이 장비에는 \"수정 전용\" 모델만 있습니다. 수정할 이미지를 첨부하거나 관리자에게 이미지 모델 다운로드를 요청하세요"
+},
+"沒有改圖模型，這次是重畫": {
+"en": "No edit model, so this was redrawn",
+"ja": "編集モデルがないため、今回は描き直しです",
+"ko": "수정 모델이 없어 이번에는 다시 그렸습니다"
+},
+"這台沒有能用的畫圖模型": {
+"en": "No usable image model on this machine",
+"ja": "このマシンには使える画像モデルがありません",
+"ko": "이 장비에는 쓸 수 있는 이미지 모델이 없습니다"
+},
+"這台的影片模型不吃圖，這次只照文字產生": {
+"en": "This machine's video models don't take images, so this was made from text only",
+"ja": "このマシンの動画モデルは画像を受け付けないため、今回は文章だけで生成しました",
+"ko": "이 장비의 영상 모델은 이미지를 받지 않아 이번에는 글로만 생성했습니다"
+},
+"這台的影片模型都要先有一張圖（第一格畫面或參考圖），請在訊息附上圖片再送": {
+"en": "Every video model on this machine needs an image (first frame or reference); attach one to your message and send again",
+"ja": "このマシンの動画モデルはすべて画像（最初のフレームか参照画像）が必要です。メッセージに画像を添付して送り直してください",
+"ko": "이 장비의 영상 모델은 모두 이미지(첫 프레임 또는 참조 이미지)가 필요합니다. 메시지에 이미지를 첨부해 다시 보내세요"
+},
+"這台還沒安裝畫圖引擎，請到表單模式按「一鍵安裝」。": {
+"en": "The image engine isn't installed on this machine; switch to Form and press \"One-click install\".",
+"ja": "このマシンには画像エンジンがまだありません。フォームに切り替えて「ワンクリックインストール」を押してください。",
+"ko": "이 장비에는 아직 이미지 엔진이 없습니다. 양식 화면에서 \"원클릭 설치\"를 누르세요."
+},
+"這台還沒安裝畫圖引擎，請找管理員安裝。": {
+"en": "The image engine isn't installed on this machine; ask an admin to install it.",
+"ja": "このマシンには画像エンジンがまだありません。管理者にインストールを依頼してください。",
+"ko": "이 장비에는 아직 이미지 엔진이 없습니다. 관리자에게 설치를 요청하세요."
+},
+"上傳圖片": {
+"en": "Upload images",
+"ja": "画像をアップロード",
+"ko": "이미지 업로드"
+},
+"符合視窗": {
+"en": "Fit to window",
+"ja": "ウィンドウに合わせる",
+"ko": "창에 맞추기"
+},
+"畫布：拖曳移動、滾輪縮放、雙擊看大圖": {
+"en": "Canvas: drag to move, scroll to zoom, double-click to view large",
+"ja": "キャンバス：ドラッグで移動、ホイールで拡大縮小、ダブルクリックで大きく表示",
+"ko": "캔버스: 드래그로 이동, 휠로 확대·축소, 더블클릭으로 크게 보기"
+},
+"把圖片拖進來、按 Ctrl+V 貼上，或按「上傳圖片」；也可以直接在下面寫一句話產生。": {
+"en": "Drag images in, paste with Ctrl+V, or press \"Upload images\"; or just write a sentence below to generate.",
+"ja": "画像をドラッグするか、Ctrl+V で貼り付けるか、「画像をアップロード」を押してください。下に一文書いて生成することもできます。",
+"ko": "이미지를 끌어다 놓거나 Ctrl+V로 붙여 넣거나 \"이미지 업로드\"를 누르세요. 아래에 한 문장을 써서 바로 생성할 수도 있습니다."
+},
+"選好參考圖，寫一句想要的樣子。例：把背景換成海邊夕陽": {
+"en": "Select reference images and describe what you want. E.g. change the background to a beach sunset",
+"ja": "参照画像を選び、欲しい姿を一文で。例：背景を海辺の夕日に変える",
+"ko": "참조 이미지를 고르고 원하는 모습을 한 문장으로. 예: 배경을 바닷가 노을로 바꾸기"
+},
+"沒選參考圖時的比例": {
+"en": "Aspect when no reference is selected",
+"ja": "参照画像を選ばないときの比率",
+"ko": "참조 이미지가 없을 때의 비율"
+},
+"已選 {0} 張": {
+"en": "{0} selected",
+"ja": "{0} 枚選択中",
+"ko": "{0}장 선택"
+},
+"已選": {
+"en": "Selected",
+"ja": "選択中",
+"ko": "선택"
+},
+"這顆只能改圖：先在畫布上點選要改的圖": {
+"en": "This model only edits: first click the images to edit on the canvas",
+"ja": "このモデルは編集専用です。先にキャンバスで編集する画像をクリックしてください",
+"ko": "이 모델은 수정 전용입니다. 먼저 캔버스에서 수정할 이미지를 클릭하세요"
+},
+"沒選圖就照提示詞畫新的；選了圖會拿來當參考": {
+"en": "With nothing selected, a new image is drawn from the prompt; selected images are used as references",
+"ja": "画像を選ばなければプロンプトから新しく描き、選んだ画像は参照に使います",
+"ko": "이미지를 고르지 않으면 프롬프트로 새로 그리고, 고른 이미지는 참조로 씁니다"
+},
+"拿選取的 {0} 張當參考改圖，第一張決定比例（最多4張）": {
+"en": "Edits using the {0} selected images as references; the first sets the aspect (up to 4)",
+"ja": "選択した {0} 枚を参照にして編集します。1枚目が比率を決めます（最大4枚）",
+"ko": "선택한 {0}장을 참조로 수정합니다. 첫 장이 비율을 정합니다(최대 4장)"
+},
+"拿選取的": {
+"en": "Edits using the selected",
+"ja": "選択した",
+"ko": "선택한"
+},
+"張當參考改圖，第一張決定比例（最多4張": {
+"en": "images as references; the first sets the aspect (up to 4",
+"ja": "枚を参照にして編集します。1枚目が比率を決めます（最大4枚",
+"ko": "장을 참조로 수정합니다. 첫 장이 비율을 정합니다(최대 4장"
+},
+"（其他選取的不會用到）": {
+"en": " (the other selected images aren't used)",
+"ja": "（他の選択画像は使いません）",
+"ko": "(다른 선택 이미지는 쓰지 않음)"
+},
+"這顆只拿第一張重畫{0}，比例跟著第一張": {
+"en": "This model redraws from the first image only{0}; the aspect follows it",
+"ja": "このモデルは1枚目だけを使って描き直します{0}。比率は1枚目に合わせます",
+"ko": "이 모델은 첫 장만으로 다시 그립니다{0}. 비율은 첫 장을 따릅니다"
+},
+"這顆只拿第一張重畫": {
+"en": "This model redraws from the first image only",
+"ja": "このモデルは1枚目だけを使って描き直します",
+"ko": "이 모델은 첫 장만으로 다시 그립니다"
+},
+"比例跟著第一張": {
+"en": "the aspect follows the first image",
+"ja": "比率は1枚目に合わせます",
+"ko": "비율은 첫 장을 따릅니다"
+},
+"照參考圖重畫": {
+"en": "Redraw from reference",
+"ja": "参照画像から描き直す",
+"ko": "참조 이미지로 다시 그리기"
+},
+"這張圖不在這個瀏覽器了": {
+"en": "This image is no longer in this browser",
+"ja": "この画像はこのブラウザーにもうありません",
+"ko": "이 이미지는 이 브라우저에 더 이상 없습니다"
+},
+"畫布上的圖": {
+"en": "Canvas image",
+"ja": "キャンバス上の画像",
+"ko": "캔버스 이미지"
+},
+"讀不到這張圖": {
+"en": "Couldn't read this image",
+"ja": "この画像を読み込めません",
+"ko": "이 이미지를 읽을 수 없습니다"
+},
+"這個瀏覽器存不了圖（可能是無痕模式），這張只會留到關掉頁面": {
+"en": "This browser can't store images (maybe private mode); this one only lasts until the page is closed",
+"ja": "このブラウザーは画像を保存できません（シークレットモードの可能性）。この画像はページを閉じるまでしか残りません",
+"ko": "이 브라우저는 이미지를 저장할 수 없습니다(시크릿 모드일 수 있음). 이 이미지는 페이지를 닫을 때까지만 남습니다"
+},
+"這件不見了": {
+"en": "This item is gone",
+"ja": "この作品は見つかりません",
+"ko": "이 작품이 없어졌습니다"
+},
+"沒產出來": {
+"en": "Nothing was produced",
+"ja": "生成されませんでした",
+"ko": "생성되지 않았습니다"
+},
+"先寫一句想要的樣子": {
+"en": "Describe what you want first",
+"ja": "先に欲しい姿を一文で書いてください",
+"ko": "먼저 원하는 모습을 한 문장으로 쓰세요"
+},
+"讀不到參考圖：": {
+"en": "Couldn't read the reference image: ",
+"ja": "参照画像を読み込めません：",
+"ko": "참조 이미지를 읽을 수 없습니다: "
+},
+"取消中": {
+"en": "Cancelling",
+"ja": "キャンセル中",
+"ko": "취소 중"
+},
+"送到遠端服務": {
+"en": "Sent to remote service",
+"ja": "リモートサービスに送信",
+"ko": "원격 서비스로 보냄"
+},
+"介面類型只能是 A1111／Forge／sd-server 或 OpenAI相容": {
+"en": "API type must be A1111/Forge/sd-server or OpenAI-compatible",
+"ja": "API の種類は A1111／Forge／sd-server か OpenAI 互換のみ",
+"ko": "API 유형은 A1111/Forge/sd-server 또는 OpenAI 호환만 됩니다"
+},
+"模型名稱最多 160 字，不能有 < > 或控制字元": {
+"en": "Model name: up to 160 characters, no < > or control characters",
+"ja": "モデル名は160文字まで、< > や制御文字は使えません",
+"ko": "모델 이름은 최대 160자, < > 나 제어 문자는 쓸 수 없습니다"
+},
+"參考圖只收PNG、JPEG、WebP": {
+"en": "Reference images must be PNG, JPEG or WebP",
+"ja": "参照画像は PNG、JPEG、WebP のみ",
+"ko": "참조 이미지는 PNG, JPEG, WebP만 받습니다"
+},
+"提示詞要填，最多 2000 字": {
+"en": "A prompt is required, up to 2000 characters",
+"ja": "プロンプトは必須、2000文字まで",
+"ko": "프롬프트는 필수이며 최대 2000자입니다"
+},
+"不要出現的內容最多 1000 字": {
+"en": "Negative prompt: up to 1000 characters",
+"ja": "ネガティブプロンプトは1000文字まで",
+"ko": "제외할 내용은 최대 1000자입니다"
+},
+"遠端畫圖服務不能套LoRA，請改用這台的模型": {
+"en": "Remote image services can't use LoRA; use this machine's models instead",
+"ja": "リモート画像生成サービスでは LoRA を使えません。このマシンのモデルを使ってください",
+"ko": "원격 이미지 서비스는 LoRA를 쓸 수 없습니다. 이 장비의 모델을 쓰세요"
+},
+"遠端畫圖服務只能畫圖：不收影片、首尾幀與多圖參考": {
+"en": "Remote image services only draw images: no video, first/last frame or multi-image reference",
+"ja": "リモート画像生成サービスは画像のみです。動画、最初と最後のフレーム、複数画像の参照は受け付けません",
+"ko": "원격 이미지 서비스는 이미지만 그립니다. 영상, 첫/끝 프레임, 다중 이미지 참조는 받지 않습니다"
+},
+"寬與高要在 64～4096 之間，而且是 16 的倍數": {
+"en": "Width and height must be 64-4096 and multiples of 16",
+"ja": "幅と高さは 64～4096 の16の倍数",
+"ko": "너비와 높이는 64~4096 사이의 16의 배수여야 합니다"
+},
+"步數 1～150、引導強度 0～30、張數 1～{0}": {
+"en": "Steps 1-150, guidance 0-30, count 1-{0}",
+"ja": "ステップ数 1～150、ガイダンス 0～30、枚数 1～{0}",
+"ko": "스텝 1~150, 가이던스 0~30, 장수 1~{0}"
+},
+"步數 1～150、引導強度 0～30、張數 1～": {
+"en": "Steps 1-150, guidance 0-30, count 1-",
+"ja": "ステップ数 1～150、ガイダンス 0～30、枚数 1～",
+"ko": "스텝 1~150, 가이던스 0~30, 장수 1~"
+},
+"重繪強度要在 0.05～1 之間": {
+"en": "Redraw strength must be between 0.05 and 1",
+"ja": "再描画の強さは 0.05～1",
+"ko": "다시 그리기 강도는 0.05~1 사이여야 합니다"
+},
+"取樣方法不對": {
+"en": "Invalid sampler",
+"ja": "サンプラーが正しくありません",
+"ko": "샘플러가 올바르지 않습니다"
+},
+"沒有這個遠端畫圖服務": {
+"en": "No such remote image service",
+"ja": "そのリモート画像生成サービスはありません",
+"ko": "그런 원격 이미지 서비스가 없습니다"
+},
+"遠端畫圖服務最多 {0} 個": {
+"en": "Up to {0} remote image services",
+"ja": "リモート画像生成サービスは最大 {0} 個",
+"ko": "원격 이미지 서비스는 최대 {0}개"
+},
+"遠端畫圖服務最多": {
+"en": "Remote image services: at most",
+"ja": "リモート画像生成サービスは最大",
+"ko": "원격 이미지 서비스는 최대"
+},
+"尺寸、步數、引導強度、種子、張數要是數字": {
+"en": "Size, steps, guidance, seed and count must be numbers",
+"ja": "サイズ、ステップ数、ガイダンス、シード、枚数は数値で",
+"ko": "크기, 스텝, 가이던스, 시드, 장수는 숫자여야 합니다"
+},
+"OpenAI相容的服務不收參考圖；要照圖重畫請改用A1111／Forge或這台的模型": {
+"en": "OpenAI-compatible services don't take reference images; to redraw from an image use A1111/Forge or this machine's models",
+"ja": "OpenAI 互換サービスは参照画像を受け付けません。画像から描き直すには A1111／Forge かこのマシンのモデルを使ってください",
+"ko": "OpenAI 호환 서비스는 참조 이미지를 받지 않습니다. 이미지로 다시 그리려면 A1111/Forge나 이 장비의 모델을 쓰세요"
+},
+"沒有這個遠端畫圖服務，可能被管理員刪掉了；請重新整理": {
+"en": "No such remote image service; an admin may have deleted it. Please refresh",
+"ja": "そのリモート画像生成サービスはありません。管理者が削除した可能性があります。再読み込みしてください",
+"ko": "그런 원격 이미지 서비스가 없습니다. 관리자가 삭제했을 수 있으니 새로 고침하세요"
+},
+"遠端畫圖服務最多 ": {
+"en": "Remote image services: at most ",
+"ja": "リモート画像生成サービスは最大 ",
+"ko": "원격 이미지 서비스는 최대 "
+},
+"主控台重新啟動，這件沒等到結果": {
+"en": "The console restarted before this item finished",
+"ja": "コンソールが再起動したため、この作品は結果を受け取れませんでした",
+"ko": "콘솔이 다시 시작되어 이 작품의 결과를 받지 못했습니다"
+},
+"遠端服務同時最多 {0} 件在跑，等前面的跑完再送": {
+"en": "Up to {0} remote items can run at once; wait for earlier ones to finish",
+"ja": "リモートサービスで同時に動かせるのは {0} 件までです。前の作品が終わってから送ってください",
+"ko": "원격 서비스는 동시에 {0}건까지 실행됩니다. 앞의 작업이 끝난 뒤 보내세요"
+},
+"遠端服務同時最多": {
+"en": "At most this many remote items at once:",
+"ja": "リモートサービスの同時実行の上限：",
+"ko": "원격 서비스 동시 실행 최대"
+},
+"這件沒有這一張": {
+"en": "This item has no such image",
+"ja": "この作品にその画像はありません",
+"ko": "이 작품에는 그 이미지가 없습니다"
+},
+"遠端服務同時最多 ": {
+"en": "At most this many remote items at once: ",
+"ja": "リモートサービスの同時実行の上限：",
+"ko": "원격 서비스 동시 실행 최대 "
+},
+"產生失敗：{0}": {
+"en": "Generation failed: {0}",
+"ja": "生成に失敗しました：{0}",
+"ko": "생성 실패: {0}"
+},
+"產生失敗": {
+"en": "Generation failed",
+"ja": "生成に失敗しました",
+"ko": "생성 실패"
+},
+"這個資料夾在另一台機器上，這裡打不開；請複製路徑到那台找": {
+"en": "This folder is on another machine and can't be opened here; copy the path and look on that machine",
+"ja": "このフォルダーは別のマシンにあるため、ここでは開けません。パスをコピーしてそのマシンで探してください",
+"ko": "이 폴더는 다른 장비에 있어 여기서 열 수 없습니다. 경로를 복사해 그 장비에서 찾으세요"
+},
+"清單裡沒有這個家族，請重新整理": {
+"en": "That family isn't in the catalog; please refresh",
+"ja": "リストにその系統はありません。再読み込みしてください",
+"ko": "목록에 그 계열이 없습니다. 새로 고침하세요"
+},
+"產生失敗：": {
+"en": "Generation failed: ",
+"ja": "生成に失敗しました：",
+"ko": "생성 실패: "
+},
+"OpenAI相容": {
+"en": "OpenAI-compatible",
+"ja": "OpenAI 互換",
+"ko": "OpenAI 호환"
+},
+"對方沒回圖片（或回的不是PNG、JPEG、WebP）": {
+"en": "The service returned no image (or not PNG, JPEG or WebP)",
+"ja": "相手から画像が返りませんでした（または PNG、JPEG、WebP ではありません）",
+"ko": "상대가 이미지를 보내지 않았습니다(또는 PNG, JPEG, WebP가 아님)"
+},
+"http（不加密）只准連區網私有位址或本機；網際網路上的服務請用https": {
+"en": "http (unencrypted) may only reach private LAN addresses or this machine; use https for internet services",
+"ja": "http（暗号化なし）は LAN のプライベートアドレスかこのマシンのみ。インターネット上のサービスは https を使ってください",
+"ko": "http(암호화 없음)는 내부망 사설 주소나 이 장비만 연결할 수 있습니다. 인터넷 서비스는 https를 쓰세요"
+},
+"{0} 的憑證驗證不過（{1}）。自建CA的服務請在這筆設定匯入對方的CA憑證": {
+"en": "{0}'s certificate failed verification ({1}). For a private-CA service, import their CA certificate in this setting",
+"ja": "{0} の証明書を検証できません（{1}）。自前の CA を使うサービスは、この設定で相手の CA 証明書をインポートしてください",
+"ko": "{0}의 인증서 검증에 실패했습니다({1}). 자체 CA 서비스라면 이 설정에서 상대 CA 인증서를 가져오세요"
+},
+"自建CA的服務請在這筆設定匯入對方的CA憑證": {
+"en": "For a private-CA service, import their CA certificate in this setting",
+"ja": "自前の CA を使うサービスは、この設定で相手の CA 証明書をインポートしてください",
+"ko": "자체 CA 서비스라면 이 설정에서 상대 CA 인증서를 가져오세요"
+},
+"連不到 {0}：對方沒有在這個埠服務。A1111／Forge要加 --api --listen 啟動": {
+"en": "Can't reach {0}: nothing is serving on that port. Start A1111/Forge with --api --listen",
+"ja": "{0} に接続できません：そのポートでサービスが動いていません。A1111／Forge は --api --listen を付けて起動してください",
+"ko": "{0}에 연결할 수 없습니다: 그 포트에서 서비스하지 않습니다. A1111/Forge는 --api --listen으로 시작하세요"
+},
+"對方沒有在這個埠服務。A1111／Forge要加 --api --listen 啟動": {
+"en": "nothing is serving on that port. Start A1111/Forge with --api --listen",
+"ja": "そのポートでサービスが動いていません。A1111／Forge は --api --listen を付けて起動してください",
+"ko": "그 포트에서 서비스하지 않습니다. A1111/Forge는 --api --listen으로 시작하세요"
+},
+"連 {0} 逾時：確認位址、防火牆，以及對方有沒有卡住": {
+"en": "Connecting to {0} timed out: check the address, firewall, and whether the service is stuck",
+"ja": "{0} への接続がタイムアウトしました。アドレス、ファイアウォール、相手が固まっていないかを確認してください",
+"ko": "{0} 연결 시간 초과: 주소, 방화벽, 상대가 멈췄는지 확인하세요"
+},
+"逾時：確認位址、防火牆，以及對方有沒有卡住": {
+"en": "timed out: check the address, firewall, and whether the service is stuck",
+"ja": "タイムアウト：アドレス、ファイアウォール、相手が固まっていないかを確認してください",
+"ko": "시간 초과: 주소, 방화벽, 상대가 멈췄는지 확인하세요"
+},
+"對方回的內容太大": {
+"en": "The response was too large",
+"ja": "相手の応答が大きすぎます",
+"ko": "응답이 너무 큽니다"
+},
+"對方回 {0}：金鑰不對或沒有權限": {
+"en": "The service returned {0}: wrong key or no permission",
+"ja": "相手が {0} を返しました：キーが違うか権限がありません",
+"ko": "상대가 {0}을(를) 반환했습니다: 키가 틀렸거나 권한이 없습니다"
+},
+"對方只回圖片網址、沒回圖片內容；主控台不去抓對方給的網址，請讓對方服務支援 response_format=b64_json": {
+"en": "The service returned only image URLs, not image data; the console won't fetch URLs it's given. Make the service support response_format=b64_json",
+"ja": "相手は画像の URL だけを返し、画像データを返しませんでした。コンソールは相手が示す URL を取りに行きません。相手のサービスで response_format=b64_json に対応させてください",
+"ko": "상대가 이미지 데이터 없이 URL만 보냈습니다. 콘솔은 상대가 준 URL을 가져오지 않습니다. 상대 서비스가 response_format=b64_json을 지원하게 하세요"
+},
+"）。自建CA的服務請在這筆設定匯入對方的CA憑證": {
+"en": "). For a private-CA service, import their CA certificate in this setting",
+"ja": "）。自前の CA を使うサービスは、この設定で相手の CA 証明書をインポートしてください",
+"ko": "). 자체 CA 서비스라면 이 설정에서 상대 CA 인증서를 가져오세요"
+},
+"：對方沒有在這個埠服務。A1111／Forge要加 --api --listen 啟動": {
+"en": ": nothing is serving on that port. Start A1111/Forge with --api --listen",
+"ja": "：そのポートでサービスが動いていません。A1111／Forge は --api --listen を付けて起動してください",
+"ko": ": 그 포트에서 서비스하지 않습니다. A1111/Forge는 --api --listen으로 시작하세요"
+},
+" 逾時：確認位址、防火牆，以及對方有沒有卡住": {
+"en": " timed out: check the address, firewall, and whether the service is stuck",
+"ja": " タイムアウト：アドレス、ファイアウォール、相手が固まっていないかを確認してください",
+"ko": " 시간 초과: 주소, 방화벽, 상대가 멈췄는지 확인하세요"
+},
+"{0} 回 {1} 轉址；為了不把金鑰送到別處，不跟轉址。請填實際提供API的網址": {
+"en": "{0} returned a {1} redirect; redirects aren't followed so the key isn't sent elsewhere. Enter the URL that actually serves the API",
+"ja": "{0} が {1} リダイレクトを返しました。キーを他所に送らないためリダイレクトには従いません。実際に API を提供している URL を入力してください",
+"ko": "{0}이(가) {1} 리디렉션을 반환했습니다. 키가 다른 곳으로 가지 않도록 리디렉션을 따르지 않습니다. 실제 API를 제공하는 URL을 입력하세요"
+},
+"轉址；為了不把金鑰送到別處，不跟轉址。請填實際提供API的網址": {
+"en": "redirect; redirects aren't followed so the key isn't sent elsewhere. Enter the URL that actually serves the API",
+"ja": "リダイレクトを返しました。キーを他所に送らないためリダイレクトには従いません。実際に API を提供している URL を入力してください",
+"ko": "리디렉션. 키가 다른 곳으로 가지 않도록 리디렉션을 따르지 않습니다. 실제 API를 제공하는 URL을 입력하세요"
+},
+"：金鑰不對或沒有權限": {
+"en": ": wrong key or no permission",
+"ja": "：キーが違うか権限がありません",
+"ko": ": 키가 틀렸거나 권한이 없습니다"
+},
+"這個網址沒有 {0}：介面類型選錯，或網址的路徑不對": {
+"en": "This URL has no {0}: wrong API type, or the URL path is wrong",
+"ja": "この URL に {0} はありません：API の種類か URL のパスが間違っています",
+"ko": "이 URL에는 {0}이(가) 없습니다: API 유형이나 URL 경로가 잘못됐습니다"
+},
+"介面類型選錯，或網址的路徑不對": {
+"en": "wrong API type, or the URL path is wrong",
+"ja": "API の種類か URL のパスが間違っています",
+"ko": "API 유형이나 URL 경로가 잘못됐습니다"
+},
+"對方回的不是JSON（HTTP {0}），這個網址可能不是畫圖服務": {
+"en": "The response wasn't JSON (HTTP {0}); this URL may not be an image service",
+"ja": "応答が JSON ではありません（HTTP {0}）。この URL は画像生成サービスではない可能性があります",
+"ko": "응답이 JSON이 아닙니다(HTTP {0}). 이 URL은 이미지 서비스가 아닐 수 있습니다"
+},
+"這個網址可能不是畫圖服務": {
+"en": "this URL may not be an image service",
+"ja": "この URL は画像生成サービスではない可能性があります",
+"ko": "이 URL은 이미지 서비스가 아닐 수 있습니다"
+},
+" 轉址；為了不把金鑰送到別處，不跟轉址。請填實際提供API的網址": {
+"en": " redirect; redirects aren't followed so the key isn't sent elsewhere. Enter the URL that actually serves the API",
+"ja": " リダイレクトを返しました。キーを他所に送らないためリダイレクトには従いません。実際に API を提供している URL を入力してください",
+"ko": " 리디렉션. 키가 다른 곳으로 가지 않도록 리디렉션을 따르지 않습니다. 실제 API를 제공하는 URL을 입력하세요"
+},
+"：介面類型選錯，或網址的路徑不對": {
+"en": ": wrong API type, or the URL path is wrong",
+"ja": "：API の種類か URL のパスが間違っています",
+"ko": ": API 유형이나 URL 경로가 잘못됐습니다"
+},
+"（A1111／Forge要加 --api 啟動）": {
+"en": " (start A1111/Forge with --api)",
+"ja": "（A1111／Forge は --api を付けて起動してください）",
+"ko": "(A1111/Forge는 --api로 시작하세요)"
+},
+"（OpenAI相容的網址通常以 /v1 結尾）": {
+"en": " (OpenAI-compatible URLs usually end in /v1)",
+"ja": "（OpenAI 互換の URL は通常 /v1 で終わります）",
+"ko": "(OpenAI 호환 URL은 보통 /v1로 끝납니다)"
+},
+"），這個網址可能不是畫圖服務": {
+"en": "); this URL may not be an image service",
+"ja": "）。この URL は画像生成サービスではない可能性があります",
+"ko": "). 이 URL은 이미지 서비스가 아닐 수 있습니다"
+},
+"寬與高要在 64～{0} 之間，而且是 16 的倍數": {
+"en": "Width and height must be 64-{0} and multiples of 16",
+"ja": "幅と高さは 64～{0} の16の倍数",
+"ko": "너비와 높이는 64~{0} 사이의 16의 배수여야 합니다"
+},
+"寬與高要在 64～": {
+"en": "Width and height must be 64-",
+"ja": "幅と高さは 64～",
+"ko": "너비와 높이는 64~"
+},
+"之間，而且是 16 的倍數": {
+"en": "and multiples of 16",
+"ja": "の16の倍数",
+"ko": "사이의 16의 배수여야 합니다"
+},
+"清單上「{0}」還沒抓到{1}的檔案，請管理者先在清單按「更新」": {
+"en": "The catalog hasn't fetched the {1} files for \"{0}\" yet; an admin should press \"Update\" in the catalog first",
+"ja": "リストの「{0}」は{1}のファイルをまだ取得していません。管理者が先にリストで「更新」を押してください",
+"ko": "목록의 \"{0}\"은(는) 아직 {1} 파일을 가져오지 않았습니다. 관리자가 먼저 목록에서 \"업데이트\"를 누르세요"
+},
+"清單上「": {
+"en": "The catalog entry \"",
+"ja": "リストの「",
+"ko": "목록의 \""
+},
+"」還沒抓到": {
+"en": "\" hasn't fetched the files for",
+"ja": "」はまだ取得していません：",
+"ko": "\"은(는) 아직 가져오지 않았습니다:"
+},
+"的檔案，請管理者先在清單按「更新」": {
+"en": "yet; an admin should press \"Update\" in the catalog first",
+"ja": "のファイル。管理者が先にリストで「更新」を押してください",
+"ko": " 파일. 관리자가 먼저 목록에서 \"업데이트\"를 누르세요"
+},
+"{0}（匯入）": {
+"en": "{0} (imported)",
+"ja": "{0}（インポート）",
+"ko": "{0}(가져옴)"
+},
+" 之間，而且是 16 的倍數": {
+"en": " and multiples of 16",
+"ja": " の16の倍数",
+"ko": " 사이의 16의 배수여야 합니다"
+},
+"影格數 1～{0}{1}（最長 {2} 秒）": {
+"en": "Frames 1-{0}{1} (up to {2} s)",
+"ja": "フレーム数 1～{0}{1}（最長 {2} 秒）",
+"ko": "프레임 수 1~{0}{1}(최대 {2}초)"
+},
+"影格數 1～": {
+"en": "Frames 1-",
+"ja": "フレーム数 1～",
+"ko": "프레임 수 1~"
+},
+"（匯入）": {
+"en": " (imported)",
+"ja": "（インポート）",
+"ko": "(가져옴)"
+},
+"（最長 ": {
+"en": " (up to ",
+"ja": "（最長 ",
+"ko": "(최대 "
+},
+" 秒）": {
+"en": " s)",
+"ja": " 秒）",
+"ko": "초)"
+},
+"、而且是 {0} 的倍數加 1": {
+"en": ", and a multiple of {0} plus 1",
+"ja": "、かつ {0} の倍数＋1",
+"ko": ", 그리고 {0}의 배수 + 1"
+},
+"而且是": {
+"en": "and a multiple of",
+"ja": "かつ",
+"ko": "그리고"
+},
+"、而且是 ": {
+"en": ", and a multiple of ",
+"ja": "、かつ ",
+"ko": ", 그리고 "
+},
+"LoRA一次最多疊{0}個": {
+"en": "Up to {0} LoRAs at a time",
+"ja": "LoRA は一度に最大 {0} 個まで",
+"ko": "LoRA는 한 번에 최대 {0}개"
+},
+"LoRA一次最多疊": {
+"en": "Maximum LoRAs at a time:",
+"ja": "LoRA の同時使用の上限：",
+"ko": "LoRA 동시 사용 최대"
+},
+"只能匯入畫圖／影片模型檔或LoRA": {
+"en": "Only image/video model files or LoRAs can be imported",
+"ja": "インポートできるのは画像／動画モデルファイルか LoRA のみです",
+"ko": "이미지/영상 모델 파일이나 LoRA만 가져올 수 있습니다"
+},
+"影格數要在 1～{0} 之間（最長 {1} 秒），而且是 {2} 的倍數加 1（例：{3}）": {
+"en": "Frames must be 1-{0} (up to {1} s) and a multiple of {2} plus 1 (e.g. {3})",
+"ja": "フレーム数は 1～{0}（最長 {1} 秒）、かつ {2} の倍数＋1（例：{3}）",
+"ko": "프레임 수는 1~{0}(최대 {1}초)이며 {2}의 배수 + 1이어야 합니다(예: {3})"
+},
+"影格數要在 1～": {
+"en": "Frames must be 1-",
+"ja": "フレーム数は 1～",
+"ko": "프레임 수는 1~"
+},
+"之間（最長": {
+"en": "(up to",
+"ja": "（最長",
+"ko": "(최대"
+},
+"秒），而且是": {
+"en": "s) and a multiple of",
+"ja": "秒）、かつ",
+"ko": "초)이며"
+},
+"沒有這個LoRA": {
+"en": "No such LoRA",
+"ja": "その LoRA はありません",
+"ko": "그런 LoRA가 없습니다"
+},
+"正在產生的那一件用到這個LoRA，等它產完再刪": {
+"en": "An item being generated uses this LoRA; delete it after that finishes",
+"ja": "生成中の作品がこの LoRA を使っています。終わってから削除してください",
+"ko": "생성 중인 작품이 이 LoRA를 쓰고 있습니다. 끝난 뒤 삭제하세요"
+},
+"LoRA資料夾裡沒有「{0}」，可能被刪掉了，請重新選": {
+"en": "\"{0}\" isn't in the LoRA folder; it may have been deleted. Choose again",
+"ja": "LoRA フォルダーに「{0}」がありません。削除された可能性があります。選び直してください",
+"ko": "LoRA 폴더에 \"{0}\"이(가) 없습니다. 삭제됐을 수 있으니 다시 고르세요"
+},
+"LoRA資料夾裡沒有「": {
+"en": "The LoRA folder doesn't have \"",
+"ja": "LoRA フォルダーに「",
+"ko": "LoRA 폴더에 \""
+},
+"」，可能被刪掉了，請重新選": {
+"en": "\"; it may have been deleted. Choose again",
+"ja": "」がありません。削除された可能性があります。選び直してください",
+"ko": "\"이(가) 없습니다. 삭제됐을 수 있으니 다시 고르세요"
+},
+"LoRA強度要在0～1.5之間": {
+"en": "LoRA strength must be between 0 and 1.5",
+"ja": "LoRA の強さは 0～1.5",
+"ko": "LoRA 강도는 0~1.5 사이여야 합니다"
+},
+"檔名只能用英數、底線、點、加號、連字號，": {
+"en": "File names may only use letters, digits, underscore, dot, plus and hyphen; ",
+"ja": "ファイル名に使えるのは英数字、アンダースコア、ドット、プラス、ハイフンのみ。",
+"ko": "파일 이름에는 영문, 숫자, 밑줄, 점, 더하기, 하이픈만 쓸 수 있습니다. "
+},
+"{0} 已經在了，要換掉請先刪除舊的": {
+"en": "{0} already exists; delete the old one first to replace it",
+"ja": "{0} は既にあります。置き換えるには先に古いものを削除してください",
+"ko": "{0}이(가) 이미 있습니다. 바꾸려면 먼저 기존 것을 지우세요"
+},
+"已經在了，要換掉請先刪除舊的": {
+"en": "already exists; delete the old one first to replace it",
+"ja": "は既にあります。置き換えるには先に古いものを削除してください",
+"ko": "이(가) 이미 있습니다. 바꾸려면 먼저 기존 것을 지우세요"
+},
+" 之間（最長 ": {
+"en": " (up to ",
+"ja": "（最長 ",
+"ko": "(최대 "
+},
+" 秒），而且是 ": {
+"en": " s) and a multiple of ",
+"ja": " 秒）、かつ ",
+"ko": "초)이며 "
+},
+"參考圖最多 {0} 張": {
+"en": "Up to {0} reference images",
+"ja": "参照画像は最大 {0} 枚",
+"ko": "참조 이미지는 최대 {0}장"
+},
+"參考圖最多": {
+"en": "Reference images: at most",
+"ja": "参照画像の上限：",
+"ko": "참조 이미지 최대"
+},
+"這顆模型只用一張參考圖；能同時參考多張的是改圖模型（Qwen-Image-Edit、FLUX.2 klein）與多圖參考影片": {
+"en": "This model uses only one reference image; multi-image reference is available in edit models (Qwen-Image-Edit, FLUX.2 klein) and multi-reference video",
+"ja": "このモデルは参照画像を1枚しか使いません。複数枚を参照できるのは編集モデル（Qwen-Image-Edit、FLUX.2 klein）と複数画像参照の動画です",
+"ko": "이 모델은 참조 이미지를 한 장만 씁니다. 여러 장을 참조할 수 있는 것은 수정 모델(Qwen-Image-Edit, FLUX.2 klein)과 다중 참조 영상입니다"
+},
+"只有圖生影片的模型能給最後一格畫面": {
+"en": "Only image-to-video models accept a last frame",
+"ja": "最後のフレームを指定できるのは画像から動画のモデルだけです",
+"ko": "마지막 프레임은 이미지→영상 모델만 받습니다"
+},
+"首尾幀要先給第一格畫面，才知道要從哪裡變到最後一格": {
+"en": "First/last frame needs a first frame so it knows where to start",
+"ja": "最初と最後のフレームを使うには、まず最初のフレームを指定してください",
+"ko": "첫/끝 프레임을 쓰려면 먼저 첫 프레임을 지정해야 어디서 시작할지 알 수 있습니다"
+},
+"LoRA強度要是數字": {
+"en": "LoRA strength must be a number",
+"ja": "LoRA の強さは数値で",
+"ko": "LoRA 강도는 숫자여야 합니다"
+},
+"LoRA只收.safetensors": {
+"en": "LoRAs must be .safetensors",
+"ja": "LoRA は .safetensors のみ",
+"ko": "LoRA는 .safetensors만 받습니다"
+},
+"模型檔只收.gguf、.safetensors、.sft": {
+"en": "Model files must be .gguf, .safetensors or .sft",
+"ja": "モデルファイルは .gguf、.safetensors、.sft のみ",
+"ko": "모델 파일은 .gguf, .safetensors, .sft만 받습니다"
+},
+" 已經在了，要換掉請先刪除舊的": {
+"en": " already exists; delete the old one first to replace it",
+"ja": " は既にあります。置き換えるには先に古いものを削除してください",
+"ko": "이(가) 이미 있습니다. 바꾸려면 먼저 기존 것을 지우세요"
+},
+"上傳完了，但檔頭不是GGUF也不是safetensors，已刪除": {
+"en": "Upload finished, but the header is neither GGUF nor safetensors; deleted",
+"ja": "アップロードは完了しましたが、ヘッダーが GGUF でも safetensors でもないため削除しました",
+"ko": "업로드는 끝났지만 헤더가 GGUF도 safetensors도 아니어서 삭제했습니다"
+},
+"參考圖最多 ": {
+"en": "Reference images: at most ",
+"ja": "参照画像の上限：",
+"ko": "참조 이미지 최대 "
+},
+"這件沒有這張圖": {
+"en": "This item doesn't have that image",
+"ja": "この作品にその画像はありません",
+"ko": "이 작품에는 그 이미지가 없습니다"
+},
+"匯入的檔名不合法：{0}": {
+"en": "Invalid imported file name: {0}",
+"ja": "インポートしたファイル名が不正です：{0}",
+"ko": "가져온 파일 이름이 올바르지 않습니다: {0}"
+},
+"匯入的檔名不合法": {
+"en": "Invalid imported file name",
+"ja": "インポートしたファイル名が不正です",
+"ko": "가져온 파일 이름이 올바르지 않습니다"
+},
+"這台的匯入資料夾裡沒有 {0}，請重新匯入": {
+"en": "{0} isn't in this machine's import folder; import it again",
+"ja": "このマシンのインポートフォルダーに {0} がありません。インポートし直してください",
+"ko": "이 장비의 가져오기 폴더에 {0}이(가) 없습니다. 다시 가져오세요"
+},
+"這台的匯入資料夾裡沒有": {
+"en": "This machine's import folder doesn't have",
+"ja": "このマシンのインポートフォルダーにありません：",
+"ko": "이 장비의 가져오기 폴더에 없습니다:"
+},
+"請重新匯入": {
+"en": "Import it again",
+"ja": "インポートし直してください",
+"ko": "다시 가져오세요"
+},
+"匯入的檔名不合法：": {
+"en": "Invalid imported file name: ",
+"ja": "インポートしたファイル名が不正です：",
+"ko": "가져온 파일 이름이 올바르지 않습니다: "
+},
+"這台的匯入資料夾裡沒有 ": {
+"en": "This machine's import folder doesn't have ",
+"ja": "このマシンのインポートフォルダーにありません：",
+"ko": "이 장비의 가져오기 폴더에 없습니다: "
+},
+"，請重新匯入": {
+"en": "; import it again",
+"ja": "。インポートし直してください",
+"ko": ". 다시 가져오세요"
+},
+"這個遠端服務不收參考圖，選取的圖不會用到；照提示詞畫新的": {
+"en": "This remote service doesn't take reference images, so the selected images won't be used; a new image is drawn from the prompt",
+"ja": "このリモートサービスは参照画像を受け付けないため、選択した画像は使いません。プロンプトから新しく描きます",
+"ko": "이 원격 서비스는 참조 이미지를 받지 않아 선택한 이미지는 쓰지 않습니다. 프롬프트로 새로 그립니다"
+},
+"例：http://sd-server.lan:7860 或 https://api.example.com/v1": {
+"en": "e.g. http://sd-server.lan:7860 or https://api.example.com/v1",
+"ja": "例：http://sd-server.lan:7860 または https://api.example.com/v1",
+"ko": "예: http://sd-server.lan:7860 또는 https://api.example.com/v1"
+},
+"網址要填，例：http://sd-server.lan:7860 或 https://api.example.com/v1": {
+"en": "A URL is required, e.g. http://sd-server.lan:7860 or https://api.example.com/v1",
+"ja": "URL は必須です。例：http://sd-server.lan:7860 または https://api.example.com/v1",
+"ko": "URL은 필수입니다. 예: http://sd-server.lan:7860 또는 https://api.example.com/v1"
+},
+"參考圖檔名不對": {
+"en": "Invalid reference image file name",
+"ja": "参照画像のファイル名が正しくありません",
+"ko": "참조 이미지 파일 이름이 올바르지 않습니다"
 }
 }

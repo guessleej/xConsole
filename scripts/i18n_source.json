@@ -2236,18 +2236,6 @@
 "pattern": false
 },
 {
-"zh": "橫式",
-"pattern": false
-},
-{
-"zh": "直式",
-"pattern": false
-},
-{
-"zh": "方形",
-"pattern": false
-},
-{
 "zh": "已存的令牌：讀取中…",
 "pattern": false
 },
@@ -2293,6 +2281,14 @@
 },
 {
 "zh": "不在清單上的模型：自己挑主體、文字編碼器、VAE 的檔案",
+"pattern": false
+},
+{
+"zh": "匯入模型檔",
+"pattern": false
+},
+{
+"zh": "電腦裡已經有的 GGUF／safetensors 主體檔：上傳到這台，缺的文字編碼器、VAE 自動下載",
 "pattern": false
 },
 {
@@ -2424,6 +2420,10 @@
 "pattern": false
 },
 {
+"zh": "請管理員下載",
+"pattern": false
+},
+{
 "zh": "補齊下載",
 "pattern": false
 },
@@ -2540,6 +2540,130 @@
 "pattern": false
 },
 {
+"zh": "4K比1K慢十倍以上、記憶體也吃很多；建議先用1K出滿意的圖，再用同樣的種子出4K",
+"pattern": false
+},
+{
+"zh": "2K比1K慢3～4倍",
+"pattern": false
+},
+{
+"zh": "原圖比例",
+"pattern": false
+},
+{
+"zh": "橫式 16:9",
+"pattern": false
+},
+{
+"zh": "直式 9:16",
+"pattern": false
+},
+{
+"zh": "自訂",
+"pattern": false
+},
+{
+"zh": "圖片只收PNG、JPEG、WebP",
+"pattern": false
+},
+{
+"zh": "選圖",
+"pattern": false
+},
+{
+"zh": "第 {0} 張",
+"pattern": true
+},
+{
+"zh": "第",
+"pattern": false
+},
+{
+"zh": "拿掉這張",
+"pattern": false
+},
+{
+"zh": "再加一張",
+"pattern": false
+},
+{
+"zh": "這台已經有一個不一樣的 {0}，請先刪掉舊的，或把檔案改名",
+"pattern": true
+},
+{
+"zh": "這台已經有一個不一樣的",
+"pattern": false
+},
+{
+"zh": "請先刪掉舊的，或把檔案改名",
+"pattern": false
+},
+{
+"zh": "要加的LoRA",
+"pattern": false
+},
+{
+"zh": "加上",
+"pattern": false
+},
+{
+"zh": "LoRA要跟模型同一家族才有用（例：FLUX的LoRA只能配FLUX、SD1.5的只能配SD1.5）。強度0～1.5，1是原本的力道。",
+"pattern": false
+},
+{
+"zh": "{0} 的強度",
+"pattern": true
+},
+{
+"zh": "的強度",
+"pattern": false
+},
+{
+"zh": "拿掉",
+"pattern": false
+},
+{
+"zh": "這台還沒有LoRA，可以匯入.safetensors檔。",
+"pattern": false
+},
+{
+"zh": "這台還沒有LoRA，要用請找管理員匯入。",
+"pattern": false
+},
+{
+"zh": "匯入LoRA",
+"pattern": false
+},
+{
+"zh": "已匯入 {0}",
+"pattern": true
+},
+{
+"zh": "已匯入",
+"pattern": false
+},
+{
+"zh": "開啟LoRA資料夾",
+"pattern": false
+},
+{
+"zh": "刪除LoRA",
+"pattern": false
+},
+{
+"zh": "從這台刪除LoRA",
+"pattern": false
+},
+{
+"zh": "要刪的LoRA",
+"pattern": false
+},
+{
+"zh": "檔案會從這台的LoRA資料夾刪除，救不回來",
+"pattern": false
+},
+{
 "zh": "能畫也能改圖",
 "pattern": false
 },
@@ -2548,11 +2672,43 @@
 "pattern": false
 },
 {
+"zh": "・中國來源",
+"pattern": false
+},
+{
+"zh": "{0}（遠端・{1}{2}）",
+"pattern": true
+},
+{
+"zh": "遠端",
+"pattern": false
+},
+{
 "zh": "・手動組",
 "pattern": false
 },
 {
-"zh": "・中國來源",
+"zh": "這台還沒有下載好的{0}模型。照這台的記憶體挑好了，按下載就能用：",
+"pattern": true
+},
+{
+"zh": "這台還沒有下載好的",
+"pattern": false
+},
+{
+"zh": "模型。照這台的記憶體挑好了，按下載就能用",
+"pattern": false
+},
+{
+"zh": "這台還沒有下載好的{0}模型，請管理員從下面挑一顆下載：",
+"pattern": true
+},
+{
+"zh": "模型，請管理員從下面挑一顆下載",
+"pattern": false
+},
+{
+"zh": "查看全部",
 "pattern": false
 },
 {
@@ -2572,23 +2728,19 @@
 "pattern": false
 },
 {
-"zh": "畫圖／影片",
-"pattern": false
-},
-{
-"zh": "這台還沒有下載好的{0}模型。",
-"pattern": true
-},
-{
-"zh": "這台還沒有下載好的",
-"pattern": false
-},
-{
-"zh": "看推薦",
-"pattern": false
-},
-{
 "zh": "請找管理員安裝。",
+"pattern": false
+},
+{
+"zh": "這台的模型",
+"pattern": false
+},
+{
+"zh": "遠端畫圖服務",
+"pattern": false
+},
+{
+"zh": "想要的畫面與動作。例：一隻橘貓在草地上追蝴蝶，鏡頭跟著移動，陽光明亮，電影感",
 "pattern": false
 },
 {
@@ -2600,31 +2752,43 @@
 "pattern": false
 },
 {
-"zh": "{0} 格",
-"pattern": true
-},
-{
 "zh": "{0} 張",
 "pattern": true
 },
 {
-"zh": "選一張圖",
+"zh": "自訂寬高",
 "pattern": false
 },
 {
-"zh": "拿掉",
+"zh": "寬",
 "pattern": false
 },
 {
-"zh": "參考圖",
+"zh": "高",
 "pattern": false
 },
 {
-"zh": "參考圖最大 4 MB",
+"zh": "畫幅",
 "pattern": false
 },
 {
-"zh": "參考圖只收 PNG、JPEG、WebP",
+"zh": "長度（秒）",
+"pattern": false
+},
+{
+"zh": "每秒格數",
+"pattern": false
+},
+{
+"zh": "參考圖（選填）",
+"pattern": false
+},
+{
+"zh": "最後一格畫面（選填）",
+"pattern": false
+},
+{
+"zh": "影片會從第一格演到這一格",
 "pattern": false
 },
 {
@@ -2636,11 +2800,7 @@
 "pattern": false
 },
 {
-"zh": "參考圖（選填）",
-"pattern": false
-},
-{
-"zh": "在這張圖上面照提示詞重畫",
+"zh": "LoRA（選填）",
 "pattern": false
 },
 {
@@ -2652,23 +2812,7 @@
 "pattern": false
 },
 {
-"zh": "長度",
-"pattern": false
-},
-{
-"zh": "越長越吃記憶體、產得越久",
-"pattern": false
-},
-{
-"zh": "每秒格數",
-"pattern": false
-},
-{
-"zh": "約 {0} 秒（{1} 格）",
-"pattern": true
-},
-{
-"zh": "畫幅",
+"zh": "不要出現的內容",
 "pattern": false
 },
 {
@@ -2704,7 +2848,47 @@
 "pattern": false
 },
 {
-"zh": "不要出現的內容",
+"zh": "跟著參考圖的比例",
+"pattern": false
+},
+{
+"zh": "實際尺寸 {0}×{1}",
+"pattern": true
+},
+{
+"zh": "實際尺寸",
+"pattern": false
+},
+{
+"zh": "寬高會自動取{0}的倍數，範圍 256～{1}",
+"pattern": true
+},
+{
+"zh": "寬高會自動取",
+"pattern": false
+},
+{
+"zh": "的倍數，範圍 256～",
+"pattern": false
+},
+{
+"zh": "還沒選第一格畫面，先照 16:9；選了圖就照圖的比例",
+"pattern": false
+},
+{
+"zh": "這顆只支援480P",
+"pattern": false
+},
+{
+"zh": "約 {0} 秒（{1} 格）。影片產得比較慢，秒數加倍，時間和記憶體也跟著明顯增加。",
+"pattern": true
+},
+{
+"zh": "格）。影片產得比較慢，秒數加倍，時間和記憶體也跟著明顯增加",
+"pattern": false
+},
+{
+"zh": "Wan 模型照 5 秒左右訓練，超過 5 秒畫面可能變差。",
 "pattern": false
 },
 {
@@ -2712,11 +2896,11 @@
 "pattern": false
 },
 {
-"zh": "這顆要先選一張圖片當第一格畫面",
+"zh": "這顆要先選至少一張參考圖",
 "pattern": false
 },
 {
-"zh": "・預設",
+"zh": "這顆要先選一張圖片當第一格畫面",
 "pattern": false
 },
 {
@@ -2724,15 +2908,19 @@
 "pattern": false
 },
 {
-"zh": "參考圖{0}",
+"zh": "參考圖（1～4張）{0}",
 "pattern": true
 },
 {
-"zh": "要改的圖{0}",
+"zh": "參考圖（1～4張",
+"pattern": false
+},
+{
+"zh": "要改的圖（最多4張）{0}",
 "pattern": true
 },
 {
-"zh": "要改的圖",
+"zh": "要改的圖（最多4張",
 "pattern": false
 },
 {
@@ -2744,11 +2932,19 @@
 "pattern": false
 },
 {
-"zh": "影片裡會出現這張圖的人物、商品或場景",
+"zh": "參考圖{0}",
+"pattern": true
+},
+{
+"zh": "參考圖",
 "pattern": false
 },
 {
-"zh": "照提示詞改這張圖：換背景、改顏色、改圖裡的文字、加減東西",
+"zh": "影片裡會出現這些圖的人物、商品或場景",
+"pattern": false
+},
+{
+"zh": "照提示詞改圖：換背景、改顏色、改圖裡的文字、加減東西；第一張決定比例",
 "pattern": false
 },
 {
@@ -2756,7 +2952,11 @@
 "pattern": false
 },
 {
-"zh": "。這顆一定要先選一張圖",
+"zh": "在這張圖上面照提示詞重畫",
+"pattern": false
+},
+{
+"zh": "。這顆一定要先選圖",
 "pattern": false
 },
 {
@@ -2764,7 +2964,15 @@
 "pattern": false
 },
 {
+"zh": "修改圖片",
+"pattern": false
+},
+{
 "zh": "產生圖片",
+"pattern": false
+},
+{
+"zh": "遠端服務：在對方的機器上產生，不佔這台的記憶體",
 "pattern": false
 },
 {
@@ -2812,11 +3020,7 @@
 "pattern": false
 },
 {
-"zh": "{0}格",
-"pattern": true
-},
-{
-"zh": "已帶入這件的全部設定（提示詞、畫幅、張數、步數、引導強度、種子、取樣方法、參考圖）",
+"zh": "已帶入這件的全部設定（提示詞、畫幅、張數、步數、引導強度、種子、取樣方法、參考圖、LoRA）",
 "pattern": false
 },
 {
@@ -2864,11 +3068,19 @@
 "pattern": false
 },
 {
-"zh": "{0}這台電腦作品資料夾裡的檔案也一起刪除，刪了救不回來。",
+"zh": "主控台存的檔案",
+"pattern": false
+},
+{
+"zh": "這台電腦作品資料夾裡的檔案",
+"pattern": false
+},
+{
+"zh": "{0}{1}也一起刪除，刪了救不回來。",
 "pattern": true
 },
 {
-"zh": "這台電腦作品資料夾裡的檔案也一起刪除，刪了救不回來",
+"zh": "也一起刪除，刪了救不回來",
 "pattern": false
 },
 {
@@ -2933,14 +3145,6 @@
 },
 {
 "zh": "點一下全螢幕看",
-"pattern": false
-},
-{
-"zh": "第 {0} 張",
-"pattern": true
-},
-{
-"zh": "第",
 "pattern": false
 },
 {
@@ -3073,6 +3277,198 @@
 },
 {
 "zh": "關閉（Esc）",
+"pattern": false
+},
+{
+"zh": "（請選）",
+"pattern": false
+},
+{
+"zh": "選了檔案會從檔名認是哪一家",
+"pattern": false
+},
+{
+"zh": "是哪一家",
+"pattern": false
+},
+{
+"zh": "把電腦裡已經有的畫圖／影片主體檔（GGUF 或 safetensors）上傳到這台。文字編碼器、VAE 這些其他元件照清單上同一家下載，量化跟主體一樣；已經在這台的不會重複下載。",
+"pattern": false
+},
+{
+"zh": "主體檔",
+"pattern": false
+},
+{
+"zh": "匯入畫圖／影片模型檔",
+"pattern": false
+},
+{
+"zh": "從檔名認出是「{0}」；不對的話自己改",
+"pattern": true
+},
+{
+"zh": "從檔名認出是「",
+"pattern": false
+},
+{
+"zh": "」；不對的話自己改",
+"pattern": false
+},
+{
+"zh": "從檔名認不出是哪一家，請自己選；選錯了產不出圖",
+"pattern": false
+},
+{
+"zh": "只收 .gguf、.safetensors、.sft",
+"pattern": false
+},
+{
+"zh": "先選是哪一家",
+"pattern": false
+},
+{
+"zh": "上傳完成，組合其他元件中…",
+"pattern": false
+},
+{
+"zh": "已匯入；缺的文字編碼器、VAE 正在下載",
+"pattern": false
+},
+{
+"zh": "已匯入，可以直接產生",
+"pattern": false
+},
+{
+"zh": "接別台已經在跑的畫圖服務：A1111、Forge、stable-diffusion.cpp 的 sd-server（/sdapi/v1），或 OpenAI 相容的 /v1/images/generations。",
+"pattern": false
+},
+{
+"zh": "只能畫圖、不能套 LoRA；A1111 類可以帶一張參考圖重畫，OpenAI 相容的不行。設好之後，畫圖頁的模型選單就會出現。",
+"pattern": false
+},
+{
+"zh": "提示詞與參考圖會送到對方的伺服器。政府案與含個資的內容請用這台的模型；中國來源的服務政府案不得使用。",
+"pattern": false
+},
+{
+"zh": "還沒有遠端畫圖服務。",
+"pattern": false
+},
+{
+"zh": "金鑰：已設定",
+"pattern": false
+},
+{
+"zh": "沒有金鑰",
+"pattern": false
+},
+{
+"zh": "・已匯入對方的 CA",
+"pattern": false
+},
+{
+"zh": "刪除 {0}？",
+"pattern": true
+},
+{
+"zh": "設定與加密存著的金鑰一起刪除；用它產過的作品留著。",
+"pattern": false
+},
+{
+"zh": "新增遠端服務",
+"pattern": false
+},
+{
+"zh": "例：設計部的 Forge",
+"pattern": false
+},
+{
+"zh": "例：http://sd-server.lan:7860 或 https://api.example.com/v1",
+"pattern": false
+},
+{
+"zh": "已設定（留空＝不換）",
+"pattern": false
+},
+{
+"zh": "沒有就留空",
+"pattern": false
+},
+{
+"zh": " 清掉已設定的金鑰",
+"pattern": false
+},
+{
+"zh": "留空＝對方目前載入的那一顆",
+"pattern": false
+},
+{
+"zh": "-----BEGIN CERTIFICATE-----（對方用自建 CA 才要貼）",
+"pattern": false
+},
+{
+"zh": " 拿掉已匯入的 CA",
+"pattern": false
+},
+{
+"zh": "測試連線",
+"pattern": false
+},
+{
+"zh": "回清單",
+"pattern": false
+},
+{
+"zh": "金鑰（選填）",
+"pattern": false
+},
+{
+"zh": "A1111／Forge 開了 --api-auth 就填「帳號:密碼」，其他填 API 金鑰。只走 Authorization 標頭，加密存在主控台；換了網址要重新填。",
+"pattern": false
+},
+{
+"zh": "對方的 CA 憑證（選填）",
+"pattern": false
+},
+{
+"zh": "https 一律驗證對方的憑證；對方是自建 CA 就把 CA 憑證貼在這裡，不提供關閉驗證。",
+"pattern": false
+},
+{
+"zh": "介面類型",
+"pattern": false
+},
+{
+"zh": "網址",
+"pattern": false
+},
+{
+"zh": "http 只能連區網或本機；網際網路上的服務要用 https",
+"pattern": false
+},
+{
+"zh": "按「測試連線」會列出對方有的模型",
+"pattern": false
+},
+{
+"zh": "連得上，對方有 {0} 顆模型，可以在「模型」挑",
+"pattern": true
+},
+{
+"zh": "連得上，對方有",
+"pattern": false
+},
+{
+"zh": "顆模型，可以在「模型」挑",
+"pattern": false
+},
+{
+"zh": "連得上，但對方沒列出模型（模型欄留空就用對方目前那一顆）",
+"pattern": false
+},
+{
+"zh": "已存起來",
 "pattern": false
 },
 {
@@ -4381,6 +4777,10 @@
 },
 {
 "zh": "照這台的記憶體推薦、標好速度與放不放得下；點一下下載，再換上欄位",
+"pattern": false
+},
+{
+"zh": "看推薦",
 "pattern": false
 },
 {
@@ -6645,10 +7045,6 @@
 },
 {
 "zh": "目前使用的憑證",
-"pattern": false
-},
-{
-"zh": "已匯入",
 "pattern": false
 },
 {
@@ -10612,11 +11008,23 @@
 "pattern": false
 },
 {
+"zh": "表單",
+"pattern": false
+},
+{
+"zh": "畫布",
+"pattern": false
+},
+{
 "zh": "下載畫圖模型",
 "pattern": false
 },
 {
 "zh": "下載影片模型",
+"pattern": false
+},
+{
+"zh": "接別台的 A1111、Forge、sd-server，或 OpenAI 相容的畫圖 API",
 "pattern": false
 },
 {
@@ -11145,6 +11553,26 @@
 },
 {
 "zh": "改",
+"pattern": false
+},
+{
+"zh": "這台只有「只能改圖」的模型：先附一張要改的圖，或請管理員下載畫圖模型",
+"pattern": false
+},
+{
+"zh": "沒有改圖模型，這次是重畫",
+"pattern": false
+},
+{
+"zh": "這台沒有能用的畫圖模型",
+"pattern": false
+},
+{
+"zh": "這台的影片模型不吃圖，這次只照文字產生",
+"pattern": false
+},
+{
+"zh": "這台的影片模型都要先有一張圖（第一格畫面或參考圖），請在訊息附上圖片再送",
 "pattern": false
 },
 {
@@ -12244,10 +12672,6 @@
 "pattern": false
 },
 {
-"zh": "網址",
-"pattern": false
-},
-{
 "zh": "ComfyUI預設是 8188 埠；ComfyUI桌面版是 8000。網際網路上的ComfyUI一律用https",
 "pattern": false
 },
@@ -12485,6 +12909,10 @@
 },
 {
 "zh": "想要的畫面",
+"pattern": false
+},
+{
+"zh": "選一張圖",
 "pattern": false
 },
 {
@@ -13636,6 +14064,122 @@
 "pattern": true
 },
 {
+"zh": "這台還沒安裝畫圖引擎，請到表單模式按「一鍵安裝」。",
+"pattern": false
+},
+{
+"zh": "這台還沒安裝畫圖引擎，請找管理員安裝。",
+"pattern": false
+},
+{
+"zh": "上傳圖片",
+"pattern": false
+},
+{
+"zh": "符合視窗",
+"pattern": false
+},
+{
+"zh": "畫布：拖曳移動、滾輪縮放、雙擊看大圖",
+"pattern": false
+},
+{
+"zh": "把圖片拖進來、按 Ctrl+V 貼上，或按「上傳圖片」；也可以直接在下面寫一句話產生。",
+"pattern": false
+},
+{
+"zh": "選好參考圖，寫一句想要的樣子。例：把背景換成海邊夕陽",
+"pattern": false
+},
+{
+"zh": "沒選參考圖時的比例",
+"pattern": false
+},
+{
+"zh": "已選 {0} 張",
+"pattern": true
+},
+{
+"zh": "已選",
+"pattern": false
+},
+{
+"zh": "這個遠端服務不收參考圖，選取的圖不會用到；照提示詞畫新的",
+"pattern": false
+},
+{
+"zh": "這顆只能改圖：先在畫布上點選要改的圖",
+"pattern": false
+},
+{
+"zh": "沒選圖就照提示詞畫新的；選了圖會拿來當參考",
+"pattern": false
+},
+{
+"zh": "拿選取的 {0} 張當參考改圖，第一張決定比例（最多4張）",
+"pattern": true
+},
+{
+"zh": "拿選取的",
+"pattern": false
+},
+{
+"zh": "張當參考改圖，第一張決定比例（最多4張",
+"pattern": false
+},
+{
+"zh": "（其他選取的不會用到）",
+"pattern": false
+},
+{
+"zh": "這顆只拿第一張重畫{0}，比例跟著第一張",
+"pattern": true
+},
+{
+"zh": "這顆只拿第一張重畫",
+"pattern": false
+},
+{
+"zh": "比例跟著第一張",
+"pattern": false
+},
+{
+"zh": "照參考圖重畫",
+"pattern": false
+},
+{
+"zh": "這張圖不在這個瀏覽器了",
+"pattern": false
+},
+{
+"zh": "畫布上的圖",
+"pattern": false
+},
+{
+"zh": "讀不到這張圖",
+"pattern": false
+},
+{
+"zh": "這個瀏覽器存不了圖（可能是無痕模式），這張只會留到關掉頁面",
+"pattern": false
+},
+{
+"zh": "這件不見了",
+"pattern": false
+},
+{
+"zh": "沒產出來",
+"pattern": false
+},
+{
+"zh": "先寫一句想要的樣子",
+"pattern": false
+},
+{
+"zh": "讀不到參考圖：",
+"pattern": false
+},
+{
 "zh": "xConsole 模型主控台｜云碩科技",
 "pattern": false
 },
@@ -13757,6 +14301,10 @@
 },
 {
 "zh": "'@ | & $vpy - $tf\nRemove-Item -Force $tf -ErrorAction SilentlyContinue\nif (-not $ok) { exit 1 }\nif (-not $admin) { Write-Host '提醒：這次不是用系統管理員身分執行，代理只在這個帳號登入後才會跑，防火牆也沒開 9401 埠。請系統管理員再執行一次這段指令' }\n",
+"pattern": false
+},
+{
+"zh": "取消中",
 "pattern": false
 },
 {
@@ -13949,6 +14497,10 @@
 },
 {
 "zh": "[已遮罩]",
+"pattern": false
+},
+{
+"zh": "送到遠端服務",
 "pattern": false
 },
 {
@@ -14525,6 +15077,66 @@
 },
 {
 "zh": "這個工作流還缺ComfyUI的模型或節點，請找管理員補上",
+"pattern": false
+},
+{
+"zh": "名稱要 1～40 個字，不能有 < > 或控制字元",
+"pattern": false
+},
+{
+"zh": "介面類型只能是 A1111／Forge／sd-server 或 OpenAI相容",
+"pattern": false
+},
+{
+"zh": "模型名稱最多 160 字，不能有 < > 或控制字元",
+"pattern": false
+},
+{
+"zh": "金鑰格式不對（不能有空白，最多 512 字）",
+"pattern": false
+},
+{
+"zh": "參考圖只收PNG、JPEG、WebP",
+"pattern": false
+},
+{
+"zh": "參考圖最大 4 MB",
+"pattern": false
+},
+{
+"zh": "提示詞要填，最多 2000 字",
+"pattern": false
+},
+{
+"zh": "不要出現的內容最多 1000 字",
+"pattern": false
+},
+{
+"zh": "遠端畫圖服務不能套LoRA，請改用這台的模型",
+"pattern": false
+},
+{
+"zh": "遠端畫圖服務只能畫圖：不收影片、首尾幀與多圖參考",
+"pattern": false
+},
+{
+"zh": "寬與高要在 64～4096 之間，而且是 16 的倍數",
+"pattern": false
+},
+{
+"zh": "步數 1～150、引導強度 0～30、張數 1～{0}",
+"pattern": true
+},
+{
+"zh": "步數 1～150、引導強度 0～30、張數 1～",
+"pattern": false
+},
+{
+"zh": "重繪強度要在 0.05～1 之間",
+"pattern": false
+},
+{
+"zh": "取樣方法不對",
 "pattern": false
 },
 {
@@ -15308,15 +15920,7 @@
 "pattern": true
 },
 {
-"zh": "名稱要 1～40 個字，不能有 < > 或控制字元",
-"pattern": false
-},
-{
 "zh": "預設模型名稱只能用英數與 . _ : / @ + -，最多 120 字",
-"pattern": false
-},
-{
-"zh": "金鑰格式不對（不能有空白，最多 512 字）",
 "pattern": false
 },
 {
@@ -15357,6 +15961,38 @@
 },
 {
 "zh": "件在跑，等前面的跑完再送",
+"pattern": false
+},
+{
+"zh": "沒有這個遠端畫圖服務",
+"pattern": false
+},
+{
+"zh": "遠端畫圖服務最多 {0} 個",
+"pattern": true
+},
+{
+"zh": "遠端畫圖服務最多",
+"pattern": false
+},
+{
+"zh": "尺寸、步數、引導強度、種子、張數要是數字",
+"pattern": false
+},
+{
+"zh": "OpenAI相容的服務不收參考圖；要照圖重畫請改用A1111／Forge或這台的模型",
+"pattern": false
+},
+{
+"zh": "沒有這個遠端畫圖服務，可能被管理員刪掉了；請重新整理",
+"pattern": false
+},
+{
+"zh": "這件已經結束了",
+"pattern": false
+},
+{
+"zh": "這個檔案不見了",
 "pattern": false
 },
 {
@@ -16188,6 +16824,34 @@
 "pattern": false
 },
 {
+"zh": "CA 憑證讀不出來：",
+"pattern": false
+},
+{
+"zh": "遠端畫圖服務最多 ",
+"pattern": false
+},
+{
+"zh": " 個",
+"pattern": false
+},
+{
+"zh": "主控台重新啟動，這件沒等到結果",
+"pattern": false
+},
+{
+"zh": "遠端服務同時最多 {0} 件在跑，等前面的跑完再送",
+"pattern": true
+},
+{
+"zh": "遠端服務同時最多",
+"pattern": false
+},
+{
+"zh": "這件沒有這一張",
+"pattern": false
+},
+{
 "zh": "自動匯入",
 "pattern": false
 },
@@ -16744,7 +17408,15 @@
 "pattern": false
 },
 {
-"zh": "CA 憑證讀不出來：",
+"zh": "遠端服務同時最多 ",
+"pattern": false
+},
+{
+"zh": "產生失敗：{0}",
+"pattern": true
+},
+{
+"zh": "產生失敗",
 "pattern": false
 },
 {
@@ -17016,10 +17688,6 @@
 "pattern": false
 },
 {
-"zh": "這個檔案不見了",
-"pattern": false
-},
-{
 "zh": "沒有這個群組",
 "pattern": false
 },
@@ -17128,7 +17796,11 @@
 "pattern": false
 },
 {
-"zh": "作品資料夾在另一台機器上，這裡打不開；請複製路徑到那台找",
+"zh": "這個資料夾在另一台機器上，這裡打不開；請複製路徑到那台找",
+"pattern": false
+},
+{
+"zh": "清單裡沒有這個家族，請重新整理",
 "pattern": false
 },
 {
@@ -17293,6 +17965,10 @@
 },
 {
 "zh": "版本號格式不對（例 2026.12.1）",
+"pattern": false
+},
+{
+"zh": "產生失敗：",
 "pattern": false
 },
 {
@@ -17465,10 +18141,6 @@
 },
 {
 "zh": "名稱要 1～60 個字，分類只能是圖片或影片",
-"pattern": false
-},
-{
-"zh": "這件已經結束了",
 "pattern": false
 },
 {
@@ -18976,14 +19648,6 @@
 "pattern": false
 },
 {
-"zh": "寬",
-"pattern": false
-},
-{
-"zh": "高",
-"pattern": false
-},
-{
 "zh": "長度（影格數）",
 "pattern": false
 },
@@ -19452,6 +20116,118 @@
 "pattern": false
 },
 {
+"zh": "OpenAI相容",
+"pattern": false
+},
+{
+"zh": "網址要填，例：http://sd-server.lan:7860 或 https://api.example.com/v1",
+"pattern": false
+},
+{
+"zh": "對方沒回圖片（或回的不是PNG、JPEG、WebP）",
+"pattern": false
+},
+{
+"zh": "http（不加密）只准連區網私有位址或本機；網際網路上的服務請用https",
+"pattern": false
+},
+{
+"zh": "{0} 的憑證驗證不過（{1}）。自建CA的服務請在這筆設定匯入對方的CA憑證",
+"pattern": true
+},
+{
+"zh": "自建CA的服務請在這筆設定匯入對方的CA憑證",
+"pattern": false
+},
+{
+"zh": "連不到 {0}：對方沒有在這個埠服務。A1111／Forge要加 --api --listen 啟動",
+"pattern": true
+},
+{
+"zh": "對方沒有在這個埠服務。A1111／Forge要加 --api --listen 啟動",
+"pattern": false
+},
+{
+"zh": "連 {0} 逾時：確認位址、防火牆，以及對方有沒有卡住",
+"pattern": true
+},
+{
+"zh": "逾時：確認位址、防火牆，以及對方有沒有卡住",
+"pattern": false
+},
+{
+"zh": "對方回的內容太大",
+"pattern": false
+},
+{
+"zh": "對方回 {0}：金鑰不對或沒有權限",
+"pattern": true
+},
+{
+"zh": "對方只回圖片網址、沒回圖片內容；主控台不去抓對方給的網址，請讓對方服務支援 response_format=b64_json",
+"pattern": false
+},
+{
+"zh": "）。自建CA的服務請在這筆設定匯入對方的CA憑證",
+"pattern": false
+},
+{
+"zh": "：對方沒有在這個埠服務。A1111／Forge要加 --api --listen 啟動",
+"pattern": false
+},
+{
+"zh": " 逾時：確認位址、防火牆，以及對方有沒有卡住",
+"pattern": false
+},
+{
+"zh": "{0} 回 {1} 轉址；為了不把金鑰送到別處，不跟轉址。請填實際提供API的網址",
+"pattern": true
+},
+{
+"zh": "轉址；為了不把金鑰送到別處，不跟轉址。請填實際提供API的網址",
+"pattern": false
+},
+{
+"zh": "：金鑰不對或沒有權限",
+"pattern": false
+},
+{
+"zh": "這個網址沒有 {0}：介面類型選錯，或網址的路徑不對",
+"pattern": true
+},
+{
+"zh": "介面類型選錯，或網址的路徑不對",
+"pattern": false
+},
+{
+"zh": "對方回的不是JSON（HTTP {0}），這個網址可能不是畫圖服務",
+"pattern": true
+},
+{
+"zh": "這個網址可能不是畫圖服務",
+"pattern": false
+},
+{
+"zh": " 轉址；為了不把金鑰送到別處，不跟轉址。請填實際提供API的網址",
+"pattern": false
+},
+{
+"zh": "：介面類型選錯，或網址的路徑不對",
+"pattern": false
+},
+{
+"zh": "（A1111／Forge要加 --api 啟動）",
+"pattern": false
+},
+{
+"zh": "（OpenAI相容的網址通常以 /v1 結尾）",
+"pattern": false
+},
+{
+"zh": "），這個網址可能不是畫圖服務",
+"pattern": false
+},
+{
 "zh": "你在操作一台電腦的桌面，替使用者完成一件事。每一輪會給你目前的螢幕截圖（寬 {w}、高 {h} 像素，左上角是 (0,0)）。一次只做一個動作，只輸出一個 JSON 物件，不要任何其他文字。格式：\n{{\"thought\": \"看到什麼、打算做什麼（一句話）\", \"action\": \"click|double_click|right_click|move|drag|type|key|scroll|wait|done\", \"x\": 數字, \"y\": 數字, \"x2\": 數字, \"y2\": 數字, \"text\": \"要打的字\", \"keys\": \"ctrl+c 這種按鍵組合\", \"dy\": 捲動格數（正數往下）, \"result\": \"完成或做不到時，給使用者的說明\"}}\n規則：座標用截圖上的像素；要打字前先點輸入框；系統是 {os}（{mod} 是主要的組合鍵）。螢幕上如果看到 xConsole 主控台的網頁，那是控制你的介面，不要點它、不要關掉它。事情完成、或發現做不到，就用 done 並在 result 說明。不要做付款、轉帳、刪除檔案、輸入或讀取密碼、關機；遇到這些就用 done 說明需要使用者自己來。",
 "pattern": false
 },
@@ -19880,7 +20656,15 @@
 "pattern": false
 },
 {
-"zh": "寬與高要在 64～2048 之間，而且是 16 的倍數",
+"zh": "寬與高要在 64～{0} 之間，而且是 16 的倍數",
+"pattern": true
+},
+{
+"zh": "寬與高要在 64～",
+"pattern": false
+},
+{
+"zh": "之間，而且是 16 的倍數",
 "pattern": false
 },
 {
@@ -19889,18 +20673,6 @@
 },
 {
 "zh": "影格規則只能是 1（不限）、4（4n+1）、8（8n+1）",
-"pattern": false
-},
-{
-"zh": "影格數 1～241{0}，每秒格數 1～60",
-"pattern": true
-},
-{
-"zh": "影格數 1～241",
-"pattern": false
-},
-{
-"zh": "每秒格數 1～60",
 "pattern": false
 },
 {
@@ -20000,7 +20772,31 @@
 "pattern": false
 },
 {
+"zh": "清單上「{0}」還沒抓到{1}的檔案，請管理者先在清單按「更新」",
+"pattern": true
+},
+{
+"zh": "清單上「",
+"pattern": false
+},
+{
+"zh": "」還沒抓到",
+"pattern": false
+},
+{
+"zh": "的檔案，請管理者先在清單按「更新」",
+"pattern": false
+},
+{
+"zh": "{0}（匯入）",
+"pattern": true
+},
+{
 "zh": "尺寸、步數、引導強度要是數字",
+"pattern": false
+},
+{
+"zh": " 之間，而且是 16 的倍數",
 "pattern": false
 },
 {
@@ -20008,7 +20804,15 @@
 "pattern": false
 },
 {
-"zh": "，每秒格數 1～60",
+"zh": "每秒格數 1～60",
+"pattern": false
+},
+{
+"zh": "影格數 1～{0}{1}（最長 {2} 秒）",
+"pattern": true
+},
+{
+"zh": "影格數 1～",
 "pattern": false
 },
 {
@@ -20128,6 +20932,18 @@
 "pattern": false
 },
 {
+"zh": "（匯入）",
+"pattern": false
+},
+{
+"zh": "（最長 ",
+"pattern": false
+},
+{
+"zh": " 秒）",
+"pattern": false
+},
+{
 "zh": "flow shift 要是數字",
 "pattern": false
 },
@@ -20172,18 +20988,6 @@
 "pattern": false
 },
 {
-"zh": " 且是 {0} 的倍數加 1",
-"pattern": true
-},
-{
-"zh": "且是",
-"pattern": false
-},
-{
-"zh": "的倍數加 1",
-"pattern": false
-},
-{
 "zh": "顯示卡放不下的 MoE 模型，會自動把部分專家層放到系統記憶體繼續跑，只是比較慢",
 "pattern": false
 },
@@ -20196,11 +21000,15 @@
 "pattern": false
 },
 {
-"zh": " 且是 ",
+"zh": "、而且是 {0} 的倍數加 1",
+"pattern": true
+},
+{
+"zh": "而且是",
 "pattern": false
 },
 {
-"zh": " 的倍數加 1",
+"zh": "的倍數加 1",
 "pattern": false
 },
 {
@@ -20213,6 +21021,14 @@
 },
 {
 "zh": "系統記憶體（CPU 執行）",
+"pattern": false
+},
+{
+"zh": "、而且是 ",
+"pattern": false
+},
+{
+"zh": " 的倍數加 1",
 "pattern": false
 },
 {
@@ -21749,10 +22565,6 @@
 },
 {
 "zh": "名稱樣板的範圍要由小到大，最多 ",
-"pattern": false
-},
-{
-"zh": " 個",
 "pattern": false
 },
 {
@@ -23992,6 +24804,18 @@
 "pattern": false
 },
 {
+"zh": "LoRA一次最多疊{0}個",
+"pattern": true
+},
+{
+"zh": "LoRA一次最多疊",
+"pattern": false
+},
+{
+"zh": "只能匯入畫圖／影片模型檔或LoRA",
+"pattern": false
+},
+{
 "zh": "步數要在 1～150 之間",
 "pattern": false
 },
@@ -24004,11 +24828,23 @@
 "pattern": false
 },
 {
-"zh": "影格數要在 1～241 之間，而且是 {0} 的倍數加 1（例：{1}）",
+"zh": "每秒格數要在 1～60 之間",
+"pattern": false
+},
+{
+"zh": "影格數要在 1～{0} 之間（最長 {1} 秒），而且是 {2} 的倍數加 1（例：{3}）",
 "pattern": true
 },
 {
-"zh": "影格數要在 1～241 之間，而且是",
+"zh": "影格數要在 1～",
+"pattern": false
+},
+{
+"zh": "之間（最長",
+"pattern": false
+},
+{
+"zh": "秒），而且是",
 "pattern": false
 },
 {
@@ -24017,10 +24853,6 @@
 },
 {
 "zh": "參考圖的用法只能是 init（當起始畫面）或 ref（當參考圖）",
-"pattern": false
-},
-{
-"zh": "每秒格數要在 1～60 之間",
 "pattern": false
 },
 {
@@ -25308,11 +26140,51 @@
 "pattern": false
 },
 {
+"zh": "沒有這個LoRA",
+"pattern": false
+},
+{
+"zh": "正在產生的那一件用到這個LoRA，等它產完再刪",
+"pattern": false
+},
+{
+"zh": "LoRA資料夾裡沒有「{0}」，可能被刪掉了，請重新選",
+"pattern": true
+},
+{
+"zh": "LoRA資料夾裡沒有「",
+"pattern": false
+},
+{
+"zh": "」，可能被刪掉了，請重新選",
+"pattern": false
+},
+{
+"zh": "LoRA強度要在0～1.5之間",
+"pattern": false
+},
+{
+"zh": "檔名只能用英數、底線、點、加號、連字號，",
+"pattern": false
+},
+{
+"zh": "{0} 已經在了，要換掉請先刪除舊的",
+"pattern": true
+},
+{
+"zh": "已經在了，要換掉請先刪除舊的",
+"pattern": false
+},
+{
 "zh": "尺寸、步數、引導強度、影格數要是數字",
 "pattern": false
 },
 {
-"zh": "影格數要在 1～241 之間，而且是 ",
+"zh": " 之間（最長 ",
+"pattern": false
+},
+{
+"zh": " 秒），而且是 ",
 "pattern": false
 },
 {
@@ -25392,6 +26264,26 @@
 "pattern": false
 },
 {
+"zh": "參考圖最多 {0} 張",
+"pattern": true
+},
+{
+"zh": "參考圖最多",
+"pattern": false
+},
+{
+"zh": "這顆模型只用一張參考圖；能同時參考多張的是改圖模型（Qwen-Image-Edit、FLUX.2 klein）與多圖參考影片",
+"pattern": false
+},
+{
+"zh": "只有圖生影片的模型能給最後一格畫面",
+"pattern": false
+},
+{
+"zh": "首尾幀要先給第一格畫面，才知道要從哪裡變到最後一格",
+"pattern": false
+},
+{
 "zh": "這顆要先上傳一張圖片（圖生影片／改圖的模型）",
 "pattern": false
 },
@@ -25401,6 +26293,10 @@
 },
 {
 "zh": "種子要在 0～2147483647 之間（-1＝隨機）",
+"pattern": false
+},
+{
+"zh": "參考圖檔名不對",
 "pattern": false
 },
 {
@@ -26524,6 +27420,26 @@
 "pattern": false
 },
 {
+"zh": "LoRA強度要是數字",
+"pattern": false
+},
+{
+"zh": "LoRA只收.safetensors",
+"pattern": false
+},
+{
+"zh": "模型檔只收.gguf、.safetensors、.sft",
+"pattern": false
+},
+{
+"zh": " 已經在了，要換掉請先刪除舊的",
+"pattern": false
+},
+{
+"zh": "上傳完了，但檔頭不是GGUF也不是safetensors，已刪除",
+"pattern": false
+},
+{
 "zh": "Hugging Face 名稱格式是「作者/模型」：{0}",
 "pattern": true
 },
@@ -26624,6 +27540,14 @@
 "pattern": false
 },
 {
+"zh": "參考圖最多 ",
+"pattern": false
+},
+{
+"zh": " 張",
+"pattern": false
+},
+{
 "zh": "一次可以產 1～4 張",
 "pattern": false
 },
@@ -26632,7 +27556,7 @@
 "pattern": false
 },
 {
-"zh": "這件沒有參考圖",
+"zh": "這件沒有這張圖",
 "pattern": false
 },
 {
@@ -27300,11 +28224,31 @@
 "pattern": false
 },
 {
+"zh": "匯入的檔名不合法：{0}",
+"pattern": true
+},
+{
+"zh": "匯入的檔名不合法",
+"pattern": false
+},
+{
 "zh": "Hugging Face 名稱格式是「作者/模型」：",
 "pattern": false
 },
 {
 "zh": "檔名不合法（只收 .gguf、.safetensors、.sft）：",
+"pattern": false
+},
+{
+"zh": "這台的匯入資料夾裡沒有 {0}，請重新匯入",
+"pattern": true
+},
+{
+"zh": "這台的匯入資料夾裡沒有",
+"pattern": false
+},
+{
+"zh": "請重新匯入",
 "pattern": false
 },
 {
@@ -27676,6 +28620,18 @@
 "pattern": false
 },
 {
+"zh": "匯入的檔名不合法：",
+"pattern": false
+},
+{
+"zh": "這台的匯入資料夾裡沒有 ",
+"pattern": false
+},
+{
+"zh": "，請重新匯入",
+"pattern": false
+},
+{
 "zh": "記憶體不夠：產這一件要約 {0} GiB，現在只剩 {1} GiB，產的時候會剩 {2} GiB（低於 {3} GiB）。",
 "pattern": true
 },
@@ -27697,10 +28653,6 @@
 },
 {
 "zh": "第 ",
-"pattern": false
-},
-{
-"zh": " 張",
 "pattern": false
 },
 {

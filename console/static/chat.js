@@ -313,11 +313,10 @@ function genOptions(kind, text, d = {}) {
   const r16 = (x) => Math.max(256, Math.round(x / 16) * 16);
   const o = a ? { width: r16(Math.sqrt(w0 * h0 * a)), height: r16(Math.sqrt((w0 * h0) / a)) } : { width: w0, height: h0 };
   if (kind === "video") {
-    const fps = d.fps || 24, step = d.frame_step || 8;
+    const fps = d.fps || 24;
     const sec = Number((text.match(/(\d+(?:\.\d+)?)\s*秒/) || [])[1]);
-    // 各家影格規則不同：LTX 8n+1、Wan 4n+1、MiniMax-H3 引擎自己對齊；上下限跟畫圖頁的選項一致
-    const [lo, hi] = step === 1 ? [39, 107] : step === 4 ? [17, 97] : [17, 121];
-    o.frames = sec > 0 ? Math.min(hi, Math.max(lo, Math.round((sec * fps) / step) * step + 1)) : d.frames || 33;
+    // 秒數換格數的規則跟畫圖頁一樣：1～20秒，對齊這顆的影格規則
+    o.frames = sec > 0 ? vidFrames(sec, fps, d.frame_step || 8) : d.frames || 33;
     o.fps = fps;
   }
   return o;
@@ -366,6 +365,28 @@ async function genPrompt(t, text, kind, edit, prev = "") {
   } catch (_) { return fallback; }
 }
 
+// 對話裡挑哪一顆：改圖優先挑能改圖的（目前選的那顆能改就用它 → Qwen-Image-Edit → 其他能改圖的），都沒有才用一般模型照圖重畫；
+// 影片附了圖優先挑吃圖的；只吃圖的那顆沒附圖就換別顆，全都要圖就講清楚。回 { model, note } 或 { error }
+function genPickModel(ready, kind, cur, opts = {}) {
+  const now = ready.find((m) => m.id === cur);
+  const first = (ok) => (now && ok(now) ? now : null) || ready.find(ok);
+  if (kind === "image") {
+    const draw = first((m) => m.edit !== "only");
+    if (!opts.edit) return draw ? { model: draw } : { error: "這台只有「只能改圖」的模型：先附一張要改的圖，或請管理員下載畫圖模型" };
+    const ed = (m) => m.edit === "both" || m.edit === "only";
+    const pick = (now && ed(now) ? now : null) || ready.find((m) => ed(m) && /qwen[-_ ]?image[-_ ]?edit/i.test(`${m.catalog || ""} ${m.id} ${m.title}`))
+      || ready.find(ed);
+    if (pick) return { model: pick };
+    return draw ? { model: draw, note: "沒有改圖模型，這次是重畫" } : { error: "這台沒有能用的畫圖模型" };
+  }
+  if (opts.hasImage) {
+    const i2v = first((m) => m.caps?.i2v);
+    return i2v ? { model: i2v } : { model: first((m) => m.caps?.t2v !== false) || ready[0], note: "這台的影片模型不吃圖，這次只照文字產生" };
+  }
+  const t2v = first((m) => m.caps?.t2v !== false);
+  return t2v ? { model: t2v } : { error: "這台的影片模型都要先有一張圖（第一格畫面或參考圖），請在訊息附上圖片再送" };
+}
+
 function genNodeOf(t) {
   if (t?.local) return t.n;
   return curNode();
@@ -384,8 +405,12 @@ async function runGen(cur, t, reply, text, intent, initImage, paint) {
   if (!rec.sd_cli) { Object.assign(g, { state: "need_engine", error: `${n.name} 還沒安裝畫圖引擎（stable-diffusion.cpp）` }); return; }
   const ready = rec.models.filter((m) => m.ready && m.kind === intent.kind);
   if (!ready.length) { Object.assign(g, { state: "need_model", error: `${n.name} 還沒有下載好的${intent.kind === "video" ? "影片" : "畫圖"}模型` }); return; }
-  const model = ready.find((m) => m.id === S.sdModel) || ready[0];
+  const pickd = genPickModel(ready, intent.kind, S.sdModel, { edit: !!intent.edit, hasImage: !!initImage });
+  if (pickd.error) { Object.assign(g, { state: "need_model", error: `${n.name}：${pickd.error}` }); return; }
+  const model = pickd.model;
   g.model = model.id; g.title = model.title;
+  if (pickd.note) g.note = pickd.note;
+  const takesImage = intent.kind === "image" || model.caps?.i2v;
   g.state = "prompt"; paint();
   g.prompt = await genPrompt(t, text, intent.kind, intent.edit, prev);
   if (cur._genStop) { Object.assign(g, { state: "failed", error: "已停止" }); return; }
@@ -394,7 +419,8 @@ async function runGen(cur, t, reply, text, intent, initImage, paint) {
   const body = { model: model.id, prompt: g.prompt, negative: "", width: opt.width, height: opt.height,
     steps: d.steps ?? 20, cfg: d.cfg ?? 1, seed: -1, sampler: d.sampler || "euler",
     ...(intent.kind === "video" ? { frames: opt.frames, fps: opt.fps } : { count: g.count }),
-    ...(initImage ? { init_image: initImage, ...(intent.kind === "image" ? { strength: 0.65 } : {}) } : {}) };
+    ...(initImage && takesImage ? model.defaults?.image === "ref" ? { ref_images: [initImage] }
+      : { init_image: initImage, ...(intent.kind === "image" ? { strength: 0.65 } : {}) } : {}) };
   let r;
   try { r = await api(`/api/node/${n.id}/sd/generate`, { method: "POST", body }); } catch (ex) {
     Object.assign(g, { state: "failed", error: ex.data?.admit ? ex.data.admit.reasons.join("；") : ex.message }); return;
@@ -1392,6 +1418,7 @@ function paintGen(m, b, acts) {
   }
   if (g.state === "running") {
     b.appendChild(el("div", "small", `${g.title || ""}：${g._p || "排隊中"}`));
+    if (g.note) b.appendChild(el("div", "small warn-t", g.note));
     const bar = el("div", "bar thin");
     const seg = el("div", "seg");
     seg.style.width = (g._pct || 0) + "%";
@@ -1417,7 +1444,8 @@ function paintGen(m, b, acts) {
   holder.appendChild(el("p", "small muted", "讀取中…"));
   if (g.suspect) b.appendChild(sdSuspectNote(g.suspect));
   b.appendChild(holder);
-  b.appendChild(el("div", "small muted", `${g.title || ""}${g.edit ? "・改圖" : ""}・提示詞：${g.prompt || g.asked || ""}`));
+  if (g.note) b.appendChild(el("div", "small warn-t", g.note));
+  b.appendChild(el("div", "small muted", `${g.title || ""}${g.edit && !g.note ? "・改圖" : ""}・提示詞：${g.prompt || g.asked || ""}`));
   const row = el("div", "msg-acts");
   b.appendChild(row);
   genMedia(g).then((shots) => {
