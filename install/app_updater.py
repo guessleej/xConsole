@@ -19,6 +19,7 @@ import platform
 import plistlib
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -317,11 +318,13 @@ def save_status(status_dir, obj):
     os.makedirs(status_dir, mode=0o750, exist_ok=True)
     p = os.path.join(status_dir, "status.json")
     fd, tmp = tempfile.mkstemp(dir=status_dir, prefix=".status-")
+    # 權限改在檔案描述符上、寫內容之前就定好：不經路徑，換不了符號連結
+    if hasattr(os, "fchown") and os.geteuid() == 0:
+        os.fchown(fd, -1, os.stat(status_dir).st_gid)
+    if hasattr(os, "fchmod"):
+        os.fchmod(fd, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(obj, fh, ensure_ascii=False)
-    if hasattr(os, "geteuid") and os.geteuid() == 0:
-        os.chown(tmp, -1, os.stat(status_dir).st_gid)
-    os.chmod(tmp, 0o640)
     os.replace(tmp, p)
 
 
