@@ -4,6 +4,9 @@ const fs = require("fs");
 const path = require("path");
 const read = (f) => fs.readFileSync(path.join(__dirname, "static", f), "utf8");
 const chat = read("chat.js");
+// genOptions的秒數換格數用app.js的vidFrames，一起載進來
+const app = read("app.js");
+eval(app.slice(app.indexOf("const VID_MAX_SECS"), app.indexOf("/* ---- 參考圖：")) + "; global.vidFrames = vidFrames; global.VID_MAX_SECS = VID_MAX_SECS;");
 eval(chat.slice(chat.indexOf("const GEN_CMD"), chat.indexOf("async function genImageUrl"))
   + "; global.detectGen = detectGen; global.genOptions = genOptions; global.lastGenPrompt = lastGenPrompt; global.lastGenImage = lastGenImage;");
 eval(read("highlight.js") + "; global.HL = HL;");
@@ -63,7 +66,7 @@ check("影片說「5秒」：LTX 8n+1 格；說「直式」就直的", o.frames 
 o = genOptions("video", "3秒", { width: 832, height: 480, fps: 16, frame_step: 4, frames: 33 });
 check("  Wan 4n+1 格", o.frames === 49 && (o.frames - 1) % 4 === 0, o);
 o = genOptions("video", "60秒", { width: 832, height: 480, fps: 16, frame_step: 4 });
-check("  太長就到上限，不超過畫圖頁的選項", o.frames === 97, o);
+check("  太長就到上限，不超過畫圖頁的選項", o.frames === VID_MAX_SECS * 16 + 1, o);
 o = genOptions("video", "海浪", { width: 768, height: 512, fps: 24, frames: 49 });
 check("  沒講秒數用模型預設長度", o.frames === 49, o);
 
