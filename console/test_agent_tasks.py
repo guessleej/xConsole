@@ -241,6 +241,37 @@ def main():
     cmds = [a["detail"]["cmd"] for a in au["items"] if a["action"] == "agent.exec"]
     check("  兩條都寫了稽核", "echo one" in cmds and "echo two" in cmds, cmds)
 
+    # ---- 4b. 硬底線：勾了不再詢問，危險指令仍每一次都停下來問，允許也不會變成不再詢問
+    # 危險指令用 git push --force：測試資料夾不是儲存庫，萬一真的執行也只是失敗
+    SCRIPT[:] = [say("", call("run_command", command="echo three")),
+                 say("", call("run_command", command="git push --force origin main")),
+                 say("", call("run_command", command="echo ok && git push -f")),
+                 say("", call("run_command", command="echo four")),
+                 say("", call("finish", summary="好"))]
+    st, t = req("POST", "/api/agent/tasks", {"node": "n1", "folder": "網頁", "model": model, "prompt": "硬底線"})
+    tid = t["id"]
+    wait(tid, ("waiting_approval",))
+    req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True, "always": True})
+    t = wait(tid, ("waiting_approval", "done", "failed"))
+    check("硬底線：已經不再詢問，危險指令照樣停下來問", t["state"] == "waiting_approval"
+          and t["pending"]["command"] == "git push --force origin main" and t["pending"].get("floor") == x.cmdfloor.FORCE_PUSH, t)
+    req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True, "always": True})
+    t = wait(tid, ("waiting_approval", "done", "failed"))
+    check("  這次允許不會延續：下一條危險指令（藏在 && 後面）也要問", t["state"] == "waiting_approval"
+          and t["pending"].get("floor") == x.cmdfloor.FORCE_PUSH, t)
+    req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": False})
+    t = wait(tid, ("done", "failed", "waiting_approval"))
+    check("  一般指令仍照不再詢問直接執行", t["state"] == "done" and t["always"], t["state"])
+    st, au = req("GET", "/api/admin/audit?limit=300")
+    ex = {a["detail"]["cmd"]: a["detail"] for a in au["items"] if a["action"] == "agent.exec"}
+    check("  稽核記下怎麼放行：一般指令＝always、危險指令＝floor 加原因",
+          ex.get("echo four", {}).get("approval") == "always" and ex.get("echo three", {}).get("approval") == "user"
+          and ex.get("git push --force origin main", {}).get("approval") == "floor"
+          and ex["git push --force origin main"].get("floor") == x.cmdfloor.FORCE_PUSH
+          and "echo ok && git push -f" not in ex, ex)
+    ap = [a["detail"] for a in au["items"] if a["action"] == "agent.approve" and a["target"] == tid]
+    check("  核准紀錄：危險指令按了不再詢問也記成 always=false", any(d.get("floor") and d.get("always") is False for d in ap), ap)
+
     # ---- 5. 步數上限
     x.AGENT_MAX_STEPS = 4
     SCRIPT[:] = []                               # 假模型一直回 list_files

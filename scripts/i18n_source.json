@@ -8,6 +8,10 @@
 "pattern": false
 },
 {
+"zh": "不到 1 tok/s",
+"pattern": false
+},
+{
 "zh": "請先登入",
 "pattern": false
 },
@@ -244,11 +248,23 @@
 "pattern": false
 },
 {
+"zh": "模型載入中",
+"pattern": false
+},
+{
+"zh": "有模型在跑",
+"pattern": false
+},
+{
 "zh": "群組總覽",
 "pattern": false
 },
 {
 "zh": "這台",
+"pattern": false
+},
+{
+"zh": "監測",
 "pattern": false
 },
 {
@@ -8632,10 +8648,6 @@
 "pattern": false
 },
 {
-"zh": "不到 1 tok/s",
-"pattern": false
-},
-{
 "zh": "（依這台實測校正）",
 "pattern": false
 },
@@ -8728,7 +8740,11 @@
 "pattern": false
 },
 {
-"zh": "生成速度",
+"zh": "生成速度・最近一次",
+"pattern": false
+},
+{
+"zh": "生成速度・實測",
 "pattern": false
 },
 {
@@ -8840,15 +8856,35 @@
 "pattern": true
 },
 {
+"zh": "沒有放進這一層",
+"pattern": false
+},
+{
+"zh": "、{0}層專家",
+"pattern": true
+},
+{
+"zh": "層專家",
+"pattern": false
+},
+{
+"zh": "注意力與共用權重{0}放這裡，最快",
+"pattern": true
+},
+{
+"zh": "注意力與共用權重",
+"pattern": false
+},
+{
+"zh": "放這裡，最快",
+"pattern": false
+},
+{
 "zh": "模型層放顯示卡，最快",
 "pattern": false
 },
 {
 "zh": "模型放在這一塊，最快",
-"pattern": false
-},
-{
-"zh": "沒有放進這一層",
 "pattern": false
 },
 {
@@ -8861,6 +8897,18 @@
 },
 {
 "zh": "平常只給引擎用，模型不放這裡",
+"pattern": false
+},
+{
+"zh": "剩下的{0}層專家放這裡，比較慢",
+"pattern": true
+},
+{
+"zh": "剩下的",
+"pattern": false
+},
+{
+"zh": "層專家放這裡，比較慢",
 "pattern": false
 },
 {
@@ -9780,7 +9828,19 @@
 "pattern": false
 },
 {
+"zh": "危險操作：每次都要你核准（{0}）",
+"pattern": true
+},
+{
+"zh": "危險操作：每次都要你核准",
+"pattern": false
+},
+{
 "zh": " 這一輪之後的指令不再詢問",
+"pattern": false
+},
+{
+"zh": "Agent 想執行一條危險指令",
 "pattern": false
 },
 {
@@ -10033,6 +10093,90 @@
 },
 {
 "zh": "個模型可選；點「預設模型」欄就會列出來",
+"pattern": false
+},
+{
+"zh": "{0} 連不上，換一台看。",
+"pattern": true
+},
+{
+"zh": "連不上，換一台看",
+"pattern": false
+},
+{
+"zh": "監測・{0}",
+"pattern": true
+},
+{
+"zh": "每2秒更新一次，只讀系統資訊，不會改這台的任何設定。",
+"pattern": false
+},
+{
+"zh": "模型行程",
+"pattern": false
+},
+{
+"zh": "這台的模型欄位與各自佔用的系統記憶體",
+"pattern": false
+},
+{
+"zh": "其他機器",
+"pattern": false
+},
+{
+"zh": "跟全站一樣每15秒更新；點「看這台」切過去",
+"pattern": false
+},
+{
+"zh": "顯示卡使用率",
+"pattern": false
+},
+{
+"zh": "看這台",
+"pattern": false
+},
+{
+"zh": "{0}個執行緒",
+"pattern": true
+},
+{
+"zh": "個執行緒",
+"pattern": false
+},
+{
+"zh": "一分鐘負載{0}",
+"pattern": true
+},
+{
+"zh": "一分鐘負載",
+"pattern": false
+},
+{
+"zh": "已用{0}%",
+"pattern": true
+},
+{
+"zh": "顯示卡{0}・{1}",
+"pattern": true
+},
+{
+"zh": "使用率讀不到",
+"pattern": false
+},
+{
+"zh": "顯示記憶體{0} / {1} GiB",
+"pattern": true
+},
+{
+"zh": "載入中",
+"pattern": false
+},
+{
+"zh": "沒在跑",
+"pattern": false
+},
+{
+"zh": "這台還沒有模型欄位。",
 "pattern": false
 },
 {
@@ -10833,6 +10977,10 @@
 },
 {
 "zh": "模型想寫入一個檔案",
+"pattern": false
+},
+{
+"zh": "模型想執行一條危險指令",
 "pattern": false
 },
 {
@@ -11708,7 +11856,7 @@
 "pattern": false
 },
 {
-"zh": "用run_command執行指令（每一條都要使用者按允許，被拒絕就換別的做法或說明原因）。不要執行會刪除工作資料夾以外檔案、改系統設定或要互動輸入的指令。全部做完呼叫finish並寫總結。",
+"zh": "用run_command執行指令（每一條都要使用者按允許，被拒絕就換別的做法或說明原因；刪除工作資料夾以外的檔案、關機、改帳號這類危險指令，就算使用者選了不再詢問，每一次仍要他核准）。不要執行會刪除工作資料夾以外檔案、改系統設定或要互動輸入的指令。全部做完呼叫finish並寫總結。",
 "pattern": false
 },
 {
@@ -12029,6 +12177,18 @@
 },
 {
 "zh": "指令是空的",
+"pattern": false
+},
+{
+"zh": "這條指令要使用者逐次核准（{0}），沒有經過核准不能執行",
+"pattern": true
+},
+{
+"zh": "這條指令要使用者逐次核准",
+"pattern": false
+},
+{
+"zh": "沒有經過核准不能執行",
 "pattern": false
 },
 {
@@ -12596,11 +12756,19 @@
 "pattern": false
 },
 {
-"zh": "寫檔與執行指令前會先問使用者，被拒絕就換做法或說明原因。",
+"zh": "寫檔與執行指令前會先問使用者，被拒絕就換做法或說明原因；刪除工作資料夾以外的檔案、關機、改帳號這類危險指令每一次都要使用者核准。",
 "pattern": false
 },
 {
 "zh": "寫檔前會先問使用者，被拒絕就換做法或說明原因。這個帳號不能執行指令。",
+"pattern": false
+},
+{
+"zh": "這條指令要使用者逐次核准（",
+"pattern": false
+},
+{
+"zh": "），沒有經過核准不能執行",
 "pattern": false
 },
 {
@@ -14225,6 +14393,58 @@
 },
 {
 "zh": "），讀不了",
+"pattern": false
+},
+{
+"zh": "格式化或直接改寫磁碟",
+"pattern": false
+},
+{
+"zh": "遞迴刪除工作資料夾以外（或看不出範圍）的檔案",
+"pattern": false
+},
+{
+"zh": "關機、重開機或停掉系統服務",
+"pattern": false
+},
+{
+"zh": "砍掉整台機器的程序",
+"pattern": false
+},
+{
+"zh": "大範圍改權限或擁有者",
+"pattern": false
+},
+{
+"zh": "取得系統管理員權限",
+"pattern": false
+},
+{
+"zh": "新增、刪除或修改系統帳號與密碼",
+"pattern": false
+},
+{
+"zh": "刪掉所有排程",
+"pattern": false
+},
+{
+"zh": "下載網路上的程式並直接執行",
+"pattern": false
+},
+{
+"zh": "會把整台機器拖垮的指令",
+"pattern": false
+},
+{
+"zh": "強制覆寫遠端的版本紀錄",
+"pattern": false
+},
+{
+"zh": "修改防火牆",
+"pattern": false
+},
+{
+"zh": "刪除登錄檔",
 "pattern": false
 },
 {

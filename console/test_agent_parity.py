@@ -352,7 +352,7 @@ def main():
         fh.write(pdf("Hello agent PDF"))
     out = x.agent_read_tool(tt, "規格.pdf", None, None)
     if has_pypdf:
-        check("PDF：抽得出字、帶頁碼與行號", isinstance(out, str) and "Hello agent PDF" in out and "\t## 第1頁" in out, out)
+        check("PDF：抽得出字、帶頁碼與行號", isinstance(out, str) and "Hello agent PDF" in out and "\t## 第 1 頁" in out, out)
     else:
         check("PDF：走抽字流程（這台沒裝pypdf，回抽字的錯誤而不是當二進位）", isinstance(out, dict) and "error" in out and "二進位" not in json.dumps(out, ensure_ascii=False), out)
         print("[略過] PDF實際抽字要pypdf（CI有裝）")
