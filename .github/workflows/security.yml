@@ -17,12 +17,13 @@ concurrency:
   group: security-${{ github.ref }}
   cancel-in-progress: true
 
+# 依功能分給.50的runner，掃描排隊不會卡住測試：xconsole-test跑測試、xconsole-scan跑資安掃描、xconsole跑要Docker的工作
 jobs:
   # ── 0. 測試（含 test/security/ 安全測試）──────────────────
   tests:
     name: 0 Tests
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-test"]') }}
     # .50上整個工作約10分鐘、NAS忙的時候約45分鐘；卡住時到上限就結束，不佔著runner
     timeout-minutes: 90
     steps:
@@ -101,9 +102,11 @@ jobs:
         run: cd console && python test_extract.py
       - name: 對話紀錄（加密落地、別人的看不到、搜尋、附圖 blob、取樣參數只送支援的）
         run: cd console && python test_chats.py
-      - name: 對話工具（讀網頁擋內網位址、聯網搜尋、寫檔與執行指令先問、本次對話不再詢問、一般使用者只動自己的資料夾）
+      - name: 危險指令的硬底線（刪除工作資料夾以外、格式化、關機、提權、改帳號、下載即執行；拆段與包裝繞過、Windows 指令）
+        run: cd console && python test_cmdfloor.py
+      - name: 對話工具（讀網頁擋內網位址、聯網搜尋、寫檔與執行指令先問、本次對話不再詢問、危險指令仍逐次問、一般使用者只動自己的資料夾）
         run: cd console && python test_chattools.py
-      - name: Agent任務（等核准、拒絕、步數上限、停止、加密落地、重啟後標成已中斷、只能刪自己的、計畫收尾）
+      - name: Agent任務（等核准、拒絕、不再詢問擋不住危險指令、步數上限、停止、加密落地、重啟後標成已中斷、只能刪自己的、計畫收尾）
         run: cd console && python test_agent_tasks.py
       - name: 每天會碰到的對齊項目（新版通知與跳過版本、載入中最後一行記錄、思考開關預設、畫面守衛）
         run: cd console && python test_daily_parity.py
@@ -115,7 +118,7 @@ jobs:
         run: cd agent && python test_relay.py
       - name: 加密入口端到端（個別金鑰、撤銷、權限、同時上限、用量、OpenAI 錯誤格式）
         run: python test/test_gateway.py
-      - name: 操作電腦與 Hugging Face 令牌（每步允許、拒絕、這次都允許、步數上限、令牌加密與自動帶上）
+      - name: 操作電腦與 Hugging Face 令牌（每步允許、拒絕、這次都允許、打危險指令仍逐次問、步數上限、令牌加密與自動帶上）
         run: cd console && python test_computer.py
       - name: 對齊 LocModel（自訂啟動引數白名單、MoE 依張量分層、內顯、手動指定顯示卡、鏡像不送令牌、連結資料夾、實測校正）
         run: cd agent && python test_parity.py
@@ -163,7 +166,7 @@ jobs:
   codeql:
     name: 1 SAST (CodeQL)
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-scan"]') }}
     permissions:
       contents: read
       security-events: write
@@ -186,7 +189,7 @@ jobs:
   gitleaks:
     name: 2 Secrets (gitleaks)
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-scan"]') }}
     env:
       GITLEAKS_VERSION: 8.30.1
     steps:
@@ -209,7 +212,7 @@ jobs:
   deps:
     name: 3 Dependencies (pip-audit)
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-scan"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -225,7 +228,7 @@ jobs:
   sbom:
     name: 4+5 SBOM (syft) + Vulns (grype)
     # 同一儲存庫的 PR、push、排程、標籤走 .50／.70 自建 runner；來自 fork 的 PR 一律留在 GitHub 代管機器，外人的程式不進公司內網
-    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-ci"]') }}
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '"ubuntu-24.04"' || '["self-hosted","xconsole-scan"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -307,6 +310,10 @@ jobs:
                  -c 'import socket,sys;socket.create_connection((sys.argv[1],int(sys.argv[2])),10).close()' "$h" "$XC_PORT"; then
               echo "ZAP_HOST=$h" >> "$GITHUB_ENV"
               echo "ZAP容器經$h連到主控台"
+              # 同一台的ZAP共用這個網路，固定聽8080的話同時跑兩個會搶埠（ZAP起不來、結束碼3）：在同一個網路挑空埠
+              p=$(docker run --rm --network host --entrypoint python3 ghcr.io/zaproxy/zaproxy:stable \
+                    -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+              echo "ZAP_PORT=$p" >> "$GITHUB_ENV"
               exit 0
             fi
           done
@@ -316,7 +323,7 @@ jobs:
         with:
           target: https://${{ env.ZAP_HOST }}:${{ env.XC_PORT }}
           rules_file_name: .zap/rules.tsv
-          cmd_options: '-a -j'
+          cmd_options: '-a -j -P ${{ env.ZAP_PORT }}'
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-report
