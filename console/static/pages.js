@@ -1600,6 +1600,12 @@ async function viewAgent() {
   const inputRow = el("div", "chat-input");
   const ta = el("textarea");
   ta.rows = 2;
+  // 權限模式、技能、專案記憶與斜線指令（agentkit.js）
+  const kit = agentKit(n, { folder: () => fSel.value, live: () => isLive(cur), input: ta, onMode: () => controls(),
+    run: (cmd) => { ta.value = cmd; send.click(); } });
+  bar.insertBefore(kit.modeSel, newF);
+  bar.insertBefore(kit.skillsBtn, bar.querySelector(".spacer"));
+  kit.loadSkills();
   const stopB = el("button", "btn sm danger", "停止");
   stopB.hidden = true;
   const newT = el("button", "btn sm", "開新任務");
@@ -1609,7 +1615,7 @@ async function viewAgent() {
   const hint = el("span", "small muted");
   const tools = el("div", "chat-tools");
   tools.append(hint, el("span", "spacer"), stopB, newT, send);
-  inputRow.append(ta, tools);
+  inputRow.append(kit.slashMenu, ta, tools);
   mainC.appendChild(inputRow);
 
   const setText = (node, s) => { if (node.textContent !== s) node.textContent = s; };
@@ -1622,11 +1628,14 @@ async function viewAgent() {
     const fu = canFollow();
     stopB.hidden = !live;
     send.disabled = live;
+    kit.modeSel.disabled = live;
     newT.hidden = !cur || live;
     delT.hidden = !cur || live || cur.user !== S.me?.user;
     setText(send, fu ? "接著交代" : "交給Agent");
-    setText(hint, fu ? "會接在這件任務後面：Agent看得到前面的交代、做過的操作與結論" : baseHint);
-    ta.placeholder = fu ? "接著交代：要改哪裡、再加什麼（Enter送出，Shift+Enter換行）" : "描述要做的事，越具體越好（Enter送出，Shift+Enter換行）";
+    setText(hint, fu ? "會接在這件任務後面：Agent看得到前面的交代、做過的操作與結論"
+      : kit.modeSel.value === "read" ? AGENT_MODE_NOTE.read : baseHint);
+    ta.placeholder = fu ? "接著交代：要改哪裡、再加什麼（Enter送出，Shift+Enter換行，打/看指令）"
+      : "描述要做的事，越具體越好（Enter送出，Shift+Enter換行，打/看指令）";
   };
 
   const planBox = el("div");
@@ -1635,7 +1644,7 @@ async function viewAgent() {
   const planCount = el("span", "plan-count");
   const planH = el("h4", "pick-h", "計畫");
   planH.appendChild(planCount);
-  side.append(planH, planBox, el("h4", "pick-h", "改動的檔案"), filesBox, el("h4", "pick-h", "工作資料夾"), treeBox);
+  side.append(planH, planBox, el("h4", "pick-h", "改動的檔案"), filesBox, kit.memHead, kit.memBox, el("h4", "pick-h", "工作資料夾"), treeBox);
   // 輪詢每秒來一次：只換有變的那幾列，進行中那一項的轉圈動畫不重播；檔案樹沒變伺服器就不再送
   const seen = { files: null, tree: null, treeData: [], treeRev: null };
   const drawPlan = (plan) => {
@@ -1659,13 +1668,19 @@ async function viewAgent() {
   };
   const drawSide = (t) => {
     drawPlan(t?.plan || []);
+    kit.loadMem();
     const files = t?.files || [];
     if (t && "tree" in t) { seen.treeData = t.tree || []; seen.treeRev = t.tree_rev; }
     if (!t) seen.treeData = [];
     const fi = (folders.folders || []).find((f) => f.name === fSel.value);
     const fk = JSON.stringify(files);
     const tk = JSON.stringify([seen.treeData, fSel.value, fi?.path]);
-    if (seen.files !== fk) { seen.files = fk; filesBox.textContent = ""; drawFiles(files); }
+    if (seen.files !== fk) {
+      seen.files = fk;
+      filesBox.textContent = "";
+      drawFiles(files);
+      if (files.some((f) => /^agents?\.md$/i.test(f.path))) kit.loadMem(true);       // Agent寫了專案記憶：側欄跟著換
+    }
     if (seen.tree !== tk) { seen.tree = tk; treeBox.textContent = ""; drawTree(seen.treeData, fi); }
   };
   const drawFiles = (files) => {
@@ -1747,6 +1762,7 @@ async function viewAgent() {
   const paint = (t, fresh) => {
     const nearEnd = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 80;
     if (fresh) {
+      kit.showMode(t.mode);
       logBox.textContent = "";
       next = 0;
       lastText = null;
@@ -1795,6 +1811,7 @@ async function viewAgent() {
       }
       if (isLive(t)) { sawLive = true; setTimeout(tick, 1000); return; }
       if (!sawLive) return;
+      kit.loadMem(true);
       if (t.state === "done") toast("Agent完成了", "ok");
       else if (t.state === "failed") toast("Agent 停在錯誤：" + (t.error || ""), "bad");
     };
@@ -1860,25 +1877,29 @@ async function viewAgent() {
   send.onclick = async () => {
     const text = ta.value.trim();
     if (!text) return;
+    const sl = kit.slash(text);
+    if (sl === "handled") { ta.value = ""; kit.hideSlash(); return; }
     if (!mSel.value) { toast("先到「執行」啟動一顆模型，或在設定加第三方 API", "bad"); return; }
     if (!fSel.value) { toast("先選一個工作資料夾（沒有就按「新增資料夾」）", "bad"); return; }
     const [kind, a, b] = mSel.value.split(":");
     const model = kind === "slot" ? { kind: "local", node: a, slot: b } : { kind: "provider", id: a };
     const follow = canFollow();
+    const body = { model, mode: kit.modeSel.value, ...(sl || { prompt: text }) };
     let r;
     try {
-      r = follow ? await api(`/api/agent/tasks/${cur.id}/continue`, { method: "POST", body: { prompt: text, model } })
-        : await api("/api/agent/tasks", { method: "POST", body: { node: n.id, folder: fSel.value, model, prompt: text } });
+      r = follow ? await api(`/api/agent/tasks/${cur.id}/continue`, { method: "POST", body })
+        : await api("/api/agent/tasks", { method: "POST", body: { node: n.id, folder: fSel.value, ...body } });
     } catch (ex) { toast(ex.message, "bad"); return; }
     ta.value = "";
+    kit.hideSlash();
+    // /continue沒選任務時接的是這個資料夾最近的那件：換成那件、整段重畫
+    const fresh = !follow && r.id !== cur?.id;
     cur = r;
     S.agentTask = r.id;
-    if (!follow) {
-      taskSel.insertBefore(new Option(taskLabel(r), r.id), taskSel.options[1] || null);
-      taskSel.value = r.id;
-    }
+    if (![...taskSel.options].some((o) => o.value === r.id)) taskSel.insertBefore(new Option(taskLabel(r), r.id), taskSel.options[1] || null);
+    taskSel.value = r.id;
     controls();
-    watch(r.id, !follow);
+    watch(r.id, fresh);
   };
   stopB.onclick = async () => { try { await api(`/api/agent/tasks/${S.agentTask}/stop`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); } };
   imeGuard(ta, () => send.click(), { shiftNewline: true });
@@ -1908,14 +1929,16 @@ function agentEntry(x) {
     const a = x.args || {};
     const at = a.start_line > 1 ? `（第${a.start_line}行起）` : "";
     r.append(el("span", "chip idle", x.label || TOOL_ZH[x.tool] || x.tool),
-      el("span", "mono small", a.command || (a.path ? a.path + at : "") || (x.tool === "update_plan" ? "" : x.tool === "finish" ? "" : JSON.stringify(a).slice(0, 160))));
+      el("span", "mono small", a.command || a.url || a.query || a.pattern || (a.name ? a.name + (a.path ? "/" + a.path : "") : "")
+        || (a.path ? a.path + at : "") || (x.tool === "update_plan" ? "" : x.tool === "finish" ? "" : JSON.stringify(a).slice(0, 160))));
   } else {
     r.append(el("span", "chip " + (x.ok === false ? "bad" : "ok"), x.ok === false ? "失敗" : "完成"), el("span", "small muted", x.label || TOOL_ZH[x.tool] || x.tool || ""));
     if (x.text) {
       let out = x.text;
       try {
         const j = JSON.parse(x.text);
-        out = j.error ? j.error : [j.stdout, j.stderr, j.content, j.note, j.images, j.files && j.files.join("\n"), j.replaced != null ? `換了${j.replaced}處` : null,
+        out = j.error ? j.error : [j.stdout, j.stderr, j.content, j.title, j.text, j.results && j.results.map((y) => `${y.title}\n${y.url}`).join("\n\n"),
+          j.note, j.images, j.files && j.files.join("\n"), j.replaced != null ? `換了${j.replaced}處` : null,
           (j.exit_code ?? j.code) != null ? `結束碼${j.exit_code ?? j.code}${j.timed_out ? "（逾時）" : ""}` : null]
           .filter((v) => v !== undefined && v !== null && v !== "").join("\n") || x.text;
       } catch (_) { /* 不是JSON（讀檔回的是帶行號的文字）就照原文 */ }
