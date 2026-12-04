@@ -126,7 +126,7 @@ def _clean_gen(g):
     out = {"node": node, "kind": kind, "count": count}
     if job:
         out["job"] = job
-    for k, lim in (("prompt", 2000), ("model", 120), ("title", 200), ("state", 20), ("error", 1000), ("asked", 2000)):
+    for k, lim in (("prompt", 2000), ("model", 120), ("title", 200), ("state", 20), ("error", 1000), ("asked", 2000), ("note", 200)):
         v = _s(g.get(k), lim, k)
         if v:
             out[k] = v

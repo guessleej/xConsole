@@ -47,6 +47,7 @@ from urllib.parse import parse_qs, urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chats  # noqa: E402
 import comfy  # noqa: E402
+import sdremote  # noqa: E402
 import chattools  # noqa: E402
 import mcphub  # noqa: E402
 import schedules  # noqa: E402
@@ -114,13 +115,14 @@ MUST_CHANGE_OK = {("GET", "/api/me"), ("POST", "/api/account/password"), ("POST"
 # 使用者（非管理員）能用的路由：對話、Agent、畫圖影片、自己的金鑰與密碼。沒列在這裡的一律只有管理員能用：
 # 新加的路由忘了列，結果是使用者用不到，而不是不小心開放出去（console/test_roles.py 逐條檢查每一條路由都有歸屬）。
 USER_ROUTES = [
-    ("GET", r"/api/(me|fleet|branding|chats|keys|sd/catalog|agent/tasks|providers|assistant/tools|schedules|comfy|comfy/jobs)"),
+    ("GET", r"/api/(me|fleet|branding|chats|keys|sd/catalog|agent/tasks|providers|assistant/tools|schedules|comfy|comfy/jobs|sdremote|sdremote/jobs)"),
     ("GET", r"/api/comfy/jobs/[0-9a-f]{12}(/output/[0-9]{1,2})?"),
+    ("GET", r"/api/sdremote/jobs/[0-9a-f]{12}(/output/[0-3]|/init)?"),
     ("GET", r"/api/chats/(blob/[0-9a-f]{16}|[0-9a-f]{12})"),
     ("GET", r"/api/agent/tasks/[0-9a-f]{12}"),
     ("GET", r"/api/agent/skills(/[0-9a-f]{12})?"),        # Agent技能：管理員安裝，所有人都能看、能用
-    ("GET", r"/api/node/[\w.-]+/(agent/folders|sd/recommend|sd/folder)"),
-    ("GET", r"/api/node/[\w.-]+/sd/jobs(/[0-9a-f]{8}(/output(/[0-3])?|/thumb/[0-3]|/init)?)?"),
+    ("GET", r"/api/node/[\w.-]+/(agent/folders|sd/recommend|sd/folder|sd/loras)"),
+    ("GET", r"/api/node/[\w.-]+/sd/jobs(/[0-9a-f]{8}(/output(/[0-3])?|/thumb/[0-3]|/init|/end|/ref/[0-3])?)?"),
     ("POST", r"/api/(logout|account/password|chats/save|chats/delete-all|extract|preview|agent/tasks|keys/create|assistant|assistant/continue)"),
     ("GET", r"/api/issues/(mine|checking)"),          # 問題回報（清單 #19）：每個人都能回報、看自己的回條
     ("POST", r"/api/issues"),
@@ -137,6 +139,7 @@ USER_ROUTES = [
     ("POST", r"/api/node/[\w.-]+/sd/(generate|admit|folder/open)"),
     ("POST", r"/api/node/[\w.-]+/sd/jobs/[0-9a-f]{8}/(cancel|delete)"),
     ("POST", r"/api/comfy/(generate|jobs/[0-9a-f]{12}/(cancel|delete))"),
+    ("POST", r"/api/sdremote/(generate|jobs/[0-9a-f]{12}/(cancel|delete))"),
     ("POST", r"/api/keys/[0-9a-f]{8}/(update|revoke)"),
 ]
 # 檢視（清單 #10）：使用者能用的，再加上看得到機器狀態與群組（唯讀）。檔案瀏覽、API串接、記錄頁不給
@@ -161,7 +164,8 @@ ROLE_NAMES = {"admin": "管理員", "operator": "維運", "viewer": "檢視", "u
 _ROLE_ROUTES = {r: [(m, re.compile(rx)) for m, rx in routes] for r, routes in {
     "user": USER_ROUTES, "viewer": USER_ROUTES + VIEWER_ROUTES,
     "operator": USER_ROUTES + VIEWER_ROUTES + OPERATOR_ROUTES}.items()}
-UPLOAD_RX = re.compile(r"/api/node/[\w.-]+/(library/upload|(llama|sd)/import)|/api/update/upload|/api/modules/upload|/api/winrt/upload")
+UPLOAD_RX = re.compile(r"/api/node/[\w.-]+/(library/upload|(llama|sd)/import|sd/upload)|/api/update/upload|/api/modules/upload|/api/winrt/upload")
+SD_GEN_BODY = 40 * 1024 * 1024    # 產圖：參考圖、最後一格、多圖參考各最大4 MB，base64後約多三分之一
 USER_KEYS_MAX = 3                  # 使用者自己能產生的有效金鑰上限（管理員發的不算）
 _KEY_LOCK = threading.Lock()
 
@@ -765,7 +769,7 @@ def _user_remove(username, me):
         STORE.key_revoke(kid, me)
     STORE.folders_reassign(username, me)             # Agent 資料夾裡的檔案不刪，改歸做這件事的管理員
     cut_agent_tasks(username, drop=True)
-    jobs = purge_sd_jobs(username) + purge_comfy_jobs(username)
+    jobs = purge_sd_jobs(username) + purge_comfy_jobs(username) + purge_sdr_jobs(username)
     transfer_legacy_auth(username, me)
     STORE.user_delete(username)
     return 200, {"ok": True, "revoked_keys": len(revoked), "deleted_jobs": jobs}
@@ -4038,6 +4042,340 @@ def purge_comfy_jobs(username):
     return n
 
 
+# ---------------------------------------------------------------- 遠端畫圖服務（A1111／Forge／sd-server、OpenAI相容）
+# 管理者在網頁上設定；使用者在畫圖頁的模型選單直接挑。主控台直接連對方，產出存在主控台這台。
+SDR_DIR = os.path.join(STATE_DIR, "sdremote")
+SDR_MAX = 10
+SDR_KEEP = 200                    # 每人留最近幾件
+SDR_LIVE_PER_USER = 2
+SDR_NAME_RX = re.compile(r"[^\x00-\x1f\x7f<>]{1,40}")
+SDR_RUNS = {}                     # 進行中的件：id → job（跟執行緒共用，_SDR_LOCK保護）
+_SDR_LOCK = threading.Lock()
+
+
+def sdr_list():
+    return [s for s in fleet().get("sd_remote") or [] if isinstance(s, dict) and s.get("kind") in sdremote.KINDS]
+
+
+def sdr_get(sid):
+    return next((s for s in sdr_list() if s.get("id") == sid), None)
+
+
+def sdr_public(s, admin=False):
+    out = {"id": s["id"], "name": s["name"], "kind": s["kind"], "kind_name": sdremote.KINDS[s["kind"]], "model": s.get("model") or "",
+           "img2img": s["kind"] == "a1111", "cn_origin": cn_origin_host(urlparse(s["url"]).hostname, s.get("model"))}
+    if admin:
+        out.update(url=s["url"], key_set=bool(s.get("key")), ca_set=bool(s.get("ca_pem")))
+    return out
+
+
+def sdr_conn(s, timeout=60):
+    k = s.get("key") or ""
+    return sdremote.Conn(s["kind"], s["url"], tls.unseal(CERTS.p, k).decode() if k.startswith("enc:v1:") else "",
+                         s.get("ca_pem") or "", timeout)
+
+
+def sdr_fields(body, cur):
+    """設定表單 → (乾淨的一筆, 錯誤, 金鑰怎麼處理)。金鑰欄空白＝保留原金鑰；clear_key＝清掉。"""
+    name = str(body.get("name") or "").strip()
+    if not SDR_NAME_RX.fullmatch(name):
+        return None, "名稱要 1～40 個字，不能有 < > 或控制字元", None
+    kind = body.get("kind")
+    if kind not in sdremote.KINDS:
+        return None, "介面類型只能是 A1111／Forge／sd-server 或 OpenAI相容", None
+    url, err = sdremote.check_url(body.get("url"))
+    if err:
+        return None, err, None
+    model = str(body.get("model") or "").strip()
+    if model and not sdremote.MODEL_RX.fullmatch(model):
+        return None, "模型名稱最多 160 字，不能有 < > 或控制字元", None
+    key_in = str(body.get("key") or "").strip()
+    if key_in and (len(key_in) > 512 or re.search(r"[\s\x00-\x1f]", key_in)):
+        return None, "金鑰格式不對（不能有空白，最多 512 字）", None
+    moved = bool(cur) and url != cur.get("url")
+    old_key = (cur or {}).get("key") or ""
+    if key_in:
+        sealed, change = tls.seal(CERTS.p, key_in.encode()), "換新"
+    elif body.get("clear_key") is True or moved:
+        sealed, change = "", "清除" if old_key else "無"     # 換了網址不沿用舊金鑰，免得送到另一台
+    else:
+        sealed, change = old_key, "保留" if old_key else "無"
+    ca = "" if body.get("clear_ca") is True else (cur or {}).get("ca_pem") or ""
+    if str(body.get("ca_pem") or "").strip():
+        r, pem = tls.inspect_trusted_ca(str(body["ca_pem"]).encode())
+        if not r.get("ok"):
+            return None, "CA 憑證讀不出來：" + "；".join(r.get("errors") or []), None
+        ca = pem.decode()
+    return {"id": (cur or {}).get("id") or secrets.token_hex(6), "name": name, "kind": kind, "url": url, "model": model,
+            "key": sealed, "ca_pem": ca}, None, change
+
+
+def sdr_save(body):
+    """回 (狀態碼, 回應, 稽核摘要)。"""
+    sid = str(body.get("id") or "")
+    cur = sdr_get(sid) if sid else None
+    if sid and not cur:
+        return 404, {"error": "沒有這個遠端畫圖服務"}, None
+    if not cur and len(sdr_list()) >= SDR_MAX:
+        return 400, {"error": f"遠端畫圖服務最多 {SDR_MAX} 個"}, None
+    row, err, change = sdr_fields(body, cur)
+    if err:
+        return 400, {"error": err}, None
+
+    def put(c):
+        rows = [x for x in c.get("sd_remote") or [] if isinstance(x, dict)]
+        at = next((i for i, x in enumerate(rows) if x.get("id") == row["id"]), None)
+        if at is None:
+            rows.append(row)
+        else:
+            rows[at] = row
+        c["sd_remote"] = rows
+    update_fleet(put)
+    return 200, {"ok": True, "service": sdr_public(row, True)}, {
+        "name": row["name"], "kind": row["kind"], "url": row["url"], "model": row["model"], "credential": change,
+        "ca": bool(row["ca_pem"]), "new": not cur}
+
+
+def sdr_delete(sid):
+    if not sdr_get(sid):
+        return False
+    update_fleet(lambda c: c.__setitem__("sd_remote", [x for x in c.get("sd_remote") or [] if isinstance(x, dict) and x.get("id") != sid]))
+    return True
+
+
+def sdr_test(body):
+    """測試連線：用表單上（還沒存的）設定連一次、列出對方的模型。金鑰欄空白就用已存的那一把。"""
+    cur = sdr_get(str(body.get("id") or ""))
+    row, err, _ = sdr_fields({**body, "name": body.get("name") or "test"}, cur)
+    if err:
+        return 400, {"error": err}
+    try:
+        names = sdremote.models(sdr_conn(row, timeout=20))
+    except sdremote.RemoteError as exc:
+        return exc.code, {"error": exc.msg}
+    return 200, {"ok": True, "models": names}
+
+
+SDR_DOC = ("service", "model", "title", "kind", "prompt", "negative", "width", "height", "steps", "cfg", "sampler", "seed", "count",
+           "strength", "init", "state", "phase", "step", "total", "created", "ended", "secs", "error", "outs", "mimes", "by")
+
+
+def sdr_store(job):
+    STORE.sealed_put("sd_remote_jobs", job["id"], job["by"],
+                     chat_seal(json.dumps({k: job.get(k) for k in SDR_DOC}, ensure_ascii=False).encode()))
+
+
+def _sdr_doc(r):
+    try:
+        doc = json.loads(chat_unseal(r["body"]))
+    except Exception:  # noqa: BLE001
+        doc = {"state": "failed", "error": "這件的紀錄讀不回來", "kind": "image", "prompt": "", "width": 1, "height": 1}
+    return {**doc, "id": r["id"], "by": r["user"], "created": doc.get("created") or r["created"]}
+
+
+def sdr_job(jid):
+    """進行中的從記憶體拿（進度最新），其他從資料庫讀回。"""
+    with _SDR_LOCK:
+        if jid in SDR_RUNS:
+            return {k: v for k, v in SDR_RUNS[jid].items() if k in SDR_DOC or k == "id"}
+    r = next((x for x in STORE.sealed_rows("sd_remote_jobs") if x["id"] == jid), None)
+    return _sdr_doc(r) if r else None
+
+
+def sdr_jobs(user=None):
+    rows = sorted(STORE.sealed_rows("sd_remote_jobs", user), key=lambda r: r["created"], reverse=True)
+    return [sdr_job(r["id"]) if r["id"] in SDR_RUNS else _sdr_doc(r) for r in rows]
+
+
+def sdr_job_dir(jid):
+    """這件產出的資料夾。編號格式不對或組出來的路徑跑到產出資料夾外面就回 None。"""
+    base = os.path.realpath(SDR_DIR)
+    full = os.path.realpath(os.path.join(base, str(jid)))
+    if not re.fullmatch(r"[0-9a-f]{12}", str(jid)) or not full.startswith(base + os.sep):
+        return None
+    return full
+
+
+def sdr_remove(jid, user):
+    d = sdr_job_dir(jid)
+    if d:
+        shutil.rmtree(d, ignore_errors=True)
+    return STORE.sealed_delete("sd_remote_jobs", jid, user)
+
+
+def sdr_load():
+    """主控台啟動時：上次還在跑的件，追的執行緒已經不在了，標成中斷。"""
+    for r in STORE.sealed_rows("sd_remote_jobs"):
+        j = _sdr_doc(r)
+        if j.get("state") == "running":
+            j.update(state="interrupted", phase="", error="主控台重新啟動，這件沒等到結果")
+            sdr_store(j)
+
+
+def purge_sdr_jobs(username):
+    n = 0
+    for r in STORE.sealed_rows("sd_remote_jobs", username):
+        with _SDR_LOCK:
+            run = SDR_RUNS.get(r["id"])
+        if run:
+            run["_cancel"].set()
+        n += sdr_remove(r["id"], username)
+    return n
+
+
+def sdr_image(raw):
+    """參考圖：data URL或base64，只收PNG、JPEG、WebP（看檔頭），最大4 MB。回 (位元組, 副檔名)。"""
+    m = re.fullmatch(r"(?:data:[\w/+.-]+;base64,)?([A-Za-z0-9+/=]+)", str(raw or ""))
+    try:
+        data = base64.b64decode(m.group(1), validate=True) if m else b""
+    except ValueError:
+        data = b""
+    kind = comfy.sniff(data) if data else None
+    if not kind or kind[0] not in sdremote.IMAGE_TYPES:
+        raise ValueError("參考圖只收PNG、JPEG、WebP")
+    if len(data) > COMFY_IMAGE_MAX:
+        raise ValueError("參考圖最大 4 MB")
+    return data, kind[1]
+
+
+def sdr_params(body, s):
+    """使用者這次要產的參數，一律過檢查。回乾淨的dict，不合法丟ValueError。"""
+    prompt = str(body.get("prompt") or "").strip()
+    if not 1 <= len(prompt) <= 2000:
+        raise ValueError("提示詞要填，最多 2000 字")
+    neg = str(body.get("negative") or "").strip()
+    if len(neg) > 1000:
+        raise ValueError("不要出現的內容最多 1000 字")
+    if body.get("loras"):
+        raise ValueError("遠端畫圖服務不能套LoRA，請改用這台的模型")
+    if any(body.get(k) for k in ("end_image", "ref_images", "frames")):
+        raise ValueError("遠端畫圖服務只能畫圖：不收影片、首尾幀與多圖參考")
+    try:
+        p = {"width": int(body.get("width") or 1024), "height": int(body.get("height") or 1024),
+             "steps": int(body.get("steps") or 20), "cfg": float(body.get("cfg") if body.get("cfg") not in (None, "") else 7.0),
+             "seed": int(body.get("seed") if body.get("seed") not in (None, "") else -1), "count": int(body.get("count") or 1),
+             "strength": float(body.get("strength") if body.get("strength") not in (None, "") else 0.75)}
+    except (TypeError, ValueError):
+        raise ValueError("尺寸、步數、引導強度、種子、張數要是數字") from None
+    if not all(64 <= p[k] <= 4096 and p[k] % 16 == 0 for k in ("width", "height")):
+        raise ValueError("寬與高要在 64～4096 之間，而且是 16 的倍數")
+    if not 1 <= p["steps"] <= 150 or not 0 <= p["cfg"] <= 30 or not 1 <= p["count"] <= sdremote.MAX_COUNT:
+        raise ValueError(f"步數 1～150、引導強度 0～30、張數 1～{sdremote.MAX_COUNT}")
+    if not 0.05 <= p["strength"] <= 1:
+        raise ValueError("重繪強度要在 0.05～1 之間")
+    sampler = str(body.get("sampler") or "")
+    if sampler and sampler not in recommend.SD_SAMPLERS:
+        raise ValueError("取樣方法不對")
+    if p["seed"] < 0:
+        p["seed"] = secrets.randbelow(2 ** 31)
+    p.update(prompt=prompt, negative=neg, sampler=sampler)
+    if body.get("init_image"):
+        if s["kind"] != "a1111":
+            raise ValueError("OpenAI相容的服務不收參考圖；要照圖重畫請改用A1111／Forge或這台的模型")
+        p["init"], p["init_ext"] = sdr_image(body["init_image"])
+    return p
+
+
+def sdr_generate(user, body):
+    s = sdr_get(str(body.get("service") or ""))
+    if not s:
+        return 404, {"error": "沒有這個遠端畫圖服務，可能被管理員刪掉了；請重新整理"}
+    try:
+        p = sdr_params(body, s)
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+    with _SDR_LOCK:
+        if sum(1 for j in SDR_RUNS.values() if j["by"] == user) >= SDR_LIVE_PER_USER:
+            return 429, {"error": f"遠端服務同時最多 {SDR_LIVE_PER_USER} 件在跑，等前面的跑完再送"}
+    jid = secrets.token_hex(6)
+    out_dir = os.path.join(SDR_DIR, jid)
+    os.makedirs(out_dir, mode=0o700, exist_ok=True)
+    init = None
+    if p.get("init"):
+        init = f"init.{p['init_ext']}"
+        with open(os.path.join(out_dir, init), "wb") as fh:
+            fh.write(p["init"])
+    model = s.get("model") or ""
+    job = {"id": jid, "service": s["id"], "model": "remote:" + s["id"], "title": s["name"] + (f"・{model}" if model else ""),
+           "kind": "image", "prompt": p["prompt"], "negative": p["negative"], "width": p["width"], "height": p["height"],
+           "steps": p["steps"], "cfg": p["cfg"], "sampler": p["sampler"], "seed": p["seed"], "count": p["count"],
+           "strength": p["strength"] if init else None, "init": init, "state": "running", "phase": "送到遠端服務",
+           "step": 0, "total": p["steps"], "created": int(time.time()), "error": None, "outs": [], "mimes": [], "by": user,
+           "_cancel": threading.Event()}
+    sdr_store(job)
+    with _SDR_LOCK:
+        SDR_RUNS[jid] = job
+
+    def watch(conn):
+        while job["state"] == "running" and not job["_cancel"].wait(2):
+            pr = sdremote.progress(conn)
+            if pr is not None:
+                job.update(step=int(pr * job["total"]), phase="產生中")
+
+    def work():
+        conn = sdr_conn(s, timeout=1800)
+        threading.Thread(target=watch, args=(conn,), daemon=True).start()
+        try:
+            got = sdremote.generate(conn, model, p)
+            if job["_cancel"].is_set():
+                job.update(state="cancelled", error="已取消")
+            else:
+                names = []
+                for i, (data, _mime, ext) in enumerate(got):
+                    names.append(f"{i}.{ext}")
+                    with open(os.path.join(out_dir, names[-1]), "wb") as fh:
+                        fh.write(data)
+                job.update(state="done", phase="完成", outs=names, mimes=[g[1] for g in got], step=job["total"])
+        except sdremote.RemoteError as exc:
+            job.update(state="cancelled" if job["_cancel"].is_set() else "failed", error="已取消" if job["_cancel"].is_set() else exc.msg)
+        except Exception as exc:  # noqa: BLE001
+            job.update(state="failed", error=f"產生失敗：{str(exc)[:200]}")
+        finally:
+            job.update(ended=int(time.time()), secs=int(time.time()) - job["created"])
+            with _SDR_LOCK:
+                SDR_RUNS.pop(jid, None)
+            sdr_store(job)
+            STORE.audit(user, "", "sdremote.job." + job["state"], jid, job["state"] == "done",
+                        {"service": s["name"], "outputs": len(job["outs"]), "message": job.get("error") or None})
+            for r in sorted(STORE.sealed_rows("sd_remote_jobs", user), key=lambda x: x["created"], reverse=True)[SDR_KEEP:]:
+                if r["id"] not in SDR_RUNS:
+                    sdr_remove(r["id"], user)
+    threading.Thread(target=work, daemon=True).start()
+    return 200, {"ok": True, "id": jid}
+
+
+def sdr_cancel(jid):
+    with _SDR_LOCK:
+        job = SDR_RUNS.get(jid)
+    if not job:
+        return 409, {"error": "這件已經結束了"}
+    job["_cancel"].set()
+    job["phase"] = "取消中"
+    s = sdr_get(job["service"])
+    if s:
+        threading.Thread(target=sdremote.interrupt, args=(sdr_conn(s, 10),), daemon=True).start()
+    return 200, {"ok": True}
+
+
+def sdr_output(j, which, i=0):
+    """第i張產出，或這件用過的參考圖（which="init"）。回網頁要的 {mime, name, b64}。"""
+    d = sdr_job_dir(j["id"])
+    if which == "init":
+        name, mime = j.get("init"), None
+    else:
+        outs = j.get("outs") or []
+        if j.get("state") != "done" or not 0 <= i < len(outs):
+            return 404, {"error": "這件沒有這一張"}
+        name, mime = outs[i], (j.get("mimes") or [None] * len(outs))[i]
+    if not d or not name or not re.fullmatch(r"(?:\d|init)\.(?:png|jpg|webp)", name) or not os.path.isfile(os.path.join(d, name)):
+        return 404, {"error": "這個檔案不見了"}
+    with open(os.path.join(d, name), "rb") as fh:
+        data = fh.read()
+    ext = name.rsplit(".", 1)[1]
+    return 200, {"mime": mime or {"jpg": "image/jpeg"}.get(ext, f"image/{ext}"), "name": f"xconsole-{j['id']}-{name}",
+                 "b64": base64.b64encode(data).decode(), "count": len(j.get("outs") or [])}
+
+
 def comfy_settings(body):
     """回 (狀態碼, 回應, 稽核摘要)。網址空白＝中斷串接（工作流與產出留著）；金鑰欄空白＝保留原金鑰。"""
     cur = comfy_cfg()
@@ -6060,10 +6398,10 @@ class Handler(BaseHTTPRequestHandler):
             return code, out
         return 200, dict(memory_info(name, content), exists=True)
 
-    def _sd_folder(self, node_id):
-        """作品資料夾的位置，與能不能直接用檔案總管打開：桌面版、那台代理就在主控台這台、看網頁的人也坐在這台，
+    def _sd_folder(self, node_id, which="gen"):
+        """作品（或LoRA）資料夾的位置，與能不能直接用檔案總管打開：桌面版、那台代理就在主控台這台、看網頁的人也坐在這台，
         三個都成立才開得到人眼前；否則只給路徑讓人複製，不給一顆按了在別台跳視窗的按鈕。"""
-        code, out = call_node(node_id, "/sd/jobs", timeout=30)
+        code, out = call_node(node_id, "/sd/loras" if which == "lora" else "/sd/jobs", timeout=30)
         if code != 200:
             return code, out
         path = out.get("dir") if isinstance(out, dict) else None
@@ -7251,7 +7589,23 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/folder", path)
         if m:
             return self._json(*self._sd_folder(m.group(1)))
-        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs(/[0-9a-f]{8}(?:/output(?:/[0-3])?|/thumb/[0-3]|/init)?)?", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/loras", path)
+        if m:
+            return self._json(*call_node(m.group(1), "/sd/loras", timeout=30))
+        # ---- 遠端畫圖服務：清單（使用者看得到名稱與能不能吃參考圖，網址與金鑰狀態只給管理員）、產出
+        if path == "/api/sdremote":
+            return self._json(200, {"items": [sdr_public(s, self.is_admin) for s in sdr_list()], "kinds": sdremote.KINDS})
+        if path == "/api/sdremote/jobs":
+            return self._json(200, {"jobs": sdr_jobs(None if self.is_admin else self.user)})
+        m = re.fullmatch(r"/api/sdremote/jobs/([0-9a-f]{12})(?:/(output)/([0-3])|/(init))?", path)
+        if m:
+            j = sdr_job(m.group(1))
+            if not j or (not self.is_admin and j.get("by") != self.user):
+                return self._json(404, {"error": "沒有這件產出"})
+            if m.group(2) or m.group(4):
+                return self._json(*sdr_output(j, "init" if m.group(4) else "output", int(m.group(3) or 0)))
+            return self._json(200, j)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs(/[0-9a-f]{8}(?:/output(?:/[0-3])?|/thumb/[0-3]|/init|/end|/ref/[0-3])?)?", path)
         if m:
             if m.group(2) and not self._sd_job_mine(m.group(1), m.group(2)[1:9]):
                 return self._json(404, {"error": "沒有這件產出"})
@@ -7395,6 +7749,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/(llama|sd)/import", path)
         if m:
             return self._upload(m.group(1), ctype, f"/{m.group(2)}/import", ("name", "offset", "total"), f"{m.group(2)}.import.upload")
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/upload", path)
+        if m:
+            return self._upload(m.group(1), ctype, "/sd/upload", ("kind", "name", "offset", "total"), "sd.upload")
         if path == "/api/modules/upload":
             return self._module_upload(ctype)
         if path == "/api/winrt/upload":
@@ -7420,7 +7777,8 @@ class Handler(BaseHTTPRequestHandler):
         if not anon and self._gate("POST", path, drain=True):
             return None
         body = self._body(MAX_ANON_BODY if anon else EXTRACT_BODY if path == "/api/extract"
-                          else CHAT_BODY if path == "/api/chats/save" else MAX_BODY)
+                          else CHAT_BODY if path == "/api/chats/save"
+                          else SD_GEN_BODY if re.fullmatch(r"/api/(node/[\w.-]+/sd|sdremote)/generate", path) else MAX_BODY)
         self._headers_done()             # 本文讀完才停計時：後面像換模型這種要等好幾分鐘的處理不受影響
         if body is None:
             return self._json(413, {"error": "請求內容太大"})
@@ -8163,9 +8521,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/(delete|admit|generate)", path)
         if m:
             node_id, act = m.groups()
-            keys = {"delete": ("id",), "admit": ("model", "width", "height", "frames"),
+            keys = {"delete": ("id",), "admit": ("model", "width", "height", "frames", "fps", "loras"),
                     "generate": ("model", "prompt", "negative", "width", "height", "steps", "cfg", "sampler", "seed", "frames", "fps",
-                                 "count", "strength", "init_image")}[act]
+                                 "count", "strength", "init_image", "end_image", "ref_images", "loras")}[act]
             if act == "delete" and not self.is_admin:
                 return self._json(403, {"error": "這個功能只有管理員能用", "admin_only": True})
             want = {k: body.get(k) for k in keys}
@@ -8175,18 +8533,88 @@ class Handler(BaseHTTPRequestHandler):
             if act != "admit":
                 self._audit(f"sd.{act}", f"{node_id}/{body.get('id') or body.get('model')}", code == 200,
                             {"message": out.get("error")} | ({"job": out.get("id"), "size": f"{body.get('width')}x{body.get('height')}",
-                                                             "count": body.get("count") or 1, "init_image": bool(body.get("init_image"))}
+                                                             "count": body.get("count") or 1, "init_image": bool(body.get("init_image")),
+                                                             "end_image": bool(body.get("end_image")),
+                                                             "ref_images": len(body.get("ref_images") or []) if isinstance(body.get("ref_images"), list) else 0,
+                                                             "loras": [str(x.get("name"))[:80] for x in body.get("loras") or [] if isinstance(x, dict)][:8]
+                                                             if isinstance(body.get("loras"), list) else []}
                                                             if act == "generate" else {"freed_gib": out.get("freed_gib")}))
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/folder/open", path)
         if m:
-            code, info = self._sd_folder(m.group(1))
+            which = "lora" if body.get("which") == "lora" else "gen"
+            if which == "lora" and not self.is_admin:
+                return self._json(403, {"error": "這個功能只有管理員能用", "admin_only": True})
+            code, info = self._sd_folder(m.group(1), which)
             if code != 200:
                 return self._json(code, info)
             if not info["can_open"]:
-                return self._json(409, {"error": "作品資料夾在另一台機器上，這裡打不開；請複製路徑到那台找", "path": info["path"]})
+                return self._json(409, {"error": "這個資料夾在另一台機器上，這裡打不開；請複製路徑到那台找", "path": info["path"]})
             code, out = call_node(m.group(1), "/desktop/open", "POST", {"path": info["path"]}, timeout=20)
-            self._audit("sd.folder.open", m.group(1), code == 200, {"message": out.get("error")})
+            self._audit("sd.folder.open", f"{m.group(1)}/{which}", code == 200, {"message": out.get("error")})
+            return self._json(code, out)
+        # ---- 匯入畫圖／影片模型檔與LoRA（管理員）：分塊上傳走 sd/upload；檔名認家族、組好規格交給代理補齊其他元件
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/upload/(status|cancel)", path)
+        if m:
+            want = {"kind": str(body.get("kind") or ""), "name": str(body.get("name") or "")[:200]}
+            code, out = call_node(m.group(1), f"/sd/upload/{m.group(2)}", "POST", want, timeout=60)
+            if m.group(2) == "cancel":
+                self._audit("sd.upload.cancel", f"{m.group(1)}/{want['name']}", code == 200, {"kind": want["kind"]})
+            return self._json(code, out)
+        if path == "/api/sd/guess":
+            return self._json(200, {"repo": recommend.sd_guess(str(body.get("name") or "")[:200], SD_CATALOG.load())})
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/adopt", path)
+        if m:
+            name = str(body.get("name") or "")[:200]
+            e = next((r for r in SD_CATALOG.load() if r["repo"] == body.get("repo")), None)
+            if not e:
+                return self._json(404, {"error": "清單裡沒有這個家族，請重新整理"})
+            spec, err = recommend.sd_adopt_spec(e, name)
+            if err:
+                return self._json(400, {"error": err})
+            code, out = call_node(m.group(1), "/sd/download", "POST", {"spec": spec, "token": body.get("token")}, timeout=120)
+            self._audit("sd.adopt", f"{m.group(1)}/{name}", code == 200, {"family": e["repo"], "model": spec["id"], "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/lora/delete", path)
+        if m:
+            name = str(body.get("name") or "")[:200]
+            code, out = call_node(m.group(1), "/sd/lora/delete", "POST", {"name": name}, timeout=30)
+            self._audit("sd.lora.delete", f"{m.group(1)}/{name}", code == 200, {"freed_gib": out.get("freed_gib"), "message": out.get("error")})
+            return self._json(code, out)
+        # ---- 遠端畫圖服務：設定、測試、刪除（管理員）；產生、取消、刪除（使用者只動自己的）
+        if path in ("/api/sdremote/save", "/api/sdremote/test"):
+            if path.endswith("/test"):
+                code, out = sdr_test(body)
+                self._audit("sdremote.test", urlparse(str(body.get("url") or "")).hostname or "", code == 200,
+                            {"models": len(out.get("models") or []), "message": out.get("error")})
+                return self._json(code, out)
+            code, out, det = sdr_save(body)
+            self._audit("sdremote.save", (out.get("service") or {}).get("id") or "", code == 200, det or {"message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/sdremote/([0-9a-f]{12})/delete", path)
+        if m:
+            ok = sdr_delete(m.group(1))
+            self._audit("sdremote.delete", m.group(1), ok)
+            return self._json(200 if ok else 404, {"ok": True} if ok else {"error": "沒有這個遠端畫圖服務"})
+        if path == "/api/sdremote/generate":
+            code, out = sdr_generate(self.user, body)
+            self._audit("sdremote.generate", out.get("id") or str(body.get("service") or "")[:12], code == 200,
+                        {"size": f"{body.get('width')}x{body.get('height')}", "init_image": bool(body.get("init_image")),
+                         "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/sdremote/jobs/([0-9a-f]{12})/(cancel|delete)", path)
+        if m:
+            jid, act = m.groups()
+            j = sdr_job(jid)
+            if not j or (not self.is_admin and j.get("by") != self.user):
+                return self._json(404, {"error": "沒有這件產出"})
+            if act == "cancel":
+                code, out = sdr_cancel(jid)
+            elif j.get("state") == "running":
+                code, out = 409, {"error": "這件還在跑，先取消再刪"}
+            else:
+                code, out = 200, {"ok": sdr_remove(jid, j["by"])}
+            self._audit(f"sdremote.job.{act}", jid, code == 200, {"message": out.get("error")})
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs/([0-9a-f]{8})/(cancel|delete)", path)
         if m:
@@ -8851,6 +9279,7 @@ def main():
     threading.Thread(target=mcp_apply, daemon=True, name="mcp").start()
     atexit.register(MCPH.stop_all)
     comfy_jobs_load()
+    sdr_load()
     n = agent_tasks_load()
     if n:
         print(f"讀回{n}件Agent任務", flush=True)

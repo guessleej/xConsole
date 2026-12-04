@@ -1627,6 +1627,45 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .t-add { background: var(--hl-add); display: inline-block; width: 100%; }
 .t-del { background: var(--hl-del); display: inline-block; width: 100%; }
 
+/* ---- 畫圖：參考圖格（最多4張）、LoRA、畫幅（比例＋清晰度或自訂寬高） */
+.sd-picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sd-pick { position: relative; width: 72px; height: 72px; border-radius: var(--radius-sm); background: var(--panel); }
+.sd-pick img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm); display: block; }
+.sd-pick-x { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0;
+  background: var(--ink); color: var(--card); font-size: 16px; line-height: 26px; cursor: pointer; box-shadow: var(--shadow-sm); }
+.sd-loras .sd-lora-list { display: grid; gap: 6px; margin-bottom: 6px; }
+.sd-lora { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 160px) 46px auto; align-items: center; gap: 10px;
+  background: var(--panel); border-radius: var(--radius-sm); padding: 6px 10px; }
+.sd-lora .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-lora-w { text-align: right; }
+.sd-size { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sd-size select { width: auto; min-width: 110px; }
+.sd-wh { display: flex; gap: 6px; align-items: center; }
+.sd-wh input { width: 96px; }
+
+/* ---- 畫圖的畫布模式（canvas.js）：區塊自己固定高度，在區塊內拖曳縮放，頁面不會變長 */
+.cv-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cv-zoom { min-width: 48px; text-align: center; }
+.cv-board { position: relative; height: clamp(420px, calc(100vh - 360px), 760px); overflow: hidden; border-radius: var(--radius);
+  background-color: var(--panel); background-image: radial-gradient(var(--line) 1.2px, transparent 1.2px); box-shadow: var(--shadow-sm);
+  touch-action: none; cursor: grab; outline: none; }
+.cv-board:active { cursor: grabbing; }
+.cv-board:focus-visible { box-shadow: 0 0 0 3px rgba(191, 24, 31, .35); }
+.cv-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.cv-item { position: absolute; border-radius: 6px; background: var(--card); box-shadow: var(--shadow-sm); cursor: move; user-select: none; }
+.cv-item img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; pointer-events: none; }
+.cv-item.on { box-shadow: 0 0 0 4px var(--brand), var(--shadow); }
+.cv-item[data-order]:not([data-order=""])::after { content: attr(data-order); position: absolute; top: 6px; left: 6px; min-width: 26px; height: 26px;
+  border-radius: 13px; background: var(--brand); color: #fff; font-size: 14px; line-height: 26px; text-align: center; padding: 0 6px; }
+.cv-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px;
+  color: var(--ink-2); background: var(--bg-hover); border-radius: 6px; }
+.cv-gone .cv-wait { color: var(--bad); }
+.cv-empty { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 420px; text-align: center; pointer-events: none; }
+.cv-gen { display: grid; gap: 8px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 14px 16px; }
+.cv-gen-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cv-gen-row select:first-child { flex: 1; min-width: 220px; }
+.cv-gen-row select { width: auto; }
+
 /* 請求協助（清單 #23） */
 .sig-top { white-space: nowrap; }
 .sig-list { display: flex; flex-direction: column; gap: 10px; }

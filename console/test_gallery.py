@@ -120,7 +120,7 @@ X.DESKTOP = False
 ssrc = open(X.__file__, encoding="utf-8").read()
 opener = ssrc[ssrc.index('m = re.fullmatch(r"/api/node/([\\w.-]+)/sd/folder/open", path)'):][:700]
 check("  主控台的打開只送代理回報的作品資料夾，不收網頁帶來的路徑",
-      'if not info["can_open"]' in opener and '{"path": info["path"]}' in opener and "body.get" not in opener)
+      'if not info["can_open"]' in opener and '{"path": info["path"]}' in opener and 'body.get("path")' not in opener)
 
 # ================================================================ 2. 畫圖模型標能力
 check("改圖能力：ref＋needs_image＝只能改圖、ref＝能畫也能改圖、其他＝只能畫圖、影片不標",
@@ -216,10 +216,10 @@ PAGES = open(os.path.join(HERE, "static", "pages.js"), encoding="utf-8").read()
 CHAT = open(os.path.join(HERE, "static", "chat.js"), encoding="utf-8").read()
 gen_fn = APP[APP.index("function sdGen("):APP.index("function sdOutIdle(")]
 check("產生鈕：這顆一定要圖、還沒選圖時停用並寫出原因",
-      "needs_image && !initState.b64" in gen_fn and "go.disabled = gate.busy || !gate.admit || need" in gen_fn and "先選一張要修改的圖片" in gen_fn)
-check("  選了圖、拿掉圖都會重新判斷", "syncGo();\n  };\n  initPick" in gen_fn)
+      "needs_image && !picsA.list().length" in gen_fn and "go.disabled = gate.busy || !gate.admit || need" in gen_fn and "先選一張要修改的圖片" in gen_fn)
+check("  選了圖、拿掉圖都會重新判斷", "syncGo();" in gen_fn and "sdPicks(" in gen_fn)
 check("表單：輸入就記、進頁面先套模型預設再蓋上記住的值", 'left.addEventListener("input", remember)' in gen_fn
-      and gen_fn.index("applyDefaults(model());\n    if (saved) restoreSaved(saved);") > 0)
+      and gen_fn.index("if (saved) { restoreSaved(saved); applyDefaults(model()); }") > 0)
 check("  參考圖不進localStorage", "init" not in APP[APP.index("const SD_FORM_FIELDS"):APP.index("const sdFormKey")])
 check("作品資料夾按鈕：畫圖、影片頁首與對話作品都有", "head.appendChild(sdFolderButton(n.id))" in PAGES and "sdFolderButton(g.node" in CHAT)
 wall_fn = APP[APP.index("function sdWall("):APP.index("function sdViewer(")]

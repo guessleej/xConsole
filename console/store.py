@@ -13,9 +13,10 @@ import sqlite3
 import threading
 import time
 
-SEALED_TABLES = ("schedules", "push_channels", "mcp_servers")
 SENSITIVE = ("password", "passwd", "pw", "secret", "token", "key", "pfx", "p12", "pem", "files",
              "cookie", "authorization", "csr_key", "key_enc", "private")
+# body只收enc:v1:密文的表：定時任務、推送管道、MCP服務設定、遠端畫圖服務的產出紀錄（提示詞是使用者內容）
+SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs")
 
 
 def redact(obj, depth=0):
@@ -93,6 +94,8 @@ class Store:
         CREATE TABLE IF NOT EXISTS schedules(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS push_channels(
+          id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS sd_remote_jobs(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS mcp_servers(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
