@@ -673,7 +673,7 @@ def static_guard():
     app = open(os.path.join(HERE, "static", "app.js"), encoding="utf-8").read()
     check("index.html載入mcp.js", "mcp.js" in idx)
     srv = open(os.path.join(HERE, "xconsole_server.py"), encoding="utf-8").read()
-    run = srv[srv.index("def agent_run("):srv.index("def ", srv.index("def agent_run(") + 10)]
+    run = srv[srv.index("\ndef agent_run("):srv.index("\ndef ", srv.index("\ndef agent_run(") + 10)]
     check("Agent「僅限查看」不給MCP工具（外部服務可能寫入）", 'with_mcp = t.mode != "read"' in run and "if with_mcp:" in run)
     check("設定頁有MCP服務分頁（伺服器版與桌面版都有）", '["mcp", "MCP服務"]' in app and re.search(r'DESKTOP_TABS = \[[^\]]*"mcp"', app))
     check("編輯視窗不准點背景關閉（hasInput）", re.search(r'"新增MCP服務", bodyNode: \w+, hasInput: true', js) is not None)
