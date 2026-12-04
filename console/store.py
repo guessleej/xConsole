@@ -114,6 +114,10 @@ class Store:
         CREATE TABLE IF NOT EXISTS comfy_jobs(
           id TEXT PRIMARY KEY, user TEXT, wf TEXT, kind TEXT, state TEXT, created REAL, updated REAL, body TEXT);
         CREATE INDEX IF NOT EXISTS comfy_jobs_user ON comfy_jobs(user, created);
+        CREATE TABLE IF NOT EXISTS signals(
+          node TEXT, seq INTEGER, at REAL, who TEXT, text TEXT, state TEXT, by TEXT, state_at REAL,
+          synced INTEGER DEFAULT 1, PRIMARY KEY(node, seq, at, who));
+        CREATE TABLE IF NOT EXISTS signal_cursor(node TEXT PRIMARY KEY, seq INTEGER);
         """)
         # 舊版資料庫補欄位：對話的收藏（明文0／1）與分類標籤（使用者寫的字，跟標題一樣加密）
         have = {r[1] for r in self.db.execute("PRAGMA table_info(chats)")}
@@ -699,6 +703,65 @@ class Store:
         with self.lock:
             return self.db.execute("DELETE FROM comfy_jobs WHERE id=?", (jid,)).rowcount > 0
 
+    # ---- 使用者請求協助（清單 #23）：從各台收來的求助與處理進度。synced=0＝進度還沒寫回那台
+    SIG_COLS = ("node", "seq", "at", "who", "text", "state", "by", "state_at", "synced")
+
+    def signal_cursor(self, node):
+        with self.lock:
+            r = self.db.execute("SELECT seq FROM signal_cursor WHERE node=?", (node,)).fetchone()
+        return r[0] if r else 0
+
+    def signal_take(self, node, seq, items):
+        """收進一批（同一筆重收不重複），游標移到那台目前的編號。回新收進的筆數。"""
+        def go():
+            n = 0
+            for x in items:
+                n += self.db.execute("INSERT OR IGNORE INTO signals(node,seq,at,who,text,state,by,state_at) VALUES(?,?,?,?,?,?,?,?)",
+                                     (node, x["seq"], x["at"], x["who"], x["text"], x["state"], x.get("by"),
+                                      x.get("state_at"))).rowcount
+            self.db.execute("INSERT OR REPLACE INTO signal_cursor(node, seq) VALUES(?,?)", (node, seq))
+            return n
+        return self._tx(go)
+
+    def signal_rows(self, nodes=None, days=7):
+        """沒處理完的全部，加上近幾天處理完的；nodes 限定範圍（None＝全部）。新的在前。"""
+        q = "SELECT " + ",".join(self.SIG_COLS) + " FROM signals WHERE (state!='done' OR at>?)"
+        args = [time.time() - days * 86400]
+        if nodes is not None:
+            q += f" AND node IN ({','.join('?' * len(nodes))})"
+            args += list(nodes)
+        with self.lock:
+            rows = self.db.execute(q + " ORDER BY at DESC LIMIT 500", args).fetchall()
+        return [dict(zip(self.SIG_COLS, r)) for r in rows]
+
+    def signal_set(self, node, seq, at, state, by):
+        """只能往前：送出→處理中→已處理。回 None＝沒有這筆，False＝已經是這個或更後面的狀態。"""
+        order = ("sent", "seen", "done")
+        with self.lock:
+            r = self.db.execute("SELECT state FROM signals WHERE node=? AND seq=? AND at=?", (node, seq, at)).fetchone()
+            if not r:
+                return None
+            if order.index(state) <= order.index(r[0]):
+                return False
+            self.db.execute("UPDATE signals SET state=?, by=?, state_at=?, synced=0 WHERE node=? AND seq=? AND at=?",
+                            (state, by, time.time(), node, seq, at))
+        return True
+
+    def signal_unsynced(self):
+        with self.lock:
+            rows = self.db.execute("SELECT " + ",".join(self.SIG_COLS) + " FROM signals WHERE synced=0").fetchall()
+        return [dict(zip(self.SIG_COLS, r)) for r in rows]
+
+    def signal_synced(self, node, seq, at):
+        with self.lock:
+            self.db.execute("UPDATE signals SET synced=1 WHERE node=? AND seq=? AND at=?", (node, seq, at))
+
+    def signal_forget(self, node):
+        """機器移除：它的求助與游標一起刪。"""
+        with self.lock:
+            self.db.execute("DELETE FROM signals WHERE node=?", (node,))
+            self.db.execute("DELETE FROM signal_cursor WHERE node=?", (node,))
+
     # ---- Agent 資料夾的擁有者（資料夾本身在代理那台；這裡只記是誰建的）
     def folder_owner(self, node, folder):
         with self.lock:
@@ -855,6 +918,7 @@ class Store:
         cut = time.time() - keep_days * 86400
         with self.lock:
             self.db.execute("DELETE FROM samples WHERE ts<?", (cut,))
+            self.db.execute("DELETE FROM signals WHERE state='done' AND at<?", (time.time() - 30 * 86400,))
             self.db.execute("DELETE FROM audit WHERE ts<?", (cut,))
             self.db.execute("DELETE FROM api_usage WHERE hour<?",
                             (time.strftime("%Y-%m-%d", time.gmtime(cut + 8 * 3600)),))

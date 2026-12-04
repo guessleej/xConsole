@@ -167,5 +167,20 @@ case("「清除」也一併排清除對話，新的一筆取代舊的、回報�
 X.chats_clear_check()
 case("  桌面版照新的一筆再清一次", not X.STORE.chat_list("admin") and A.chats_clear_view()["users"], A.chats_clear_view())
 
+# ---- 請求協助（清單 #23）：經本機通道送出、只看得到自己的；收求助與回寫進度只走主控台通道
+st, out = call("POST", "/signal", {"text": "第三排的電腦沒畫面"})
+case("請求協助：經本機通道送得出去，記在作業系統給的身分名下", st == 200 and out["item"]["who"] not in ("", "?")
+     and (WIN or me.split("\\")[-1].lower() in out["item"]["who"].lower()), (st, out))
+st, out = call("POST", "/signal", {"text": "再按一次"})
+case("  馬上再按：429並說要等多久", st == 429 and out.get("retry_after"), (st, out))
+st, out = call("GET", "/signal")
+case("  看得到自己送過的與處理進度", st == 200 and out["items"] and out["items"][-1]["state"] == "sent", (st, out))
+st, out = call("GET", "/signals?after=0")
+case("  別人的求助與收求助不在本機通道上", st == 403 and out.get("managed"), (st, out))
+st, out = call("POST", "/signals/mark", {"seq": 1, "state": "done"})
+case("  回寫進度也不在本機通道上", st == 403 and out.get("managed"), (st, out))
+with open(A.USER_LOG, encoding="utf-8") as fh:
+    case("  稽核不記求助內容", "第三排" not in fh.read())
+
 print("\n全部通過" if OK else "\n有項目失敗")
 sys.exit(0 if OK else 1)
