@@ -78,6 +78,8 @@ jobs:
         run: cd console && python test_safety.py
       - name: 分批更新（先試幾台、同時幾台、時段、失敗停下、保持一致、取代、略過、只限管理員）
         run: cd console && python test_update_campaign.py
+      - name: 請求協助（同一人送出頻率上限、主控台收進不重複、標處理進度寫回那台、連不上補送、範圍與角色）
+        run: cd console && python test_signals.py
       - name: 遠端更新桌面App與代理（只信GitHub發行頁的sha256、請求檔檢查、Windows每位使用者、代理更新與退回）
         run: python test/test_app_update.py
       - name: 顯示卡功耗上限（NVIDIA與AMD的範圍檢查、root輔助程式的要求檔、不支援照實回報、代理對齊與逾時）
