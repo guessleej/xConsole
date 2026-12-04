@@ -1304,11 +1304,63 @@
 "pattern": false
 },
 {
+"zh": "已移除紀錄，騰出 {0} GiB",
+"pattern": true
+},
+{
+"zh": "已移除紀錄，騰出",
+"pattern": false
+},
+{
+"zh": "已移除紀錄",
+"pattern": false
+},
+{
+"zh": "清除 {0} 筆已結束的下載",
+"pattern": true
+},
+{
+"zh": "清除",
+"pattern": false
+},
+{
+"zh": "筆已結束的下載",
+"pattern": false
+},
+{
+"zh": "移除這筆下載紀錄",
+"pattern": false
+},
+{
+"zh": "其中 {0} 筆沒下載完，硬碟上的暫存檔會一起刪掉，之後要用得重新下載。下載完成的模型檔不會動。",
+"pattern": true
+},
+{
+"zh": "其中",
+"pattern": false
+},
+{
+"zh": "筆沒下載完，硬碟上的暫存檔會一起刪掉，之後要用得重新下載。下載完成的模型檔不會動",
+"pattern": false
+},
+{
+"zh": "這筆沒下載完，硬碟上的暫存檔會一起刪掉，之後要用得重新下載。",
+"pattern": false
+},
+{
+"zh": "移除",
+"pattern": false
+},
+{
 "zh": "下載紀錄",
 "pattern": false
 },
 {
 "zh": "進行中的下載每 3 秒更新",
+"pattern": false
+},
+{
+"zh": "清除已結束",
 "pattern": false
 },
 {
@@ -2033,10 +2085,6 @@
 },
 {
 "zh": "編輯",
-"pattern": false
-},
-{
-"zh": "移除",
 "pattern": false
 },
 {
@@ -12048,10 +12096,6 @@
 "pattern": false
 },
 {
-"zh": "清除",
-"pattern": false
-},
-{
 "zh": "撤銷身分",
 "pattern": false
 },
@@ -16298,10 +16342,6 @@
 {
 "zh": "，其中 {0} GiB 從 SSD 按需讀",
 "pattern": true
-},
-{
-"zh": "其中",
-"pattern": false
 },
 {
 "zh": "GiB 從 SSD 按需讀",
@@ -22093,6 +22133,14 @@
 },
 {
 "zh": "可能連線中斷，重新下載會接續",
+"pattern": false
+},
+{
+"zh": "沒有這筆下載紀錄",
+"pattern": false
+},
+{
+"zh": "還在下載，先按取消",
 "pattern": false
 },
 {
