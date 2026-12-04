@@ -220,7 +220,7 @@ try:
     it = out["items"][0]
     check("  工單清單：說明、對象、附件、寄信紀錄", it["target"] == "lab-1・GPU 溫度" and len(it["files"]) == 1 and it["mails"][0]["ok"], it)
     st, out = call("/api/issues/1/update", {"state": "處理中", "checking": True, "reply": "正在查感測器"})
-    check("  改進度、標查核中、回覆", st == 200 and out["item"]["checking"] and out["item"]["state"] == "處理中")
+    check("  改進度、標查核中、回覆", st == 200 and out["item"]["checking"] and out["item"]["state"] == "處理中", (st, out))
     check("  查核中的對象大家都看得到", call("/api/issues/checking")[1]["targets"] == ["lab-1・GPU 溫度"])
     check("  回報人看得到自己的回條與回覆", call("/api/issues/mine")[1]["items"][0]["replies"][0]["text"] == "正在查感測器")
     INBOX.clear()
