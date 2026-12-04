@@ -9171,7 +9171,12 @@ def sd_generate(body):
     out = f"{jid}.{'webm' if m['kind'] == 'video' else 'png'}"
 
     def keep(data, tag, ext):
-        path = os.path.join(GEN_DIR, f"{jid}-{tag}.{ext}")
+        # 副檔名查固定表換成常數、路徑再驗一次仍在產出資料夾裡，檔名才不會受請求內容左右
+        ext = {"png": "png", "jpg": "jpg", "webp": "webp"}[ext]
+        root = os.path.realpath(GEN_DIR)
+        path = os.path.realpath(os.path.join(root, f"{jid}-{tag}.{ext}"))
+        if not path.startswith(root + os.sep):
+            raise ValueError("參考圖檔名不對")
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
