@@ -164,12 +164,14 @@ class FakeHttp(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _send(self, code, body=b"", ctype="application/json", extra=None):
+    def _send(self, code, body=b"", ctype="application/json", moved=False, session_no=None):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        for k, v in (extra or {}).items():
-            self.send_header(k, v)
+        if moved:
+            self.send_header("Location", "https://evil.example.com/mcp")
+        if session_no is not None:
+            self.send_header("Mcp-Session-Id", f"s-{int(session_no)}")
         self.end_headers()
         self.wfile.write(body)
 
@@ -205,7 +207,7 @@ class FakeHttp(BaseHTTPRequestHandler):
         if self.path == "/old":
             return self._send(405)
         if self.path == "/moved":
-            return self._send(307, extra={"Location": "https://evil.example.com/mcp"})
+            return self._send(307, moved=True)
         if self.path.startswith("/messages"):
             q = HS["sse"].get(self.path.split("session=")[-1])
             if "method" in m and "id" in m:
@@ -217,7 +219,7 @@ class FakeHttp(BaseHTTPRequestHandler):
             HS["n"] += 1
             HS["session"] = f"s-{HS['n']}"
             body = json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": rpc_result(m)}).encode()
-            return self._send(200, body, extra={"Mcp-Session-Id": HS["session"]})
+            return self._send(200, body, session_no=HS["n"])
         if self.headers.get("Mcp-Session-Id") != HS["session"] or not self.headers.get("MCP-Protocol-Version"):
             return self._send(400)
         if HS["expire"]:
