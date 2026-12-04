@@ -4168,6 +4168,8 @@ function viewOverview() {
   hero.appendChild(hw);
 
   const wrap = el("div", "wrap");
+  const sig = signalsCard();
+  if (sig) wrap.appendChild(sig);
   // 從零到跑起來的三步（LocModel 的開場）：全部完成就收起來，已經設好的機群不佔版面
   const steps = fleetSteps();
   if (steps.some((x) => !x.done)) {
@@ -4239,6 +4241,124 @@ function modelChips(names, cn) {
     if (cn.includes(m)) box.appendChild(cnChip());
   });
   return box;
+}
+
+// ---- 請求協助（清單 #23）
+// 管理端：概覽列出各台送來的求助，維運與管理員標「我來處理」「已處理」，進度寫回那台；新的一進來就跳提示。
+// 受管機器上的桌面App：頂列一顆「請求協助」，送出後看得到老師或IT是不是在處理。
+const SIG_STATE = { sent: ["等人處理", "chip bad"], seen: ["處理中", "chip warn"], done: ["已處理", "chip ok"] };
+const SIG_SHOW = 8;
+const sigKey = (x) => `${x.node}/${x.seq}-${Math.round(x.at)}`;
+const managedHere = () => (S.fleet?.nodes || []).find((n) => n.managed && n.online);
+
+async function loadSignals() {
+  const m = managedHere();
+  $("#sig-top").hidden = !m;
+  if (m) {
+    try {
+      const got = await api(`/api/node/${m.id}/signal`);
+      const last = got.items?.[got.items.length - 1];
+      const was = S.mySig;
+      if (was && last && was.seq === last.seq && was.state !== last.state) {
+        toast(last.state === "done" ? "你的求助已處理完" : `${last.by || "管理者"}看到你的求助了，正在處理`, "ok");
+      }
+      S.mySig = last || null;
+      S.mySigs = got.items || [];
+    } catch (_) { /* 本機通道暫時問不到，下一輪再問 */ }
+  }
+  if (myRole() === "user") return;
+  try {
+    const got = await api("/api/signals");
+    const fresh = S.signals ? got.items.filter((x) => x.state === "sent" && !S.sigSeen.has(sigKey(x))) : [];
+    S.sigSeen = new Set(got.items.map(sigKey));
+    S.signals = got;
+    fresh.slice(0, 3).forEach((x) => toast(`${x.name}（${x.who}）請求協助${x.text ? "：" + x.text : ""}`, "warn"));
+  } catch (_) { /* 問不到就沿用上一次的 */ }
+}
+
+function signalsCard() {
+  const items = S.signals?.items || [];
+  if (!items.length) return null;
+  const card = el("section", "card rv");
+  const head = el("div", "card-head");
+  head.appendChild(el("h2", null, "請求協助"));
+  head.appendChild(el("span", "sub", S.signals.open ? `${S.signals.open} 件待處理` : "都處理完了"));
+  card.appendChild(head);
+  const can = isAdmin() || myRole() === "operator";
+  const list = el("div", "sig-list");
+  items.slice(0, SIG_SHOW).forEach((x) => {
+    const row = el("div", "sig-row");
+    const [label, cls] = SIG_STATE[x.state];
+    row.appendChild(el("span", cls, label));
+    const body = el("div", "sig-main");
+    body.appendChild(el("div", "sig-who", `${x.name}（${x.group}）・${x.who}`));
+    body.appendChild(el("div", "sig-text", x.text || "沒有留說明"));
+    body.appendChild(el("div", "small muted", taipei(x.at) + (x.by && x.state !== "sent" ? `・${x.by}${x.state === "done" ? "處理完" : "處理中"}` : "")));
+    row.appendChild(body);
+    if (can && x.state !== "done") {
+      const acts = el("div", "row-acts");
+      if (x.state === "sent") acts.appendChild(sigButton(x, "seen", "我來處理"));
+      acts.appendChild(sigButton(x, "done", "已處理"));
+      row.appendChild(acts);
+    }
+    list.appendChild(row);
+  });
+  card.appendChild(list);
+  if (items.length > SIG_SHOW) card.appendChild(el("p", "small muted", `另有 ${items.length - SIG_SHOW} 件；處理完的7天後收起來`));
+  return card;
+}
+
+function sigButton(x, state, label) {
+  const b = el("button", "btn sm" + (state === "seen" ? " primary" : ""), label);
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const r = await api(`/api/signals/${encodeURIComponent(x.node)}/${x.seq}-${Math.round(x.at)}`, { method: "POST", body: { state } });
+      if (r.changed && !r.synced) toast("已記下；那台現在連不上，連上後會通知使用者", "warn");
+      await loadSignals();
+      quietRender();
+    } catch (ex) {
+      toast(ex.message, "bad");
+      b.disabled = false;
+    }
+  };
+  return b;
+}
+
+function openHelp() {
+  const m = managedHere();
+  if (!m) return;
+  const body = el("div");
+  body.appendChild(el("p", "note", "寫一句遇到什麼狀況（可以不寫），送出後管理這台的老師或IT會看到，處理進度會顯示在這裡。"));
+  const ta = el("textarea", "sig-input");
+  ta.maxLength = 200;
+  ta.rows = 3;
+  ta.placeholder = "例如：模型一直沒回應、畫面卡住";
+  body.appendChild(ta);
+  const mine = (S.mySigs || []).slice().reverse();
+  if (mine.length) {
+    body.appendChild(el("div", "sig-who", "最近送出的"));
+    mine.slice(0, 3).forEach((x) => {
+      const row = el("div", "sig-row");
+      const [label, cls] = SIG_STATE[x.state];
+      row.appendChild(el("span", cls, label));
+      row.appendChild(el("div", "small", `${taipei(x.at)}${x.text ? "：" + x.text : ""}${x.by && x.state !== "sent" ? `（${x.by}）` : ""}`));
+      body.appendChild(row);
+    });
+  }
+  modal({
+    title: "請求協助", bodyNode: body, confirmText: "送出", hasInput: true,
+    onConfirm: async () => {
+      try {
+        await api(`/api/node/${m.id}/signal`, { method: "POST", body: { text: ta.value } });
+        toast("已送出，管理者會看到", "ok");
+        await loadSignals();
+      } catch (ex) {
+        toast(ex.message, "bad");
+      }
+    },
+  });
+  ta.focus();
 }
 
 function groupCard(g, members, link) {
@@ -8060,6 +8180,7 @@ function quietRender() {
 async function refresh() {
   try {
     S.fleet = await api("/api/fleet");
+    await loadSignals();
     S.lastOk = Date.now();
     crashNotify();
     $("#live").classList.remove("stale");
@@ -8083,6 +8204,8 @@ async function start() {
   $("#login").hidden = true;
   $("#app").hidden = false;
   $("#upd-top").hidden = true;          // 換帳號登入（管理員登出、使用者登入）不能留著上一位的更新按鈕
+  $("#sig-top").hidden = true;
+  S.signals = S.mySig = S.mySigs = null;
   try { S.me = await api("/api/me"); } catch (_) { return; }
   if (S.me.must_change) { viewForcePassword(); return; }
   loadChecking();
@@ -8102,6 +8225,7 @@ async function start() {
   S.timer = setInterval(() => { if (!S.busy.size) refresh(); }, 15000);
 }
 
+$("#sig-top").onclick = openHelp;
 loadBranding();
 
 /* ---- 有新版要通知（只有管理員）：主控台啟動時與每天問一次GitHub；頂列出現「更新到vX」，

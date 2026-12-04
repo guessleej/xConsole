@@ -192,6 +192,8 @@ function viewHome() {
 
   const wrap = el("div", "wrap");
   if (n.managed) wrap.appendChild(el("p", "note", MANAGED_NOTE));
+  const sig = signalsCard();
+  if (sig) wrap.appendChild(sig);
   if (n.online) {
     const steps = homeSteps(n);
     const sc = el("section", "card rv");

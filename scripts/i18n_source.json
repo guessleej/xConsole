@@ -4300,6 +4300,94 @@
 "pattern": false
 },
 {
+"zh": "等人處理",
+"pattern": false
+},
+{
+"zh": "處理中",
+"pattern": false
+},
+{
+"zh": "已處理",
+"pattern": false
+},
+{
+"zh": "你的求助已處理完",
+"pattern": false
+},
+{
+"zh": "管理者",
+"pattern": false
+},
+{
+"zh": "{0}看到你的求助了，正在處理",
+"pattern": true
+},
+{
+"zh": "看到你的求助了，正在處理",
+"pattern": false
+},
+{
+"zh": "{0}（{1}）請求協助{2}",
+"pattern": true
+},
+{
+"zh": "請求協助",
+"pattern": false
+},
+{
+"zh": "{0} 件待處理",
+"pattern": true
+},
+{
+"zh": "件待處理",
+"pattern": false
+},
+{
+"zh": "都處理完了",
+"pattern": false
+},
+{
+"zh": "沒有留說明",
+"pattern": false
+},
+{
+"zh": "我來處理",
+"pattern": false
+},
+{
+"zh": "另有 {0} 件；處理完的7天後收起來",
+"pattern": true
+},
+{
+"zh": "另有",
+"pattern": false
+},
+{
+"zh": "件；處理完的7天後收起來",
+"pattern": false
+},
+{
+"zh": "已記下；那台現在連不上，連上後會通知使用者",
+"pattern": false
+},
+{
+"zh": "寫一句遇到什麼狀況（可以不寫），送出後管理這台的老師或IT會看到，處理進度會顯示在這裡。",
+"pattern": false
+},
+{
+"zh": "例如：模型一直沒回應、畫面卡住",
+"pattern": false
+},
+{
+"zh": "最近送出的",
+"pattern": false
+},
+{
+"zh": "已送出，管理者會看到",
+"pattern": false
+},
+{
 "zh": "{0}／{1} 台就緒",
 "pattern": true
 },
@@ -4845,10 +4933,6 @@
 },
 {
 "zh": "已受理",
-"pattern": false
-},
-{
-"zh": "處理中",
 "pattern": false
 },
 {
@@ -14796,10 +14880,6 @@
 "pattern": false
 },
 {
-"zh": "管理者",
-"pattern": false
-},
-{
 "zh": "管理者清除了這台的對話：{0}則、Agent任務{1}件",
 "pattern": true
 },
@@ -16320,6 +16400,10 @@
 "pattern": false
 },
 {
+"zh": "收求助時出錯：\n",
+"pattern": false
+},
+{
 "zh": "設了金鑰，但沒帶金鑰打對話端點回 ",
 "pattern": false
 },
@@ -16769,6 +16853,14 @@
 },
 {
 "zh": "推薦清單裡沒有這個模型",
+"pattern": false
+},
+{
+"zh": "狀態只能是 seen（處理中）或 done（已處理）",
+"pattern": false
+},
+{
+"zh": "沒有這筆求助",
 "pattern": false
 },
 {
@@ -22756,6 +22848,14 @@
 "pattern": false
 },
 {
+"zh": "{0}送出了請求協助",
+"pattern": true
+},
+{
+"zh": "送出了請求協助",
+"pattern": false
+},
+{
 "zh": "管理者撤銷了這台的身分",
 "pattern": false
 },
@@ -25072,6 +25172,14 @@
 "pattern": false
 },
 {
+"zh": "說明要是文字",
+"pattern": false
+},
+{
+"zh": "要帶求助的編號與狀態（seen 或 done）",
+"pattern": false
+},
+{
 "zh": "安全指令格式不對",
 "pattern": false
 },
@@ -26216,6 +26324,34 @@
 "pattern": false
 },
 {
+"zh": "剛送出過，管理者會看到；{0}秒後才能再送",
+"pattern": true
+},
+{
+"zh": "剛送出過，管理者會看到",
+"pattern": false
+},
+{
+"zh": "秒後才能再送",
+"pattern": false
+},
+{
+"zh": "一小時最多送{0}次，請等管理者處理",
+"pattern": true
+},
+{
+"zh": "一小時最多送",
+"pattern": false
+},
+{
+"zh": "次，請等管理者處理",
+"pattern": false
+},
+{
+"zh": "這台沒有這筆求助（可能已被較新的擠掉）",
+"pattern": false
+},
+{
 "zh": "換上這顆 {0} GiB 的模型",
 "pattern": true
 },
@@ -26808,6 +26944,10 @@
 "pattern": false
 },
 {
+"zh": "求助紀錄只給本機桌面App看",
+"pattern": false
+},
+{
 "zh": "這台沒有開「讓模型操作這台的桌面」，請到這台的設定打開",
 "pattern": false
 },
@@ -26817,6 +26957,10 @@
 },
 {
 "zh": "一次最多送 64 MB",
+"pattern": false
+},
+{
+"zh": "求助只收本機桌面App",
 "pattern": false
 },
 {
@@ -26897,6 +27041,10 @@
 },
 {
 "zh": "試過所有位址與代理伺服器",
+"pattern": false
+},
+{
+"zh": "剛送出過，管理者會看到；",
 "pattern": false
 },
 {
@@ -27185,6 +27333,10 @@
 },
 {
 "zh": "連不到模型服務：",
+"pattern": false
+},
+{
+"zh": "after 要是整數",
 "pattern": false
 },
 {
