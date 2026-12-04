@@ -38,6 +38,16 @@ def check(name, cond, detail=""):
     OK = OK and bool(cond)
 
 
+def read_bytes(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def read_text(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def bad(fn, *a, **k):
     try:
         fn(*a, **k)
@@ -52,7 +62,7 @@ check("每天：時間要寫成時:分", bad(SC.clean_rule, {"kind": "daily", "t
 check("每週：至少選一天", bad(SC.clean_rule, {"kind": "weekly", "days": [], "time": "08:30"}) is not None)
 check("每隔：最短5分鐘", bad(SC.clean_rule, {"kind": "every", "minutes": 4}) and not bad(SC.clean_rule, {"kind": "every", "minutes": 5}))
 check("只跑一次：要在未來", bad(SC.clean_rule, {"kind": "once", "at": NOW - 60}, NOW) and not bad(SC.clean_rule, {"kind": "once", "at": NOW + 60}, NOW))
-lt = lambda t: time.localtime(t)  # noqa: E731
+lt = time.localtime
 n = SC.next_after({"kind": "daily", "time": "08:30"}, NOW)
 check("每天08:30：今天已過就是明天08:30", (lt(n).tm_mday, lt(n).tm_hour, lt(n).tm_min) == (27, 8, 30), time.ctime(n))
 n = SC.next_after({"kind": "daily", "time": "10:30"}, NOW)
@@ -177,7 +187,7 @@ class Client:
 
 
 def login(name, role, scope=None):
-    st, out = admin.req("POST", "/api/users/create", {"username": name, "display": name, "role": role, **({"scope": scope} if scope else {})})
+    _, out = admin.req("POST", "/api/users/create", {"username": name, "display": name, "role": role, **({"scope": scope} if scope else {})})
     c = Client()
     c.req("POST", "/api/login", {"username": name, "password": out["password"]})
     c.req("POST", "/api/account/password", {"old": out["password"], "new": "sched-pass-0001"})
@@ -210,7 +220,7 @@ tid = saved.get("id")
 check("一般帳號建得出任務", st == 200 and tid, saved)
 st, lst = other.req("GET", "/api/schedules")
 check("  別人看不到這個任務，也動不了", not lst["tasks"] and other.req("POST", f"/api/schedules/{tid}/run", {})[0] == 404)
-raw = b"".join(open(f, "rb").read() for f in (x.STORE.path, x.STORE.path + "-wal") if os.path.exists(f))
+raw = b"".join(read_bytes(f) for f in (x.STORE.path, x.STORE.path + "-wal") if os.path.exists(f))
 check("資料庫裡找不到Token、Webhook網址、Bearer、提示詞的明文",
       all(s.encode() not in raw for s in (TOKEN, "hooks.example.com/abc", "bearer-xyz-123", "幫我算6*7")))
 
@@ -278,7 +288,7 @@ st, out = user.req("POST", f"/api/schedules/{tid}/delete", {})
 check("刪掉任務", st == 200 and x.sched_get("s1@cloudinfo.com.tw", tid) is None)
 
 # ---------------------------------------------------------------- 畫面守衛
-js = open(os.path.join(ST, "schedule.js"), encoding="utf-8").read()
+js = read_text(os.path.join(ST, "schedule.js"))
 dlg = js[js.index("function schedDialog"):js.index("async function viewSchedule")]
 check("編輯與推送管道的視窗不能點背景關（有輸入欄位），Esc或取消才關",
       "addEventListener(\"click\"" not in dlg and "e.target === overlay" not in dlg and '"Escape"' in dlg
@@ -286,11 +296,11 @@ check("編輯與推送管道的視窗不能點背景關（有輸入欄位），E
 check("令牌與網址欄位用密碼框、存好只顯示已設定", js.count('type = "password"') >= 3 and "已設定" in js)
 check("範本用台灣在地（台北、新台幣），不用中國城市與人民幣", "台北" in js and "新台幣" in js and not re.search(r"北京|上海|人民幣|微信|釘釘|飛書", js))
 check("自動更新只在有任務在跑時輪詢，內容沒變不重畫", "s2 === sig" in js and "t.running || t.queued" in js)
-app = open(os.path.join(ST, "app.js"), encoding="utf-8").read()
+app = read_text(os.path.join(ST, "app.js"))
 check("定時任務在Agent的第二列（頂層維持八格）", 'subBtn("定時任務", "schedule"' in app and 'else if (v === "schedule") viewSchedule();' in app)
-check("對話工具也有查時間與計算機", "current_time" in open(os.path.join(ST, "chat.js"), encoding="utf-8").read()
+check("對話工具也有查時間與計算機", "current_time" in read_text(os.path.join(ST, "chat.js"))
       and {"current_time", "calculator"} <= {t["function"]["name"] for t in x.assist_toolset("u", False, "n1")[0]})
-idx = open(os.path.join(ST, "index.html"), encoding="utf-8").read()
+idx = read_text(os.path.join(ST, "index.html"))
 check("index.html 載入 schedule.js", "schedule.js" in idx)
 
 print("\n全部通過" if OK else "\n有項目失敗")
