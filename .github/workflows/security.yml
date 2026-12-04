@@ -310,6 +310,10 @@ jobs:
                  -c 'import socket,sys;socket.create_connection((sys.argv[1],int(sys.argv[2])),10).close()' "$h" "$XC_PORT"; then
               echo "ZAP_HOST=$h" >> "$GITHUB_ENV"
               echo "ZAP容器經$h連到主控台"
+              # 同一台的ZAP共用這個網路，固定聽8080的話同時跑兩個會搶埠（ZAP起不來、結束碼3）：在同一個網路挑空埠
+              p=$(docker run --rm --network host --entrypoint python3 ghcr.io/zaproxy/zaproxy:stable \
+                    -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+              echo "ZAP_PORT=$p" >> "$GITHUB_ENV"
               exit 0
             fi
           done
@@ -319,7 +323,7 @@ jobs:
         with:
           target: https://${{ env.ZAP_HOST }}:${{ env.XC_PORT }}
           rules_file_name: .zap/rules.tsv
-          cmd_options: '-a -j'
+          cmd_options: '-a -j -P ${{ env.ZAP_PORT }}'
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-report
