@@ -80,12 +80,15 @@ managed_uninstall() {
 # 代理寫要求檔（只有版本號與編號）時由 root 跑一次：自己問 GitHub 拿安裝檔與官方 sha256、核對後才裝，使用者開著App就等
 APLD=tw.xcloudinfo.xconsole-app-update
 app_helper() {   # 代理資料夾
-  local req="$1/.xconsole/app-request.json" py
+  local req="$1/.xconsole/app-request.json" py g
   py=$(command -v python3); py=$(cd "$(dirname "$py")" && pwd -P)/$(basename "$py")
   case "$py" in "$1"/*) die "root 要用的 python3（${py}）在代理資料夾裡，不能用" ;; esac
+  # 狀態資料夾只給root與代理帳號的群組讀：裡面記著各位使用者的帳號與App版本
+  if [ "$OSN" = Darwin ]; then g=$(stat -f %g "$1"); else g=$(stat -c %g "$1"); fi
   if [ "$OSN" = Darwin ]; then
     local B="/Library/Application Support/xConsole"
-    install -d -m 755 -o root -g wheel "$B/libexec" "$B/app-update"
+    install -d -m 755 -o root -g wheel "$B/libexec"
+    install -d -m 750 -o root -g "$g" "$B/app-update"
     install -m 644 -o root -g wheel "$SRC/install/app_updater.py" "$B/libexec/app_updater.py"
     cat > "/Library/LaunchDaemons/$APLD.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -102,7 +105,8 @@ PLIST
     launchctl bootout "system/$APLD" 2>/dev/null || true
     launchctl bootstrap system "/Library/LaunchDaemons/$APLD.plist"
   else
-    install -d -m 755 -o root -g root /usr/local/libexec/xconsole /var/lib/xconsole-app-update
+    install -d -m 755 -o root -g root /usr/local/libexec/xconsole
+    install -d -m 750 -o root -g "$g" /var/lib/xconsole-app-update
     install -m 644 -o root -g root "$SRC/install/app_updater.py" /usr/local/libexec/xconsole/app_updater.py
     cat > /etc/systemd/system/xconsole-app-update.path <<UNIT
 [Unit]

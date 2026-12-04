@@ -313,12 +313,15 @@ def file_sha256(path):
 
 
 def save_status(status_dir, obj):
-    os.makedirs(status_dir, mode=0o755, exist_ok=True)
+    """狀態檔裡有各位使用者的帳號與版本：只給root與代理讀（群組跟著安裝時設好的狀態資料夾）。"""
+    os.makedirs(status_dir, mode=0o750, exist_ok=True)
     p = os.path.join(status_dir, "status.json")
     fd, tmp = tempfile.mkstemp(dir=status_dir, prefix=".status-")
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(obj, fh, ensure_ascii=False)
-    os.chmod(tmp, 0o644)
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        os.chown(tmp, -1, os.stat(status_dir).st_gid)
+    os.chmod(tmp, 0o640)
     os.replace(tmp, p)
 
 
@@ -348,7 +351,7 @@ def read_request(path):
 def serve(request, status_dir):
     """root 模式：處理一次要求。同一時間只跑一個（鎖檔放在 root 擁有的狀態資料夾）。"""
     import fcntl
-    os.makedirs(status_dir, mode=0o755, exist_ok=True)
+    os.makedirs(status_dir, mode=0o750, exist_ok=True)
     with open(os.path.join(status_dir, ".lock"), "w") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         err = None

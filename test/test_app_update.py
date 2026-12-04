@@ -155,7 +155,7 @@ check("裝完再查版本還是舊的：算失敗並寫出是誰", U.run("2026.1
 check("版本號格式不對：不做", U.run("12.1; rm -rf /", "c5", SD) == "failed")
 check("要求編號格式不對：不做", U.run("2026.12.1", "../../x", SD) == "failed")
 if not WIN:
-    check("狀態檔別人只能讀", oct(os.stat(os.path.join(SD, "status.json")).st_mode & 0o777) == "0o644")
+    check("狀態檔只有root與代理讀得到（其他帳號讀不到使用者名單）", oct(os.stat(os.path.join(SD, "status.json")).st_mode & 0o777) == "0o640")
 
 # ---- 四、root 讀要求檔
 if not WIN:
