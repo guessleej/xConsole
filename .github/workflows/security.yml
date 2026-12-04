@@ -104,6 +104,8 @@ jobs:
         run: cd console && python test_chats.py
       - name: 危險指令的硬底線（刪除工作資料夾以外、格式化、關機、提權、改帳號、下載即執行；拆段與包裝繞過、Windows 指令）
         run: cd console && python test_cmdfloor.py
+      - name: ComfyUI串接（假ComfyUI端到端、官方範本與前端匯出一致、子圖、取消、金鑰只走標頭、HTTPS驗證、權限）
+        run: cd console && python test_comfy.py
       - name: 對話工具（讀網頁擋內網位址、聯網搜尋、寫檔與執行指令先問、本次對話不再詢問、危險指令仍逐次問、一般使用者只動自己的資料夾）
         run: cd console && python test_chattools.py
       - name: 定時任務與推送（規則、補跑、執行、存成對話、Telegram與Webhook、令牌加密、權限）
