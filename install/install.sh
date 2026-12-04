@@ -418,7 +418,10 @@ if [ "$OSN" = Darwin ]; then
 PLIST
     launchctl bootout "$LDOM/$1" 2>/dev/null || true
     launchctl bootstrap "$LDOM" "$HOME/Library/LaunchAgents/$1.plist"
-    launchctl kickstart -k "$LDOM/$1"
+    # 剛載入的服務偶爾還沒就緒，kickstart 會回 Operation not permitted：等一下再試
+    local k
+    for k in 1 2 3 4 5; do launchctl kickstart -k "$LDOM/$1" && return 0; sleep 2; done
+    die "launchd 啟動不了 $1，請看：launchctl print $LDOM/$1"
   }
   plist "$LA" "$HOME" "$HOME/xconsole_agent.py" "$ST/agent.log"
   AGENT_LOG="tail -n 50 $ST/agent.log；launchd 的狀態：launchctl print $LDOM/$LA"

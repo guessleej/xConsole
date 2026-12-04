@@ -132,6 +132,8 @@ jobs:
           python desktop/scripts/prepare_payload.py
           mkdir -p winrt && cp -r desktop/build/payload/python desktop/build/payload/runtime winrt/
       - name: 靜默安裝、加入、開機自啟的帳號、回應檔處理、移除
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python test/e2e_silent.py
       - name: 失敗時的記錄
         if: failure()
