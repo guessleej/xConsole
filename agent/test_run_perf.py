@@ -232,6 +232,16 @@ def crash_replay_tests(cfg, raw):
         A.unit_state, A.scan_gguf = real
 
 
+def unit_name_tests():
+    eq("服務名稱切出欄位", A.llama_unit_slot("xc-c1-llama.service"), "c1")
+    eq("欄位id可以有連字號", A.llama_unit_slot("xc-a-b_2-llama.service"), "a-b_2")
+    for bad in ("", None, "xc--llama.service", "xc-c1-sd.service", "c1-llama.service", "xc-c1/../x-llama.service"):
+        eq(f"不是推理引擎服務：{bad!r}", A.llama_unit_slot(bad), None)
+    t0 = time.time()
+    A.llama_unit_slot("xc-" + "xc--" * 50000 + "!")
+    case("很長的怪名稱也立刻回來（不回溯）", time.time() - t0 < 0.5)
+
+
 def crash_tests():
     eq("顯示卡出錯（第0級）：降一級兼容模式重啟", A.crash_decide([], 1000, True, True, 0), ("safe_restart", 1))
     eq("顯示卡又出錯（第3級）：再降一級", A.crash_decide([], 1000, True, True, 3), ("safe_restart", 4))
@@ -506,6 +516,7 @@ def main():
     kv_tests()
     argv_tests()
     crash_tests()
+    unit_name_tests()
     fix_tests()
     engine_tests()
     engine_pick_tests()

@@ -4673,7 +4673,17 @@ _CRASH_LOCK = threading.Lock()
 _CRASH_SEEN = {}                              # 服務 → 上一輪看到的行程編號
 _INTENT = {}                                  # 服務 → 主控台自己最後一次啟停它的時間
 _LOG_MARK = {}                                # 欄位 → 這次啟動前記錄檔多長；記錄檔每次重啟接著寫，崩潰只看這之後的
-LLAMA_UNIT_RX = re.compile(r"xc-([A-Za-z0-9_-]+)-llama\.service")
+_SLOT_ID_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+
+
+def llama_unit_slot(unit):
+    """「xc-<欄位>-llama.service」→ 欄位id，不是就回None。用字串切，不用正規式：服務名稱從外面傳進來，避開回溯。"""
+    unit = unit or ""
+    head, tail = "xc-", "-llama.service"
+    if not (unit.startswith(head) and unit.endswith(tail)) or len(unit) <= len(head) + len(tail):
+        return None
+    sid = unit[len(head):-len(tail)]
+    return sid if set(sid) <= _SLOT_ID_CHARS else None
 
 
 def _log_size(slot_id):
@@ -4687,9 +4697,9 @@ def note_intent(unit, verb):
     head = verb.split()[0]
     if head in ("stop", "restart", "start", "kill"):
         _INTENT[unit] = time.time()
-    m = LLAMA_UNIT_RX.fullmatch(unit or "")
-    if m and head in ("start", "restart"):
-        _LOG_MARK[m.group(1)] = _log_size(m.group(1))
+    sid = llama_unit_slot(unit)
+    if sid and head in ("start", "restart"):
+        _LOG_MARK[sid] = _log_size(sid)
 
 
 def auto_restart_on(reg=None):
