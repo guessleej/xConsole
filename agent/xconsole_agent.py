@@ -8965,6 +8965,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, full_state())
         if path == "/group/state":
             return self._send(200, group_public())
+        if path == "/chats/clear":
+            return self._send(200, chats_clear_view(getattr(self, "who", None) if isinstance(self, UserHandler) else None))
         if path == "/registry":
             return self._send(200, registry())
         m = re.fullmatch(r"/logs/([\w.-]+)", path)
@@ -9058,6 +9060,11 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body()
         if path == "/safety":
             return self._send(*safety_run(body))
+        m = re.fullmatch(r"/chats/clear/([0-9a-f]{24})", path)
+        if m:
+            if not isinstance(self, UserHandler):
+                return self._send(403, {"error": "清除對話的回報只收本機桌面App"})
+            return self._send(*chats_clear_report(self.who, m.group(1), body))
         if safety_disabled() and not DISABLED_OK.fullmatch(path):
             return self._send(423, dict(DISABLED))
         m = re.fullmatch(r"/(llama|sd)/import/(status|cancel|install)", path)
@@ -10781,13 +10788,13 @@ def _watch_parent(pid):
 # 停用、恢復、清除、撤銷身分。主控台把指令存在資料庫裡，這台下次連上時在群組對齊之前先送來；
 # 同一個編號再送來（網路重送、主控台沒收到結果）直接回上次的結果，不重做一次。停用的狀態寫檔，重開機照樣停用。
 SAFETY_FILE = os.path.join(STATE_DIR, "safety.json")
-SAFETY_KINDS = ("disable", "enable", "wipe", "revoke")
+SAFETY_KINDS = ("disable", "enable", "wipe", "revoke", "chats")
 SAFETY_KEEP = 256
 SAFETY_LOCK = threading.Lock()
 SAFETY_ID_RX = re.compile(r"[0-9a-f]{24}")
 DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admin": True}
 # 停用中仍然可以做的：停止、看狀態類的檢查、接收群組設定（存起來，恢復後才套用）、更新代理、改這台的設定
-DISABLED_OK = re.compile(r"/safety|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/update|/machine"
+DISABLED_OK = re.compile(r"/safety|/chats/clear/[0-9a-f]{24}|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/update|/machine"
                          r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs)"
                          r"|/library/download/[0-9a-f]{8}/cancel|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
                          r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
@@ -10867,6 +10874,44 @@ def _wipe(opts):
     return out
 
 
+def _chats_queue(st, cid, by):
+    """排「清除對話」：對話存在每位使用者自己的桌面App資料夾，代理碰不到；記下這一筆，
+    各使用者的App經本機通道看到就清掉自己的並回報則數。新的一筆取代舊的，回報從頭記。"""
+    st["chats"] = {"id": cid, "at": int(time.time()), "by": str(by or "")[:64], "users": {}}
+
+
+def chats_clear_view(who=None):
+    """主控台看到全部使用者的回報；本機通道只回這位使用者自己做過沒有。"""
+    c = safety_state().get("chats")
+    if not c:
+        return {"id": None}
+    if who is None:
+        return c
+    mine = c["users"].get(who)
+    return {"id": c["id"], "at": c["at"], "done": bool(mine)}
+
+
+def chats_clear_report(who, cid, body):
+    """本機的App清完回報：只收目前這一筆的編號，則數要是合理的非負整數。重送以最後一次為準。"""
+    nums = {}
+    for k in ("chats", "tasks"):
+        v = body.get(k)
+        if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= 10_000_000:
+            return 400, {"error": "回報的則數不對"}
+        nums[k] = v
+    with SAFETY_LOCK:
+        st = safety_state()
+        c = st.get("chats")
+        if not c or c["id"] != cid:
+            return 409, {"error": "這不是目前要清除的那一筆（可能已被新的清除指令取代）"}
+        if len(c["users"]) >= 1000 and who not in c["users"]:
+            return 429, {"error": "回報的使用者太多"}
+        c["users"][who] = {"at": int(time.time()), **nums}
+        save_json(SAFETY_FILE, st)
+    print(f"{who}的桌面App清除了對話：{nums['chats']}則、Agent任務{nums['tasks']}件", flush=True)
+    return 200, {"ok": True}
+
+
 def _revoke():
     """丟掉這台的身分（權杖、憑證、連回設定、群組狀態），跟判定是複製出來的一樣，要重新加入才會再被管理。"""
     global TOKEN
@@ -10911,6 +10956,9 @@ def safety_run(body):
             GROUP_WAKE.set()                    # 停用期間收到的群組設定，現在可以套用了
         elif kind == "wipe":
             res.update(_wipe(opts))
+        if kind in ("wipe", "chats"):
+            _chats_queue(st, cid, body.get("by"))
+            res["chats"] = "queued"
         st["done"][cid] = {"at": int(time.time()), "result": res}
         st["done"] = dict(sorted(st["done"].items(), key=lambda kv: kv[1]["at"])[-SAFETY_KEEP:])
         save_json(SAFETY_FILE, st)
@@ -11609,8 +11657,8 @@ def _peer_fetch(st, spec):
 # 受管的機器上，坐在電腦前的學生或員工經這個通道跟系統代理說話：只開放使用者層的操作，不看權杖，
 # 連線者是誰由作業系統給（Linux SO_PEERCRED、macOS LOCAL_PEERCRED、Windows 具名管道的用戶端身分），每筆都寫稽核。
 # 換模型、改設定、解除群組鎖定一律只走主控台通道
-USER_GET = re.compile(r"/healthz|/|/state|/group/state|/library|/apiinfo/[\w.-]+/brief")
-USER_POST = re.compile(r"/chat/[\w.-]+")
+USER_GET = re.compile(r"/healthz|/|/state|/group/state|/library|/apiinfo/[\w.-]+/brief|/chats/clear")
+USER_POST = re.compile(r"/chat/[\w.-]+|/chats/clear/[0-9a-f]{24}")
 USER_DRAIN_MAX = 1024 * 1024     # 拒絕前最多讀掉這麼多本文，超過的直接關
 # SYSTEM 與系統管理員全權；互動式登入的使用者（坐在電腦前或遠端桌面）可讀寫；網路上來的連線另由 PIPE_REJECT_REMOTE_CLIENTS 擋
 USER_PIPE_SDDL = "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;IU)"

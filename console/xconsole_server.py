@@ -561,6 +561,66 @@ def cut_agent_tasks(username, drop=False):
                 AGENT_TASKS.pop(t.id, None)
 
 
+# ---- 管理者清除本機對話（清單 #22）
+# 受管的機器上，對話存在每位使用者自己的桌面App裡。管理者排「清除對話」後，系統代理記下那一筆；
+# 這裡（桌面版）每隔一段時間經本機通道問一次，看到新的一筆就清掉這個App的對話、附圖與Agent任務，再回報則數。
+CHATS_CLEAR_EVERY = 30
+
+
+def chats_clear_apply():
+    """清掉這個主控台所有帳號的對話、附圖與Agent任務（進行中的先停）。回 (對話則數, 任務件數)。"""
+    with _AGENT_LOCK:
+        tasks = list(AGENT_TASKS.values())
+    for t in tasks:
+        if t.state in AGENT_LIVE:
+            agent_stop(t, lambda *a, **k: STORE.audit("管理者", "", *a, **k))
+    with _AGENT_LOCK:
+        for t in tasks:
+            t.dropped = True
+            AGENT_TASKS.pop(t.id, None)
+    return STORE.chat_purge(), STORE.agent_task_purge()
+
+
+def chats_clear_check():
+    """對每一台經本機通道接上的受管代理各問一次。先清、記下結果，再回報；回報沒送成下次重送同一份結果，不會清第二次。"""
+    for node in fleet()["nodes"]:
+        if node.get("link") != "user":
+            continue
+        code, want = call_node(node["id"], "/chats/clear", timeout=10)
+        cid = want.get("id") if code == 200 and isinstance(want, dict) else None
+        if not cid:
+            continue
+        done = (fleet().get("chats_cleared") or {}).get(node["id"]) or {}
+        if done.get("id") != cid:
+            if want.get("done"):
+                continue                        # 這位使用者在別的地方（例如重灌前）已經回報過這一筆
+            n_chats, n_tasks = chats_clear_apply()
+            done = {"id": cid, "at": int(time.time()), "chats": n_chats, "tasks": n_tasks, "reported": False}
+            update_fleet(lambda c, d=done, nid=node["id"]: c.setdefault("chats_cleared", {}).__setitem__(nid, d))
+            STORE.audit("管理者", "", "chat.cleared_by_admin", node["id"], True, {"id": cid, "chats": n_chats, "tasks": n_tasks})
+            print(f"管理者清除了這台的對話：{n_chats}則、Agent任務{n_tasks}件", flush=True)
+        if done.get("reported"):
+            continue
+        code, _ = call_node(node["id"], f"/chats/clear/{cid}", "POST", {"chats": done["chats"], "tasks": done["tasks"]}, timeout=10)
+        if code in (200, 409):                  # 409：已被更新的一筆取代，這份結果不必再送
+            update_fleet(lambda c, nid=node["id"]: c["chats_cleared"][nid].__setitem__("reported", True))
+
+
+def chats_clear_worker():
+    while True:
+        try:
+            chats_clear_check()
+        except Exception:  # noqa: BLE001  # 問不到這次就算了，下一輪再問
+            print("檢查清除對話指令時出錯：\n" + traceback.format_exc(), flush=True)
+        time.sleep(CHATS_CLEAR_EVERY)
+
+
+def chats_cleared_note():
+    """給對話頁：最近一次被管理者清除的時間與則數（7天內才顯示）。"""
+    recs = [r for r in (fleet().get("chats_cleared") or {}).values() if time.time() - r.get("at", 0) < 7 * 86400]
+    return max(recs, key=lambda r: r["at"]) if recs else None
+
+
 def purge_sd_jobs(username):
     """刪帳號：他產的畫圖影片一起刪（產出記在帳號名稱下，不刪的話同名的新帳號會看到前一個人的東西）。回刪了幾件。"""
     n = 0
@@ -1336,7 +1396,7 @@ def node_ready(n, g, online, st):
 # ---------------------------------------------------------------- 安全指令（清單 #25）
 # 停用、恢復、清除、撤銷身分存在資料庫裡，不設期限；機器一連上就先送，送完才做群組對齊。
 # 主動連回的機器看通道在不在線；主控台連過去的機器每分鐘試一次。
-SAFETY_KINDS = {"disable": "停用", "enable": "恢復", "wipe": "清除", "revoke": "撤銷身分"}
+SAFETY_KINDS = {"disable": "停用", "enable": "恢復", "wipe": "清除", "chats": "清除對話", "revoke": "撤銷身分"}
 SAFETY_WAKE = threading.Event()
 SAFETY_RETRY = 60
 _SAFETY_LOCKS = {}
@@ -4642,7 +4702,12 @@ class Handler(BaseHTTPRequestHandler):
             node = next((n for n in fleet()["nodes"] if n["id"] == m.group(1)), None)
             if not node:
                 return self._json(404, {"error": "沒有這台機器"})
-            return self._json(200, {"cmds": STORE.safety_list(node["id"]), "kinds": SAFETY_KINDS,
+            cmds = STORE.safety_list(node["id"])
+            report = None
+            if any(c["kind"] in ("chats", "wipe") and c["state"] == "done" for c in cmds):
+                code, got = call_node(node["id"], "/chats/clear", timeout=8)
+                report = got if code == 200 and isinstance(got, dict) and got.get("id") else None
+            return self._json(200, {"cmds": cmds, "kinds": SAFETY_KINDS, "chats_report": report,
                                     "disabled": node.get("disabled_by_admin"), "revoked": node.get("revoked"),
                                     "push": node.get("link") == "push", "online": LINK.online(node["id"]) if node.get("link") == "push" else None})
         m = re.fullmatch(r"/api/node/([\w.-]+)/machine", path)
@@ -4723,7 +4788,11 @@ class Handler(BaseHTTPRequestHandler):
         # ---- 對話紀錄（存在主控台、加密落地；每個人只看得到自己的）
         if path == "/api/chats":
             q = (parse_qs(urlparse(self.path).query).get("q") or [""])[0]
-            return self._json(200, chats.listing(STORE, chat_unseal, self.user, q))
+            out = chats.listing(STORE, chat_unseal, self.user, q)
+            note = chats_cleared_note() if DESKTOP else None
+            if note:
+                out["cleared"] = {"at": note["at"], "chats": note["chats"]}
+            return self._json(200, out)
         m = re.fullmatch(r"/api/chats/blob/([0-9a-f]{16})", path)
         if m:
             got = chats.blob(STORE, chat_unseal, self.user, m.group(1))
@@ -5069,7 +5138,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200 if ok else 409, {"ok": True} if ok else {"error": "這一筆已經送出、完成或取消了，不能再取消"})
             kind = body.get("kind")
             if kind not in SAFETY_KINDS:
-                return self._json(400, {"error": "指令只能是：停用、恢復、清除、撤銷身分"})
+                return self._json(400, {"error": "指令只能是：停用、恢復、清除、清除對話、撤銷身分"})
             if kind != "enable" and str(body.get("confirm") or "").strip() != node["name"]:
                 return self._json(400, {"error": f"請輸入這台的名稱「{node['name']}」確認"})
             if node.get("revoked"):
@@ -6219,6 +6288,8 @@ def main():
     threading.Thread(target=update_watch, daemon=True).start()
     threading.Thread(target=aligner, daemon=True).start()
     threading.Thread(target=safety_worker, daemon=True).start()
+    if DESKTOP:
+        threading.Thread(target=chats_clear_worker, daemon=True).start()
     threading.Thread(target=MIRROR.worker, daemon=True).start()
     threading.Thread(target=issue_worker, daemon=True).start()
     ALIGN_WAKE.set()
