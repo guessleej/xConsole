@@ -21,7 +21,6 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = tempfile.mkdtemp(prefix="xc-api-")
 UNIT = f"xc-apitest-{secrets.token_hex(3)}.service"
-UNIT_FILE = os.path.expanduser(f"~/.config/systemd/user/{UNIT}")
 OK = True
 PW = "api-test-pass-2026"
 
@@ -76,6 +75,15 @@ def plain(port, path, key=""):
     return r.status
 
 
+def unit_file():
+    """單元檔要放在 systemd 使用者管理員讀的家目錄：CI runner 會把 HOME 改到別處。"""
+    env = subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True, text=True).stdout
+    home = next((ln[5:] for ln in env.splitlines() if ln.startswith("HOME=")), os.path.expanduser("~"))
+    d = os.path.join(home, ".config", "systemd", "user")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, UNIT)
+
+
 def main():
     if not shutil.which("systemctl") or subprocess.run(["systemctl", "--user", "is-system-running"],
                                                        capture_output=True).returncode not in (0, 1):
@@ -86,8 +94,7 @@ def main():
     with open(cfg_path, "w") as fh:
         json.dump({"port": llm_port, "model_name": "mock-a", "host": "0.0.0.0",
                    "args": ["--max-context", "32768"]}, fh)
-    os.makedirs(os.path.dirname(UNIT_FILE), exist_ok=True)
-    with open(UNIT_FILE, "w") as fh:
+    with open(unit_file(), "w") as fh:
         fh.write(f"[Unit]\nDescription=xConsole API 測試用假引擎\n[Service]\n"
                  f"ExecStart={sys.executable} {ROOT}/test/fixtures/mock_llm.py {cfg_path}\n")
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
@@ -238,7 +245,7 @@ def main():
                 p.terminate()
                 p.wait(timeout=10)
         subprocess.run(["systemctl", "--user", "stop", UNIT], capture_output=True)
-        os.remove(UNIT_FILE)
+        os.remove(unit_file())
         subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
         subprocess.run(["systemctl", "--user", "reset-failed", UNIT], capture_output=True)
         shutil.rmtree(W, ignore_errors=True)
