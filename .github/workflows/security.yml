@@ -252,14 +252,14 @@ jobs:
           output-file: sbom-runtime.cdx.json
           upload-artifact: false
       - name: grype 掃原始碼 SBOM（high 以上 fail）
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           sbom: sbom-source.cdx.json
           fail-build: true
           severity-cutoff: high
           output-format: table
       - name: grype 掃執行環境 SBOM（high 以上 fail）
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           sbom: sbom-runtime.cdx.json
           fail-build: true
