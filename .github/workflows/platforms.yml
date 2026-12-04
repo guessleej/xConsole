@@ -78,6 +78,8 @@ jobs:
         run: python agent/test_gaps.py
       - name: 對話附件抽文字（PDF、Word、Excel、PowerPoint、純文字）
         run: python console/test_extract.py
+      - name: 遠端畫圖服務連線層（金鑰只走標頭、不跟轉址、HTTPS驗證與匯入CA）
+        run: python console/test_sdremote.py
       - name: 安裝腳本產得出來、語法正確（Linux／macOS 的 bash 與 Windows 的 PowerShell）
         shell: bash
         run: |

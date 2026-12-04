@@ -15,6 +15,8 @@ import time
 
 SENSITIVE = ("password", "passwd", "pw", "secret", "token", "key", "pfx", "p12", "pem", "files",
              "cookie", "authorization", "csr_key", "key_enc", "private")
+# body只收enc:v1:密文的表：定時任務、推送管道、遠端畫圖服務的產出紀錄（提示詞是使用者內容）
+SEALED_TABLES = ("schedules", "push_channels", "sd_remote_jobs")
 
 
 def redact(obj, depth=0):
@@ -91,6 +93,8 @@ class Store:
         CREATE TABLE IF NOT EXISTS schedules(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS push_channels(
+          id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS sd_remote_jobs(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS safety_cmds(
           id TEXT PRIMARY KEY, node TEXT, kind TEXT, opts TEXT, state TEXT, created REAL, by TEXT,
@@ -592,7 +596,7 @@ class Store:
 
     # ---- 定時任務與推送管道：body是呼叫端tls.seal加密過的enc:v1: 密文（提示詞、結果、令牌、Webhook網址），這裡只存不解
     def sealed_put(self, table, rid, user, body):
-        if table not in ("schedules", "push_channels"):
+        if table not in SEALED_TABLES:
             raise ValueError(table)
         if not body.startswith("enc:v1:"):
             raise ValueError("沒有加密，拒絕寫入")
@@ -603,7 +607,7 @@ class Store:
                             (rid, user, now, now, body))
 
     def sealed_rows(self, table, user=None):
-        if table not in ("schedules", "push_channels"):
+        if table not in SEALED_TABLES:
             raise ValueError(table)
         q, args = f"SELECT id,user,created,updated,body FROM {table}", ()
         if user is not None:
@@ -612,7 +616,7 @@ class Store:
             return [dict(zip(("id", "user", "created", "updated", "body"), r)) for r in self.db.execute(q + " ORDER BY created", args).fetchall()]
 
     def sealed_delete(self, table, rid, user):
-        if table not in ("schedules", "push_channels"):
+        if table not in SEALED_TABLES:
             raise ValueError(table)
         with self.lock:
             return self.db.execute(f"DELETE FROM {table} WHERE id=? AND user=?", (rid, user)).rowcount > 0
