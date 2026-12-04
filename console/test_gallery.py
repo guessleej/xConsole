@@ -93,6 +93,8 @@ check("  /sd/jobs回報作品資料夾位置", '{"jobs": sd_jobs_list(), "dir": 
 
 
 class FakeReq:
+    _viewer_here = X.Handler._viewer_here
+
     def __init__(self, ip, loopback=False):
         self.ip, self.loopback = ip, loopback
 

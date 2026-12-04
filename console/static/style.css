@@ -1355,6 +1355,16 @@ input.switch:checked::after { transform: translateX(18px); }
 .agent-mem-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .agent-mem-edit { width: 100%; min-height: 320px; font-size: 14.5px; }
 .agent-slash { display: flex; flex-direction: column; gap: 2px; }
+.agent-stats { margin: 2px 0 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.agent-insert-msg { background: rgba(8, 145, 178, .1); }
+.agent-files { margin: 6px 0 0; }
+.agent-inserts { align-items: center; }
+.folder-path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 6px; }
+.folder-path .mono { overflow-wrap: anywhere; text-align: left; }
+.file-open { text-align: left; overflow-wrap: anywhere; }
+.file-gone { text-decoration: line-through; color: var(--ink-2); }
+.agent-preview-img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: var(--radius-sm); }
+.agent-preview-text { max-height: 60vh; overflow: auto; white-space: pre-wrap; font-size: 14px; }
 .agent-slash[hidden] { display: none; }
 .agent-slash-item { display: flex; align-items: baseline; gap: 10px; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
 .agent-slash-item:hover, .agent-slash-item:focus-visible { background: var(--bg-hover); }
@@ -1397,6 +1407,7 @@ input.switch:checked::after { transform: translateX(18px); }
 .eng-import { margin-top: 14px; }
 .eng-import summary { cursor: pointer; font-weight: 600; }
 .chat-docs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; }
+.chat-docs[hidden] { display: none; }
 .chat-doc { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(191,24,31,.08); font-size: 14px; }
 .chat-doc button { border: 0; background: none; cursor: pointer; padding: 0 2px; color: inherit; font-size: 15px; }
 

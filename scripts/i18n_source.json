@@ -11176,6 +11176,74 @@
 "pattern": false
 },
 {
+"zh": "附圖片或文件給Agent（也可以拖進來、在輸入框貼上截圖）；送出時放進工作資料夾的uploads/，Agent會知道檔案在哪",
+"pattern": false
+},
+{
+"zh": "畫圖／影片",
+"pattern": false
+},
+{
+"zh": "打開後，Agent可以用這台的畫圖與影片模型產生配圖、短影片，放進工作資料夾（同樣要過記憶體檢查）",
+"pattern": false
+},
+{
+"zh": "拿掉{0}",
+"pattern": true
+},
+{
+"zh": "任務進行中只能補充文字；附件請等這一輪做完再附",
+"pattern": false
+},
+{
+"zh": "一次最多附{0}個檔案",
+"pattern": true
+},
+{
+"zh": "一次最多附",
+"pattern": false
+},
+{
+"zh": "{0}超過{1} MB",
+"pattern": true
+},
+{
+"zh": "超過",
+"pattern": false
+},
+{
+"zh": "{0}是空的",
+"pattern": true
+},
+{
+"zh": "是空的",
+"pattern": false
+},
+{
+"zh": "截圖{0}{1}.png",
+"pattern": true
+},
+{
+"zh": "截圖",
+"pattern": false
+},
+{
+"zh": "排隊中的補充（Agent做完這一步就會看到）：",
+"pattern": false
+},
+{
+"zh": "撤回",
+"pattern": false
+},
+{
+"zh": "撤回這條補充",
+"pattern": false
+},
+{
+"zh": "還沒交給Agent的補充已放回輸入框",
+"pattern": false
+},
+{
 "zh": "檔案只能動工作資料夾裡的；每條指令都會先問你",
 "pattern": false
 },
@@ -11184,7 +11252,15 @@
 "pattern": false
 },
 {
+"zh": "補充",
+"pattern": false
+},
+{
 "zh": "接著交代",
+"pattern": false
+},
+{
+"zh": "任務進行中：送出的話排在下一步之前交給Agent，交出去之前可以撤回",
 "pattern": false
 },
 {
@@ -11192,11 +11268,19 @@
 "pattern": false
 },
 {
+"zh": "；會一起帶上對話設定的系統提示詞",
+"pattern": false
+},
+{
+"zh": "補充要求：例「標題改成藍色」「先不要動資料庫」（Enter送出）",
+"pattern": false
+},
+{
 "zh": "接著交代：要改哪裡、再加什麼（Enter送出，Shift+Enter換行，打/看指令）",
 "pattern": false
 },
 {
-"zh": "描述要做的事，越具體越好（Enter送出，Shift+Enter換行，打/看指令）",
+"zh": "描述要做的事，越具體越好；可以附圖片或文件（Enter送出，Shift+Enter換行，打/看指令）",
 "pattern": false
 },
 {
@@ -11220,11 +11304,35 @@
 "pattern": false
 },
 {
-"zh": "新建",
+"zh": "在這台用預設程式打開（會執行的檔案改成打開所在的資料夾）",
+"pattern": false
+},
+{
+"zh": "在網頁上看內容",
+"pattern": false
+},
+{
+"zh": "這種檔案不直接打開，已打開它所在的資料夾",
+"pattern": false
+},
+{
+"zh": "已在這台打開",
+"pattern": false
+},
+{
+"zh": "資料夾要到那台機器上看；右邊的工作資料夾清單列得到裡面的檔案",
 "pattern": false
 },
 {
 "zh": "還沒選資料夾",
+"pattern": false
+},
+{
+"zh": "用檔案總管打開這個資料夾",
+"pattern": false
+},
+{
+"zh": "重新列出資料夾裡的檔案（自己放了檔案進去時）",
 "pattern": false
 },
 {
@@ -11328,6 +11436,18 @@
 "pattern": false
 },
 {
+"zh": "正在產生影片",
+"pattern": false
+},
+{
+"zh": "正在產生圖片",
+"pattern": false
+},
+{
+"zh": "上下文快滿了，正在把較早的工作過程整理成摘要",
+"pattern": false
+},
+{
 "zh": "正在回答",
 "pattern": false
 },
@@ -11340,7 +11460,7 @@
 "pattern": false
 },
 {
-"zh": "用時{0}:{1}・第{2}/{3}步",
+"zh": "用時{0}・第{1}/{2}步",
 "pattern": true
 },
 {
@@ -11424,6 +11544,18 @@
 "pattern": false
 },
 {
+"zh": "附件放不進工作資料夾：{0}",
+"pattern": true
+},
+{
+"zh": "附件放不進工作資料夾",
+"pattern": false
+},
+{
+"zh": "請看我附上的檔案",
+"pattern": false
+},
+{
 "zh": "等你允許",
 "pattern": false
 },
@@ -11458,6 +11590,102 @@
 {
 "zh": "更新計畫",
 "pattern": false
+},
+{
+"zh": "新建",
+"pattern": false
+},
+{
+"zh": "覆蓋",
+"pattern": false
+},
+{
+"zh": "新建資料夾",
+"pattern": false
+},
+{
+"zh": "耗時{0}",
+"pattern": true
+},
+{
+"zh": "耗時",
+"pattern": false
+},
+{
+"zh": "{0}步",
+"pattern": true
+},
+{
+"zh": "輸入{0} tokens",
+"pattern": true
+},
+{
+"zh": "輸入",
+"pattern": false
+},
+{
+"zh": "輸出約{0} tokens",
+"pattern": true
+},
+{
+"zh": "輸出約",
+"pattern": false
+},
+{
+"zh": "輸出{0} tokens",
+"pattern": true
+},
+{
+"zh": "輸出",
+"pattern": false
+},
+{
+"zh": "這種檔案沒辦法在網頁上看；請到那台機器的工作資料夾打開",
+"pattern": false
+},
+{
+"zh": "檔案很大，只顯示前1 MB",
+"pattern": false
+},
+{
+"zh": "Agent任務「{0}」完成了",
+"pattern": true
+},
+{
+"zh": "Agent任務「",
+"pattern": false
+},
+{
+"zh": "」完成了",
+"pattern": false
+},
+{
+"zh": "Agent任務「{0}」出錯停下了",
+"pattern": true
+},
+{
+"zh": "」出錯停下了",
+"pattern": false
+},
+{
+"zh": "Agent任務「{0}」因主控台重新啟動而中斷",
+"pattern": true
+},
+{
+"zh": "」因主控台重新啟動而中斷",
+"pattern": false
+},
+{
+"zh": "Agent任務「{0}」已停止",
+"pattern": true
+},
+{
+"zh": "」已停止",
+"pattern": false
+},
+{
+"zh": "補充：{0}",
+"pattern": true
 },
 {
 "zh": "錯誤",
@@ -12482,10 +12710,6 @@
 {
 "zh": "截圖{0}.png",
 "pattern": true
-},
-{
-"zh": "截圖",
-"pattern": false
 },
 {
 "zh": "圖片最大 4 MB",
@@ -14772,6 +14996,10 @@
 "pattern": false
 },
 {
+"zh": "這一輪可以產圖、做影片：需要配圖、素材、海報、插畫或短影片時，用generate_image、generate_video在這台產生，用save_to放進專案再引用。產生很慢，先想好提示詞，同類的圖用count一次產完；被擋下來（記憶體不夠、沒有模型）就照錯誤訊息告訴使用者。",
+"pattern": false
+},
+{
 "zh": "還沒啟動",
 "pattern": false
 },
@@ -15180,12 +15408,16 @@
 "pattern": false
 },
 {
-"zh": "{0}{1}是空的。",
+"zh": "（較早的工作過程已經整理成下面的摘要，原文不再提供，需要時重新讀檔）\n這一輪使用者交代的是：「{0}」\n\n{1}",
 "pattern": true
 },
 {
-"zh": "是空的",
+"zh": "較早的工作過程已經整理成下面的摘要，原文不再提供，需要時重新讀檔）\n這一輪使用者交代的是：「",
 "pattern": false
+},
+{
+"zh": "{0}{1}是空的。",
+"pattern": true
 },
 {
 "zh": "共{0}行",
@@ -15214,6 +15446,14 @@
 {
 "zh": "沒有 {0} 這個工具",
 "pattern": true
+},
+{
+"zh": "使用者在「對話設定」寫的系統提示詞（語氣、格式與做事習慣照著做；跟上面的權限、確認與安全規定衝突時，以上面的為準）：\n<<<\n{0}\n>>>",
+"pattern": true
+},
+{
+"zh": "使用者在「對話設定」寫的系統提示詞（語氣、格式與做事習慣照著做；跟上面的權限、確認與安全規定衝突時，以上面的為準）：\n<<<\n",
+"pattern": false
 },
 {
 "zh": "請寫要交代的事（最多 8000 字）",
@@ -15530,10 +15770,6 @@
 {
 "zh": "超過 {0} 小時還停在「{1}」",
 "pattern": true
-},
-{
-"zh": "超過",
-"pattern": false
 },
 {
 "zh": "小時還停在「",
@@ -15912,6 +16148,82 @@
 "pattern": false
 },
 {
+"zh": "用這台的畫圖模型產生圖片（給ref_image就照prompt改那張圖），存進工作資料夾。提示詞要具體：主體、場景、風格、構圖、光線、顏色；一次要好幾張同類的圖用count，不要重複呼叫（每次都要重新載入模型，很慢）",
+"pattern": false
+},
+{
+"zh": "用這台的影片模型產生幾秒的短影片，存進工作資料夾，要好幾分鐘。給first_frame就讓那張圖動起來",
+"pattern": false
+},
+{
+"zh": "（使用者附上的檔案已經放進工作資料夾，原檔在下面這些位置；文件用read_file讀，要放進專案就複製一份，不要改動原檔）\n",
+"pattern": false
+},
+{
+"zh": "【工具結果】",
+"pattern": false
+},
+{
+"zh": "【呼叫{0}】{1}",
+"pattern": true
+},
+{
+"zh": "【呼叫",
+"pattern": false
+},
+{
+"zh": "（較早的工作過程已經整理成下面的摘要，原文不再提供，需要時重新讀檔）\n這一輪使用者交代的是：「",
+"pattern": false
+},
+{
+"zh": "上下文快滿了：已把較早的工作過程整理成進度摘要，任務接著做",
+"pattern": false
+},
+{
+"zh": "這一輪沒有打開「畫圖／影片」，不能產圖或做影片",
+"pattern": false
+},
+{
+"zh": "要寫提示詞",
+"pattern": false
+},
+{
+"zh": "這台還沒安裝畫圖引擎；請使用者到「畫圖」頁按「安裝畫圖引擎」",
+"pattern": false
+},
+{
+"zh": "這台還沒有下載好的{0}模型；請使用者到「模型」頁的畫圖與影片模型下載一顆",
+"pattern": true
+},
+{
+"zh": "模型；請使用者到「模型」頁的畫圖與影片模型下載一顆",
+"pattern": false
+},
+{
+"zh": "{0}・準備中",
+"pattern": true
+},
+{
+"zh": "代理回{0}",
+"pattern": true
+},
+{
+"zh": "代理回",
+"pattern": false
+},
+{
+"zh": "產生{0}被擋下來或失敗：{1}",
+"pattern": true
+},
+{
+"zh": "被擋下來或失敗",
+"pattern": false
+},
+{
+"zh": "{0}/{1}步",
+"pattern": true
+},
+{
 "zh": "是空的。",
 "pattern": false
 },
@@ -15953,10 +16265,6 @@
 },
 {
 "zh": "文件",
-"pattern": false
-},
-{
-"zh": "這是二進位檔，不顯示內容；read_file讀得了文字檔與PDF、Word、Excel、PowerPoint",
 "pattern": false
 },
 {
@@ -16720,6 +17028,26 @@
 "pattern": true
 },
 {
+"zh": "產生圖片「{0}」存到{1}",
+"pattern": true
+},
+{
+"zh": "產生圖片「",
+"pattern": false
+},
+{
+"zh": "」存到",
+"pattern": false
+},
+{
+"zh": "產生影片「{0}」存到{1}",
+"pattern": true
+},
+{
+"zh": "產生影片「",
+"pattern": false
+},
+{
 "zh": "，跳過",
 "pattern": false
 },
@@ -16804,6 +17132,110 @@
 "pattern": false
 },
 {
+"zh": "附件格式不對",
+"pattern": false
+},
+{
+"zh": "附件的路徑不對（要是工作資料夾uploads/裡的檔案）",
+"pattern": false
+},
+{
+"zh": "\n……（較早的工具結果已省略，需要時重新讀取）",
+"pattern": false
+},
+{
+"zh": "（較早的圖片已省略）",
+"pattern": false
+},
+{
+"zh": "使用者：",
+"pattern": false
+},
+{
+"zh": "助理：",
+"pattern": false
+},
+{
+"zh": "好的，我照這份進度接著做。",
+"pattern": false
+},
+{
+"zh": "（使用者在任務進行中補充）{0}\n請把這條補充一起做完：已經做好的不用重做；跟之前的安排衝突時，以這條補充為準。",
+"pattern": true
+},
+{
+"zh": "使用者在任務進行中補充",
+"pattern": false
+},
+{
+"zh": "\n請把這條補充一起做完：已經做好的不用重做；跟之前的安排衝突時，以這條補充為準",
+"pattern": false
+},
+{
+"zh": "只能補充自己的任務",
+"pattern": false
+},
+{
+"zh": "補充的內容是空的",
+"pattern": false
+},
+{
+"zh": "補充最多{0}字",
+"pattern": true
+},
+{
+"zh": "補充最多",
+"pattern": false
+},
+{
+"zh": "只能撤回自己的補充",
+"pattern": false
+},
+{
+"zh": "這條補充已經交給Agent了，撤不回來",
+"pattern": false
+},
+{
+"zh": "讀不到參考圖{0}：{1}",
+"pattern": true
+},
+{
+"zh": "讀不到參考圖",
+"pattern": false
+},
+{
+"zh": "・準備中",
+"pattern": false
+},
+{
+"zh": "被擋下來或失敗：",
+"pattern": false
+},
+{
+"zh": "任務已停止，產生到一半的已取消",
+"pattern": false
+},
+{
+"zh": "產生{0}沒有成功：",
+"pattern": true
+},
+{
+"zh": "沒有成功",
+"pattern": false
+},
+{
+"zh": "這台的代理版本較舊，還不能把產出放進工作資料夾；請管理者更新這台",
+"pattern": false
+},
+{
+"zh": "產好了，但放不進工作資料夾：{0}",
+"pattern": true
+},
+{
+"zh": "產好了，但放不進工作資料夾",
+"pattern": false
+},
+{
 "zh": "模型的回應太大（超過16 MB），已中止",
 "pattern": false
 },
@@ -16825,6 +17257,14 @@
 },
 {
 "zh": "……（這一行太長，後面省略）",
+"pattern": false
+},
+{
+"zh": "這張圖附在下一則訊息給你看",
+"pattern": false
+},
+{
+"zh": "這是二進位檔，不顯示內容；read_file讀得了文字檔與PDF、Word、Excel、PowerPoint",
 "pattern": false
 },
 {
@@ -17504,14 +17944,6 @@
 "pattern": false
 },
 {
-"zh": "代理回{0}",
-"pattern": true
-},
-{
-"zh": "代理回",
-"pattern": false
-},
-{
 "zh": "需要查文件或錯誤訊息的解法時，",
 "pattern": false
 },
@@ -17548,6 +17980,46 @@
 "pattern": false
 },
 {
+"zh": "（圖片）",
+"pattern": false
+},
+{
+"zh": "你負責整理工作紀錄。把下面這段Agent的工作過程寫成進度摘要，讓它接著把任務做完。要保留：使用者的原始要求與中途的補充、已經完成的步驟與結果、建立或修改過的檔案路徑、關鍵的數據與錯誤訊息與結論、還沒做完的事與下一步打算。用繁體中文（台灣用語）條列，1000字以內，只輸出摘要。",
+"pattern": false
+},
+{
+"zh": "（使用者在任務進行中補充）",
+"pattern": false
+},
+{
+"zh": "\n請把這條補充一起做完：已經做好的不用重做；跟之前的安排衝突時，以這條補充為準。",
+"pattern": false
+},
+{
+"zh": "任務已經結束了；要接著改請直接送出，會接在這件任務後面",
+"pattern": false
+},
+{
+"zh": "已經排了{0}條補充還沒交給Agent，等它看完再補",
+"pattern": true
+},
+{
+"zh": "已經排了",
+"pattern": false
+},
+{
+"zh": "條補充還沒交給Agent，等它看完再補",
+"pattern": false
+},
+{
+"zh": "沒有成功：",
+"pattern": false
+},
+{
+"zh": "產好了，但放不進工作資料夾：",
+"pattern": false
+},
+{
 "zh": "Agent任務{0}存不進資料庫：{1}",
 "pattern": true
 },
@@ -17568,23 +18040,23 @@
 "pattern": false
 },
 {
+"zh": "這是圖片；",
+"pattern": false
+},
+{
 "zh": "使用者拒絕執行這條指令",
 "pattern": false
 },
 {
-"zh": "已達{0}步上限，這一輪停在這裡；可以看已完成的部分，再接著交代下一步",
+"zh": "已超過{0}分鐘上限，這一輪停在這裡；可以再接著交代",
 "pattern": true
 },
 {
-"zh": "已達",
+"zh": "已超過",
 "pattern": false
 },
 {
-"zh": "步上限，這一輪停在這裡；可以看已完成的部分，再接著交代下一步",
-"pattern": false
-},
-{
-"zh": "已超過30分鐘上限，這一輪停在這裡；可以再接著交代",
+"zh": "分鐘上限，這一輪停在這裡；可以再接著交代",
 "pattern": false
 },
 {
@@ -17657,6 +18129,22 @@
 },
 {
 "zh": "沒有這個工作資料夾",
+"pattern": false
+},
+{
+"zh": "工作資料夾在另一台機器上，這裡打不開；請複製路徑到那台找",
+"pattern": false
+},
+{
+"zh": "要給工作資料夾裡的檔案路徑",
+"pattern": false
+},
+{
+"zh": "檔案在另一台機器上，這裡打不開",
+"pattern": false
+},
+{
+"zh": "這台的代理版本較舊，還不能直接打開檔案；請管理者先更新這台",
 "pattern": false
 },
 {
@@ -18124,6 +18612,58 @@
 "pattern": false
 },
 {
+"zh": "畫面描述，英文效果通常比較好",
+"pattern": false
+},
+{
+"zh": "不想出現的內容，可留空",
+"pattern": false
+},
+{
+"zh": "畫面比例，預設1:1",
+"pattern": false
+},
+{
+"zh": "張數1～4，預設1",
+"pattern": false
+},
+{
+"zh": "要修改的圖片在工作資料夾裡的相對路徑，可留空",
+"pattern": false
+},
+{
+"zh": "存到工作資料夾的哪裡，例：assets/hero.png 或 assets/（資料夾）；預設media/",
+"pattern": false
+},
+{
+"zh": "畫面與動作：誰在做什麼、鏡頭怎麼動、風格",
+"pattern": false
+},
+{
+"zh": "橫式、直式或方形，預設橫式",
+"pattern": false
+},
+{
+"zh": "長度（秒），預設2，越長越慢",
+"pattern": false
+},
+{
+"zh": "第一格畫面的圖片在工作資料夾裡的相對路徑，可留空",
+"pattern": false
+},
+{
+"zh": "存到工作資料夾的哪裡，例：media/intro.webm；預設media/",
+"pattern": false
+},
+{
+"zh": "（使用者中途補充）{0}",
+"pattern": true
+},
+{
+"zh": "使用者中途補充",
+"pattern": false
+},
+{
 "zh": "存不進資料庫：",
 "pattern": false
 },
@@ -18137,6 +18677,34 @@
 },
 {
 "zh": "模型的串流中斷了",
+"pattern": false
+},
+{
+"zh": "圖太大（超過8 MB），沒有附給你看",
+"pattern": false
+},
+{
+"zh": "這個模型看不懂圖，只知道檔案在這裡",
+"pattern": false
+},
+{
+"zh": "已經連續做了{0}步，先停在這裡；要接著做就送出「繼續」",
+"pattern": true
+},
+{
+"zh": "已經連續做了",
+"pattern": false
+},
+{
+"zh": "步，先停在這裡；要接著做就送出「繼續」",
+"pattern": false
+},
+{
+"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息：{0}",
+"pattern": true
+},
+{
+"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息",
 "pattern": false
 },
 {
@@ -18177,6 +18745,22 @@
 },
 {
 "zh": "存不進主控台",
+"pattern": false
+},
+{
+"zh": "沒有檔案內容",
+"pattern": false
+},
+{
+"zh": "一個附件最大{0} MB",
+"pattern": true
+},
+{
+"zh": "一個附件最大",
+"pattern": false
+},
+{
+"zh": "這台的代理版本較舊，還不能附檔案給Agent；請管理者先更新這台",
 "pattern": false
 },
 {
@@ -18572,7 +19156,19 @@
 "pattern": false
 },
 {
+"zh": "（內容已省略）",
+"pattern": false
+},
+{
+"zh": "（使用者中途補充）",
+"pattern": false
+},
+{
 "zh": "模型的串流中斷了（",
+"pattern": false
+},
+{
+"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息：",
 "pattern": false
 },
 {
@@ -19137,10 +19733,6 @@
 },
 {
 "zh": "附圖最大 6 MB",
-"pattern": false
-},
-{
-"zh": "附件格式不對",
 "pattern": false
 },
 {
@@ -26956,6 +27548,26 @@
 "pattern": false
 },
 {
+"zh": "檔名不能有 / \\ : * ? \" < > | 與控制字元，不能以點開頭，最多120字",
+"pattern": false
+},
+{
+"zh": "產出編號不對",
+"pattern": false
+},
+{
+"zh": "沒有這一張",
+"pattern": false
+},
+{
+"zh": "產出的檔案不見了",
+"pattern": false
+},
+{
+"zh": "產出的檔案太大，放不進工作資料夾",
+"pattern": false
+},
+{
 "zh": "要找的文字是空的",
 "pattern": false
 },
@@ -27124,10 +27736,6 @@
 "pattern": false
 },
 {
-"zh": "要寫提示詞",
-"pattern": false
-},
-{
 "zh": "種子要在 0～2147483647 之間（-1＝隨機）",
 "pattern": false
 },
@@ -27137,14 +27745,6 @@
 },
 {
 "zh": "沒有這件",
-"pattern": false
-},
-{
-"zh": "沒有這一張",
-"pattern": false
-},
-{
-"zh": "產出的檔案不見了",
 "pattern": false
 },
 {
@@ -28240,6 +28840,18 @@
 "pattern": false
 },
 {
+"zh": "檔案內容不是有效的base64",
+"pattern": false
+},
+{
+"zh": "同名的附件太多了，請先改檔名",
+"pattern": false
+},
+{
+"zh": "第幾張要是數字",
+"pattern": false
+},
+{
 "zh": "\n…（中間省略 {0} 位元組）…\n",
 "pattern": true
 },
@@ -28445,6 +29057,10 @@
 },
 {
 "zh": "捲動量要是整數",
+"pattern": false
+},
+{
+"zh": "只能用預設程式打開網頁、圖片、文件這類檔案",
 "pattern": false
 },
 {

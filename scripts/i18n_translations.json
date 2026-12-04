@@ -23125,9 +23125,9 @@
 "ko": "개뿐이라 사용 횟수"
 },
 "少": {
-"en": "",
-"ja": "より少ないです",
-"ko": "보다 적습니다"
+"en": "less",
+"ja": "少ない",
+"ko": "적음"
 },
 "名稱樣板裡 {0}{1} 已經有機器在用，剩下 {2} 個名稱，不夠可用次數 {3}；請把範圍加大或換個前綴": {
 "en": "In the name template, {0}{1} are already taken, leaving {2} names, not enough for {3} uses; widen the range or use another prefix",
@@ -31980,9 +31980,9 @@
 "ko": "콘솔에 포함된 에이전트 버전이 바뀌어(콘솔 업데이트됨) 이 일괄 업데이트는 더 보내지 않습니다. 새로 만드세요"
 },
 "之間做": {
-"en": "",
-"ja": "の間",
-"ko": " 사이"
+"en": " to do between",
+"ja": "の間で",
+"ko": " 사이에서"
 },
 "代理": {
 "en": "Agent",
@@ -34455,9 +34455,9 @@
 "ko": "외 {0}건. 처리된 요청은 7일 후 숨겨집니다"
 },
 "另有": {
-"en": "",
-"ja": "ほか",
-"ko": "외"
+"en": "plus",
+"ja": "ほかに",
+"ko": "그 외"
 },
 "件；處理完的7天後收起來": {
 "en": " more; handled requests are hidden after 7 days",
@@ -39128,5 +39128,820 @@
 "en": "{0} {1} GiB, {2} GiB used ({3} cards)",
 "ja": "{0} {1} GiB、使用中{2} GiB（{3}枚）",
 "ko": "{0} {1} GiB, {2} GiB 사용 중({3}장)"
+},
+"附圖片或文件給Agent（也可以拖進來、在輸入框貼上截圖）；送出時放進工作資料夾的uploads/，Agent會知道檔案在哪": {
+"en": "Attach images or documents for the Agent (you can also drag them in or paste a screenshot into the box). They go into the work folder's uploads/ when you send, and the Agent is told where they are",
+"ja": "画像や文書をAgentに添付します（ドラッグや入力欄へのスクリーンショット貼り付けも可）。送信時に作業フォルダのuploads/に置かれ、Agentに場所が伝わります",
+"ko": "Agent에 이미지나 문서를 첨부합니다(끌어다 놓거나 입력란에 스크린샷을 붙여 넣어도 됩니다). 보낼 때 작업 폴더의 uploads/에 저장되고 Agent에 위치가 전달됩니다"
+},
+"打開後，Agent可以用這台的畫圖與影片模型產生配圖、短影片，放進工作資料夾（同樣要過記憶體檢查）": {
+"en": "When on, the Agent can use this machine's image and video models to create images and short videos in the work folder (the same memory check applies)",
+"ja": "オンにすると、Agentがこのマシンの画像・動画モデルで挿絵や短い動画を作り、作業フォルダに置けます（同じメモリチェックを通ります）",
+"ko": "켜면 Agent가 이 머신의 이미지·동영상 모델로 삽화와 짧은 동영상을 만들어 작업 폴더에 넣을 수 있습니다(같은 메모리 검사를 거칩니다)"
+},
+"拿掉{0}": {
+"en": "Remove {0}",
+"ja": "{0}を外す",
+"ko": "{0} 빼기"
+},
+"任務進行中只能補充文字；附件請等這一輪做完再附": {
+"en": "While a task is running you can only add text; attach files after this round finishes",
+"ja": "タスク実行中はテキストの補足のみです。添付はこのラウンドが終わってからにしてください",
+"ko": "작업 진행 중에는 텍스트만 보충할 수 있습니다. 첨부는 이번 라운드가 끝난 뒤에 하세요"
+},
+"一次最多附{0}個檔案": {
+"en": "Up to {0} files at a time",
+"ja": "一度に添付できるのは{0}ファイルまでです",
+"ko": "한 번에 최대 {0}개 파일까지 첨부할 수 있습니다"
+},
+"一次最多附": {
+"en": "Up to ",
+"ja": "一度に添付できるのは",
+"ko": "한 번에 최대 "
+},
+"{0}超過{1} MB": {
+"en": "{0} is over {1} MB",
+"ja": "{0}は{1} MBを超えています",
+"ko": "{0}이(가) {1} MB를 넘습니다"
+},
+"{0}是空的": {
+"en": "{0} is empty",
+"ja": "{0}は空です",
+"ko": "{0}이(가) 비어 있습니다"
+},
+"截圖{0}{1}.png": {
+"en": "screenshot{0}{1}.png",
+"ja": "スクリーンショット{0}{1}.png",
+"ko": "스크린샷{0}{1}.png"
+},
+"排隊中的補充（Agent做完這一步就會看到）：": {
+"en": "Queued additions (the Agent sees them after this step): ",
+"ja": "待機中の補足（このステップが終わるとAgentに渡ります）：",
+"ko": "대기 중인 보충(이 단계가 끝나면 Agent가 봅니다): "
+},
+"撤回": {
+"en": "Withdraw",
+"ja": "取り消す",
+"ko": "취소"
+},
+"撤回這條補充": {
+"en": "Withdraw this addition",
+"ja": "この補足を取り消す",
+"ko": "이 보충 취소"
+},
+"還沒交給Agent的補充已放回輸入框": {
+"en": "Additions the Agent hadn't received yet are back in the input box",
+"ja": "Agentにまだ渡っていない補足を入力欄に戻しました",
+"ko": "Agent에 아직 전달되지 않은 보충을 입력란에 되돌렸습니다"
+},
+"補充": {
+"en": "Add",
+"ja": "補足",
+"ko": "보충"
+},
+"任務進行中：送出的話排在下一步之前交給Agent，交出去之前可以撤回": {
+"en": "Task running: what you send goes to the Agent before its next step, and you can withdraw it until then",
+"ja": "タスク実行中：送った内容は次のステップの前にAgentに渡されます。渡るまでは取り消せます",
+"ko": "작업 진행 중: 보낸 내용은 다음 단계 전에 Agent에 전달되며, 그 전까지는 취소할 수 있습니다"
+},
+"；會一起帶上對話設定的系統提示詞": {
+"en": "; the system prompt from chat settings is included",
+"ja": "。会話設定のシステムプロンプトも一緒に渡します",
+"ko": ". 대화 설정의 시스템 프롬프트도 함께 전달합니다"
+},
+"補充要求：例「標題改成藍色」「先不要動資料庫」（Enter送出）": {
+"en": "Add a request, e.g. \"make the title blue\" or \"don't touch the database yet\" (Enter to send)",
+"ja": "補足：例「タイトルを青に」「データベースはまだ触らない」（Enterで送信）",
+"ko": "요청 보충: 예) \"제목을 파란색으로\" \"데이터베이스는 아직 건드리지 마\"(Enter로 보내기)"
+},
+"描述要做的事，越具體越好；可以附圖片或文件（Enter送出，Shift+Enter換行，打/看指令）": {
+"en": "Describe the task, the more specific the better; you can attach images or documents (Enter to send, Shift+Enter for a new line, type / for commands)",
+"ja": "やりたいことをできるだけ具体的に。画像や文書も添付できます（Enterで送信、Shift+Enterで改行、/でコマンド）",
+"ko": "할 일을 최대한 구체적으로 적으세요. 이미지나 문서를 첨부할 수 있습니다(Enter로 보내기, Shift+Enter 줄바꿈, /로 명령)"
+},
+"在這台用預設程式打開（會執行的檔案改成打開所在的資料夾）": {
+"en": "Open with the default app on this machine (executable files open their folder instead)",
+"ja": "このマシンの既定のアプリで開く（実行されるファイルは代わりにフォルダを開きます）",
+"ko": "이 머신의 기본 프로그램으로 열기(실행되는 파일은 대신 폴더를 엽니다)"
+},
+"在網頁上看內容": {
+"en": "View in the browser",
+"ja": "ブラウザで内容を見る",
+"ko": "브라우저에서 내용 보기"
+},
+"這種檔案不直接打開，已打開它所在的資料夾": {
+"en": "This kind of file isn't opened directly; its folder was opened",
+"ja": "この種類のファイルは直接開かず、フォルダを開きました",
+"ko": "이런 파일은 바로 열지 않고 들어 있는 폴더를 열었습니다"
+},
+"已在這台打開": {
+"en": "Opened on this machine",
+"ja": "このマシンで開きました",
+"ko": "이 머신에서 열었습니다"
+},
+"資料夾要到那台機器上看；右邊的工作資料夾清單列得到裡面的檔案": {
+"en": "Folders can only be viewed on that machine; the work folder list on the right shows the files inside",
+"ja": "フォルダはそのマシンで見てください。右側の作業フォルダ一覧に中のファイルが出ます",
+"ko": "폴더는 그 머신에서 보세요. 오른쪽 작업 폴더 목록에 안의 파일이 나옵니다"
+},
+"用檔案總管打開這個資料夾": {
+"en": "Open this folder in the file manager",
+"ja": "ファイルマネージャーでこのフォルダを開く",
+"ko": "파일 탐색기로 이 폴더 열기"
+},
+"重新列出資料夾裡的檔案（自己放了檔案進去時）": {
+"en": "List the folder's files again (after you put files in yourself)",
+"ja": "フォルダのファイルを一覧し直す（自分でファイルを入れたとき）",
+"ko": "폴더의 파일 목록 다시 불러오기(직접 파일을 넣었을 때)"
+},
+"正在產生影片": {
+"en": "Generating video",
+"ja": "動画を生成中",
+"ko": "동영상 생성 중"
+},
+"正在產生圖片": {
+"en": "Generating image",
+"ja": "画像を生成中",
+"ko": "이미지 생성 중"
+},
+"上下文快滿了，正在把較早的工作過程整理成摘要": {
+"en": "Context is almost full; summarizing earlier work",
+"ja": "コンテキストがいっぱいに近いため、これまでの作業を要約しています",
+"ko": "컨텍스트가 거의 찼습니다. 이전 작업 과정을 요약하는 중"
+},
+"用時{0}・第{1}/{2}步": {
+"en": "Elapsed {0} · step {1}/{2}",
+"ja": "経過{0}・ステップ{1}/{2}",
+"ko": "경과 {0} · {1}/{2}단계"
+},
+"附件放不進工作資料夾：{0}": {
+"en": "Couldn't put the attachment in the work folder: {0}",
+"ja": "添付を作業フォルダに置けませんでした：{0}",
+"ko": "첨부를 작업 폴더에 넣지 못했습니다: {0}"
+},
+"附件放不進工作資料夾": {
+"en": "Couldn't put the attachment in the work folder",
+"ja": "添付を作業フォルダに置けませんでした",
+"ko": "첨부를 작업 폴더에 넣지 못했습니다"
+},
+"請看我附上的檔案": {
+"en": "Please look at the files I attached",
+"ja": "添付したファイルを見てください",
+"ko": "첨부한 파일을 봐 주세요"
+},
+"覆蓋": {
+"en": "Overwritten",
+"ja": "上書き",
+"ko": "덮어씀"
+},
+"新建資料夾": {
+"en": "New folder",
+"ja": "新規フォルダ",
+"ko": "새 폴더"
+},
+"耗時{0}": {
+"en": "Took {0}",
+"ja": "所要{0}",
+"ko": "소요 {0}"
+},
+"耗時": {
+"en": "Took ",
+"ja": "所要",
+"ko": "소요 "
+},
+"{0}步": {
+"en": "{0} steps",
+"ja": "{0}ステップ",
+"ko": "{0}단계"
+},
+"輸入{0} tokens": {
+"en": "{0} input tokens",
+"ja": "入力{0} tokens",
+"ko": "입력 {0} tokens"
+},
+"輸入": {
+"en": "Input",
+"ja": "入力",
+"ko": "입력"
+},
+"輸出約{0} tokens": {
+"en": "about {0} output tokens",
+"ja": "出力約{0} tokens",
+"ko": "출력 약 {0} tokens"
+},
+"輸出約": {
+"en": "about ",
+"ja": "出力約",
+"ko": "출력 약 "
+},
+"輸出{0} tokens": {
+"en": "{0} output tokens",
+"ja": "出力{0} tokens",
+"ko": "출력 {0} tokens"
+},
+"輸出": {
+"en": "Output",
+"ja": "出力",
+"ko": "출력"
+},
+"這種檔案沒辦法在網頁上看；請到那台機器的工作資料夾打開": {
+"en": "This file can't be viewed in the browser; open it from the work folder on that machine",
+"ja": "このファイルはブラウザで見られません。そのマシンの作業フォルダで開いてください",
+"ko": "이 파일은 브라우저에서 볼 수 없습니다. 그 머신의 작업 폴더에서 여세요"
+},
+"檔案很大，只顯示前1 MB": {
+"en": "Large file; showing the first 1 MB",
+"ja": "大きなファイルのため先頭1 MBのみ表示",
+"ko": "파일이 커서 앞 1 MB만 표시합니다"
+},
+"Agent任務「{0}」完成了": {
+"en": "Agent task \"{0}\" is done",
+"ja": "Agentタスク「{0}」が完了しました",
+"ko": "Agent 작업 \"{0}\" 완료"
+},
+"Agent任務「": {
+"en": "Agent task \"",
+"ja": "Agentタスク「",
+"ko": "Agent 작업 \""
+},
+"」完成了": {
+"en": "\" is done",
+"ja": "」が完了しました",
+"ko": "\" 완료"
+},
+"Agent任務「{0}」出錯停下了": {
+"en": "Agent task \"{0}\" stopped with an error",
+"ja": "Agentタスク「{0}」がエラーで止まりました",
+"ko": "Agent 작업 \"{0}\"이(가) 오류로 멈췄습니다"
+},
+"」出錯停下了": {
+"en": "\" stopped with an error",
+"ja": "」がエラーで止まりました",
+"ko": "\"이(가) 오류로 멈췄습니다"
+},
+"Agent任務「{0}」因主控台重新啟動而中斷": {
+"en": "Agent task \"{0}\" was interrupted because the console restarted",
+"ja": "Agentタスク「{0}」はコンソールの再起動で中断されました",
+"ko": "Agent 작업 \"{0}\"이(가) 콘솔 재시작으로 중단되었습니다"
+},
+"」因主控台重新啟動而中斷": {
+"en": "\" was interrupted because the console restarted",
+"ja": "」はコンソールの再起動で中断されました",
+"ko": "\"이(가) 콘솔 재시작으로 중단되었습니다"
+},
+"Agent任務「{0}」已停止": {
+"en": "Agent task \"{0}\" stopped",
+"ja": "Agentタスク「{0}」を停止しました",
+"ko": "Agent 작업 \"{0}\" 중지됨"
+},
+"」已停止": {
+"en": "\" stopped",
+"ja": "」を停止しました",
+"ko": "\" 중지됨"
+},
+"補充：{0}": {
+"en": "Added: {0}",
+"ja": "補足：{0}",
+"ko": "보충: {0}"
+},
+"這一輪可以產圖、做影片：需要配圖、素材、海報、插畫或短影片時，用generate_image、generate_video在這台產生，用save_to放進專案再引用。產生很慢，先想好提示詞，同類的圖用count一次產完；被擋下來（記憶體不夠、沒有模型）就照錯誤訊息告訴使用者。": {
+"en": "This round you may create images and videos: when you need illustrations, assets, posters or short videos, generate them on this machine with generate_image and generate_video, put them in the project with save_to, then reference them. Generation is slow, so plan the prompt first and use count for similar images; if it is blocked (not enough memory, no model), tell the user what the error says.",
+"ja": "このラウンドでは画像と動画を作れます。挿絵、素材、ポスター、イラスト、短い動画が必要なときはgenerate_image、generate_videoでこのマシンで生成し、save_toでプロジェクトに置いてから参照してください。生成は遅いのでプロンプトを先に考え、同じ種類の画像はcountでまとめて作ってください。ブロックされた（メモリ不足、モデルなし）場合はエラーの内容をユーザーに伝えてください。",
+"ko": "이번 라운드에서는 이미지와 동영상을 만들 수 있습니다. 삽화, 소재, 포스터, 일러스트, 짧은 동영상이 필요하면 generate_image, generate_video로 이 머신에서 만들고 save_to로 프로젝트에 넣은 뒤 참조하세요. 생성이 느리니 프롬프트를 먼저 정하고 같은 종류의 이미지는 count로 한 번에 만드세요. 막히면(메모리 부족, 모델 없음) 오류 내용을 사용자에게 알리세요."
+},
+"（較早的工作過程已經整理成下面的摘要，原文不再提供，需要時重新讀檔）\n這一輪使用者交代的是：「{0}」\n\n{1}": {
+"en": "(Earlier work has been summarized below; the original is no longer provided, so re-read files when needed)\nThis round the user asked: \"{0}\"\n\n{1}",
+"ja": "（これまでの作業は下の要約にまとめました。元の内容はもうないので、必要ならファイルを読み直してください）\nこのラウンドのユーザーの依頼：「{0}」\n\n{1}",
+"ko": "(이전 작업 과정은 아래 요약으로 정리했습니다. 원문은 더 이상 제공되지 않으니 필요하면 파일을 다시 읽으세요)\n이번 라운드에서 사용자가 요청한 것: \"{0}\"\n\n{1}"
+},
+"較早的工作過程已經整理成下面的摘要，原文不再提供，需要時重新讀檔）\n這一輪使用者交代的是：「": {
+"en": "Earlier work has been summarized below; the original is no longer provided, so re-read files when needed)\nThis round the user asked: \"",
+"ja": "これまでの作業は下の要約にまとめました。元の内容はもうないので、必要ならファイルを読み直してください）\nこのラウンドのユーザーの依頼：「",
+"ko": "이전 작업 과정은 아래 요약으로 정리했습니다. 원문은 더 이상 제공되지 않으니 필요하면 파일을 다시 읽으세요)\n이번 라운드에서 사용자가 요청한 것: \""
+},
+"使用者在「對話設定」寫的系統提示詞（語氣、格式與做事習慣照著做；跟上面的權限、確認與安全規定衝突時，以上面的為準）：\n<<<\n{0}\n>>>": {
+"en": "System prompt the user wrote in chat settings (follow its tone, format and working habits; where it conflicts with the permission, confirmation and safety rules above, the rules above win):\n<<<\n{0}\n>>>",
+"ja": "ユーザーが「会話設定」に書いたシステムプロンプト（口調、書式、作業の習慣は従うこと。上の権限、確認、安全の規定と矛盾する場合は上が優先）：\n<<<\n{0}\n>>>",
+"ko": "사용자가 \"대화 설정\"에 쓴 시스템 프롬프트(말투, 형식, 작업 습관은 따르세요. 위의 권한, 확인, 안전 규정과 충돌하면 위의 것이 우선):\n<<<\n{0}\n>>>"
+},
+"使用者在「對話設定」寫的系統提示詞（語氣、格式與做事習慣照著做；跟上面的權限、確認與安全規定衝突時，以上面的為準）：\n<<<\n": {
+"en": "System prompt the user wrote in chat settings (follow its tone, format and working habits; where it conflicts with the permission, confirmation and safety rules above, the rules above win):\n<<<\n",
+"ja": "ユーザーが「会話設定」に書いたシステムプロンプト（口調、書式、作業の習慣は従うこと。上の権限、確認、安全の規定と矛盾する場合は上が優先）：\n<<<\n",
+"ko": "사용자가 \"대화 설정\"에 쓴 시스템 프롬프트(말투, 형식, 작업 습관은 따르세요. 위의 권한, 확인, 안전 규정과 충돌하면 위의 것이 우선):\n<<<\n"
+},
+"用這台的畫圖模型產生圖片（給ref_image就照prompt改那張圖），存進工作資料夾。提示詞要具體：主體、場景、風格、構圖、光線、顏色；一次要好幾張同類的圖用count，不要重複呼叫（每次都要重新載入模型，很慢）": {
+"en": "Generate images with this machine's image model (with ref_image, edit that image as the prompt says) and save them in the work folder. Be specific: subject, scene, style, composition, lighting, colors. For several similar images use count instead of repeated calls (each call reloads the model, which is slow)",
+"ja": "このマシンの画像モデルで画像を生成し（ref_imageを渡すとpromptに従ってその画像を編集）、作業フォルダに保存します。主題、場面、スタイル、構図、光、色を具体的に。似た画像を複数作るときは何度も呼ばずcountを使ってください（毎回モデルを読み込み直すので遅い）",
+"ko": "이 머신의 이미지 모델로 이미지를 만들어(ref_image를 주면 prompt대로 그 이미지를 수정) 작업 폴더에 저장합니다. 주제, 장면, 스타일, 구도, 조명, 색을 구체적으로 쓰세요. 비슷한 이미지를 여러 장 만들 때는 반복 호출하지 말고 count를 쓰세요(호출마다 모델을 다시 불러와 느립니다)"
+},
+"用這台的影片模型產生幾秒的短影片，存進工作資料夾，要好幾分鐘。給first_frame就讓那張圖動起來": {
+"en": "Generate a few-second video with this machine's video model and save it in the work folder; takes several minutes. With first_frame, that image is animated",
+"ja": "このマシンの動画モデルで数秒の短い動画を生成し、作業フォルダに保存します。数分かかります。first_frameを渡すとその画像を動かします",
+"ko": "이 머신의 동영상 모델로 몇 초짜리 짧은 동영상을 만들어 작업 폴더에 저장합니다. 몇 분 걸립니다. first_frame을 주면 그 이미지를 움직입니다"
+},
+"（使用者附上的檔案已經放進工作資料夾，原檔在下面這些位置；文件用read_file讀，要放進專案就複製一份，不要改動原檔）\n": {
+"en": "(The files the user attached are in the work folder at the paths below. Read documents with read_file; to use one in the project, make a copy and leave the original unchanged)\n",
+"ja": "（ユーザーが添付したファイルは作業フォルダの下記の場所にあります。文書はread_fileで読み、プロジェクトで使うときはコピーして元のファイルは変更しないでください）\n",
+"ko": "(사용자가 첨부한 파일은 작업 폴더의 아래 위치에 있습니다. 문서는 read_file로 읽고, 프로젝트에 쓰려면 복사하고 원본은 바꾸지 마세요)\n"
+},
+"【工具結果】": {
+"en": "[Tool result]",
+"ja": "【ツールの結果】",
+"ko": "[도구 결과]"
+},
+"【呼叫{0}】{1}": {
+"en": "[Called {0}] {1}",
+"ja": "【{0}を呼び出し】{1}",
+"ko": "[{0} 호출] {1}"
+},
+"【呼叫": {
+"en": "[Called ",
+"ja": "【呼び出し",
+"ko": "[호출 "
+},
+"（較早的工作過程已經整理成下面的摘要，原文不再提供，需要時重新讀檔）\n這一輪使用者交代的是：「": {
+"en": "(Earlier work has been summarized below; the original is no longer provided, so re-read files when needed)\nThis round the user asked: \"",
+"ja": "（これまでの作業は下の要約にまとめました。元の内容はもうないので、必要ならファイルを読み直してください）\nこのラウンドのユーザーの依頼：「",
+"ko": "(이전 작업 과정은 아래 요약으로 정리했습니다. 원문은 더 이상 제공되지 않으니 필요하면 파일을 다시 읽으세요)\n이번 라운드에서 사용자가 요청한 것: \""
+},
+"上下文快滿了：已把較早的工作過程整理成進度摘要，任務接著做": {
+"en": "Context was almost full: earlier work has been summarized and the task continues",
+"ja": "コンテキストがいっぱいに近いため、これまでの作業を進捗の要約にまとめて続けます",
+"ko": "컨텍스트가 거의 차서 이전 작업 과정을 진행 요약으로 정리하고 작업을 계속합니다"
+},
+"這一輪沒有打開「畫圖／影片」，不能產圖或做影片": {
+"en": "\"Images/Video\" isn't on for this round, so images and videos can't be generated",
+"ja": "このラウンドは「画像／動画」がオフのため、画像や動画は作れません",
+"ko": "이번 라운드는 \"이미지/동영상\"이 꺼져 있어 이미지나 동영상을 만들 수 없습니다"
+},
+"這台還沒安裝畫圖引擎；請使用者到「畫圖」頁按「安裝畫圖引擎」": {
+"en": "The image engine isn't installed on this machine; ask the user to click \"Install image engine\" on the Images page",
+"ja": "このマシンには画像エンジンがまだありません。ユーザーに「画像」ページで「画像エンジンをインストール」を押してもらってください",
+"ko": "이 머신에 이미지 엔진이 아직 없습니다. 사용자에게 \"이미지\" 페이지에서 \"이미지 엔진 설치\"를 누르도록 안내하세요"
+},
+"這台還沒有下載好的{0}模型；請使用者到「模型」頁的畫圖與影片模型下載一顆": {
+"en": "No {0} model is downloaded on this machine yet; ask the user to download one under image and video models on the Models page",
+"ja": "このマシンには{0}モデルがまだありません。ユーザーに「モデル」ページの画像・動画モデルから1つダウンロードしてもらってください",
+"ko": "이 머신에 내려받은 {0} 모델이 없습니다. 사용자에게 \"모델\" 페이지의 이미지·동영상 모델에서 하나 내려받도록 안내하세요"
+},
+"模型；請使用者到「模型」頁的畫圖與影片模型下載一顆": {
+"en": " model; ask the user to download one under image and video models on the Models page",
+"ja": "モデルがまだありません。ユーザーに「モデル」ページの画像・動画モデルから1つダウンロードしてもらってください",
+"ko": " 모델이 없습니다. 사용자에게 \"모델\" 페이지의 이미지·동영상 모델에서 하나 내려받도록 안내하세요"
+},
+"{0}・準備中": {
+"en": "{0} · preparing",
+"ja": "{0}・準備中",
+"ko": "{0} · 준비 중"
+},
+"產生{0}被擋下來或失敗：{1}": {
+"en": "Generating the {0} was blocked or failed: {1}",
+"ja": "{0}の生成がブロックされたか失敗しました：{1}",
+"ko": "{0} 생성이 막혔거나 실패했습니다: {1}"
+},
+"被擋下來或失敗": {
+"en": " was blocked or failed",
+"ja": "がブロックされたか失敗しました",
+"ko": " 생성이 막혔거나 실패했습니다"
+},
+"{0}/{1}步": {
+"en": "step {0}/{1}",
+"ja": "{0}/{1}ステップ",
+"ko": "{0}/{1}단계"
+},
+"產生圖片「{0}」存到{1}": {
+"en": "Generated image \"{0}\" to {1}",
+"ja": "画像「{0}」を生成して{1}に保存",
+"ko": "이미지 \"{0}\" 생성, {1}에 저장"
+},
+"產生圖片「": {
+"en": "Generated image \"",
+"ja": "画像「",
+"ko": "이미지 \""
+},
+"」存到": {
+"en": "\" to ",
+"ja": "」を保存：",
+"ko": "\" 저장: "
+},
+"產生影片「{0}」存到{1}": {
+"en": "Generated video \"{0}\" to {1}",
+"ja": "動画「{0}」を生成して{1}に保存",
+"ko": "동영상 \"{0}\" 생성, {1}에 저장"
+},
+"產生影片「": {
+"en": "Generated video \"",
+"ja": "動画「",
+"ko": "동영상 \""
+},
+"附件的路徑不對（要是工作資料夾uploads/裡的檔案）": {
+"en": "Invalid attachment path (must be a file in the work folder's uploads/)",
+"ja": "添付のパスが正しくありません（作業フォルダのuploads/内のファイルである必要があります）",
+"ko": "첨부 경로가 올바르지 않습니다(작업 폴더 uploads/ 안의 파일이어야 합니다)"
+},
+"\n……（較早的工具結果已省略，需要時重新讀取）": {
+"en": "\n... (earlier tool result omitted; read it again if needed)",
+"ja": "\n……（以前のツールの結果は省略。必要なら読み直してください）",
+"ko": "\n……(이전 도구 결과는 생략했습니다. 필요하면 다시 읽으세요)"
+},
+"（較早的圖片已省略）": {
+"en": " (earlier image omitted)",
+"ja": "（以前の画像は省略）",
+"ko": "(이전 이미지는 생략)"
+},
+"使用者：": {
+"en": "User: ",
+"ja": "ユーザー：",
+"ko": "사용자: "
+},
+"助理：": {
+"en": "Assistant: ",
+"ja": "アシスタント：",
+"ko": "어시스턴트: "
+},
+"好的，我照這份進度接著做。": {
+"en": "OK, I'll continue from this progress summary.",
+"ja": "わかりました。この進捗から続けます。",
+"ko": "알겠습니다. 이 진행 상황에서 이어서 하겠습니다."
+},
+"（使用者在任務進行中補充）{0}\n請把這條補充一起做完：已經做好的不用重做；跟之前的安排衝突時，以這條補充為準。": {
+"en": "(The user added this while the task was running) {0}\nPlease include it: don't redo finished work; where it conflicts with the earlier plan, this addition wins.",
+"ja": "（ユーザーがタスク実行中に補足）{0}\nこの補足も一緒に仕上げてください。済んだことはやり直さず、以前の段取りと矛盾する場合はこの補足を優先してください。",
+"ko": "(사용자가 작업 진행 중에 보충함) {0}\n이 보충도 함께 마무리하세요. 이미 한 것은 다시 하지 말고, 앞선 계획과 충돌하면 이 보충을 따르세요."
+},
+"使用者在任務進行中補充": {
+"en": "The user added this while the task was running",
+"ja": "ユーザーがタスク実行中に補足",
+"ko": "사용자가 작업 진행 중에 보충함"
+},
+"\n請把這條補充一起做完：已經做好的不用重做；跟之前的安排衝突時，以這條補充為準": {
+"en": "\nPlease include it: don't redo finished work; where it conflicts with the earlier plan, this addition wins",
+"ja": "\nこの補足も一緒に仕上げてください。済んだことはやり直さず、以前の段取りと矛盾する場合はこの補足を優先してください",
+"ko": "\n이 보충도 함께 마무리하세요. 이미 한 것은 다시 하지 말고, 앞선 계획과 충돌하면 이 보충을 따르세요"
+},
+"只能補充自己的任務": {
+"en": "You can only add to your own tasks",
+"ja": "補足できるのは自分のタスクだけです",
+"ko": "자신의 작업에만 보충할 수 있습니다"
+},
+"補充的內容是空的": {
+"en": "The addition is empty",
+"ja": "補足の内容が空です",
+"ko": "보충 내용이 비어 있습니다"
+},
+"補充最多{0}字": {
+"en": "Additions are limited to {0} characters",
+"ja": "補足は{0}文字までです",
+"ko": "보충은 최대 {0}자입니다"
+},
+"補充最多": {
+"en": "Additions are limited to ",
+"ja": "補足は最大",
+"ko": "보충은 최대 "
+},
+"只能撤回自己的補充": {
+"en": "You can only withdraw your own additions",
+"ja": "取り消せるのは自分の補足だけです",
+"ko": "자신의 보충만 취소할 수 있습니다"
+},
+"這條補充已經交給Agent了，撤不回來": {
+"en": "This addition was already given to the Agent and can't be withdrawn",
+"ja": "この補足はすでにAgentに渡ったため取り消せません",
+"ko": "이 보충은 이미 Agent에 전달되어 취소할 수 없습니다"
+},
+"讀不到參考圖{0}：{1}": {
+"en": "Couldn't read reference image {0}: {1}",
+"ja": "参照画像{0}を読めません：{1}",
+"ko": "참조 이미지 {0}을(를) 읽을 수 없습니다: {1}"
+},
+"讀不到參考圖": {
+"en": "Couldn't read reference image ",
+"ja": "参照画像を読めません",
+"ko": "참조 이미지를 읽을 수 없습니다 "
+},
+"・準備中": {
+"en": " · preparing",
+"ja": "・準備中",
+"ko": " · 준비 중"
+},
+"被擋下來或失敗：": {
+"en": " was blocked or failed: ",
+"ja": "がブロックされたか失敗しました：",
+"ko": " 생성이 막혔거나 실패했습니다: "
+},
+"任務已停止，產生到一半的已取消": {
+"en": "The task was stopped; the generation in progress was canceled",
+"ja": "タスクが停止したため、生成途中のものは取り消しました",
+"ko": "작업이 중지되어 생성 중이던 것을 취소했습니다"
+},
+"產生{0}沒有成功：": {
+"en": "Generating the {0} didn't succeed: ",
+"ja": "{0}の生成に成功しませんでした：",
+"ko": "{0} 생성에 실패했습니다: "
+},
+"沒有成功": {
+"en": " didn't succeed",
+"ja": "に成功しませんでした",
+"ko": " 실패했습니다"
+},
+"這台的代理版本較舊，還不能把產出放進工作資料夾；請管理者更新這台": {
+"en": "This machine's agent is too old to put generated files in the work folder; ask an admin to update it",
+"ja": "このマシンのエージェントは古く、生成物を作業フォルダに置けません。管理者に更新を依頼してください",
+"ko": "이 머신의 에이전트가 오래되어 생성물을 작업 폴더에 넣을 수 없습니다. 관리자에게 업데이트를 요청하세요"
+},
+"產好了，但放不進工作資料夾：{0}": {
+"en": "Generated, but couldn't put it in the work folder: {0}",
+"ja": "生成できましたが作業フォルダに置けませんでした：{0}",
+"ko": "생성했지만 작업 폴더에 넣지 못했습니다: {0}"
+},
+"產好了，但放不進工作資料夾": {
+"en": "Generated, but couldn't put it in the work folder",
+"ja": "生成できましたが作業フォルダに置けませんでした",
+"ko": "생성했지만 작업 폴더에 넣지 못했습니다"
+},
+"這張圖附在下一則訊息給你看": {
+"en": "The image is attached in the next message",
+"ja": "この画像は次のメッセージに添付しています",
+"ko": "이 이미지는 다음 메시지에 첨부했습니다"
+},
+"（圖片）": {
+"en": " (image)",
+"ja": "（画像）",
+"ko": "(이미지)"
+},
+"你負責整理工作紀錄。把下面這段Agent的工作過程寫成進度摘要，讓它接著把任務做完。要保留：使用者的原始要求與中途的補充、已經完成的步驟與結果、建立或修改過的檔案路徑、關鍵的數據與錯誤訊息與結論、還沒做完的事與下一步打算。用繁體中文（台灣用語）條列，1000字以內，只輸出摘要。": {
+"en": "You keep the work log. Turn the Agent's work below into a progress summary so it can finish the task. Keep: the user's original request and later additions, finished steps and results, paths of files created or changed, key figures, error messages and conclusions, what is left and the next step. Use a bulleted list under 1000 words and output only the summary.",
+"ja": "あなたは作業記録の整理担当です。下のAgentの作業過程を進捗の要約にまとめ、タスクを続けられるようにしてください。残すもの：ユーザーの元の依頼と途中の補足、完了した手順と結果、作成・変更したファイルのパス、重要な数値・エラーメッセージ・結論、残っている作業と次の予定。箇条書きで1000字以内、要約だけを出力してください。",
+"ko": "당신은 작업 기록 정리 담당입니다. 아래 Agent의 작업 과정을 진행 요약으로 정리해 작업을 이어서 끝낼 수 있게 하세요. 남길 것: 사용자의 원래 요청과 중간 보충, 끝낸 단계와 결과, 만들거나 바꾼 파일 경로, 핵심 수치·오류 메시지·결론, 남은 일과 다음 계획. 1000자 이내 글머리표로, 요약만 출력하세요."
+},
+"（使用者在任務進行中補充）": {
+"en": "(The user added this while the task was running) ",
+"ja": "（ユーザーがタスク実行中に補足）",
+"ko": "(사용자가 작업 진행 중에 보충함) "
+},
+"\n請把這條補充一起做完：已經做好的不用重做；跟之前的安排衝突時，以這條補充為準。": {
+"en": "\nPlease include it: don't redo finished work; where it conflicts with the earlier plan, this addition wins.",
+"ja": "\nこの補足も一緒に仕上げてください。済んだことはやり直さず、以前の段取りと矛盾する場合はこの補足を優先してください。",
+"ko": "\n이 보충도 함께 마무리하세요. 이미 한 것은 다시 하지 말고, 앞선 계획과 충돌하면 이 보충을 따르세요."
+},
+"任務已經結束了；要接著改請直接送出，會接在這件任務後面": {
+"en": "The task has ended; to keep changing it, just send, and it will follow on from this task",
+"ja": "タスクは終了しました。続けて変更するならそのまま送信してください。このタスクの続きになります",
+"ko": "작업이 끝났습니다. 이어서 고치려면 그냥 보내세요. 이 작업에 이어집니다"
+},
+"已經排了{0}條補充還沒交給Agent，等它看完再補": {
+"en": "{0} additions are already queued for the Agent; wait until it reads them",
+"ja": "まだAgentに渡っていない補足が{0}件あります。読み終わってから補足してください",
+"ko": "아직 Agent에 전달되지 않은 보충이 {0}개 있습니다. 다 본 뒤에 보충하세요"
+},
+"已經排了": {
+"en": "Already queued: ",
+"ja": "待機中の補足：",
+"ko": "이미 대기 중: "
+},
+"條補充還沒交給Agent，等它看完再補": {
+"en": " additions for the Agent; wait until it reads them",
+"ja": "件。読み終わってから補足してください",
+"ko": "개. 다 본 뒤에 보충하세요"
+},
+"沒有成功：": {
+"en": " didn't succeed: ",
+"ja": "に成功しませんでした：",
+"ko": " 실패했습니다: "
+},
+"產好了，但放不進工作資料夾：": {
+"en": "Generated, but couldn't put it in the work folder: ",
+"ja": "生成できましたが作業フォルダに置けませんでした：",
+"ko": "생성했지만 작업 폴더에 넣지 못했습니다: "
+},
+"這是圖片；": {
+"en": "This is an image; ",
+"ja": "これは画像です。",
+"ko": "이미지입니다. "
+},
+"已超過{0}分鐘上限，這一輪停在這裡；可以再接著交代": {
+"en": "Exceeded the {0}-minute limit; this round stops here. You can follow up with more instructions",
+"ja": "{0}分の上限を超えたため、このラウンドはここで止めます。続けて指示できます",
+"ko": "{0}분 상한을 넘어 이번 라운드는 여기서 멈춥니다. 이어서 지시할 수 있습니다"
+},
+"已超過": {
+"en": "Exceeded ",
+"ja": "上限超過：",
+"ko": "초과: "
+},
+"分鐘上限，這一輪停在這裡；可以再接著交代": {
+"en": "-minute limit; this round stops here. You can follow up with more instructions",
+"ja": "分の上限を超えたため、このラウンドはここで止めます。続けて指示できます",
+"ko": "분 상한을 넘어 이번 라운드는 여기서 멈춥니다. 이어서 지시할 수 있습니다"
+},
+"工作資料夾在另一台機器上，這裡打不開；請複製路徑到那台找": {
+"en": "The work folder is on another machine and can't be opened here; copy the path and find it there",
+"ja": "作業フォルダは別のマシンにあるためここでは開けません。パスをコピーしてそのマシンで探してください",
+"ko": "작업 폴더가 다른 머신에 있어 여기서 열 수 없습니다. 경로를 복사해 그 머신에서 찾으세요"
+},
+"要給工作資料夾裡的檔案路徑": {
+"en": "Give the path of a file in the work folder",
+"ja": "作業フォルダ内のファイルパスを指定してください",
+"ko": "작업 폴더 안의 파일 경로를 주세요"
+},
+"檔案在另一台機器上，這裡打不開": {
+"en": "The file is on another machine and can't be opened here",
+"ja": "ファイルは別のマシンにあるためここでは開けません",
+"ko": "파일이 다른 머신에 있어 여기서 열 수 없습니다"
+},
+"這台的代理版本較舊，還不能直接打開檔案；請管理者先更新這台": {
+"en": "This machine's agent is too old to open files directly; ask an admin to update it first",
+"ja": "このマシンのエージェントは古く、ファイルを直接開けません。先に管理者に更新を依頼してください",
+"ko": "이 머신의 에이전트가 오래되어 파일을 바로 열 수 없습니다. 먼저 관리자에게 업데이트를 요청하세요"
+},
+"畫面描述，英文效果通常比較好": {
+"en": "Image description; English usually works better",
+"ja": "画面の説明。英語のほうが通常うまくいきます",
+"ko": "화면 설명. 보통 영어가 더 잘 됩니다"
+},
+"不想出現的內容，可留空": {
+"en": "What should not appear; may be empty",
+"ja": "出てほしくない内容。空でも可",
+"ko": "나오지 않았으면 하는 내용. 비워도 됩니다"
+},
+"畫面比例，預設1:1": {
+"en": "Aspect ratio, default 1:1",
+"ja": "アスペクト比、既定は1:1",
+"ko": "화면 비율, 기본 1:1"
+},
+"張數1～4，預設1": {
+"en": "Number of images 1-4, default 1",
+"ja": "枚数1～4、既定は1",
+"ko": "장수 1~4, 기본 1"
+},
+"要修改的圖片在工作資料夾裡的相對路徑，可留空": {
+"en": "Relative path in the work folder of the image to edit; may be empty",
+"ja": "編集する画像の作業フォルダ内の相対パス。空でも可",
+"ko": "수정할 이미지의 작업 폴더 내 상대 경로. 비워도 됩니다"
+},
+"存到工作資料夾的哪裡，例：assets/hero.png 或 assets/（資料夾）；預設media/": {
+"en": "Where to save in the work folder, e.g. assets/hero.png or assets/ (a folder); default media/",
+"ja": "作業フォルダ内の保存先。例：assets/hero.png または assets/（フォルダ）。既定はmedia/",
+"ko": "작업 폴더 안의 저장 위치. 예: assets/hero.png 또는 assets/(폴더). 기본 media/"
+},
+"畫面與動作：誰在做什麼、鏡頭怎麼動、風格": {
+"en": "Scene and action: who does what, how the camera moves, style",
+"ja": "画面と動き：誰が何をするか、カメラの動き、スタイル",
+"ko": "장면과 동작: 누가 무엇을 하는지, 카메라 움직임, 스타일"
+},
+"橫式、直式或方形，預設橫式": {
+"en": "Landscape, portrait or square; default landscape",
+"ja": "横長、縦長、正方形。既定は横長",
+"ko": "가로, 세로 또는 정사각형. 기본 가로"
+},
+"長度（秒），預設2，越長越慢": {
+"en": "Length in seconds, default 2; longer is slower",
+"ja": "長さ（秒）、既定は2。長いほど遅い",
+"ko": "길이(초), 기본 2. 길수록 느립니다"
+},
+"第一格畫面的圖片在工作資料夾裡的相對路徑，可留空": {
+"en": "Relative path in the work folder of the first-frame image; may be empty",
+"ja": "最初のフレームにする画像の作業フォルダ内の相対パス。空でも可",
+"ko": "첫 프레임 이미지의 작업 폴더 내 상대 경로. 비워도 됩니다"
+},
+"存到工作資料夾的哪裡，例：media/intro.webm；預設media/": {
+"en": "Where to save in the work folder, e.g. media/intro.webm; default media/",
+"ja": "作業フォルダ内の保存先。例：media/intro.webm。既定はmedia/",
+"ko": "작업 폴더 안의 저장 위치. 예: media/intro.webm. 기본 media/"
+},
+"（使用者中途補充）{0}": {
+"en": "(User added mid-task) {0}",
+"ja": "（ユーザーが途中で補足）{0}",
+"ko": "(사용자가 중간에 보충) {0}"
+},
+"使用者中途補充": {
+"en": "User added mid-task",
+"ja": "ユーザーが途中で補足",
+"ko": "사용자가 중간에 보충"
+},
+"圖太大（超過8 MB），沒有附給你看": {
+"en": "The image is too large (over 8 MB) and wasn't attached for you",
+"ja": "画像が大きすぎる（8 MB超）ため添付していません",
+"ko": "이미지가 너무 커서(8 MB 초과) 첨부하지 않았습니다"
+},
+"這個模型看不懂圖，只知道檔案在這裡": {
+"en": "This model can't see images; it only knows the file is here",
+"ja": "このモデルは画像を読めないため、ファイルの場所だけ伝えています",
+"ko": "이 모델은 이미지를 볼 수 없어 파일 위치만 알려 줍니다"
+},
+"已經連續做了{0}步，先停在這裡；要接著做就送出「繼續」": {
+"en": "Did {0} steps in a row and paused here; send \"continue\" to keep going",
+"ja": "{0}ステップ続けたのでいったん止めました。続けるなら「続けて」と送ってください",
+"ko": "{0}단계를 연속으로 해서 여기서 멈췄습니다. 계속하려면 \"계속\"을 보내세요"
+},
+"已經連續做了": {
+"en": "Did ",
+"ja": "連続で",
+"ko": "연속으로 "
+},
+"步，先停在這裡；要接著做就送出「繼續」": {
+"en": " steps in a row and paused here; send \"continue\" to keep going",
+"ja": "ステップ続けたのでいったん止めました。続けるなら「続けて」と送ってください",
+"ko": "단계를 해서 여기서 멈췄습니다. 계속하려면 \"계속\"을 보내세요"
+},
+"上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息：{0}": {
+"en": "Not enough context: it still doesn't fit after compacting. Split this round into smaller requests, or raise the model's context length on the Run page. Their message: {0}",
+"ja": "コンテキスト不足：圧縮しても収まりません。このラウンドを小さく分けて指示するか、「実行」でこのモデルのコンテキスト長を大きくしてください。相手のメッセージ：{0}",
+"ko": "컨텍스트 부족: 압축해도 들어가지 않습니다. 이번 라운드를 더 작게 나눠 지시하거나 \"실행\"에서 이 모델의 컨텍스트 길이를 늘리세요. 상대 메시지: {0}"
+},
+"上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息": {
+"en": "Not enough context: it still doesn't fit after compacting. Split this round into smaller requests, or raise the model's context length on the Run page. Their message",
+"ja": "コンテキスト不足：圧縮しても収まりません。このラウンドを小さく分けて指示するか、「実行」でこのモデルのコンテキスト長を大きくしてください。相手のメッセージ",
+"ko": "컨텍스트 부족: 압축해도 들어가지 않습니다. 이번 라운드를 더 작게 나눠 지시하거나 \"실행\"에서 이 모델의 컨텍스트 길이를 늘리세요. 상대 메시지"
+},
+"沒有檔案內容": {
+"en": "No file content",
+"ja": "ファイルの内容がありません",
+"ko": "파일 내용이 없습니다"
+},
+"一個附件最大{0} MB": {
+"en": "Each attachment is limited to {0} MB",
+"ja": "添付は1つ{0} MBまでです",
+"ko": "첨부는 하나에 최대 {0} MB입니다"
+},
+"一個附件最大": {
+"en": "Each attachment is limited to ",
+"ja": "添付は1つ最大",
+"ko": "첨부는 하나에 최대 "
+},
+"這台的代理版本較舊，還不能附檔案給Agent；請管理者先更新這台": {
+"en": "This machine's agent is too old to take attachments for the Agent; ask an admin to update it first",
+"ja": "このマシンのエージェントは古く、Agentにファイルを添付できません。先に管理者に更新を依頼してください",
+"ko": "이 머신의 에이전트가 오래되어 Agent에 파일을 첨부할 수 없습니다. 먼저 관리자에게 업데이트를 요청하세요"
+},
+"（內容已省略）": {
+"en": "(content omitted)",
+"ja": "（内容は省略）",
+"ko": "(내용 생략)"
+},
+"（使用者中途補充）": {
+"en": "(User added mid-task) ",
+"ja": "（ユーザーが途中で補足）",
+"ko": "(사용자가 중간에 보충) "
+},
+"上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息：": {
+"en": "Not enough context: it still doesn't fit after compacting. Split this round into smaller requests, or raise the model's context length on the Run page. Their message: ",
+"ja": "コンテキスト不足：圧縮しても収まりません。このラウンドを小さく分けて指示するか、「実行」でこのモデルのコンテキスト長を大きくしてください。相手のメッセージ：",
+"ko": "컨텍스트 부족: 압축해도 들어가지 않습니다. 이번 라운드를 더 작게 나눠 지시하거나 \"실행\"에서 이 모델의 컨텍스트 길이를 늘리세요. 상대 메시지: "
+},
+"只能匯入主控台帳號家目錄": {
+"en": "You can only import from the console account's home folder",
+"ja": "インポートできるのはコンソールアカウントのホームフォルダ配下だけです",
+"ko": "콘솔 계정의 홈 폴더에서만 가져올 수 있습니다"
+},
+"底下的資料夾": {
+"en": " subfolders",
+"ja": "配下のフォルダ",
+"ko": " 아래의 폴더"
+},
+"只能匯入主控台帳號家目錄（": {
+"en": "You can only import folders under the console account's home folder (",
+"ja": "インポートできるのはコンソールアカウントのホームフォルダ（",
+"ko": "콘솔 계정의 홈 폴더("
+},
+"）底下的資料夾": {
+"en": ")",
+"ja": "）配下のフォルダだけです",
+"ko": ") 아래의 폴더만 가져올 수 있습니다"
+},
+"檔名不能有 / \\ : * ? \" < > | 與控制字元，不能以點開頭，最多120字": {
+"en": "File names can't contain / \\ : * ? \" < > | or control characters, can't start with a dot, and are limited to 120 characters",
+"ja": "ファイル名に / \\ : * ? \" < > | と制御文字は使えず、ドットで始められません。最大120文字です",
+"ko": "파일 이름에 / \\ : * ? \" < > | 와 제어 문자를 쓸 수 없고 점으로 시작할 수 없으며 최대 120자입니다"
+},
+"產出編號不對": {
+"en": "Invalid output ID",
+"ja": "生成物の番号が正しくありません",
+"ko": "생성물 번호가 올바르지 않습니다"
+},
+"產出的檔案太大，放不進工作資料夾": {
+"en": "The generated file is too large for the work folder",
+"ja": "生成ファイルが大きすぎて作業フォルダに置けません",
+"ko": "생성된 파일이 너무 커서 작업 폴더에 넣을 수 없습니다"
+},
+"檔案內容不是有效的base64": {
+"en": "File content isn't valid base64",
+"ja": "ファイルの内容が有効なbase64ではありません",
+"ko": "파일 내용이 올바른 base64가 아닙니다"
+},
+"同名的附件太多了，請先改檔名": {
+"en": "Too many attachments with this name; rename the file first",
+"ja": "同じ名前の添付が多すぎます。先にファイル名を変えてください",
+"ko": "같은 이름의 첨부가 너무 많습니다. 먼저 파일 이름을 바꾸세요"
+},
+"第幾張要是數字": {
+"en": "The image index must be a number",
+"ja": "何枚目かは数字で指定してください",
+"ko": "몇 번째 이미지인지는 숫자여야 합니다"
+},
+"只能用預設程式打開網頁、圖片、文件這類檔案": {
+"en": "Only web pages, images and documents can be opened with the default app",
+"ja": "既定のアプリで開けるのはWebページ、画像、文書などのファイルだけです",
+"ko": "기본 프로그램으로는 웹 페이지, 이미지, 문서 같은 파일만 열 수 있습니다"
 }
 }
