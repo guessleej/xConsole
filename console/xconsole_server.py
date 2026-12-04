@@ -125,6 +125,8 @@ USER_ROUTES = [
     ("POST", r"/api/schedules/[0-9a-f]{12}/(delete|run|stop|toggle)"),
     ("POST", r"/api/push/[0-9a-f]{12}/(delete|test)"),
     ("POST", r"/api/node/[\w.-]+/chat/[\w.-]+"),
+    ("GET", r"/api/node/[\w.-]+/signal"),            # 受管機器前的人請求協助（清單 #23）
+    ("POST", r"/api/node/[\w.-]+/signal"),
     ("POST", r"/api/node/[\w.-]+/agent/(folders/create|fs/list|fs/read)"),
     ("POST", r"/api/node/[\w.-]+/sd/(generate|admit|folder/open)"),
     ("POST", r"/api/node/[\w.-]+/sd/jobs/[0-9a-f]{8}/(cancel|delete)"),
@@ -133,7 +135,7 @@ USER_ROUTES = [
 ]
 # 檢視（清單 #10）：使用者能用的，再加上看得到機器狀態與群組（唯讀）。檔案瀏覽、API串接、記錄頁不給
 VIEWER_ROUTES = [
-    ("GET", r"/api/(groups|catalog)"),
+    ("GET", r"/api/(groups|catalog|signals)"),
     ("GET", r"/api/groups/[0-9a-f]{8}/(history|plan)"),
     ("GET", r"/api/node/[\w.-]+/(state|counters|live|machine|library|recommend|llama/args|(llama|sd)/build(/progress)?|desktop/status)"),
     ("GET", r"/api/node/[\w.-]+/(logs|catalog)/[\w.-]+"),
@@ -146,6 +148,7 @@ OPERATOR_ROUTES = [
     ("POST", r"/api/node/[\w.-]+/slots/add"),         # 只限空欄位：這台還沒有欄位時，按「啟動模型」會先自動建一格
     ("POST", r"/api/groups/[0-9a-f]{8}/(update|rollback)"),
     ("POST", r"/api/groups/[0-9a-f]{8}/rejoin/[\w.-]{1,64}/(approve|reject)"),   # 那間教室的老師也能核准接回
+    ("POST", r"/api/signals/[\w.-]+/\d{1,9}-\d{1,12}"),     # 老師或維運標「處理中」「已處理」
 ]
 ROLES = ("admin", "operator", "viewer", "user")
 ROLE_NAMES = {"admin": "管理員", "operator": "維運", "viewer": "檢視", "user": "使用者"}
@@ -627,6 +630,67 @@ def chats_cleared_note():
     """給對話頁：最近一次被管理者清除的時間與則數（7天內才顯示）。"""
     recs = [r for r in (fleet().get("chats_cleared") or {}).values() if time.time() - r.get("at", 0) < 7 * 86400]
     return max(recs, key=lambda r: r["at"]) if recs else None
+
+
+# ---- 使用者請求協助（清單 #23）
+# 受管機器前的人在桌面App按「請求協助」，經本機通道交給系統代理排著；這裡每隔一段時間向各台收一次，
+# 管理者在畫面上標「處理中」「已處理」，再寫回那台，App看得到進度。
+SIGNALS_EVERY = 20
+SIG_STATES = ("sent", "seen", "done")
+
+
+def _sig_ok(x):
+    return (isinstance(x, dict) and isinstance(x.get("seq"), int) and not isinstance(x["seq"], bool)
+            and isinstance(x.get("at"), (int, float)) and isinstance(x.get("who"), str) and len(x["who"]) <= 64
+            and isinstance(x.get("text"), str) and len(x["text"]) <= 200 and x.get("state") in SIG_STATES)
+
+
+def _signals_pull(node):
+    nid = node["id"]
+    after = STORE.signal_cursor(nid)
+    code, got = call_node(nid, f"/signals?after={after}", timeout=10)
+    if code == 200 and isinstance(got, dict) and isinstance(got.get("seq"), int) and got["seq"] < after:
+        code, got = call_node(nid, "/signals?after=0", timeout=10)      # 那台重裝過，編號從頭算
+    if code != 200 or not isinstance(got, dict) or not isinstance(got.get("seq"), int):
+        return
+    new = STORE.signal_take(nid, got["seq"], [x for x in got.get("items") or [] if _sig_ok(x)])
+    if new:
+        STORE.audit("系統", "", "signal.received", nid, True, {"count": new})
+
+
+def signals_check():
+    nodes = [n for n in fleet()["nodes"] if n.get("link") != "user"]     # 經本機通道接上的是桌面版自己那台，收的是主控台
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        list(ex.map(_signals_pull, nodes))
+    for r in STORE.signal_unsynced():
+        _signal_push(r)
+
+
+def _signal_push(r):
+    code, _ = call_node(r["node"], "/signals/mark", "POST", {"seq": r["seq"], "at": r["at"], "state": r["state"], "by": r["by"]},
+                        timeout=8)
+    if code in (200, 404):                      # 404：那台已經沒有這筆（被擠掉或清除），不必再送
+        STORE.signal_synced(r["node"], r["seq"], r["at"])
+    return code == 200
+
+
+def signals_worker():
+    while True:
+        try:
+            signals_check()
+        except Exception:  # noqa: BLE001  # 這一輪收不到就算了，下一輪再收
+            print("收求助時出錯：\n" + traceback.format_exc(), flush=True)
+        time.sleep(SIGNALS_EVERY)
+
+
+def signals_view(scope):
+    cfg = fleet()
+    nodes = {n["id"]: n for n in cfg["nodes"] if scope is None or node_group_id(n["id"], cfg) in scope}
+    rows = [dict(r, name=nodes[r["node"]]["name"], group=nodes[r["node"]].get("group") or groups.DEFAULT)
+            for r in STORE.signal_rows(None if scope is None else list(nodes)) if r["node"] in nodes]
+    for r in rows:
+        r.pop("synced", None)
+    return {"items": rows, "open": sum(r["state"] != "done" for r in rows)}
 
 
 def purge_sd_jobs(username):
@@ -6304,6 +6368,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"nodes": out})
         if path == "/api/fleet":
             return self._json(200, fleet_state(self.scope))
+        if path == "/api/signals":
+            return self._json(200, signals_view(self.scope))
         if path == "/api/nodes/join-codes":
             return self._json(200, {"codes": JOINS.listing()})
         m = re.fullmatch(r"/api/nodes/join-code/([0-9a-f]{12})", path)
@@ -6508,6 +6574,9 @@ class Handler(BaseHTTPRequestHandler):
             if code == 200 and not m.group(2) and not self.is_admin and isinstance(out, dict):
                 out = {**out, "jobs": [j for j in out.get("jobs") or [] if isinstance(j, dict) and j.get("by") == self.user]}
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/signal", path)
+        if m:
+            return self._json(*call_node(m.group(1), "/signal", timeout=10))
         m = re.fullmatch(r"/api/node/([\w.-]+)/(state|counters|live)", path)
         if m:
             return self._json(*call_node(m.group(1), "/" + m.group(2)))
@@ -6830,6 +6899,7 @@ class Handler(BaseHTTPRequestHandler):
                 LINK.forget(nid)
                 RING.forget(nid)
                 dropped = STORE.safety_cancel_node(nid, self.user)
+                STORE.signal_forget(nid)
                 self._audit("node.remove", nid, True, {"name": node["name"], "host": node["host"], "safety_canceled": dropped})
                 return self._json(200, {"ok": True})
             name = str(body.get("name", node["name"]) or "").strip()
@@ -7446,6 +7516,26 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/chat/([\w.-]+)", path)
         if m:
             return self._chat(m.group(1), m.group(2), body)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/signal", path)
+        if m:
+            text = body.get("text", "")
+            code, out = call_node(m.group(1), "/signal", "POST", {"text": text if isinstance(text, str) else ""}, timeout=10)
+            self._audit("signal.send", m.group(1), code == 200)          # 求助的內容不寫進稽核
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/signals/([\w.-]+)/(\d{1,9})-(\d{1,12})", path)
+        if m:
+            nid, seq, at = m.group(1), int(m.group(2)), int(m.group(3))
+            if body.get("state") not in SIG_STATES[1:]:
+                return self._json(400, {"error": "狀態只能是 seen（處理中）或 done（已處理）"})
+            if not self._in_scope(nid):
+                return self._json(404, {"error": "沒有這筆求助"})
+            got = STORE.signal_set(nid, seq, at, body["state"], self.user)
+            if got is None:
+                return self._json(404, {"error": "沒有這筆求助"})
+            self._audit("signal." + body["state"], f"{nid}/{seq}", True)
+            row = {"node": nid, "seq": seq, "at": at, "state": body["state"], "by": self.user}
+            synced = bool(got) and _signal_push(row)      # 那台連不上就由背景下一輪再送
+            return self._json(200, {"ok": True, "changed": bool(got), "synced": synced})
         if path == "/api/assistant":
             return self._assist(body)
         if path == "/api/assistant/continue":
@@ -8074,6 +8164,7 @@ def main():
     if DESKTOP:
         threading.Thread(target=chats_clear_worker, daemon=True).start()
     threading.Thread(target=upd_worker, daemon=True).start()
+    threading.Thread(target=signals_worker, daemon=True).start()
     threading.Thread(target=MIRROR.worker, daemon=True).start()
     threading.Thread(target=issue_worker, daemon=True).start()
     ALIGN_WAKE.set()
