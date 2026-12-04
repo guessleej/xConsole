@@ -11,8 +11,10 @@
 """
 import base64
 import io
+import inspect
 import json
 import os
+import secrets
 import socket
 import sys
 import tempfile
@@ -24,6 +26,7 @@ import zipfile
 
 TMP = tempfile.mkdtemp(prefix="xc-agentskills-")
 os.environ["XCONSOLE_HOME"] = TMP
+os.environ["HOME"] = TMP          # 資料夾匯入只收家目錄底下的
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "agent")]
 import xconsole_server as x  # noqa: E402
@@ -91,8 +94,7 @@ def fake_call_node(node_id, path, method="GET", body=None, timeout=40):
     if path == "/agent/fs/edit":
         return A.agent_edit(b.get("folder"), b.get("path"), b.get("old"), b.get("new"), b.get("replace_all") is True)
     if path == "/agent/fs/search":
-        return A.agent_search(b.get("folder"), b.get("pattern"), b.get("path") or "", b.get("regex") is True, b.get("ext") or "",
-                              b.get("case") is True)
+        return A.agent_search(b.get("folder"), b.get("pattern"), b.get("path") or "", b.get("ext") or "", b.get("case") is True)
     if path == "/agent/exec":
         EXEC.append(b.get("cmd"))
         return A.agent_exec(b.get("folder"), b.get("cmd"), b.get("timeout"))
@@ -281,6 +283,12 @@ def skills_part():
     check("  xConsole自己的狀態資料夾不能匯入", st == 400 and "金鑰" in o.get("error", ""), o)
     st, o = ADMIN.req("POST", "/api/agent/skills/import", {"kind": "folder", "path": TMP})
     check("  包住狀態資料夾的上層也不能匯入", st == 400, o)
+    outside = tempfile.mkdtemp(prefix="xc-outside-", dir=os.path.dirname(TMP))
+    os.makedirs(os.path.join(outside, "s"))
+    open(os.path.join(outside, "s", "SKILL.md"), "w", encoding="utf-8").write("---\nname: s\n---\nx\n")
+    for bad in (outside, "/etc", "../" + os.path.basename(outside)):
+        st, o = ADMIN.req("POST", "/api/agent/skills/import", {"kind": "folder", "path": bad})
+        check(f"  家目錄以外的資料夾不能匯入：{bad}", st == 400 and "家目錄" in o.get("error", ""), o)
 
 
 def agent_part(model):
@@ -299,8 +307,8 @@ def agent_part(model):
     check("search_files：找得到內容、回檔案與行號、不分大小寫", code == 200 and {"path": "src/app.py", "line": 3, "text": "def Hello():"} in o["hits"], o)
     check("  跳過二進位檔", "data.bin" not in paths and o["skipped"]["binary"] == 1, o)
     check("  不跟著符號連結走出工作資料夾", not any(p.startswith("escape") for p in paths), paths)
-    code, o = A.agent_search("proj", r"def \w+\(", regex=True)
-    check("  正規式", code == 200 and [h["line"] for h in o["hits"]] == [3], o)
+    code, o = A.agent_search("proj", "def hello(")
+    check("  括號這類符號當一般文字比對（不收正規式）", code == 200 and [h["line"] for h in o["hits"]] == [3], o)
     code, o = A.agent_search("proj", "hello", case=True)
     check("  分大小寫", code == 200 and not o["hits"], o)
     code, o = A.agent_search("proj", "app", ext="md")
@@ -312,10 +320,10 @@ def agent_part(model):
         check(f"  跳不出工作資料夾：{rel}", code == 400, (code, o))
     code, o = A.agent_search("proj", "hello", rel="escape")
     check("  指到工作資料夾外的符號連結也擋", code == 400, (code, o))
-    code, o = A.agent_search("proj", "(a+)+$", regex=True)
-    check("  擋巢狀重複的正規式（會跑很久）", code == 400 and "巢狀" in o["error"], o)
-    code, o = A.agent_search("proj", "[", regex=True)
-    check("  正規式寫錯講清楚", code == 400 and "正規式" in o["error"], o)
+    code, o = A.agent_search("proj", "(a+)+$")
+    check("  會讓正規式回溯卡死的寫法只當文字，馬上回來", code == 200 and not o["hits"], o)
+    check("  搜尋不用正規式（模型給的正規式可能卡死代理）", "re.compile" not in inspect.getsource(A.agent_search)
+          and "regex" not in inspect.signature(A.agent_search).parameters)
 
     # ================================================================ AGENTS.md帶進系統提示、截斷
     head, tail = "## 需求清單\n- [x] 首頁\n- [ ] 深色模式\n", "最後一行的暗號ZZQ"
@@ -434,8 +442,9 @@ def user_part(model):
     st, o = ADMIN.req("POST", "/api/users/create", {"username": "stu@cloudinfo.com.tw", "display": "stu", "role": "user", "scope": []})
     u = Client()
     u.req("POST", "/api/login", {"username": "stu@cloudinfo.com.tw", "password": o["password"]})
-    u.req("POST", "/api/account/password", {"old": o["password"], "new": "student-pass-2026x"})
-    u.req("POST", "/api/login", {"username": "stu@cloudinfo.com.tw", "password": "student-pass-2026x"})
+    new_pw = secrets.token_urlsafe(18)
+    u.req("POST", "/api/account/password", {"old": o["password"], "new": new_pw})
+    u.req("POST", "/api/login", {"username": "stu@cloudinfo.com.tw", "password": new_pw})
     st, o = u.req("GET", "/api/agent/skills")
     names = [r["name"] for r in o.get("items") or []]
     check("一般使用者：看得到啟用的技能、看不到停用的、不能管理", st == 200 and "pdf-helper" in names and "xlsx" not in names

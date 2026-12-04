@@ -3975,17 +3975,15 @@ AGENT_MEMORY_NAMES = ("AGENTS.md", "agents.md", "AGENT.md", "agent.md")
 AGENT_MEMORY_CHARS = 12000           # 帶進系統提示的上限：本機模型的上下文常常只有32K token
 AGENT_MEMORY_SAVE = 256 << 10        # 網頁上編輯AGENTS.md一次最多存這麼多
 AGENT_PAST_CHARS = 6000              # /init帶給模型的以前任務紀錄
-_MEM_TODO = re.compile(r"^\s*[-*]\s+\[( |x|X)\]\s+(.+?)\s*$", re.M)
 AGENT_MORE_TOOLS = [
     {"type": "function", "function": {
         "name": "search_files",
-        "description": "在工作資料夾裡找檔名與檔案內容，回「檔案:行號: 那一行」。預設當一般文字、不分大小寫；"
-                       "regex=true才當正規式。會跳過二進位檔、太大的檔與node_modules這類資料夾",
+        "description": "在工作資料夾裡找檔名與檔案內容（一般文字，預設不分大小寫），回「檔案:行號: 那一行」。"
+                       "要用正規式請改用run_command執行grep。會跳過二進位檔、太大的檔與node_modules這類資料夾",
         "parameters": {"type": "object", "properties": {
-            "pattern": {"type": "string", "description": "要找的文字或正規式"},
+            "pattern": {"type": "string", "description": "要找的文字"},
             "path": {"type": "string", "description": "只在這個子資料夾裡找，空白＝整個工作資料夾"},
             "file_types": {"type": "string", "description": "只找這些副檔名，逗號分隔，例：py,js"},
-            "regex": {"type": "boolean", "description": "pattern當正規式，預設false"},
             "case_sensitive": {"type": "boolean", "description": "分大小寫，預設false"}},
             "required": ["pattern"]}}},
     {"type": "function", "function": {
@@ -4027,9 +4025,22 @@ def agent_tools_for(t):
     return tools
 
 
+def _mem_todo(text):
+    """AGENTS.md裡的核取清單「- [x] …」「- [ ] …」→ [(勾選記號, 內容)]。逐行切字串，不用會回溯的正規式。"""
+    out = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s[:1] not in ("-", "*") or len(s) < 6 or s[1] not in (" ", "\t"):
+            continue
+        s = s[1:].lstrip()
+        if len(s) >= 4 and s[0] == "[" and s[2] == "]" and s[1] in (" ", "x", "X") and s[3] in (" ", "\t") and s[4:].strip():
+            out.append((s[1], s[4:].strip()))
+    return out
+
+
 def memory_info(name, text, size=None, cut=False):
     """AGENTS.md的內容與需求清單的完成狀況（「- [x]」完成、「- [ ]」待完成）。"""
-    items = _MEM_TODO.findall(text)
+    items = _mem_todo(text)
     todo = [x.strip()[:200] for mark, x in items if mark == " "]
     return {"name": name, "content": text, "size": len(text.encode("utf-8")) if size is None else size, "truncated": bool(cut),
             "done": sum(1 for mark, _ in items if mark != " "), "open": len(todo), "todo": todo[:6]}
@@ -4106,7 +4117,7 @@ def agent_tool_more(t, name, args):
         pattern = str(args.get("pattern") or "")
         code, out = call_node(t.node, "/agent/fs/search", "POST", {
             "folder": t.folder, "pattern": pattern, "path": str(args.get("path") or ""), "ext": str(args.get("file_types") or ""),
-            "regex": args.get("regex") in (True, "true", 1), "case": args.get("case_sensitive") in (True, "true", 1)}, timeout=60)
+            "case": args.get("case_sensitive") in (True, "true", 1)}, timeout=60)
         if code == 404 and out.get("error") == "找不到":
             return {"error": "這台的代理版本較舊，還沒有search_files；這次請改用list_files與read_file，並請管理者更新這台"}
         if code != 200:
@@ -5354,7 +5365,7 @@ class Handler(BaseHTTPRequestHandler):
                 made = SKILLS.import_zip(base64.b64decode(raw, validate=True), self.user, target)
             elif kind == "folder":
                 target = str(body.get("path") or "").strip()[:500]
-                made = SKILLS.import_dir(target, self.user, deny=(STATE_DIR,))
+                made = SKILLS.import_dir(target, self.user, os.path.expanduser("~"), deny=(STATE_DIR,))
             else:
                 return 400, {"error": "匯入來源只有GitHub網址、zip檔與主控台上的資料夾"}
         except (agentskills.SkillError, chattools.FetchError) as exc:

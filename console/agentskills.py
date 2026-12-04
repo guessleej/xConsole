@@ -185,10 +185,14 @@ def zip_entries(data, sub="", strip_top=False):
     return out, roots
 
 
-def dir_entries(path, deny=()):
-    """主控台上的一個資料夾 → {相對路徑: 位元組}，只讀技能資料夾裡的檔。不跟著符號連結、跳過隱藏檔與套件資料夾。"""
-    path = os.path.realpath(os.path.expanduser(str(path or "").strip()))
-    if not os.path.isabs(path) or not os.path.isdir(path):
+def dir_entries(path, root, deny=()):
+    """主控台上的一個資料夾 → {相對路徑: 位元組}，只讀技能資料夾裡的檔。不跟著符號連結、跳過隱藏檔與套件資料夾。
+    只收root（主控台帳號的家目錄）底下的資料夾：管理員打錯路徑也碰不到/etc這類系統位置。"""
+    root = os.path.realpath(root)
+    path = os.path.realpath(os.path.join(root, os.path.expanduser(str(path or "").strip())))
+    if not path.startswith(root + os.sep):
+        raise SkillError(f"只能匯入主控台帳號家目錄（{root}）底下的資料夾")
+    if not os.path.isdir(path):
         raise SkillError("主控台這台沒有這個資料夾（請寫完整路徑）")
     for d in deny:
         d = os.path.realpath(d)
@@ -329,8 +333,8 @@ class Skills:
         fname = os.path.basename(str(name_hint or "").replace("\\", "/"))[:120]
         return self.install(entries, roots, {"kind": "zip", "name": fname, "name_hint": re.sub(r"\.zip$", "", fname, flags=re.I)}, by)
 
-    def import_dir(self, path, by, deny=()):
-        entries, roots, full = dir_entries(path, deny)
+    def import_dir(self, path, by, root, deny=()):
+        entries, roots, full = dir_entries(path, root, deny)
         return self.install(entries, roots, {"kind": "folder", "path": full, "name_hint": os.path.basename(full)}, by)
 
     def import_github(self, url, by, download):
@@ -359,11 +363,19 @@ class Skills:
                 return None
             rows.remove(r)
             self._save(rows)
-            shutil.rmtree(os.path.join(self.root, sid), ignore_errors=True)
+            shutil.rmtree(self._dir(r["id"]), ignore_errors=True)
             return r
 
+    def _dir(self, sid):
+        """技能存放的資料夾：編號只收十二位十六進位，正規化後一定要在技能根目錄裡。"""
+        root = os.path.realpath(self.root)
+        base = os.path.realpath(os.path.join(root, str(sid)))
+        if not ID_RX.fullmatch(str(sid)) or not base.startswith(root + os.sep):
+            raise SkillError("技能編號不對")
+        return base
+
     def _files(self, sid):
-        base = os.path.join(self.root, sid)
+        base = self._dir(sid)
         out = []
         for dp, _dns, fns in os.walk(base):
             for f in fns:
