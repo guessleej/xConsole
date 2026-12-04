@@ -150,7 +150,7 @@ function schedCard(t, d, open, reload) {
   top.append(title, sw);
   c.appendChild(top);
   const chans = t.channels.map((id) => d.channels.find((x) => x.id === id)?.name).filter(Boolean);
-  c.appendChild(el("p", "small", `模型：${t.model}${t.web ? "・可聯網" : ""}${chans.length ? `・推送到${chans.join("、")}` : "・只存成對話"}`));
+  c.appendChild(el("p", "small", `模型：${t.model}${t.web ? "・可聯網" : ""}${t.mcp ? "・可用MCP工具" : ""}${chans.length ? `・推送到${chans.join("、")}` : "・只存成對話"}`));
   const last = t.runs[0];
   if (last) c.appendChild(el("p", "small " + (last.ok ? "ok-t" : "bad-t"), `上次${fmtWhen(last.ts)}${last.manual ? "（手動）" : ""}：${last.ok ? "完成" : "沒有完成，" + (last.error || "")}`));
   const row = el("div", "slot-actions");
@@ -183,7 +183,7 @@ function schedRuns(t) {
     dd.open = i === 0;
     dd.appendChild(el("summary", null, `${fmtWhen(r.ts)}${r.manual ? "・手動" : ""}・${r.ok ? "完成" : "沒有完成"}${r.secs != null ? `・${r.secs}秒` : ""}${r.model ? `・${r.model}` : ""}`));
     if (r.error) dd.appendChild(el("p", "note bad", r.error));
-    if (r.steps?.length) dd.appendChild(el("p", "small muted", "用了：" + r.steps.map((s) => (TOOL_LABEL[s.tool] || s.tool) + (s.error ? "（失敗）" : "")).join("、")));
+    if (r.steps?.length) dd.appendChild(el("p", "small muted", "用了：" + r.steps.map((s) => (s.label || TOOL_LABEL[s.tool] || s.tool) + (s.error ? "（失敗）" : "")).join("、")));
     (r.pushes || []).forEach((p) => dd.appendChild(el("p", "small " + (p.ok ? "ok-t" : "bad-t"), `推送到${p.name}：${p.ok ? "成功" : p.error}`)));
     if (r.result) dd.appendChild(mdBlock(r.result));
     if (r.chat) dd.appendChild(el("p", "small muted", "這次的結果也存在對話頁的「定時任務」分類，可以接著問。"));
@@ -251,6 +251,9 @@ function openSchedEditor(t, reload, fromTemplate) {
     return [l, cb];
   };
   const [webL, web] = check("允許聯網搜尋與讀網頁", t?.web, d.search ? "" : "（管理者還沒設定搜尋服務，只能讀指定的網頁）");
+  // 到點執行時沒有人在電腦前按允許：只會用到管理員設成「呼叫前不詢問」的MCP服務
+  const [mcpL, mcpC] = check("允許使用MCP工具", t?.mcp, d.mcp_auto?.length ? `（會用到：${d.mcp_auto.join("、")}）`
+    : "（目前沒有設成「呼叫前不詢問」的MCP服務，勾了也沒有工具可用）");
   const [saveL, saveC] = check("結果存成對話（可以接著問）", t?.save_chat !== false);
   const [failL, failC] = check("沒有完成時也推送通知", t?.notify_fail !== false);
   const [autoL, autoC] = check("模型沒在跑就自動啟動（最多等10分鐘）", t?.auto_start);
@@ -265,13 +268,13 @@ function openSchedEditor(t, reload, fromTemplate) {
   body.append(fieldBox("名稱", name), fieldBox("要模型做什麼", prompt, "寫清楚要查什麼、要什麼格式；這段會原樣交給模型。"),
     fieldBox("什麼時候跑", ruleRow, "照主控台這台的時間；主控台關機錯過的，12小時內開機會補跑一次。"), fieldBox("用哪個模型", tgt),
     el("div", "sched-checks"), fieldBox("推送到", chanBox));
-  body.querySelector(".sched-checks").append(webL, saveL, failL, ...(d.may_operate ? [autoL, stopL] : []));
+  body.querySelector(".sched-checks").append(webL, mcpL, saveL, failL, ...(d.may_operate ? [autoL, stopL] : []));
   const collect = () => {
     const k = kind.value;
     const rule = k === "daily" ? { kind: k, time: tm.value } : k === "weekly" ? { kind: k, time: tm.value, days: dayBoxes.map((cb, i) => (cb.checked ? i : -1)).filter((i) => i >= 0) }
       : k === "every" ? { kind: k, minutes: Math.round(Number(everyN.value) * Number(everyU.value)) } : { kind: k, at: Math.floor(new Date(at.value).getTime() / 1000) };
     return { ...(editing ? { id: t.id } : {}), name: name.value, prompt: prompt.value, rule, enabled: editing ? t.enabled : true,
-      target: targets.find((x) => x.key === tgt.value)?.target, web: web.checked, save_chat: saveC.checked, notify_fail: failC.checked,
+      target: targets.find((x) => x.key === tgt.value)?.target, web: web.checked, mcp: mcpC.checked, save_chat: saveC.checked, notify_fail: failC.checked,
       ...(d.may_operate ? { auto_start: autoC.checked, auto_stop: stopC.checked } : {}),
       channels: chanCbs.filter(([, cb]) => cb.checked).map(([id]) => id) };
   };
