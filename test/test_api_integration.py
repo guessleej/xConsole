@@ -76,10 +76,9 @@ def plain(port, path, key=""):
 
 
 def unit_file():
-    """單元檔要放在 systemd 使用者管理員讀的家目錄：CI runner 會把 HOME 改到別處。"""
-    env = subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True, text=True).stdout
-    home = next((ln[5:] for ln in env.splitlines() if ln.startswith("HOME=")), os.path.expanduser("~"))
-    d = os.path.join(home, ".config", "systemd", "user")
+    """測試用的單元放執行期目錄：CI runner 看不到真正的家目錄，systemd 也讀這裡，重開機就消失。"""
+    run = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    d = os.path.join(run, "systemd", "user")
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, UNIT)
 
