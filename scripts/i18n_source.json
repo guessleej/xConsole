@@ -22808,7 +22808,39 @@
 "pattern": false
 },
 {
+"zh": "；顯卡功耗上限沒有全部設好：{0}",
+"pattern": true
+},
+{
+"zh": "顯卡功耗上限沒有全部設好",
+"pattern": false
+},
+{
 "zh": "設定不同",
+"pattern": false
+},
+{
+"zh": "；顯卡功耗上限設定中",
+"pattern": false
+},
+{
+"zh": "；顯卡功耗上限不支援：{0}",
+"pattern": true
+},
+{
+"zh": "顯卡功耗上限不支援",
+"pattern": false
+},
+{
+"zh": "；顯卡功耗上限 {0} 瓦",
+"pattern": true
+},
+{
+"zh": "瓦",
+"pattern": false
+},
+{
+"zh": "；顯卡功耗上限沒有全部設好：",
 "pattern": false
 },
 {
@@ -22968,14 +23000,6 @@
 "pattern": false
 },
 {
-"zh": "已套用 v{0}",
-"pattern": true
-},
-{
-"zh": "已套用 v",
-"pattern": false
-},
-{
 "zh": "這台在 v{0}，群組是 v{1}",
 "pattern": true
 },
@@ -22989,6 +23013,18 @@
 },
 {
 "zh": "還在用別的群組的設定",
+"pattern": false
+},
+{
+"zh": "；顯卡功耗上限不支援：",
+"pattern": false
+},
+{
+"zh": "；顯卡功耗上限 ",
+"pattern": false
+},
+{
+"zh": " 瓦",
 "pattern": false
 },
 {
@@ -23128,6 +23164,14 @@
 "pattern": false
 },
 {
+"zh": "已套用 v{0}",
+"pattern": true
+},
+{
+"zh": "已套用 v",
+"pattern": false
+},
+{
 "zh": "下載 {0}%",
 "pattern": true
 },
@@ -23225,6 +23269,10 @@
 },
 {
 "zh": "，還沒套用",
+"pattern": false
+},
+{
+"zh": "這台沒有可設定的顯示卡",
 "pattern": false
 },
 {
@@ -24904,6 +24952,14 @@
 "pattern": false
 },
 {
+"zh": "遠端更新桌面App",
+"pattern": false
+},
+{
+"zh": "設定顯卡功耗上限",
+"pattern": false
+},
+{
 "zh": "：下載並核對 SHA-256",
 "pattern": false
 },
@@ -25604,11 +25660,31 @@
 "pattern": true
 },
 {
+"zh": "這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有{0}的元件；用新版安裝程式重裝一次就有",
+"pattern": true
+},
+{
+"zh": "這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有",
+"pattern": false
+},
+{
+"zh": "的元件；用新版安裝程式重裝一次就有",
+"pattern": false
+},
+{
 "zh": "這台的代理就是桌面App本身，請在那台的App裡更新",
 "pattern": false
 },
 {
-"zh": "這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有遠端更新桌面App的元件；用新版安裝程式重裝一次就有",
+"zh": "個人版的代理沒有權限設定顯卡功耗上限，要由大量部署安裝的系統代理來設",
+"pattern": false
+},
+{
+"zh": "Mac的顯示晶片沒有可設定的功耗上限",
+"pattern": false
+},
+{
+"zh": "這台是統一記憶體的機器（AMD APU、Jetson、DGX Spark），沒有可設定的顯卡功耗上限",
 "pattern": false
 },
 {
@@ -27136,7 +27212,11 @@
 "pattern": false
 },
 {
-"zh": "遠端更新元件不是 root 擁有、或別人改得了，不使用",
+"zh": "{0}元件不是 root 擁有、或別人改得了，不使用",
+"pattern": true
+},
+{
+"zh": "元件不是 root 擁有、或別人改得了，不使用",
 "pattern": false
 },
 {
@@ -27192,12 +27272,8 @@
 "pattern": false
 },
 {
-"zh": "{0}這一版的代理還不支援，先略過",
+"zh": "顯卡功耗上限 {0} 瓦：{1}",
 "pattern": true
-},
-{
-"zh": "這一版的代理還不支援，先略過",
-"pattern": false
 },
 {
 "zh": "群組要 ",
@@ -28372,6 +28448,18 @@
 "pattern": false
 },
 {
+"zh": "顯卡功耗上限 ",
+"pattern": false
+},
+{
+"zh": " 瓦：",
+"pattern": false
+},
+{
+"zh": "，這台不會改",
+"pattern": false
+},
+{
 "zh": " 放不下（",
 "pattern": false
 },
@@ -28413,6 +28501,14 @@
 },
 {
 "zh": "這個欄位原本的服務沒動",
+"pattern": false
+},
+{
+"zh": "顯卡功耗上限對齊出錯：{0}",
+"pattern": true
+},
+{
+"zh": "顯卡功耗上限對齊出錯",
 "pattern": false
 },
 {
@@ -29136,6 +29232,10 @@
 "pattern": false
 },
 {
+"zh": "顯卡功耗上限對齊出錯：",
+"pattern": false
+},
+{
 "zh": "連回主控台走 {0}:{1}",
 "pattern": true
 },
@@ -29429,6 +29529,10 @@
 },
 {
 "zh": "）：請確認有人登入這台的桌面",
+"pattern": false
+},
+{
+"zh": "root 的功耗元件沒有回應（xconsole-gpu-power.path 沒在執行？）",
 "pattern": false
 },
 {
