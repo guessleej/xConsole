@@ -418,11 +418,15 @@ if [ "$OSN" = Darwin ]; then
 PLIST
     launchctl bootout "$LDOM/$1" 2>/dev/null || true
     launchctl bootstrap "$LDOM" "$HOME/Library/LaunchAgents/$1.plist"
-    launchctl kickstart -k "$LDOM/$1"
+    # 剛載入的服務偶爾還沒就緒，kickstart 會回 Operation not permitted：等一下再試
+    local k
+    for k in 1 2 3 4 5; do launchctl kickstart -k "$LDOM/$1" && return 0; sleep 2; done
+    die "launchd 啟動不了 $1，請看：launchctl print $LDOM/$1"
   }
   plist "$LA" "$HOME" "$HOME/xconsole_agent.py" "$ST/agent.log"
   AGENT_LOG="tail -n 50 $ST/agent.log；launchd 的狀態：launchctl print $LDOM/$LA"
 else
+  # 單元寫實際路徑不用 %h：家目錄不在 systemd 使用者管理員看到的位置時（例如 CI 沙箱）也對得上
   mkdir -p "$HOME/.config/systemd/user"
   cat > "$HOME/.config/systemd/user/xconsole-agent.service" <<UNIT
 [Unit]
@@ -431,7 +435,8 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=$PY %h/xconsole_agent.py
+Environment="HOME=$HOME"
+ExecStart=$PY "$HOME/xconsole_agent.py"
 Restart=always
 RestartSec=5
 MemoryMax=256M
@@ -468,8 +473,9 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/xconsole
-ExecStart=$PY %h/xconsole/xconsole_server.py
+Environment="HOME=$HOME"
+WorkingDirectory=$HOME/xconsole
+ExecStart=$PY "$HOME/xconsole/xconsole_server.py"
 Restart=always
 RestartSec=5
 MemoryMax=512M

@@ -132,6 +132,8 @@ jobs:
           python desktop/scripts/prepare_payload.py
           mkdir -p winrt && cp -r desktop/build/payload/python desktop/build/payload/runtime winrt/
       - name: 靜默安裝、加入、開機自啟的帳號、回應檔處理、移除
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python test/e2e_silent.py
       - name: 失敗時的記錄
         if: failure()
@@ -162,24 +164,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12' }
-      - name: 自建 runner：改回真正的家目錄，確認沒有正式安裝的 xConsole 才往下
+      - name: 自建 runner：家目錄放在 systemd 看得到的 CI 資料夾，確認沒有正式安裝的 xConsole 才往下
         if: runner.environment == 'self-hosted'
         run: |
-          # runner 平常用自己的家目錄隔開；systemd 使用者服務只讀真正家目錄底下的 ~/.config/systemd/user
-          H=$(getent passwd "$(id -un)" | cut -d: -f6)
+          # runner 的沙箱把真正家目錄換成私有 tmpfs，systemd 使用者管理員看不到工作寫進去的東西：
+          # 家目錄改用 runner 上層的 install-home（只有這一項用，並行群組保證同一時間只有一個），
+          # 單元資料夾連到執行期目錄 $XDG_RUNTIME_DIR/systemd/user（也在 systemd 的單元路徑上）
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          H="$(dirname "$(dirname "$(dirname "$RUNNER_TEMP")")")/install-home"
           echo "HOME=$H" >> "$GITHUB_ENV"
           if [ -e "$H/.xconsole/.ci-owned" ]; then
             echo "上一次 CI 沒收乾淨，先移除"
-            HOME="$H" XDG_RUNTIME_DIR="/run/user/$(id -u)" bash install/install.sh --uninstall || true
-            rm -rf "$H/.xconsole" "$H/xconsole" "$H/xconsole_agent.py"
+            HOME="$H" bash install/install.sh --uninstall || true
           fi
-          for p in "$H/xconsole" "$H/.config/systemd/user/xconsole.service" "$H/.config/systemd/user/xconsole-agent.service"; do
-            [ -e "$p" ] && { echo "::error::這台已有不是 CI 裝的 xConsole（$p），CI 不覆蓋正式安裝"; exit 1; }
+          rm -rf "$H"
+          # 執行期目錄裡的 xconsole 單元只可能是 CI 留下的（正式安裝寫在真正家目錄），被取消的工作會留下來
+          for u in xconsole xconsole-agent; do
+            f="$XDG_RUNTIME_DIR/systemd/user/$u.service"
+            [ -e "$f" ] && { systemctl --user disable --now "$u.service" || true; rm -f "$f"; }
           done
-          # 只有 ~/.xconsole：多半是 security 的整合測試正在跑（經 systemd --user 帶起的行程會建它，那一步結束就刪），等它收掉
-          for i in $(seq 1 60); do [ -e "$H/.xconsole" ] || break; sleep 5; done
-          [ -e "$H/.xconsole" ] && { echo "::error::$H/.xconsole 不是 CI 留下的（可能是正式安裝移除後保留的資料），CI 不動它"; exit 1; }
-          true
+          systemctl --user daemon-reload
+          for u in xconsole.service xconsole-agent.service; do
+            if systemctl --user cat "$u" >/dev/null 2>&1; then
+              echo "::error::這台已有不是 CI 裝的 xConsole（systemd 使用者服務 $u），CI 不覆蓋正式安裝"; exit 1
+            fi
+          done
+          mkdir -p "$XDG_RUNTIME_DIR/systemd/user" "$H/.config/systemd"
+          ln -s "$XDG_RUNTIME_DIR/systemd/user" "$H/.config/systemd/user"
       - name: 帳密檔（只在這次 CI 用，權限 600）
         shell: bash
         run: |
