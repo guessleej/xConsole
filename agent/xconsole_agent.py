@@ -9284,6 +9284,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, group_public())
         if path == "/chats/clear":
             return self._send(200, chats_clear_view(getattr(self, "who", None) if isinstance(self, UserHandler) else None))
+        if path == "/signal":
+            if not isinstance(self, UserHandler):
+                return self._send(404, {"error": "求助紀錄只給本機桌面App看"})
+            return self._send(200, signal_mine(self.who))
+        if path == "/signals":
+            try:
+                after = int((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("after") or ["0"])[0])
+            except ValueError:
+                return self._send(400, {"error": "after 要是整數"})
+            return self._send(200, signals_since(after))
         if path == "/registry":
             return self._send(200, registry())
         m = re.fullmatch(r"/logs/([\w.-]+)", path)
@@ -9386,6 +9396,12 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body()
         if path == "/safety":
             return self._send(*safety_run(body))
+        if path == "/signal":
+            if not isinstance(self, UserHandler):
+                return self._send(403, {"error": "求助只收本機桌面App"})
+            return self._send(*signal_send(self.who, body))
+        if path == "/signals/mark":
+            return self._send(*signal_mark(body))
         m = re.fullmatch(r"/chats/clear/([0-9a-f]{24})", path)
         if m:
             if not isinstance(self, UserHandler):
@@ -11334,11 +11350,15 @@ def _empty(root, keep_links=True):
 
 def _wipe(opts):
     """清除這台上使用者留下的東西：Agent 工作資料夾、畫圖與影片的產出、模型服務的記錄檔；勾了才連模型一起刪。
-    連結進來給 Agent 用的外部資料夾只取消連結，不刪裡面的檔。主控台的對話不在代理這裡（清單 #22）。"""
+    連結進來給 Agent 用的外部資料夾只取消連結，不刪裡面的檔。求助紀錄一起清。主控台的對話不在代理這裡（清單 #22）。"""
     _stop_everything()
     reg = registry()
     out = {"agent_files": _empty(AGENT_ROOT), "generated": _empty(GEN_DIR)}
     save_json(SD_JOBS_FILE, [])
+    with SIGNAL_LOCK:
+        st = _signals()
+        out["signals"] = len(st["items"])
+        save_json(SIGNAL_FILE, {"seq": st["seq"], "items": []})     # 編號接著用，主控台不會把新的當成舊的
     with REG_LOCK:
         reg = registry()
         out["agent_links"] = len(reg["machine"].get("agent_links") or {})
@@ -11396,6 +11416,71 @@ def chats_clear_report(who, cid, body):
         save_json(SAFETY_FILE, st)
     print(f"{who}的桌面App清除了對話：{nums['chats']}則、Agent任務{nums['tasks']}件", flush=True)
     return 200, {"ok": True}
+
+
+
+# ---- 使用者請求協助（清單 #23）
+# 坐在受管機器前的人經本機通道送出「需要協助」，代理排著；學校或公司的主控台來收，再把處理進度寫回，App看得到。
+SIGNAL_FILE = os.path.join(STATE_DIR, "signals.json")
+SIGNAL_KEEP = 200            # 只留最近這麼多筆，主控台收走後舊的自然被擠掉
+SIGNAL_TEXT_MAX = 200
+SIGNAL_GAP = 60              # 同一位使用者兩次送出至少隔這麼多秒
+SIGNAL_PER_HOUR = 10
+SIGNAL_STATES = ("sent", "seen", "done")
+SIGNAL_LOCK = threading.Lock()
+
+
+def _signals():
+    return load_json(SIGNAL_FILE, None) or {"seq": 0, "items": []}
+
+
+def signal_send(who, body):
+    """收一筆求助：文字可空，去掉控制字元、壓成一行、最多 200 字；同一人 60 秒內只收一筆、一小時最多 10 筆。"""
+    text = body.get("text", "")
+    if not isinstance(text, str):
+        return 400, {"error": "說明要是文字"}
+    text = " ".join("".join(c if c.isprintable() else " " for c in text).split())[:SIGNAL_TEXT_MAX]
+    now = int(time.time())
+    with SIGNAL_LOCK:
+        st = _signals()
+        mine = [x for x in st["items"] if x["who"] == who]
+        if mine and now - mine[-1]["at"] < SIGNAL_GAP:
+            wait = SIGNAL_GAP - (now - mine[-1]["at"])
+            return 429, {"error": f"剛送出過，管理者會看到；{wait}秒後才能再送", "retry_after": wait}
+        if sum(now - x["at"] < 3600 for x in mine) >= SIGNAL_PER_HOUR:
+            return 429, {"error": f"一小時最多送{SIGNAL_PER_HOUR}次，請等管理者處理", "retry_after": 3600}
+        st["seq"] += 1
+        item = {"seq": st["seq"], "at": now, "who": who, "text": text, "state": "sent"}
+        st["items"] = (st["items"] + [item])[-SIGNAL_KEEP:]
+        save_json(SIGNAL_FILE, st)
+    print(f"{who}送出了請求協助", flush=True)
+    return 200, {"ok": True, "item": item}
+
+
+def signal_mine(who):
+    """本機通道：這位使用者自己最近幾筆與處理進度，別人的看不到。"""
+    return {"items": [x for x in _signals()["items"] if x["who"] == who][-5:], "gap": SIGNAL_GAP}
+
+
+def signals_since(after):
+    st = _signals()
+    return {"seq": st["seq"], "items": [x for x in st["items"] if x["seq"] > after]}
+
+
+def signal_mark(body):
+    """主控台回寫處理進度：只能往前（送出→處理中→已處理），重送同一個狀態不算錯。"""
+    seq, state = body.get("seq"), body.get("state")
+    if not isinstance(seq, int) or isinstance(seq, bool) or state not in SIGNAL_STATES[1:]:
+        return 400, {"error": "要帶求助的編號與狀態（seen 或 done）"}
+    with SIGNAL_LOCK:
+        st = _signals()
+        item = next((x for x in st["items"] if x["seq"] == seq and body.get("at") in (None, x["at"])), None)
+        if not item:
+            return 404, {"error": "這台沒有這筆求助（可能已被較新的擠掉）"}
+        if SIGNAL_STATES.index(state) > SIGNAL_STATES.index(item["state"]):
+            item.update(state=state, by=str(body.get("by") or "")[:64], state_at=int(time.time()))
+            save_json(SIGNAL_FILE, st)
+    return 200, {"ok": True, "item": item}
 
 
 def _revoke():
@@ -12143,8 +12228,8 @@ def _peer_fetch(st, spec):
 # 受管的機器上，坐在電腦前的學生或員工經這個通道跟系統代理說話：只開放使用者層的操作，不看權杖，
 # 連線者是誰由作業系統給（Linux SO_PEERCRED、macOS LOCAL_PEERCRED、Windows 具名管道的用戶端身分），每筆都寫稽核。
 # 換模型、改設定、解除群組鎖定一律只走主控台通道
-USER_GET = re.compile(r"/healthz|/|/state|/group/state|/library|/apiinfo/[\w.-]+/brief|/chats/clear")
-USER_POST = re.compile(r"/chat/[\w.-]+|/chats/clear/[0-9a-f]{24}")
+USER_GET = re.compile(r"/healthz|/|/state|/group/state|/library|/apiinfo/[\w.-]+/brief|/chats/clear|/signal")
+USER_POST = re.compile(r"/chat/[\w.-]+|/chats/clear/[0-9a-f]{24}|/signal")
 USER_DRAIN_MAX = 1024 * 1024     # 拒絕前最多讀掉這麼多本文，超過的直接關
 # SYSTEM 與系統管理員全權；互動式登入的使用者（坐在電腦前或遠端桌面）可讀寫；網路上來的連線另由 PIPE_REJECT_REMOTE_CLIENTS 擋
 USER_PIPE_SDDL = "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;IU)"
