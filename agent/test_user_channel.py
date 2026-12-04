@@ -126,5 +126,46 @@ case("主控台 call_node 經本機通道拿得到狀態", st == 200 and "locked
 st, out = X.call_node("local", "/slot/main/model", "POST", {"engine": "llama", "model": "x/y"})
 case("  經主控台換模型：代理拒絕，主控台把原因帶回畫面", st == 403 and out.get("managed"), (st, out))
 
+# ---- 管理者清除本機對話（清單 #22）：代理記下那一筆，桌面版經本機通道看到就清掉自己的，再回報則數
+st, out = call("GET", "/chats/clear")
+case("清除對話：還沒排之前，本機通道問到的是沒有", st == 200 and out.get("id") is None, (st, out))
+code, res = A.safety_run({"id": "a" * 24, "kind": "chats", "by": "admin"})
+case("  代理收到「清除對話」只記下、回已排（對話在各使用者自己的App裡，代理碰不到）", code == 200 and res.get("chats") == "queued", res)
+
+
+def mk_chat(title):
+    return X.chats.save(X.STORE, X.chat_seal, "admin", {"title": title, "target": "", "msgs": [{"role": "user", "content": "祕密"}]})[1]["id"]
+
+
+old = [mk_chat("第一則"), mk_chat("第二則")]
+X.STORE.agent_task_put("t" * 12, "admin", "local", "done", time.time(), X.chat_seal(b"{}"))
+X.chats_clear_check()
+left = X.STORE.chat_list("admin")
+case("桌面版看到新的一筆：清掉這個App所有帳號的對話與Agent任務", not left and not X.STORE.agent_task_rows(), left)
+rep = A.chats_clear_view()
+mine = [v for k, v in rep["users"].items()]
+case("  清完回報則數給代理，記在這位作業系統使用者名下", rep["id"] == "a" * 24 and len(mine) == 1 and mine[0]["chats"] == 2
+     and mine[0]["tasks"] == 1, rep)
+st, out = call("GET", "/chats/clear")
+case("  本機通道只回這位使用者自己做過沒有，看不到別人的則數", st == 200 and out.get("done") is True and "users" not in out, out)
+code, out = X.chats.save(X.STORE, X.chat_seal, "admin", {"id": old[0], "title": "x", "target": "", "msgs": [{"role": "user", "content": "再存一次"}]})
+case("  還開著被清掉那則的分頁再存一次：410，不會寫回來", code == 410 and out.get("cleared"), (code, out))
+keep = mk_chat("清除之後新開的")
+X.chats_clear_check()
+case("  同一筆不會清第二次：之後新開的對話留著", [r["id"] for r in X.STORE.chat_list("admin")] == [keep])
+note = X.chats_cleared_note()
+case("  對話頁看得到「管理者清除了這台的對話」與則數", note and note["chats"] == 2, note)
+
+st, out = call("POST", "/chats/clear/" + "b" * 24, {"chats": 1, "tasks": 0})
+case("回報別的編號：409（可能已被新的清除指令取代）", st == 409, (st, out))
+for bad in ({"chats": -1, "tasks": 0}, {"chats": "3", "tasks": 0}, {"chats": True, "tasks": 0}, {"chats": 1}):
+    st, out = call("POST", "/chats/clear/" + "a" * 24, bad)
+    case(f"  則數不對就拒絕：{bad}", st == 400, (st, out))
+code, res = A.safety_run({"id": "c" * 24, "kind": "wipe", "by": "admin"})
+case("「清除」也一併排清除對話，新的一筆取代舊的、回報從頭記", res.get("chats") == "queued" and A.chats_clear_view()["id"] == "c" * 24
+     and not A.chats_clear_view()["users"], A.chats_clear_view())
+X.chats_clear_check()
+case("  桌面版照新的一筆再清一次", not X.STORE.chat_list("admin") and A.chats_clear_view()["users"], A.chats_clear_view())
+
 print("\n全部通過" if OK else "\n有項目失敗")
 sys.exit(0 if OK else 1)

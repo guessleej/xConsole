@@ -63,7 +63,13 @@ function newChat(target) {
 /* ---- 存取主控台 */
 
 async function loadChatList() {
-  try { CHAT2.list = (await api("/api/chats" + (CHAT2.q ? "?q=" + encodeURIComponent(CHAT2.q) : ""))).items; } catch (_) { CHAT2.list = CHAT2.list || []; }
+  try {
+    const r = await api("/api/chats" + (CHAT2.q ? "?q=" + encodeURIComponent(CHAT2.q) : ""));
+    CHAT2.list = r.items;
+    CHAT2.cleared = r.cleared || null;
+    // 管理者清除過：還留在記憶體裡的那則已經不在主控台了，不能再顯示
+    if (CHAT2.cleared && !CHAT2.q && CHAT2.cur?.id && !CHAT2.list.some((it) => it.id === CHAT2.cur.id)) CHAT2.cur = null;
+  } catch (_) { CHAT2.list = CHAT2.list || []; }
   return CHAT2.list;
 }
 
@@ -121,7 +127,12 @@ function saveChat(cur) {
     Object.entries(r.images || {}).forEach(([i, ref]) => { const m = kept[Number(i)]; if (m) { CHAT2.blob[ref] = m.image; m.image = ref; } });
     if (first || CHAT2.list) { await loadChatList(); CHAT2.drawSide?.(); }
   };
-  cur._save = (cur._save || Promise.resolve()).then(run).catch((ex) => toast("對話沒存進主控台：" + ex.message, "bad"));
+  cur._save = (cur._save || Promise.resolve()).then(run).catch((ex) => {
+    if (ex.status !== 410) { toast("對話沒存進主控台：" + ex.message, "bad"); return; }
+    // 管理者清除了這台的對話：畫面上這則也收掉，換成新對話
+    toast(ex.message, "bad");
+    if (CHAT2.cur === cur) { CHAT2.cur = null; if (S.view === "chat") go("chat"); }
+  });
   return cur._save;
 }
 
@@ -429,6 +440,10 @@ async function genMedia(g) {
 
 /* ---- 頁面 */
 
+function clearedNote() {
+  return el("p", "note warn", `管理者在${taipei(CHAT2.cleared.at)}（台北時間）清除了這台的對話（${int(CHAT2.cleared.chats)}則）`);
+}
+
 async function viewChat() {
   const main = $("#main");
   const v = S.view;
@@ -436,7 +451,7 @@ async function viewChat() {
     try { S.providers = (await api("/api/providers")).items || []; } catch (_) { S.providers = []; }
   }
   await migrateOldChats();
-  if (!CHAT2.list) await loadChatList();
+  await loadChatList();                         // 每次進來都重抓：管理者可能剛清除了這台的對話
   if (S.view !== v) return;
   main.textContent = "";
   const wrap = el("div", "wrap chat-wrap");
@@ -448,6 +463,7 @@ async function viewChat() {
     shell.classList.add("chat-none");
     shell.appendChild(el("h2", null, "還沒有可以對話的模型"));
     shell.appendChild(el("p", "small muted", "到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。"));
+    if (CHAT2.cleared) shell.appendChild(clearedNote());
     const b = el("button", "btn primary", "去執行");
     b.onclick = () => go("run");
     shell.appendChild(b);
@@ -501,6 +517,7 @@ async function viewChat() {
   };
   const drawSide = () => {
     listBox.textContent = "";
+    if (CHAT2.cleared) listBox.appendChild(clearedNote());
     fAll.setAttribute("aria-pressed", String(CHAT2.filter !== "fav"));
     fFav.setAttribute("aria-pressed", String(CHAT2.filter === "fav"));
     const cats = [...new Set(CHAT2.list.map((it) => it.category).filter(Boolean))].sort();

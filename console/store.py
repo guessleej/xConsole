@@ -73,6 +73,7 @@ class Store:
         CREATE TABLE IF NOT EXISTS chat_blobs(
           id TEXT PRIMARY KEY, chat TEXT, user TEXT, mime TEXT, data TEXT, created REAL);
         CREATE INDEX IF NOT EXISTS chat_blobs_chat ON chat_blobs(chat);
+        CREATE TABLE IF NOT EXISTS chats_gone(id TEXT PRIMARY KEY, at REAL);
         CREATE TABLE IF NOT EXISTS api_keys(
           id TEXT PRIMARY KEY, name TEXT, owner TEXT, prefix TEXT, hash TEXT UNIQUE, slots TEXT,
           max_inflight INTEGER, created REAL, created_by TEXT, expires REAL, revoked REAL, revoked_by TEXT,
@@ -489,6 +490,22 @@ class Store:
                 self.db.execute("DELETE FROM chat_blobs WHERE chat=? AND user=?", (cid, user))
         return ok
 
+    def chat_purge(self):
+        """管理者清除這台的對話（清單 #22）：每個帳號的對話與附圖全刪。刪掉的編號記下來，
+        還開著那則對話的分頁再存一次時不會把它寫回來。回刪了幾則。"""
+        with self.lock:
+            ids = [r[0] for r in self.db.execute("SELECT id FROM chats")]
+            now = time.time()
+            self.db.executemany("INSERT OR REPLACE INTO chats_gone(id, at) VALUES(?,?)", [(i, now) for i in ids])
+            self.db.execute("DELETE FROM chats")
+            self.db.execute("DELETE FROM chat_blobs")
+            self.db.execute("DELETE FROM chats_gone WHERE at < ?", (now - 365 * 86400,))
+        return len(ids)
+
+    def chat_gone(self, cid):
+        with self.lock:
+            return self.db.execute("SELECT 1 FROM chats_gone WHERE id=?", (cid,)).fetchone() is not None
+
     def blob_put(self, user, chat, bid, mime, data):
         if not data.startswith("enc:v1:"):
             raise ValueError("附圖沒有加密，拒絕寫入")
@@ -588,6 +605,10 @@ class Store:
         with self.lock:
             return [dict(zip(("id", "user", "node", "state", "created", "updated", "body"), r)) for r in
                     self.db.execute("SELECT id,user,node,state,created,updated,body FROM agent_tasks ORDER BY created").fetchall()]
+
+    def agent_task_purge(self):
+        with self.lock:
+            return self.db.execute("DELETE FROM agent_tasks").rowcount
 
     def agent_task_delete(self, tid, user):
         with self.lock:
