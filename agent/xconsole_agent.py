@@ -9327,7 +9327,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/agent/folders":
             return self._send(*agent_folders())
         if path == "/self":
-            return self._send(200, {"sha256": agent_sha(), "os": OS, "python": sys.version.split()[0]})
+            return self._send(200, {"sha256": file_sha(AGENT_FILE), "os": OS, "python": sys.version.split()[0],
+                                    "bak": file_sha(AGENT_FILE + ".bak"), "app": app_installed()})
+        if path == "/self/app":
+            return self._send(*app_state())
         if path == "/desktop/status":
             return self._send(*desktop_status())
         if path == "/desktop/screenshot":
@@ -9501,6 +9504,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*llama_args_set(str(body.get("model") or ""), body.get("args")))
         if path == "/self/update":
             return self._send(*self_update(body))
+        if path == "/self/rollback":
+            return self._send(*self_rollback())
+        if path == "/self/app":
+            return self._send(*app_request(body))
         if path == "/desktop/act":
             if not desktop_enabled():
                 return self._send(403, {"error": "這台沒有開「讓模型操作這台的桌面」，請到這台的設定打開", "disabled": True})
@@ -10118,38 +10125,20 @@ def desktop_status():
 AGENT_FILE = os.path.abspath(__file__)
 
 
-def agent_sha():
-    try:
-        with open(AGENT_FILE, "rb") as fh:
-            return hashlib.sha256(fh.read()).hexdigest()
-    except OSError:
-        return None
-
-
-def self_update(body):
-    """主控台推來的新版代理：核對 sha256、先編譯一次，舊的留 .bak，再換上；回應送出後結束，由服務管理員重新帶起。
-    Windows 的桌面小幫手那一份也一起換（它自己發現檔案換了會重新啟動）。"""
+def _compiles(path):
     import py_compile
     try:
-        data = base64.b64decode(str(body.get("code") or ""), validate=True)
-    except (ValueError, TypeError):
-        return 400, {"error": "程式內容格式不對"}
-    want = str(body.get("sha256") or "").lower()
-    if not data or len(data) > 4 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != want:
-        return 400, {"error": "程式內容的 sha256 對不上，不更新"}
-    if b"xconsole-agent" not in data:
-        return 400, {"error": "這不像 xConsole 的代理程式"}
-    tmp = AGENT_FILE + ".new"
-    with open(tmp, "wb") as fh:
-        fh.write(data)
-    try:
-        py_compile.compile(tmp, doraise=True, cfile=tmp + "c")
+        py_compile.compile(path, doraise=True, cfile=path + "c")
+        return None
     except py_compile.PyCompileError as ex:
-        os.remove(tmp)
-        return 400, {"error": f"新版編譯不過，不更新：{str(ex)[:200]}"}
+        return str(ex)[:200]
     finally:
-        if os.path.exists(tmp + "c"):
-            os.remove(tmp + "c")
+        if os.path.exists(path + "c"):
+            os.remove(path + "c")
+
+
+def _swap_in(tmp):
+    """把核對過的新程式換上：現在這份留成 .bak（可以退回），Windows 的桌面小幫手那一份也一起換，回應送出後結束讓服務重啟。"""
     shutil.copy2(AGENT_FILE, AGENT_FILE + ".bak")
     os.replace(tmp, AGENT_FILE)
     if OS == "windows":
@@ -10165,7 +10154,153 @@ def self_update(body):
         time.sleep(1.5)
         os._exit(3)                       # 不是 0：Windows 排程要「失敗」才會重新啟動；systemd／launchd 一律重啟
     threading.Thread(target=bye, daemon=True).start()
+
+
+def file_sha(path):
+    try:
+        with open(path, "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def self_update(body):
+    """主控台推來的新版代理：核對 sha256、先編譯一次，舊的留 .bak，再換上；回應送出後結束，由服務管理員重新帶起。"""
+    try:
+        data = base64.b64decode(str(body.get("code") or ""), validate=True)
+    except (ValueError, TypeError):
+        return 400, {"error": "程式內容格式不對"}
+    want = str(body.get("sha256") or "").lower()
+    if not data or len(data) > 4 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != want:
+        return 400, {"error": "程式內容的 sha256 對不上，不更新"}
+    if b"xconsole-agent" not in data:
+        return 400, {"error": "這不像 xConsole 的代理程式"}
+    tmp = AGENT_FILE + ".new"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    err = _compiles(tmp)
+    if err:
+        os.remove(tmp)
+        return 400, {"error": f"新版編譯不過，不更新：{err}"}
+    _swap_in(tmp)
     return 200, {"ok": True, "sha256": want, "restarting": True}
+
+
+def self_rollback():
+    """退回上一版代理（上次更新留下的 .bak）。現在這份變成 .bak，所以再按一次就回到剛才那版。"""
+    bak = AGENT_FILE + ".bak"
+    if not os.path.isfile(bak):
+        return 404, {"error": "這台沒有上一版的代理可以退回（還沒經主控台更新過）"}
+    tmp = AGENT_FILE + ".new"
+    shutil.copy2(bak, tmp)
+    err = _compiles(tmp)
+    if err:
+        os.remove(tmp)
+        return 400, {"error": f"上一版編譯不過，不退回：{err}"}
+    sha = file_sha(tmp)
+    _swap_in(tmp)
+    return 200, {"ok": True, "sha256": sha, "restarting": True}
+
+
+# ---- 桌面App遠端更新（清單 #30）：實際的下載、核對與安裝在 install/app_updater.py。
+# Linux、macOS 那一份由 root 擁有、由 root 執行，代理只寫要求檔（版本號與編號）、讀結果；Windows 代理本身是 SYSTEM，直接呼叫。
+APP_ROOT_HELPER = {"linux": "/usr/local/libexec/xconsole/app_updater.py",
+                   "darwin": "/Library/Application Support/xConsole/libexec/app_updater.py"}
+APP_ROOT_STATUS = {"linux": "/var/lib/xconsole-app-update", "darwin": "/Library/Application Support/xConsole/app-update"}
+APP_REQUEST = os.path.join(STATE_DIR, "app-request.json")
+APP_MOD = {}
+APP_INFO = {"at": 0, "rows": None, "busy": False}
+APP_RUN = {"busy": False}
+APP_LOCK = threading.Lock()
+
+
+def app_helper_path():
+    return os.path.join(os.path.dirname(AGENT_FILE), "app_updater.py") if OS == "windows" else APP_ROOT_HELPER[OS]
+
+
+def app_status_dir():
+    return os.path.join(STATE_DIR, "app-update") if OS == "windows" else APP_ROOT_STATUS[OS]
+
+
+def app_module():
+    """回 (模組, None) 或 (None, 給人看的原因)。只載入 root／SYSTEM 才改得了的那一份。"""
+    if DESKTOP_AGENT:
+        return None, "這台的代理就是桌面App本身，請在那台的App裡更新"
+    p = app_helper_path()
+    if not os.path.isfile(p):
+        return None, "這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有遠端更新桌面App的元件；用新版安裝程式重裝一次就有"
+    if OS != "windows":
+        st = os.stat(p)
+        if st.st_uid != 0 or st.st_mode & 0o022:
+            return None, "遠端更新元件不是 root 擁有、或別人改得了，不使用"
+    mt = os.path.getmtime(p)
+    if APP_MOD.get("mt") != mt:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("xconsole_app_updater", p)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        APP_MOD.update(mt=mt, mod=mod)
+    return APP_MOD["mod"], None
+
+
+def _app_refresh(mod):
+    try:
+        APP_INFO["rows"] = mod.installed()
+        APP_INFO["at"] = time.time()
+    finally:
+        APP_INFO["busy"] = False
+
+
+def app_installed(wait=False):
+    """各使用者裝的桌面App版本（快取一分鐘；Windows 要跑 PowerShell，所以平常在背景更新，/self 不等它）。"""
+    mod, _ = app_module()
+    if not mod:
+        return None
+    if time.time() - APP_INFO["at"] > 60:
+        with APP_LOCK:
+            go = not APP_INFO["busy"]
+            APP_INFO["busy"] = APP_INFO["busy"] or go
+        if go:
+            if wait:
+                _app_refresh(mod)
+            else:
+                threading.Thread(target=_app_refresh, args=(mod,), daemon=True).start()
+    return APP_INFO["rows"]
+
+
+def app_state():
+    mod, why = app_module()
+    if not mod:
+        return 200, {"supported": False, "why": why}
+    return 200, {"supported": True, "status": mod.load_status(app_status_dir()), "installed": app_installed(wait=True),
+                 "busy": APP_RUN["busy"]}
+
+
+def app_request(body):
+    mod, why = app_module()
+    if not mod:
+        return 400, {"error": why, "unsupported": True}
+    ver, rid = str(body.get("version") or ""), str(body.get("id") or "")
+    if not mod.VER_RX.fullmatch(ver) or not mod.ID_RX.fullmatch(rid):
+        return 400, {"error": "版本號或要求編號格式不對"}
+    if OS != "windows":
+        with open(APP_REQUEST, "w", encoding="utf-8") as fh:   # 原地寫完再關檔：systemd 的 PathChanged 看的是寫完關檔
+            json.dump({"version": ver, "id": rid, "at": int(time.time())}, fh)
+        APP_INFO["at"] = 0
+        return 200, {"queued": True}
+    with APP_LOCK:
+        if APP_RUN["busy"]:
+            return 200, {"queued": False, "busy": True}
+        APP_RUN["busy"] = True
+
+    def go():
+        try:
+            mod.run(ver, rid, app_status_dir())
+        finally:
+            APP_RUN["busy"] = False
+            APP_INFO["at"] = 0
+    threading.Thread(target=go, daemon=True).start()
+    return 200, {"queued": True}
 
 
 def run_desktop_helper():
@@ -11137,7 +11272,7 @@ SAFETY_LOCK = threading.Lock()
 SAFETY_ID_RX = re.compile(r"[0-9a-f]{24}")
 DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admin": True}
 # 停用中仍然可以做的：停止、看狀態類的檢查、接收群組設定（存起來，恢復後才套用）、更新代理、改這台的設定
-DISABLED_OK = re.compile(r"/safety|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/update|/machine"
+DISABLED_OK = re.compile(r"/safety|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/(update|rollback|app)|/machine"
                          r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs)|/comfy/scan"
                          r"|/library/download/[0-9a-f]{8}/(cancel|remove)|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
                          r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")

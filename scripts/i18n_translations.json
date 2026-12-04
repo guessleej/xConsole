@@ -31884,6 +31884,691 @@
 "ja": " MBです。文書は最大15 MBです",
 "ko": " MB입니다. 문서는 최대 15 MB입니다"
 },
+" 分鐘都沒有回這一筆的結果": {
+"en": " minutes without a result for this request",
+"ja": " 分間この要求の結果がありません",
+"ko": "분 동안 이 요청의 결과 없음"
+},
+" 台的版本被還原回去，重做": {
+"en": " machines were reverted; redoing",
+"ja": " 台が元に戻されたため再実行",
+"ko": "대가 되돌려져 다시 실행"
+},
+" 失敗：": {
+"en": " failed: ",
+"ja": " 失敗：",
+"ko": " 실패: "
+},
+" 小時還停在「": {
+"en": " hours still at \"",
+"ja": " 時間以上「",
+"ko": "시간 넘게 \""
+},
+" 秒內沒有以上一版回來": {
+"en": " seconds it did not come back on the previous version",
+"ja": " 秒以内に前のバージョンで戻りませんでした",
+"ko": "초 안에 이전 버전으로 돌아오지 않음"
+},
+" 秒內沒有以新版回來（目前 ": {
+"en": " seconds it did not come back on the new version (now ",
+"ja": " 秒以内に新バージョンで戻りませんでした（現在 ",
+"ko": "초 안에 새 버전으로 돌아오지 않음(현재 "
+},
+"<thead><tr><th>機器</th><th>群組</th><th>代理</th><th>桌面App</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Machine</th><th>Group</th><th>Agent</th><th>Desktop app</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>マシン</th><th>グループ</th><th>エージェント</th><th>デスクトップアプリ</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>머신</th><th>그룹</th><th>에이전트</th><th>데스크톱 앱</th><th></th></tr></thead>"
+},
+"<thead><tr><th>機器</th><th>順序</th><th>狀態</th><th>說明</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Machine</th><th>Order</th><th>Status</th><th>Details</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>マシン</th><th>順序</th><th>状態</th><th>説明</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>머신</th><th>순서</th><th>상태</th><th>설명</th><th></th></tr></thead>"
+},
+"GitHub 最新正式版": {
+"en": "the latest GitHub release",
+"ja": "GitHub の最新正式版",
+"ko": "GitHub 최신 정식 버전"
+},
+"{0} 台的版本被還原回去，重做": {
+"en": "{0} machines were reverted; redoing",
+"ja": "{0} 台が元に戻されたため再実行",
+"ko": "{0}대가 되돌려져 다시 실행"
+},
+"{0} 失敗：{1}": {
+"en": "{0} failed: {1}",
+"ja": "{0} 失敗：{1}",
+"ko": "{0} 실패: {1}"
+},
+"{0}（{1} 台）": {
+"en": "{0} ({1} machines)",
+"ja": "{0}（{1} 台）",
+"ko": "{0} ({1}대)"
+},
+"{0}，範圍約 {1} 台。": {
+"en": "{0}, about {1} machines.",
+"ja": "{0}、対象は約 {1} 台。",
+"ko": "{0}, 대상 약 {1}대."
+},
+"{0}／{1} 台完成{2}": {
+"en": "{0}/{1} done{2}",
+"ja": "{0}／{1} 台完了{2}",
+"ko": "{0}/{1}대 완료{2}"
+},
+"{0}：代理退回上一版": {
+"en": "{0}: roll the agent back",
+"ja": "{0}：エージェントを前のバージョンに戻す",
+"ko": "{0}: 에이전트를 이전 버전으로 되돌리기"
+},
+"一次更新很多台：先試前幾台（先導），全部成功才做其餘；任何一台失敗整批停下，等你看過原因再決定重試、略過或取消。離線的機器等它連上再做。": {
+"en": "Update many machines at once: the first few (canaries) go first and the rest follow only if they all succeed. Any failure stops the whole batch until you review the reason and decide to retry, skip or cancel. Offline machines are updated once they reconnect.",
+"ja": "多数のマシンを一度に更新します。先に数台（先行）を試し、すべて成功したら残りを進めます。1台でも失敗すると一括更新全体を停止し、原因を確認してから再試行・スキップ・取消を決められます。オフラインのマシンは接続後に更新します。",
+"ko": "여러 머신을 한 번에 업데이트합니다. 먼저 몇 대(선행)를 시도하고 모두 성공해야 나머지를 진행합니다. 한 대라도 실패하면 전체를 멈추고 원인을 확인한 뒤 재시도·건너뛰기·취소를 결정합니다. 오프라인 머신은 연결되면 진행합니다."
+},
+"上一版編譯不過，不退回": {
+"en": "The previous version does not compile; not rolling back",
+"ja": "前のバージョンがコンパイルできないため戻しません",
+"ko": "이전 버전이 컴파일되지 않아 되돌리지 않습니다"
+},
+"上一版編譯不過，不退回：": {
+"en": "The previous version does not compile; not rolling back: ",
+"ja": "前のバージョンがコンパイルできないため戻しません：",
+"ko": "이전 버전이 컴파일되지 않아 되돌리지 않습니다: "
+},
+"上一版編譯不過，不退回：{0}": {
+"en": "The previous version does not compile; not rolling back: {0}",
+"ja": "前のバージョンがコンパイルできないため戻しません：{0}",
+"ko": "이전 버전이 컴파일되지 않아 되돌리지 않습니다: {0}"
+},
+"不先試，直接分批做；": {
+"en": "No canaries, straight to batches; ",
+"ja": "先行なしで一括更新します。",
+"ko": "선행 없이 바로 일괄 진행합니다. "
+},
+"不支援的更新種類": {
+"en": "Unsupported update type",
+"ja": "対応していない更新の種類",
+"ko": "지원하지 않는 업데이트 종류"
+},
+"主控台處理時出錯": {
+"en": "Console error while processing",
+"ja": "コンソールで処理中にエラー",
+"ko": "콘솔 처리 중 오류"
+},
+"主控台處理時出錯：": {
+"en": "Console error while processing: ",
+"ja": "コンソールで処理中にエラー：",
+"ko": "콘솔 처리 중 오류: "
+},
+"主控台處理時出錯：{0}": {
+"en": "Console error while processing: {0}",
+"ja": "コンソールで処理中にエラー：{0}",
+"ko": "콘솔 처리 중 오류: {0}"
+},
+"主控台隨附的代理已經換了版本（主控台更新過），這一批不再送；請重新開一批": {
+"en": "The agent bundled with the console has changed (the console was updated), so this batch stops sending; start a new batch",
+"ja": "コンソール同梱のエージェントが変わったため（コンソールが更新済み）、この一括更新は送信を止めます。新しく作成してください",
+"ko": "콘솔에 포함된 에이전트 버전이 바뀌어(콘솔 업데이트됨) 이 일괄 업데이트는 더 보내지 않습니다. 새로 만드세요"
+},
+"之間做": {
+"en": "",
+"ja": "の間",
+"ko": " 사이"
+},
+"代理": {
+"en": "Agent",
+"ja": "エージェント",
+"ko": "에이전트"
+},
+"代理太舊，沒有退回功能": {
+"en": "The agent is too old to roll back",
+"ja": "エージェントが古く、戻す機能がありません",
+"ko": "에이전트가 너무 오래되어 되돌리기 기능이 없습니다"
+},
+"代理太舊，沒有遠端更新功能；請在那台用安裝程式更新一次": {
+"en": "The agent is too old to update remotely; update it once with the installer on that machine",
+"ja": "エージェントが古くリモート更新できません。そのマシンでインストーラーから一度更新してください",
+"ko": "에이전트가 너무 오래되어 원격 업데이트를 할 수 없습니다. 해당 머신에서 설치 프로그램으로 한 번 업데이트하세요"
+},
+"代理太舊，沒有遠端更新桌面App的功能；請先更新代理": {
+"en": "The agent is too old to update the desktop app remotely; update the agent first",
+"ja": "エージェントが古く、デスクトップアプリをリモート更新できません。先にエージェントを更新してください",
+"ko": "에이전트가 너무 오래되어 데스크톱 앱을 원격 업데이트할 수 없습니다. 먼저 에이전트를 업데이트하세요"
+},
+"代理換成主控台隨附的版本": {
+"en": "Update agents to the version bundled with the console",
+"ja": "エージェントをコンソール同梱のバージョンに更新",
+"ko": "에이전트를 콘솔에 포함된 버전으로 업데이트"
+},
+"代理退回上一版": {
+"en": "Roll agents back to the previous version",
+"ja": "エージェントを前のバージョンに戻す",
+"ko": "에이전트를 이전 버전으로 되돌리기"
+},
+"做完之後持續檢查，被還原就重做。": {
+"en": "Keeps checking afterwards and redoes reverted machines.",
+"ja": "完了後も確認を続け、元に戻されたら再実行します。",
+"ko": "완료 후에도 계속 확인하고 되돌려지면 다시 실행합니다."
+},
+"做完了，持續檢查中（被還原就重做）": {
+"en": "Done; still checking (reverted machines are redone)",
+"ja": "完了。確認を継続中（元に戻されたら再実行）",
+"ko": "완료. 계속 확인 중(되돌려지면 다시 실행)"
+},
+"先做": {
+"en": "First",
+"ja": "先に",
+"ko": "먼저"
+},
+"先做 {0} 台，全部成功才做其餘；": {
+"en": "{0} go first and the rest follow only if all succeed; ",
+"ja": "先に {0} 台を更新し、すべて成功したら残りを進めます。",
+"ko": "먼저 {0}대를 하고 모두 성공하면 나머지를 진행합니다. "
+},
+"先導": {
+"en": "Canary",
+"ja": "先行",
+"ko": "선행"
+},
+"先導台數": {
+"en": "Canary machines",
+"ja": "先行台数",
+"ko": "선행 대수"
+},
+"先導台數與同時台數要是數字": {
+"en": "Canary and concurrent counts must be numbers",
+"ja": "先行台数と同時台数は数値で指定してください",
+"ko": "선행 대수와 동시 대수는 숫자여야 합니다"
+},
+"其餘": {
+"en": "Rest",
+"ja": "残り",
+"ko": "나머지"
+},
+"分批更新": {
+"en": "Batch update",
+"ja": "一括更新",
+"ko": "일괄 업데이트"
+},
+"分批更新出錯": {
+"en": "Batch update error",
+"ja": "一括更新でエラー",
+"ko": "일괄 업데이트 오류"
+},
+"分批更新出錯：": {
+"en": "Batch update error: ",
+"ja": "一括更新でエラー：",
+"ko": "일괄 업데이트 오류: "
+},
+"分批更新出錯：{0}": {
+"en": "Batch update error: {0}",
+"ja": "一括更新でエラー：{0}",
+"ko": "일괄 업데이트 오류: {0}"
+},
+"分鐘都沒有回這一筆的結果": {
+"en": "minutes without a result for this request",
+"ja": "分間この要求の結果がありません",
+"ko": "분 동안 이 요청의 결과 없음"
+},
+"勾選至少一個群組": {
+"en": "Select at least one group",
+"ja": "グループを 1 つ以上選択してください",
+"ko": "그룹을 하나 이상 선택하세요"
+},
+"勾選至少一台機器": {
+"en": "Select at least one machine",
+"ja": "マシンを 1 台以上選択してください",
+"ko": "머신을 한 대 이상 선택하세요"
+},
+"取消這一批": {
+"en": "Cancel this batch",
+"ja": "この一括更新を取消",
+"ko": "이 일괄 업데이트 취소"
+},
+"只在": {
+"en": "Only between",
+"ja": "実行時間帯",
+"ko": "실행 시간대"
+},
+"只在 {0}～{1} 之間做。": {
+"en": "Only between {0} and {1}. ",
+"ja": "{0}～{1} の間だけ実行します。",
+"ko": "{0}~{1} 사이에만 실행합니다. "
+},
+"只在這個時段做（主控台這台的時間，可以跨午夜）": {
+"en": "Only during this time window (console local time; may span midnight)",
+"ja": "この時間帯のみ実行（コンソールの現地時刻、日をまたいでも可）",
+"ko": "이 시간대에만 실행(콘솔 현지 시각, 자정을 넘어도 됨)"
+},
+"可在這台按「退回上一版」": {
+"en": "you can press \"Roll back\" for this machine",
+"ja": "このマシンで「前のバージョンに戻す」を押せます",
+"ko": "이 머신에서 \"이전 버전으로 되돌리기\"를 누를 수 있습니다"
+},
+"台完成": {
+"en": "done",
+"ja": "台完了",
+"ko": "대 완료"
+},
+"台的版本被還原回去，重做": {
+"en": "machines were reverted; redoing",
+"ja": "台が元に戻されたため再実行",
+"ko": "대가 되돌려져 다시 실행"
+},
+"台，任何一台失敗就整批停下": {
+"en": "at a time; any failure stops the whole batch",
+"ja": "台、1 台でも失敗すれば全体を停止",
+"ko": "대, 한 대라도 실패하면 전체 중지"
+},
+"台，全部成功才做其餘": {
+"en": "machines, the rest only if all succeed",
+"ja": "台、すべて成功したら残りを進めます",
+"ko": "대, 모두 성공하면 나머지 진행"
+},
+"各機代理與桌面App": {
+"en": "Agents and desktop app on each machine",
+"ja": "各マシンのエージェントとデスクトップアプリ",
+"ko": "머신별 에이전트와 데스크톱 앱"
+},
+"同時幾台": {
+"en": "At the same time",
+"ja": "同時台数",
+"ko": "동시 대수"
+},
+"同時最多 {0} 台，任何一台失敗就整批停下。": {
+"en": "At most {0} at a time; any failure stops the whole batch. ",
+"ja": "同時に最大 {0} 台、1 台でも失敗すれば全体を停止します。",
+"ko": "동시에 최대 {0}대, 한 대라도 실패하면 전체를 멈춥니다. "
+},
+"問不到 GitHub 上最新的正式版": {
+"en": "Could not get the latest release from GitHub",
+"ja": "GitHub から最新の正式版を取得できません",
+"ko": "GitHub에서 최신 정식 버전을 가져올 수 없습니다"
+},
+"失敗停下": {
+"en": "Stopped on failure",
+"ja": "失敗で停止",
+"ko": "실패로 중지됨"
+},
+"小時還停在「": {
+"en": "hours still at \"",
+"ja": "時間以上「",
+"ko": "시간 넘게 \""
+},
+"已排進分批更新": {
+"en": "Queued as a batch update",
+"ja": "一括更新に追加しました",
+"ko": "일괄 업데이트에 추가했습니다"
+},
+"已換成 ": {
+"en": "Now running ",
+"ja": "更新済み：",
+"ko": "변경됨: "
+},
+"已換成 {0}": {
+"en": "Now running {0}",
+"ja": "{0} に更新しました",
+"ko": "{0}(으)로 변경됨"
+},
+"已略過": {
+"en": "Skipped",
+"ja": "スキップしました",
+"ko": "건너뜀"
+},
+"已略過 {0}": {
+"en": "Skipped {0}",
+"ja": "{0} をスキップしました",
+"ko": "{0} 건너뜀"
+},
+"已經是這一版": {
+"en": "Already on this version",
+"ja": "すでにこのバージョンです",
+"ko": "이미 이 버전입니다"
+},
+"已繼續": {
+"en": "Resumed",
+"ja": "再開しました",
+"ko": "계속합니다"
+},
+"已退回": {
+"en": "Rolled back",
+"ja": "戻しました",
+"ko": "되돌림"
+},
+"已退回 ": {
+"en": "Rolled back to ",
+"ja": "戻しました：",
+"ko": "되돌림: "
+},
+"已退回 {0}": {
+"en": "Rolled back to {0}",
+"ja": "{0} に戻しました",
+"ko": "{0}(으)로 되돌림"
+},
+"已開始分批更新": {
+"en": "Batch update started",
+"ja": "一括更新を開始しました",
+"ko": "일괄 업데이트를 시작했습니다"
+},
+"待做": {
+"en": "Pending",
+"ja": "待機",
+"ko": "대기"
+},
+"持續中": {
+"en": "Keeping watch",
+"ja": "継続監視中",
+"ko": "계속 확인 중"
+},
+"持續（還原卡教室）：做完之後每 10 分鐘再查，重開機被還原回舊版就重做": {
+"en": "Keep (classrooms with restore cards): after finishing, check every 10 minutes and redo machines reverted by a reboot",
+"ja": "継続（復元カードの教室）：完了後も 10 分ごとに確認し、再起動で旧版に戻ったら再実行",
+"ko": "계속(복원 카드 교실): 완료 후에도 10분마다 확인하고 재부팅으로 이전 버전이 되면 다시 실행"
+},
+"指定機器": {
+"en": "Selected machines",
+"ja": "指定マシン",
+"ko": "지정 머신"
+},
+"指定群組": {
+"en": "Selected groups",
+"ja": "指定グループ",
+"ko": "지정 그룹"
+},
+"換回上次更新前的那一份代理並重新啟動；結果在上面「最近的分批更新」看得到。再退一次會回到現在這一版。": {
+"en": "Restores the agent from before the last update and restarts it; the result appears under \"Recent batch updates\" above. Rolling back again returns to the current version.",
+"ja": "前回の更新前のエージェントに戻して再起動します。結果は上の「最近の一括更新」で確認できます。もう一度戻すと現在のバージョンに戻ります。",
+"ko": "마지막 업데이트 이전의 에이전트로 되돌리고 다시 시작합니다. 결과는 위의 \"최근 일괄 업데이트\"에서 볼 수 있습니다. 한 번 더 되돌리면 현재 버전으로 돌아옵니다."
+},
+"換版後": {
+"en": "After the update, within",
+"ja": "更新後",
+"ko": "업데이트 후"
+},
+"換版後 ": {
+"en": "After the update, within ",
+"ja": "更新後 ",
+"ko": "업데이트 후 "
+},
+"換版後 {0} 秒內沒有以新版回來（目前 {1}）；可在這台按「退回上一版」": {
+"en": "Did not come back on the new version within {0} seconds (now {1}); you can press \"Roll back\" for this machine",
+"ja": "更新後 {0} 秒以内に新バージョンで戻りませんでした（現在 {1}）。このマシンで「前のバージョンに戻す」を押せます",
+"ko": "업데이트 후 {0}초 안에 새 버전으로 돌아오지 않았습니다(현재 {1}). 이 머신에서 \"이전 버전으로 되돌리기\"를 누를 수 있습니다"
+},
+"時段格式要像 22:00～06:00": {
+"en": "The time window should look like 22:00–06:00",
+"ja": "時間帯は 22:00～06:00 の形式で",
+"ko": "시간대는 22:00~06:00 형식이어야 합니다"
+},
+"更新中": {
+"en": "Updating",
+"ja": "更新中",
+"ko": "업데이트 중"
+},
+"最近的分批更新": {
+"en": "Recent batch updates",
+"ja": "最近の一括更新",
+"ko": "최근 일괄 업데이트"
+},
+"桌面App": {
+"en": "Desktop app",
+"ja": "デスクトップアプリ",
+"ko": "데스크톱 앱"
+},
+"桌面App換成": {
+"en": "Update desktop app to",
+"ja": "デスクトップアプリを更新：",
+"ko": "데스크톱 앱 업데이트:"
+},
+"桌面App換成 {0}": {
+"en": "Update desktop app to {0}",
+"ja": "デスクトップアプリを {0} に更新",
+"ko": "데스크톱 앱을 {0}(으)로 업데이트"
+},
+"桌面App版本": {
+"en": "Desktop app version",
+"ja": "デスクトップアプリのバージョン",
+"ko": "데스크톱 앱 버전"
+},
+"每台自己問 GitHub 拿安裝檔與官方 sha256，核對過才裝；使用者開著App就等關掉，不替人關": {
+"en": "Each machine fetches the installer and the official sha256 from GitHub itself and installs only after they match; if someone has the app open, it waits for them to close it instead of closing it for them",
+"ja": "各マシンが GitHub からインストーラーと公式 sha256 を自分で取得し、一致した場合のみインストールします。アプリを使用中なら閉じるまで待ち、勝手に閉じません",
+"ko": "각 머신이 GitHub에서 설치 파일과 공식 sha256을 직접 받아 일치할 때만 설치합니다. 사용 중인 앱은 강제로 닫지 않고 닫을 때까지 기다립니다"
+},
+"沒有安裝": {
+"en": "Not installed",
+"ja": "未インストール",
+"ko": "설치 안 됨"
+},
+"沒有這一批": {
+"en": "No such batch",
+"ja": "その一括更新はありません",
+"ko": "해당 일괄 업데이트가 없습니다"
+},
+"版本號或要求編號格式不對": {
+"en": "Invalid version or request ID format",
+"ja": "バージョンまたは要求番号の形式が正しくありません",
+"ko": "버전 또는 요청 번호 형식이 올바르지 않습니다"
+},
+"版本號格式不對（例 2026.12.1）": {
+"en": "Invalid version format (e.g. 2026.12.1)",
+"ja": "バージョンの形式が正しくありません（例 2026.12.1）",
+"ko": "버전 형식이 올바르지 않습니다(예: 2026.12.1)"
+},
+"版本號要像 2026.12.1；留空就用 GitHub 最新正式版": {
+"en": "The version should look like 2026.12.1; leave empty for the latest GitHub release",
+"ja": "バージョンは 2026.12.1 の形式で。空欄なら GitHub の最新正式版",
+"ko": "버전은 2026.12.1 형식이어야 합니다. 비워 두면 GitHub 최신 정식 버전"
+},
+"版本被還原回去，重做": {
+"en": "Version was reverted; redoing",
+"ja": "バージョンが元に戻されたため再実行",
+"ko": "버전이 되돌려져 다시 실행"
+},
+"留空＝GitHub 最新正式版，例 2026.12.1": {
+"en": "Leave empty for the latest GitHub release, e.g. 2026.12.1",
+"ja": "空欄＝GitHub の最新正式版（例 2026.12.1）",
+"ko": "비워 두면 GitHub 최신 정식 버전(예: 2026.12.1)"
+},
+"略過這台": {
+"en": "Skip this one",
+"ja": "このマシンをスキップ",
+"ko": "이 머신 건너뛰기"
+},
+"秒內沒有以上一版回來": {
+"en": "seconds it did not come back on the previous version",
+"ja": "秒以内に前のバージョンで戻りませんでした",
+"ko": "초 안에 이전 버전으로 돌아오지 않음"
+},
+"秒內沒有以新版回來（目前": {
+"en": "seconds it did not come back on the new version (now",
+"ja": "秒以内に新バージョンで戻りませんでした（現在",
+"ko": "초 안에 새 버전으로 돌아오지 않음(현재"
+},
+"等待中": {
+"en": "Waiting",
+"ja": "待機中",
+"ko": "기다리는 중"
+},
+"等時段": {
+"en": "Waiting for the time window",
+"ja": "時間帯待ち",
+"ko": "시간대 대기"
+},
+"等時段：{0}～{1}": {
+"en": "Waiting for the time window: {0}–{1}",
+"ja": "時間帯待ち：{0}～{1}",
+"ko": "시간대 대기: {0}~{1}"
+},
+"管理者暫停": {
+"en": "Paused by an administrator",
+"ja": "管理者が一時停止",
+"ko": "관리자가 일시 중지"
+},
+"管理者略過": {
+"en": "Skipped by an administrator",
+"ja": "管理者がスキップ",
+"ko": "관리자가 건너뜀"
+},
+"範圍約": {
+"en": "about",
+"ja": "対象は約",
+"ko": "대상 약"
+},
+"繼續": {
+"en": "Resume",
+"ja": "再開",
+"ko": "계속"
+},
+"被新的一批取代": {
+"en": "Replaced by a newer batch",
+"ja": "新しい一括更新に置き換え",
+"ko": "새 일괄 업데이트로 대체됨"
+},
+"超過": {
+"en": "More than",
+"ja": "超過",
+"ko": "초과"
+},
+"超過 ": {
+"en": "More than ",
+"ja": "超過 ",
+"ko": "超過 "
+},
+"超過 {0} 小時還停在「{1}」": {
+"en": "Still at \"{1}\" after more than {0} hours",
+"ja": "{0} 時間以上「{1}」のままです",
+"ko": "{0}시간 넘게 \"{1}\" 상태입니다"
+},
+"退回後": {
+"en": "After rolling back, within",
+"ja": "戻した後",
+"ko": "되돌린 후"
+},
+"退回後 ": {
+"en": "After rolling back, within ",
+"ja": "戻した後 ",
+"ko": "되돌린 후 "
+},
+"退回後 {0} 秒內沒有以上一版回來": {
+"en": "Did not come back on the previous version within {0} seconds of rolling back",
+"ja": "戻した後 {0} 秒以内に前のバージョンで戻りませんでした",
+"ko": "되돌린 후 {0}초 안에 이전 버전으로 돌아오지 않았습니다"
+},
+"這一批現在的狀態不能這樣做": {
+"en": "This batch cannot do that in its current state",
+"ja": "この一括更新は現在の状態ではその操作ができません",
+"ko": "이 일괄 업데이트는 현재 상태에서 그렇게 할 수 없습니다"
+},
+"這個範圍沒有可以更新的機器": {
+"en": "No machines to update in this scope",
+"ja": "この範囲に更新できるマシンがありません",
+"ko": "이 범위에 업데이트할 머신이 없습니다"
+},
+"這台不是用大量部署安裝程式裝的（或是舊版安裝程式），沒有遠端更新桌面App的元件；用新版安裝程式重裝一次就有": {
+"en": "This machine was not set up with the mass-deployment installer (or used an older one), so it lacks the remote desktop-app updater; reinstall once with the current installer to add it",
+"ja": "このマシンは一括展開インストーラー（または旧版）で導入されていないため、デスクトップアプリのリモート更新コンポーネントがありません。新しいインストーラーで一度再インストールすると追加されます",
+"ko": "이 머신은 대량 배포 설치 프로그램(또는 이전 버전)으로 설치되지 않아 데스크톱 앱 원격 업데이트 구성 요소가 없습니다. 새 설치 프로그램으로 한 번 다시 설치하면 추가됩니다"
+},
+"這台不能遠端更新桌面App": {
+"en": "The desktop app on this machine cannot be updated remotely",
+"ja": "このマシンのデスクトップアプリはリモート更新できません",
+"ko": "이 머신의 데스크톱 앱은 원격 업데이트할 수 없습니다"
+},
+"這台已經不在主控台的清單": {
+"en": "This machine is no longer in the console list",
+"ja": "このマシンはコンソールの一覧にありません",
+"ko": "이 머신은 더 이상 콘솔 목록에 없습니다"
+},
+"這台沒有上一版可以退回": {
+"en": "No previous version on this machine",
+"ja": "このマシンには戻せる前のバージョンがありません",
+"ko": "이 머신에는 되돌릴 이전 버전이 없습니다"
+},
+"這台沒有上一版的代理可以退回（還沒經主控台更新過）": {
+"en": "No previous agent version on this machine (it has not been updated from the console yet)",
+"ja": "このマシンには戻せる前のエージェントがありません（まだコンソールから更新していません）",
+"ko": "이 머신에는 되돌릴 이전 에이전트가 없습니다(아직 콘솔에서 업데이트한 적 없음)"
+},
+"這台現在不能略過（正在送或已經結束）": {
+"en": "This machine cannot be skipped now (in progress or already finished)",
+"ja": "このマシンは今スキップできません（送信中または完了済み）",
+"ko": "이 머신은 지금 건너뛸 수 없습니다(진행 중이거나 이미 끝남)"
+},
+"這台的代理就是桌面App本身，請在那台的App裡更新": {
+"en": "This machine's agent is the desktop app itself; update it from the app on that machine",
+"ja": "このマシンのエージェントはデスクトップアプリ自体です。そのマシンのアプリで更新してください",
+"ko": "이 머신의 에이전트는 데스크톱 앱 자체입니다. 해당 머신의 앱에서 업데이트하세요"
+},
+"這台的更新元件": {
+"en": "This machine's updater",
+"ja": "このマシンの更新コンポーネント",
+"ko": "이 머신의 업데이트 구성 요소"
+},
+"這台的更新元件 ": {
+"en": "This machine's updater ",
+"ja": "このマシンの更新コンポーネント ",
+"ko": "이 머신의 업데이트 구성 요소 "
+},
+"這台的更新元件 {0} 分鐘都沒有回這一筆的結果": {
+"en": "This machine's updater gave no result for this request in {0} minutes",
+"ja": "このマシンの更新コンポーネントが {0} 分間この要求の結果を返しませんでした",
+"ko": "이 머신의 업데이트 구성 요소가 {0}분 동안 이 요청의 결과를 보내지 않았습니다"
+},
+"這幾台先做，成功了才做其餘": {
+"en": "These go first; the rest follow only if they succeed",
+"ja": "先にこの台数を更新し、成功したら残りを進めます",
+"ko": "이 대수를 먼저 하고 성공하면 나머지를 진행합니다"
+},
+"遠端更新元件不是 root 擁有、或別人改得了，不使用": {
+"en": "The remote updater is not owned by root or is writable by others; not using it",
+"ja": "リモート更新コンポーネントが root 所有でないか他者が変更できるため使用しません",
+"ko": "원격 업데이트 구성 요소가 root 소유가 아니거나 다른 사용자가 수정할 수 있어 사용하지 않습니다"
+},
+"還沒做的機器不再做；已經做完的不會退回（要退回請另開一批「代理退回上一版」）。": {
+"en": "Machines not yet done will be left alone; finished ones are not reverted (start a \"Roll agents back\" batch to revert).",
+"ja": "未実行のマシンは実行しません。完了済みは元に戻りません（戻す場合は「エージェントを前のバージョンに戻す」の一括更新を作成してください）。",
+"ko": "아직 안 한 머신은 진행하지 않습니다. 이미 끝난 것은 되돌리지 않습니다(되돌리려면 \"에이전트를 이전 버전으로 되돌리기\" 일괄 업데이트를 새로 만드세요)."
+},
+"還沒有分批更新的紀錄。": {
+"en": "No batch updates yet.",
+"ja": "一括更新の記録はまだありません。",
+"ko": "아직 일괄 업데이트 기록이 없습니다."
+},
+"重試中": {
+"en": "Retrying",
+"ja": "再試行中",
+"ko": "재시도 중"
+},
+"重試失敗的": {
+"en": "Retry failed",
+"ja": "失敗分を再試行",
+"ko": "실패한 것 재시도"
+},
+"開始分批更新": {
+"en": "Start batch update",
+"ja": "一括更新を開始",
+"ko": "일괄 업데이트 시작"
+},
+"順序": {
+"en": "Order",
+"ja": "順序",
+"ko": "순서"
+},
+"）；可在這台按「退回上一版」": {
+"en": "); you can press \"Roll back\" for this machine",
+"ja": "）。このマシンで「前のバージョンに戻す」を押せます",
+"ko": "). 이 머신에서 \"이전 버전으로 되돌리기\"를 누를 수 있습니다"
+},
+"，略過 {0}": {
+"en": ", {0} skipped",
+"ja": "、スキップ {0}",
+"ko": ", 건너뜀 {0}"
+},
+"更新桌面App": {
+"en": "Update desktop app",
+"ja": "デスクトップアプリを更新",
+"ko": "데스크톱 앱 업데이트"
+},
 "件，共": {
 "en": "items, total ",
 "ja": "件、合計",

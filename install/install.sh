@@ -68,12 +68,79 @@ mstop() {   # 停掉大量部署裝的代理服務（重裝與移除共用）
 mhome() { if [ "$OSN" = Darwin ]; then dscl . -read "/Users/$MU" NFSHomeDirectory 2>/dev/null | awk '{print $2}' || true; else getent passwd "$MU" | cut -d: -f6 || true; fi; }
 managed_uninstall() {
   mstop
+  app_helper_remove
   if [ "$OSN" = Darwin ]; then rm -f "/Library/LaunchDaemons/$LA.plist"; rm -rf "/Library/Application Support/xConsole/run"
   else H=$(mhome); [ -n "$H" ] && rm -f "$H/.config/systemd/user/xconsole-agent.service"; loginctl disable-linger "$MU" 2>/dev/null || true
     systemctl disable --now xconsole-hwid.service >/dev/null 2>&1 || true; rm -f /etc/systemd/system/xconsole-hwid.service; rm -rf /run/xconsole; systemctl daemon-reload 2>/dev/null || true; fi
   echo "已移除大量部署裝的節點代理服務。專用帳號 $MU 與資料（$(mhome)）保留；要整個刪掉請自行刪除帳號與資料夾。"
   echo "記得到主控台把這台從清單移除。"
   exit 0
+}
+# 桌面App遠端更新（清單 #30）：代理是一般權限，改不了系統的程式。另放一份 root 擁有的 app_updater.py，
+# 代理寫要求檔（只有版本號與編號）時由 root 跑一次：自己問 GitHub 拿安裝檔與官方 sha256、核對後才裝，使用者開著App就等
+APLD=tw.xcloudinfo.xconsole-app-update
+app_helper() {   # 代理資料夾
+  local req="$1/.xconsole/app-request.json" py g
+  py=$(command -v python3); py=$(cd "$(dirname "$py")" && pwd -P)/$(basename "$py")
+  case "$py" in "$1"/*) die "root 要用的 python3（${py}）在代理資料夾裡，不能用" ;; esac
+  # 狀態資料夾只給root與代理帳號的群組讀：裡面記著各位使用者的帳號與App版本
+  if [ "$OSN" = Darwin ]; then g=$(stat -f %g "$1"); else g=$(stat -c %g "$1"); fi
+  if [ "$OSN" = Darwin ]; then
+    local B="/Library/Application Support/xConsole"
+    install -d -m 755 -o root -g wheel "$B/libexec"
+    install -d -m 750 -o root -g "$g" "$B/app-update"
+    install -m 644 -o root -g wheel "$SRC/install/app_updater.py" "$B/libexec/app_updater.py"
+    cat > "/Library/LaunchDaemons/$APLD.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$APLD</string>
+  <key>ProgramArguments</key><array><string>$py</string><string>-I</string><string>$B/libexec/app_updater.py</string><string>--serve</string><string>$req</string><string>--status-dir</string><string>$B/app-update</string></array>
+  <key>WatchPaths</key><array><string>$req</string></array>
+  <key>StandardOutPath</key><string>$B/app-update/updater.log</string>
+  <key>StandardErrorPath</key><string>$B/app-update/updater.log</string>
+</dict></plist>
+PLIST
+    chown root:wheel "/Library/LaunchDaemons/$APLD.plist"; chmod 644 "/Library/LaunchDaemons/$APLD.plist"
+    launchctl bootout "system/$APLD" 2>/dev/null || true
+    launchctl bootstrap system "/Library/LaunchDaemons/$APLD.plist"
+  else
+    install -d -m 755 -o root -g root /usr/local/libexec/xconsole
+    install -d -m 750 -o root -g "$g" /var/lib/xconsole-app-update
+    install -m 644 -o root -g root "$SRC/install/app_updater.py" /usr/local/libexec/xconsole/app_updater.py
+    cat > /etc/systemd/system/xconsole-app-update.path <<UNIT
+[Unit]
+Description=xConsole 桌面App遠端更新：看代理寫的要求檔
+
+[Path]
+PathChanged=$req
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    cat > /etc/systemd/system/xconsole-app-update.service <<UNIT
+[Unit]
+Description=xConsole 桌面App遠端更新：以 root 核對 GitHub 公布的 sha256 後安裝
+
+[Service]
+Type=oneshot
+ExecStart=$py -I /usr/local/libexec/xconsole/app_updater.py --serve $req --status-dir /var/lib/xconsole-app-update
+TimeoutStartSec=3600
+UNIT
+    systemctl daemon-reload
+    systemctl enable --now xconsole-app-update.path >/dev/null 2>&1 \
+      || echo "提醒：xconsole-app-update.path 沒有啟動成功，這台的桌面App不能從主控台遠端更新"
+  fi
+}
+app_helper_remove() {
+  if [ "$OSN" = Darwin ]; then
+    launchctl bootout "system/$APLD" 2>/dev/null || true
+    rm -f "/Library/LaunchDaemons/$APLD.plist"; rm -rf "/Library/Application Support/xConsole/libexec" "/Library/Application Support/xConsole/app-update"
+  else
+    systemctl disable --now xconsole-app-update.path >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/xconsole-app-update.path /etc/systemd/system/xconsole-app-update.service
+    rm -rf /usr/local/libexec/xconsole /var/lib/xconsole-app-update
+  fi
 }
 perm_ok() {   # 回應檔：擁有者 root、群組與其他人沒有任何權限
   local o m
@@ -232,6 +299,7 @@ UNIT
     "${asu[@]}" systemctl --user restart xconsole-agent.service
     AGENT_LOG="sudo journalctl _UID=$u _SYSTEMD_USER_UNIT=xconsole-agent.service -n 50"
   fi
+  app_helper "$DATA"
   local up=no
   for i in $(seq 1 40); do
     if [ -s "$DATA/.xconsole/token" ] && [ -s "$DATA/.xconsole/agent-cert.pem" ] \
@@ -277,7 +345,7 @@ python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' || die
 
 say "2/6 複製程式到 $DST"
 mkdir -p -m 700 "$ST" "$DST/static" "$DST/agent"
-for f in xconsole_server.py tls.py agentlink.py userchan.py mirror.py issues.py linkcert.py groups.py joincodes.py modules.py winrt.py gateway.py store.py report.py recommend.py extract.py chats.py chattools.py schedules.py mcphub.py cmdfloor.py comfy.py computer.py updater.py catalog_default.json sd_catalog_default.json; do cp "$SRC/console/$f" "$DST/$f"; done
+for f in xconsole_server.py tls.py agentlink.py userchan.py mirror.py issues.py linkcert.py groups.py joincodes.py modules.py winrt.py gateway.py store.py report.py recommend.py extract.py chats.py chattools.py cmdfloor.py comfy.py computer.py updater.py schedules.py mcphub.py catalog_default.json sd_catalog_default.json; do cp "$SRC/console/$f" "$DST/$f"; done
 cp "$SRC/console/static/"* "$DST/static/"
 cp "$SRC/agent/xconsole_agent.py" "$DST/agent/xconsole_agent.py"       # 「加一台機器」要發給別台的那一份
 cp "$SRC/agent/xconsole_agent.py" "$HOME/xconsole_agent.py"
