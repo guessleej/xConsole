@@ -456,6 +456,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `console/test_providers.py` | 任何機器 | 40 | 第三方 API：金鑰加密落地（資料庫檔找不到明文）、GET 不回金鑰、編輯空白保留、cn_origin、http 只限私有位址、不跟轉址、錯誤遮罩、串流跟本機對話逐位元組相同 |
 | `console/test_preview.py` | 任何機器 | 21 | 執行預覽：sandbox 標頭、別人的登入拿不到、過期、2 MB、50 筆、其他頁仍是 DENY |
 | `console/test_agent_tasks.py` | 任何機器 | 57 | Agent 對話迴圈（假的 OpenAI 相容服務）：等待核准、拒絕、always、always 擋不住危險指令、步數上限、不支援 tools、單一任務、停止、本機欄位當模型、稽核 |
+| `console/test_agent_skills.py` | 任何機器 | 96 | Agent技能、專案記憶、權限模式、搜尋檔案與聯網：zip路徑跳脫、符號連結與炸彈檔、GitHub網址只收github.com且指到內網被擋、use_skill與read_skill_file讀得到也跳不出技能資料夾、停用的不出現、一般使用者只能看；AGENTS.md帶進系統提示並截斷、/init寫得出來、/continue接最近的任務、網頁上看與改；「僅限查看」不給也不執行寫檔、改檔與指令；search_files找得到、跳過二進位、跳不出工作資料夾；web_fetch擋內網 |
 | `console/test_cmdfloor.py` | 任何機器 | 125 | 危險指令的硬底線：遞迴刪除工作資料夾以外、格式化與改寫磁碟、關機與停服務、提權、改帳號、刪排程、下載即執行、強制推送、防火牆、登錄檔，Windows 指令與 PowerShell；`;`／`&&`／`\|`／反引號／`$( )`／`sh -c`／`eval` 拆段與包裝繞過；一般指令不誤判 |
 | `console/test_mcp.py` | 任何 Linux 或 macOS（要 cryptography） | 116 | MCP服務：假的stdio與HTTP服務走握手、分頁列工具、呼叫、逾時後同一個行程還能用、行程掛掉自動重啟與掛太多次停手、Streamable HTTP（JSON與SSE回應、工作階段過期重新握手）、舊版SSE與退回、HTTPS自簽沒匯入CA驗不過、不跟轉址；Claude Desktop設定直接貼上、機密只回「（已設定）」且資料庫找不到明文、子行程拿不到主控台的環境變數；工具名稱轉換；一般使用者只看得到開放給他的服務、設定只有管理員能改；對話與Agent先問、這次不再詢問以服務為單位、拒絕不執行、工具面板逐項關掉的不給模型、圖交給看得懂圖的模型；定時任務只拿得到不詢問的服務；稽核不記參數 |
 | `console/test_e2e_features.py` | 任何機器（要 cryptography） | 18 | 另起隔離的代理與主控台走 HTTPS：HF 等級（假 Hugging Face）、已安裝等級、進度、預覽、第三方 API、打開 Agent 模式、任務核准到完成 |
