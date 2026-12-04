@@ -35544,11 +35544,6 @@
 "ja": "CUDA 版に切り替え",
 "ko": "CUDA 버전으로 전환"
 },
-"{0}的{1}": {
-"en": "{1} on {0}",
-"ja": "{0} の {1}",
-"ko": "{0}의 {1}"
-},
 "{0} 10分鐘內自動重啟了3次還是退出，先停下來了。": {
 "en": "{0} kept exiting after 3 automatic restarts within 10 minutes, so it has been stopped.",
 "ja": "{0} は 10 分間に 3 回自動再起動しても終了してしまうため、停止しました。",
@@ -35828,5 +35823,40 @@
 "en": "hit a GPU compute error and exited. Auto-restart on crash is off, so it stays stopped and did not switch to compatibility mode; turn on auto-restart and the next error will step down one compatibility level at a time",
 "ja": "が GPU の計算エラーで終了しました。クラッシュ時の自動再起動がオフのため、止まったままで互換モードにも切り替えていません。自動再起動をオンにすると、次にエラーが出たとき互換モードへ 1 段階ずつ自動で下がります",
 "ko": "이(가) GPU 연산 오류로 종료되었습니다. 충돌 시 자동 재시작이 꺼져 있어 멈춘 채로 있고 호환 모드로도 바꾸지 않았습니다. 자동 재시작을 켜면 다음 오류 때 호환 모드로 한 단계씩 자동으로 내려갑니다"
+},
+"{0}的{1}意外退出，已自動重新啟動。剛才沒答完的問題請重新送出。": {
+"en": "{1} on {0} exited unexpectedly and was restarted automatically. Please resend the question that was not answered.",
+"ja": "{0} の {1} が予期せず終了したため、自動で再起動しました。回答途中だった質問はもう一度送信してください。",
+"ko": "{0}의 {1}이(가) 예기치 않게 종료되어 자동으로 다시 시작했습니다. 답변이 끝나지 않은 질문은 다시 보내 주세요."
+},
+"{0}的{1}顯示卡計算出錯，已改用{2}重新啟動。剛才沒答完的問題請重新送出。": {
+"en": "{1} on {0} hit a GPU compute error and was restarted in {2}. Please resend the question that was not answered.",
+"ja": "{0} の {1} で GPU の計算エラーが発生したため、{2}で再起動しました。回答途中だった質問はもう一度送信してください。",
+"ko": "{0}의 {1}에서 GPU 연산 오류가 발생해 {2}(으)로 다시 시작했습니다. 답변이 끝나지 않은 질문은 다시 보내 주세요."
+},
+"{0}的{1}五級兼容模式都試過了，還是出顯示卡計算錯誤，先停下來了。": {
+"en": "{1} on {0} still hit GPU compute errors after trying all five compatibility levels, so it has been stopped.",
+"ja": "{0} の {1} は互換モードを5段階すべて試しても GPU の計算エラーが出るため、停止しました。",
+"ko": "{0}의 {1}은(는) 호환 모드 5단계를 모두 시도해도 GPU 연산 오류가 발생해 중지했습니다."
+},
+"{0}的{1}10分鐘內自動重啟了3次還是退出，先停下來了。": {
+"en": "{1} on {0} kept exiting after 3 automatic restarts within 10 minutes, so it has been stopped.",
+"ja": "{0} の {1} は10分以内に3回自動再起動しても終了したため、停止しました。",
+"ko": "{0}의 {1}은(는) 10분 안에 3번 자동으로 다시 시작해도 종료되어 중지했습니다."
+},
+"{0}的{1}顯示卡計算出錯退出了。崩潰自動重啟關著，所以停著沒重開，也沒有自動改用兼容模式；打開崩潰自動重啟，下次出錯會自動一級一級退到兼容模式。": {
+"en": "{1} on {0} exited after a GPU compute error. Automatic restart after a crash is off, so it was not restarted or switched to compatibility mode. Turn on automatic restart to step down through the compatibility levels the next time this happens.",
+"ja": "{0} の {1} は GPU の計算エラーで終了しました。クラッシュ時の自動再起動がオフのため、再起動も互換モードへの切り替えもしていません。自動再起動をオンにすると、次にエラーが出たとき互換モードへ1段階ずつ下げます。",
+"ko": "{0}의 {1}이(가) GPU 연산 오류로 종료되었습니다. 충돌 시 자동 재시작이 꺼져 있어 다시 시작하지 않았고 호환 모드로도 바꾸지 않았습니다. 자동 재시작을 켜면 다음에 오류가 날 때 호환 모드로 한 단계씩 내려갑니다."
+},
+"{0}的{1}意外退出了。崩潰自動重啟關著，所以停著沒重開。": {
+"en": "{1} on {0} exited unexpectedly. Automatic restart after a crash is off, so it was not restarted.",
+"ja": "{0} の {1} が予期せず終了しました。クラッシュ時の自動再起動がオフのため、再起動していません。",
+"ko": "{0}의 {1}이(가) 예기치 않게 종료되었습니다. 충돌 시 자동 재시작이 꺼져 있어 다시 시작하지 않았습니다."
+},
+"{0}的{1}意外退出了。": {
+"en": "{1} on {0} exited unexpectedly.",
+"ja": "{0} の {1} が予期せず終了しました。",
+"ko": "{0}의 {1}이(가) 예기치 않게 종료되었습니다."
 }
 }

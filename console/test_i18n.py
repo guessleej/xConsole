@@ -54,6 +54,9 @@ def main():
         d = dicts[lang]
         bad = [k for k, v in d.items() if sorted(PH.findall(k)) != sorted(PH.findall(v))]
         check(f"{lang}：佔位符跟原文一致", not bad, bad[:3])
+        # 兩頭都是變數、中間只夾一個字的樣板（例「{0}的{1}」）會整句吃掉畫面上每一句含那個字的話
+        greedy = [k for k in d if re.fullmatch(r"\{\d+\}[^{}]\{\d+\}", k)]
+        check(f"{lang}：沒有會吃掉整句的短樣板", not greedy, greedy[:3])
         cov = sum(1 for z in src if z in d) / max(1, len(src))
         check(f"{lang}：涵蓋率 {cov:.1%}（至少 95%）", cov >= 0.95)
         han = [v for v in d.values() if lang != "ja" and re.search(r"[一-鿿]", v)]
