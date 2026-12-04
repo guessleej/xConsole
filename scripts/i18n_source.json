@@ -1916,22 +1916,6 @@
 "pattern": false
 },
 {
-"zh": "{0} {1} GiB，已用{2} GiB",
-"pattern": true
-},
-{
-"zh": "GiB，已用",
-"pattern": false
-},
-{
-"zh": "（{0}張）",
-"pattern": true
-},
-{
-"zh": "張",
-"pattern": false
-},
-{
 "zh": "處理器",
 "pattern": false
 },
@@ -2050,6 +2034,22 @@
 {
 "zh": "這台記憶體不夠，下載了也跑不動",
 "pattern": false
+},
+{
+"zh": "{0} {1} GiB，已用{2} GiB（{3}張）",
+"pattern": true
+},
+{
+"zh": "GiB，已用",
+"pattern": false
+},
+{
+"zh": "張",
+"pattern": false
+},
+{
+"zh": "{0} {1} GiB，已用{2} GiB",
+"pattern": true
 },
 {
 "zh": "首選",

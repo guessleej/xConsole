@@ -1818,8 +1818,7 @@ function hwCard(n, rec) {
   const noGpu = cap.cpu_only || !ch.gpu;
   const manual = noGpu && isAdmin() ? link("有顯示卡？手動指定", () => openMachineSettings(n.id)) : null;
   row(p.memory_model === "discrete" ? "顯示卡" : "晶片", cap.cpu_only ? "沒有偵測到可用的顯示卡" : ch.gpu || "認不出型號",
-    cap.cpu_only ? "模型用CPU執行" : g ? `${p.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體"} ${fmt(g.total_gib, 0)} GiB，已用${fmt(g.used_gib, 1)} GiB` +
-      (cap.cards > 1 ? `（${cap.cards}張）` : "") : "", manual);
+    cap.cpu_only ? "模型用CPU執行" : g ? memLine(p.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體", g, cap.cards) : "", manual);
   row("處理器", ch.cpu || "—", ch.cores ? `${ch.cores} 執行緒` : "");
   if (p.memory_model !== "unified_single") row("系統記憶體", `${fmt(p.ram.total_gib, 0)} GiB${st.mem_kind ? " " + st.mem_kind : ""}`, `可用${fmt(p.ram.free_gib, 1)} GiB`);
   row("記憶體頻寬", ch.bandwidth_gbs ? `${ch.bandwidth_gbs} GB/s` : "未知",
@@ -1939,6 +1938,12 @@ function recAction(n, it, p, lib, ctx, big) {
   return act;
 }
 
+// 卡數併進同一句樣板，英文介面才會整句翻，不會留下半句中文
+function memLine(kind, g, cards) {
+  const total = fmt(g.total_gib, 0), used = fmt(g.used_gib, 1);
+  return cards > 1 ? `${kind} ${total} GiB，已用${used} GiB（${cards}張）` : `${kind} ${total} GiB，已用${used} GiB`;
+}
+
 // 首選主卡：推薦清單裡最適合這台的那一顆放大，三格寫預計速度、放在哪、量化，旁邊一顆大按鈕
 function recFeatured(n, it, lib, ctx) {
   const p = it.plans.find((x) => x.stem === (it.installed || it.pick)) || it.plans[0];
@@ -1957,7 +1962,7 @@ function recFeatured(n, it, lib, ctx) {
   }
   c.appendChild(head);
   const src = (it.repo || "").split("/")[0];
-  c.appendChild(el("p", "small muted", [it.vendor, src && src !== it.vendor ? src : null, it.desc].filter(Boolean).join(" · ")));
+  c.appendChild(el("p", "small muted rec-meta", [it.vendor, src && src !== it.vendor ? src : null, it.desc].filter(Boolean).join(" · ")));
   if (p) {
     const tiles = el("div", "rec-feat-tiles");
     const tile = (k, v) => { const d = el("div", "rec-feat-tile"); d.append(el("span", "small muted", k), el("b", null, v)); tiles.appendChild(d); };
