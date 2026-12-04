@@ -11,6 +11,8 @@ import secrets
 import threading
 import time
 
+import cmdfloor
+
 MAX_STEPS = 30
 MAX_SEC = 900
 APPROVE_WAIT = 600
@@ -105,9 +107,11 @@ def describe(a):
     return k or "（沒有動作）"
 
 
-def _wait(t, action):
+def _wait(t, action, floor=""):
+    """floor＝要打進去的字是危險指令：這一次的允許不會變成「這次都允許」。"""
     with t.lock:
-        t.pending = {"id": secrets.token_hex(4), "action": action, "text": describe(action), "asked_at": time.time()}
+        t.pending = {"id": secrets.token_hex(4), "action": action, "text": describe(action), "asked_at": time.time(),
+                     **({"floor": floor} if floor else {})}
         t.state, t.decision = "waiting_approval", None
         t.event.clear()
         t.updated = time.time()
@@ -121,7 +125,7 @@ def _wait(t, action):
             t.state = "running"
     if not d:
         return False
-    if d.get("always"):
+    if d.get("always") and not floor:
         t.always = True
     return bool(d.get("allow"))
 
@@ -192,8 +196,11 @@ def run(t, call_node, model_call, audit):
                 act["text"] = str(act["text"])[:500]
             thought = str(act_thought(msg) or "")[:300]
             t.add("plan", text=describe(act), thought=thought)
-            if not t.always and act["action"] != "wait":
-                if not _wait(t, act):
+            # 打字可能是在終端機下指令：打的是危險指令就每一次都問
+            floor = cmdfloor.danger(act.get("text"), os_name) if act["action"] == "type" else ""
+            via = "floor" if floor else ("auto" if act["action"] == "wait" else ("always" if t.always else "user"))
+            if via in ("floor", "user"):
+                if not _wait(t, act, floor):
                     if t.stop:
                         break
                     t.add("denied", text=describe(act))
@@ -203,7 +210,7 @@ def run(t, call_node, model_call, audit):
                                                                     "screen_w": shot["screen_w"], "screen_h": shot["screen_h"]}, 60)
             ok = code == 200
             audit("computer.act", t.node, ok, {"action": act["action"], "chars": len(str(act.get("text") or "")) or None,
-                                                "message": None if ok else res.get("error")})
+                                                "message": None if ok else res.get("error"), "approval": via, "floor": floor or None})
             t.steps += 1
             t.add("act" if ok else "error", text=describe(act) if ok else f"{describe(act)}：{res.get('error')}")
             hist.append(describe(act) + ("" if ok else f"（失敗：{res.get('error')}）"))
@@ -272,9 +279,10 @@ def decide(t, body):
             return 409, {"error": "現在沒有等待允許的動作"}
         if body.get("pending") and body["pending"] != t.pending["id"]:
             return 409, {"error": "這個動作已經過期了，畫面上有新的一步"}
-        t.decision = {"allow": body.get("allow") is True, "always": body.get("always") is True}
+        floor = t.pending.get("floor")
+        t.decision = {"allow": body.get("allow") is True, "always": body.get("always") is True and not floor}
         t.event.set()
-    return 200, {"ok": True}
+    return 200, {"ok": True, "always": t.decision["always"], "floor": floor}
 
 
 def stop(t):
