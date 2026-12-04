@@ -114,25 +114,25 @@ MUST_CHANGE_OK = {("GET", "/api/me"), ("POST", "/api/account/password"), ("POST"
 # 使用者（非管理員）能用的路由：對話、Agent、畫圖影片、自己的金鑰與密碼。沒列在這裡的一律只有管理員能用：
 # 新加的路由忘了列，結果是使用者用不到，而不是不小心開放出去（console/test_roles.py 逐條檢查每一條路由都有歸屬）。
 USER_ROUTES = [
-    ("GET", r"/api/(me|fleet|branding|chats|keys|sd/catalog|agent/tasks|providers|assistant/tools|schedules|comfy|comfy/jobs)"),
+    ("GET", r"/api/(me|fleet|branding|chats|keys|sd/catalog|agent/tasks|agent/notices|providers|assistant/tools|schedules|comfy|comfy/jobs)"),
     ("GET", r"/api/comfy/jobs/[0-9a-f]{12}(/output/[0-9]{1,2})?"),
     ("GET", r"/api/chats/(blob/[0-9a-f]{16}|[0-9a-f]{12})"),
     ("GET", r"/api/agent/tasks/[0-9a-f]{12}"),
     ("GET", r"/api/agent/skills(/[0-9a-f]{12})?"),        # Agent技能：管理員安裝，所有人都能看、能用
     ("GET", r"/api/node/[\w.-]+/(agent/folders|sd/recommend|sd/folder)"),
     ("GET", r"/api/node/[\w.-]+/sd/jobs(/[0-9a-f]{8}(/output(/[0-3])?|/thumb/[0-3]|/init)?)?"),
-    ("POST", r"/api/(logout|account/password|chats/save|chats/delete-all|extract|preview|agent/tasks|keys/create|assistant|assistant/continue)"),
+    ("POST", r"/api/(logout|account/password|chats/save|chats/delete-all|extract|preview|agent/tasks|agent/notices/ack|keys/create|assistant|assistant/continue)"),
     ("GET", r"/api/issues/(mine|checking)"),          # 問題回報（清單 #19）：每個人都能回報、看自己的回條
     ("POST", r"/api/issues"),
     ("POST", r"/api/chats/[0-9a-f]{12}/(rename|delete|meta)"),
-    ("POST", r"/api/agent/tasks/[0-9a-f]{12}/(approve|stop|delete|continue)"),
+    ("POST", r"/api/agent/tasks/[0-9a-f]{12}/(approve|stop|delete|continue|insert|withdraw|open)"),
     ("POST", r"/api/(schedules/save|push/save|push/telegram/chats)"),
     ("POST", r"/api/schedules/[0-9a-f]{12}/(delete|run|stop|toggle)"),
     ("POST", r"/api/push/[0-9a-f]{12}/(delete|test)"),
     ("POST", r"/api/node/[\w.-]+/chat/[\w.-]+"),
     ("GET", r"/api/node/[\w.-]+/signal"),            # 受管機器前的人請求協助（清單 #23）
     ("POST", r"/api/node/[\w.-]+/signal"),
-    ("POST", r"/api/node/[\w.-]+/agent/(folders/create|fs/list|fs/read)"),
+    ("POST", r"/api/node/[\w.-]+/agent/(folders/create|fs/list|fs/read|upload|folder/open)"),
     ("POST", r"/api/node/[\w.-]+/agent/memory(/save)?"),  # 專案記憶AGENTS.md：自己的工作資料夾才看得到、改得到
     ("POST", r"/api/node/[\w.-]+/sd/(generate|admit|folder/open)"),
     ("POST", r"/api/node/[\w.-]+/sd/jobs/[0-9a-f]{8}/(cancel|delete)"),
@@ -161,6 +161,7 @@ ROLE_NAMES = {"admin": "管理員", "operator": "維運", "viewer": "檢視", "u
 _ROLE_ROUTES = {r: [(m, re.compile(rx)) for m, rx in routes] for r, routes in {
     "user": USER_ROUTES, "viewer": USER_ROUTES + VIEWER_ROUTES,
     "operator": USER_ROUTES + VIEWER_ROUTES + OPERATOR_ROUTES}.items()}
+AGENT_UPLOAD_RX = re.compile(r"/api/node/[\w.-]+/agent/upload")
 UPLOAD_RX = re.compile(r"/api/node/[\w.-]+/(library/upload|(llama|sd)/import)|/api/update/upload|/api/modules/upload|/api/winrt/upload")
 USER_KEYS_MAX = 3                  # 使用者自己能產生的有效金鑰上限（管理員發的不算）
 _KEY_LOCK = threading.Lock()
@@ -4410,8 +4411,24 @@ def provider_chat_request(prov, body):
 # 模型用OpenAI的tools格式呼叫七個工具；檔案與指令實際在那台機器的代理上做（/agent/*，只能動工作資料夾）。
 # run_command 一定先停在 waiting_approval，有人按允許才送出去；每一條實際執行的指令都寫稽核。
 # 同一件任務可以一直追問：每次交代是一輪（turns），模型看得到前幾輪的交代、做過的操作與結論。
-AGENT_MAX_STEPS = 40                 # 每一輪
-AGENT_MAX_SEC = 1800                 # 每一輪
+# 每一輪的上限。上下文會自動壓縮，步數與時間只用來擋停不下來的迴圈：
+# 一個小網站就要四五十步，本機模型寫一個大檔一步就要好幾分鐘，40步、30分鐘做不完一般專案
+AGENT_MAX_STEPS = 150
+AGENT_MAX_SEC = 7200
+AGENT_OUT_TOKENS = 8192              # 一次回覆的上限：4096只夠寫三百行左右的檔案；第三方API不收就退回AGENT_OUT_MIN
+AGENT_OUT_MIN = 4096
+AGENT_CTX_API = 240000               # 第三方API的上下文預算（字數）：多半有128K token以上
+AGENT_CTX_MIN = 24000                # 本機模型的上下文預算下限（字數）：照欄位的上下文長度算，查不到就用這個
+AGENT_KEEP_TOOLS = 8                 # 壓縮時最近幾個工具結果原樣保留
+AGENT_INSERT_MAX = 10                # 任務進行中排隊的補充：最多幾條、每條幾字
+AGENT_INSERT_CHARS = 4000
+AGENT_ATTACH_MAX = 6                 # 一次交代最多附幾個檔案、每個多大（跟代理讀文件的上限一樣）
+AGENT_ATTACH_BYTES = 15 * 1024 * 1024
+AGENT_UPLOAD_BODY = AGENT_ATTACH_BYTES * 4 // 3 + 64 * 1024
+AGENT_ATTACH_IMG = 8 * 1024 * 1024   # 附圖直接給看得懂圖的模型看：太大的只告訴它位置
+AGENT_SYSTEM_EXTRA = 8000            # 對話設定的系統提示詞帶進Agent的上限
+AGENT_IMG_EXT = {"png", "jpg", "jpeg", "webp", "gif"}
+AGENT_UPLOAD_DIR = "uploads"           # 使用者附的檔案放在工作資料夾的這個子資料夾
 AGENT_KEEP = 100                 # 每個人保留最近幾件（存在主控台資料庫，重啟後還在）
 AGENT_LIVE = ("running", "waiting_approval")
 AGENT_TURNS_KEEP = 100
@@ -4494,6 +4511,19 @@ def agent_turn(prompt, label):
             "summary": None, "error": None, "ops": [], "steps": 0}
 
 
+def agent_turn_extra(body, mode, ask, att):
+    """一輪除了交代以外要記的：權限模式、斜線指令展開後的話、附件、對話設定的系統提示詞。"""
+    extra = {"mode": mode}
+    if ask:
+        extra["ask"] = ask
+    if att:
+        extra["attach"] = att
+    sys_text = str(body.get("system") or "").strip()
+    if sys_text:
+        extra["system"] = sys_text[:AGENT_SYSTEM_EXTRA]
+    return extra
+
+
 def agent_op(name, args, result=None):
     """操作清單的一行：追問時當前情帶給模型。"""
     p = str(args.get("path") or "")
@@ -4527,7 +4557,7 @@ def agent_history(turns):
         size = len(x.get("prompt") or "") + len(body)
         if len(full) >= AGENT_HISTORY_TURNS or (full and used + size > AGENT_HISTORY_CHARS):
             break
-        full.insert(0, [{"role": "user", "content": x.get("prompt") or ""}, {"role": "assistant", "content": body}])
+        full.insert(0, [{"role": "user", "content": agent_user_text(x)}, {"role": "assistant", "content": body}])
         used += size
     older = turns[:len(turns) - len(full)]
     msgs = []
@@ -4602,6 +4632,8 @@ def agent_tools_for(t):
         if n in have or (n == "web_search" and not search_cfg()) or (n in ("use_skill", "read_skill_file") and not skills_on):
             continue
         tools.append(x)
+    if t.media:
+        tools += AGENT_MEDIA_TOOLS
     if t.mode == "read":
         tools = [x for x in tools if x["function"]["name"] in AGENT_READ_TOOLS]
     return tools
@@ -4673,9 +4705,11 @@ def agent_prompt_more(t, mem):
 
 def agent_op_more(name, args):
     """操作清單裡新工具的那一行。"""
-    a = {k: str(args.get(k) or "")[:160] for k in ("pattern", "url", "query", "name", "path")}
+    a = {k: str(args.get(k) or "")[:160] for k in ("pattern", "url", "query", "name", "path", "prompt", "save_to")}
     return {"search_files": f"搜尋檔案「{a['pattern']}」", "web_fetch": f"讀網頁{a['url']}", "web_search": f"聯網搜尋「{a['query']}」",
-            "use_skill": f"使用技能{a['name']}", "read_skill_file": f"讀技能檔案{a['name']}/{a['path']}"}.get(name, name)
+            "use_skill": f"使用技能{a['name']}", "read_skill_file": f"讀技能檔案{a['name']}/{a['path']}",
+            "generate_image": f"產生圖片「{a['prompt'][:80]}」存到{a['save_to'] or 'media/'}",
+            "generate_video": f"產生影片「{a['prompt'][:80]}」存到{a['save_to'] or 'media/'}"}.get(name, name)
 
 
 def agent_search_text(out, pattern):
@@ -4836,6 +4870,407 @@ def agent_mode(body, default="workspace"):
     return mode if mode in AGENT_MODES else None
 
 
+# ---------------------------------------------------------------- Agent：附件、進行中補充、上下文壓縮、用量、產圖產影片
+AGENT_MEDIA_TOOLS = [
+    {"type": "function", "function": {
+        "name": "generate_image",
+        "description": "用這台的畫圖模型產生圖片（給ref_image就照prompt改那張圖），存進工作資料夾。提示詞要具體：主體、場景、風格、構圖、光線、顏色；"
+                       "一次要好幾張同類的圖用count，不要重複呼叫（每次都要重新載入模型，很慢）",
+        "parameters": {"type": "object", "properties": {
+            "prompt": {"type": "string", "description": "畫面描述，英文效果通常比較好"},
+            "negative_prompt": {"type": "string", "description": "不想出現的內容，可留空"},
+            "aspect": {"type": "string", "enum": ["1:1", "16:9", "9:16", "4:3", "3:4"], "description": "畫面比例，預設1:1"},
+            "count": {"type": "integer", "description": "張數1～4，預設1"},
+            "ref_image": {"type": "string", "description": "要修改的圖片在工作資料夾裡的相對路徑，可留空"},
+            "save_to": {"type": "string", "description": "存到工作資料夾的哪裡，例：assets/hero.png 或 assets/（資料夾）；預設media/"}},
+            "required": ["prompt"]}}},
+    {"type": "function", "function": {
+        "name": "generate_video",
+        "description": "用這台的影片模型產生幾秒的短影片，存進工作資料夾，要好幾分鐘。給first_frame就讓那張圖動起來",
+        "parameters": {"type": "object", "properties": {
+            "prompt": {"type": "string", "description": "畫面與動作：誰在做什麼、鏡頭怎麼動、風格"},
+            "negative_prompt": {"type": "string", "description": "不想出現的內容，可留空"},
+            "orientation": {"type": "string", "enum": ["landscape", "portrait", "square"], "description": "橫式、直式或方形，預設橫式"},
+            "seconds": {"type": "integer", "description": "長度（秒），預設2，越長越慢"},
+            "first_frame": {"type": "string", "description": "第一格畫面的圖片在工作資料夾裡的相對路徑，可留空"},
+            "save_to": {"type": "string", "description": "存到工作資料夾的哪裡，例：media/intro.webm；預設media/"}},
+            "required": ["prompt"]}}},
+]
+AGENT_MEDIA_PROMPT = ("這一輪可以產圖、做影片：需要配圖、素材、海報、插畫或短影片時，用generate_image、generate_video在這台產生，"
+                      "用save_to放進專案再引用。產生很慢，先想好提示詞，同類的圖用count一次產完；被擋下來（記憶體不夠、沒有模型）就照錯誤訊息告訴使用者。")
+MEDIA_ASPECT = {"1:1": 1.0, "16:9": 16 / 9, "9:16": 9 / 16, "4:3": 4 / 3, "3:4": 3 / 4}
+MEDIA_ORIENT = {"landscape": 16 / 9, "portrait": 9 / 16, "square": 1.0}
+MEDIA_POLL = 2.0
+# 模型回「上下文不夠」的各家說法：都是字面片語，不用會回溯的寫法
+CTX_OVER_RX = re.compile(r"context length|context size|context window|exceeds the context|exceed context|n_ctx|"
+                         r"too many tokens|maximum context|prompt is too long|input is too long|reduce the length", re.I)
+OUT_TOKENS_RX = re.compile(r"max_tokens|max_completion_tokens|maximum number of tokens", re.I)
+
+
+def agent_attach_clean(raw):
+    """請求帶來的附件清單（畫面先上傳到工作資料夾的uploads/，這裡只收路徑與名稱）。回 (清單, 錯誤或None)。"""
+    if raw in (None, []):
+        return [], None
+    if not isinstance(raw, list) or len(raw) > AGENT_ATTACH_MAX:
+        return None, f"一次最多附{AGENT_ATTACH_MAX}個檔案"
+    out = []
+    for a in raw:
+        if not isinstance(a, dict):
+            return None, "附件格式不對"
+        path, name = str(a.get("path") or ""), str(a.get("name") or "")
+        parts = path.split("/")
+        if (len(parts) != 2 or parts[0] != AGENT_UPLOAD_DIR or not parts[1] or parts[1].startswith(".") or len(path) > 200
+                or "\\" in path or "\x00" in path or not 1 <= len(name) <= 120):
+            return None, "附件的路徑不對（要是工作資料夾uploads/裡的檔案）"
+        ext = parts[1].rsplit(".", 1)[-1].lower() if "." in parts[1] else ""
+        size = a["size"] if isinstance(a.get("size"), int) and a["size"] >= 0 else None
+        out.append({"path": path, "name": name, "image": ext in AGENT_IMG_EXT, "size": size})
+    return out, None
+
+
+def agent_attach_note(att):
+    if not att:
+        return ""
+    lines = "\n".join(f"- {a['name']}：{a['path']}" + ("（圖片）" if a.get("image") else "") for a in att)
+    return ("（使用者附上的檔案已經放進工作資料夾，原檔在下面這些位置；文件用read_file讀，要放進專案就複製一份，不要改動原檔）\n"
+            + lines + "\n\n")
+
+
+def agent_user_text(turn, ask=False):
+    """一輪的交代交給模型的文字：附件的位置在前，交代在後。ask＝用斜線指令展開後的版本（這一輪才用）。"""
+    body = (turn.get("ask") if ask else None) or turn.get("prompt") or ""
+    return agent_attach_note(turn.get("attach")) + body
+
+
+def agent_user_message(t, turn, vision):
+    """這一輪的第一則使用者訊息。模型看得懂圖時，附的圖片直接一起給它看（太大的只講位置）。"""
+    text = agent_user_text(turn, ask=True)
+    pics = [a for a in turn.get("attach") or [] if a.get("image")] if vision else []
+    urls = []
+    for a in pics[:mcphub.IMAGES_MAX]:
+        code, out = call_node(t.node, "/agent/fs/read", "POST", {"folder": t.folder, "path": a["path"], "raw": True}, timeout=60)
+        b64 = out.get("b64") if code == 200 else None
+        if isinstance(b64, str) and len(b64) <= AGENT_ATTACH_IMG * 4 // 3:
+            urls.append(agent_data_url(a["path"], b64))
+    if not urls:
+        return {"role": "user", "content": text}
+    return {"role": "user", "content": [{"type": "text", "text": text}, *[{"type": "image_url", "image_url": {"url": u}} for u in urls]]}
+
+
+def agent_data_url(path, b64):
+    ext = path.rsplit(".", 1)[-1].lower()
+    return f"data:image/{'jpeg' if ext == 'jpg' else ext};base64,{b64}"
+
+
+def agent_slot_info(model):
+    """這一輪用的模型：看不看得懂圖、上下文預算（字數）。本機照欄位的上下文長度與並行數算；第三方不知道，給寬一點。"""
+    if model.get("kind") != "local":
+        return False, AGENT_CTX_API
+    code, st = call_node(model["node"], "/state", timeout=30)
+    sl = next((x for x in (st.get("slots") or [] if code == 200 else []) if x.get("id") == model["slot"]), {})
+    cfg = sl.get("config") or {}
+    try:
+        ctx = int(cfg.get("ctx") or 0) // max(1, int(cfg.get("parallel") or 1))
+    except (TypeError, ValueError):
+        ctx = 0
+    # 一個token平均約兩個字（中文接近一字、程式碼與英文更多）；寧可早一點壓縮，也不要撐爆再重來
+    return "看圖" in (sl.get("caps") or []), max(AGENT_CTX_MIN, ctx * 2)
+
+
+def convo_size(convo):
+    n = 0
+    for m in convo:
+        c = m.get("content")
+        n += len(c) if isinstance(c, str) else len(json.dumps(c, ensure_ascii=False)) if c else 0
+        if m.get("tool_calls"):
+            n += len(json.dumps(m["tool_calls"], ensure_ascii=False))
+    return n
+
+
+def _call_path(arguments):
+    try:
+        a = json.loads(arguments)
+    except ValueError:
+        return ""
+    return str(a.get("path") or "")[:400] if isinstance(a, dict) else ""
+
+
+def agent_compact(convo, budget, keep=AGENT_KEEP_TOOLS):
+    """上下文超過預算時先做不必問模型的縮減：較早的工具結果只留開頭（最近keep個原樣）、較早的圖片拿掉，
+    還不夠就把較早寫檔的參數換成只留路徑。回縮了幾處。"""
+    if convo_size(convo) < budget:
+        return 0
+    n = 0
+    tools = [i for i, m in enumerate(convo) if m.get("role") == "tool"]
+    for i in tools[:-keep] if keep else tools:
+        c = str(convo[i].get("content") or "")
+        if len(c) > 400:
+            convo[i]["content"] = c[:300] + "\n……（較早的工具結果已省略，需要時重新讀取）"
+            n += 1
+    pics = [i for i, m in enumerate(convo) if isinstance(m.get("content"), list)]
+    for i in pics[:-1]:
+        text = "".join(p.get("text") or "" for p in convo[i]["content"] if isinstance(p, dict) and p.get("type") == "text")
+        convo[i] = {"role": convo[i]["role"], "content": text + "（較早的圖片已省略）"}
+        n += 1
+    if convo_size(convo) >= budget:
+        for m in convo[1:-10]:
+            for tc in m.get("tool_calls") or []:
+                fn = tc.get("function") or {}
+                a = fn.get("arguments")
+                if isinstance(a, str) and len(a) > 800:
+                    fn["arguments"] = json.dumps({"note": "（內容已省略）", "path": _call_path(a)}, ensure_ascii=False)
+                    n += 1
+    return n
+
+
+def _convo_line(m):
+    if m.get("role") == "tool":
+        return "【工具結果】" + str(m.get("content") or "")[:1500]
+    c = m.get("content")
+    body = c if isinstance(c, str) else "".join(p.get("text") or "" for p in c if isinstance(p, dict)) if isinstance(c, list) else ""
+    calls = "\n".join(f"【呼叫{(tc.get('function') or {}).get('name')}】{str((tc.get('function') or {}).get('arguments') or '')[:600]}"
+                      for tc in m.get("tool_calls") or [])
+    return ("使用者：" if m.get("role") == "user" else "助理：") + (body or "") + ("\n" + calls if calls else "")
+
+
+def agent_summarize(t, convo, budget, ask, force=False):
+    """縮減了還是快滿：請模型把較早的工作過程寫成進度摘要，換掉那一段，任務可以一直做下去。
+    保留系統提示與最近10則；切點不落在工具結果上（工具結果要緊跟著它的呼叫）。
+    回True＝換掉了、False＝要寫但模型沒寫出來、None＝還不需要（或太短切不出來）。"""
+    if not force and (convo_size(convo) < budget * 0.85 or len(convo) < 16):
+        return None
+    cut = len(convo) - 10
+    while cut > 2 and convo[cut].get("role") == "tool":
+        cut -= 1
+    if cut <= 2:
+        return None
+    text = "\n\n".join(_convo_line(m) for m in convo[1:cut])[-budget:]
+    t.set_live("compacting")
+    code, out = model_call_json(t.model, {"messages": [
+        {"role": "system", "content": "你負責整理工作紀錄。把下面這段Agent的工作過程寫成進度摘要，讓它接著把任務做完。要保留："
+                                      "使用者的原始要求與中途的補充、已經完成的步驟與結果、建立或修改過的檔案路徑、關鍵的數據與錯誤訊息與結論、"
+                                      "還沒做完的事與下一步打算。用繁體中文（台灣用語）條列，1000字以內，只輸出摘要。"},
+        {"role": "user", "content": text}], "max_tokens": 1800, "temperature": 0.2})
+    ch = ((out or {}).get("choices") or [{}])[0] if code == 200 else {}
+    agent_meter(t, {"usage": (out or {}).get("usage"), "timings": (out or {}).get("timings")})
+    summary = str((ch.get("message") or {}).get("content") or "").strip()
+    if len(summary) < 20:
+        return False
+    head = {"role": "user", "content": f"（較早的工作過程已經整理成下面的摘要，原文不再提供，需要時重新讀檔）\n"
+                                       f"這一輪使用者交代的是：「{ask[:2000]}」\n\n{summary[:6000]}"}
+    # 下一則是助理時不再插一句「好的」：有的推理引擎要求使用者、助理一來一往
+    ack = [] if convo[cut].get("role") == "assistant" else [{"role": "assistant", "content": "好的，我照這份進度接著做。"}]
+    convo[1:cut] = [head, *ack]
+    t.add("note", text="上下文快滿了：已把較早的工作過程整理成進度摘要，任務接著做")
+    return True
+
+
+def agent_meter(t, msg):
+    """累計這一輪用了多少token：有usage或llama.cpp的timings就照實記，都沒有就用串流片段數估輸出（一片約一個token）。"""
+    u = msg.get("usage") if isinstance(msg.get("usage"), dict) else {}
+    tm = msg.get("timings") if isinstance(msg.get("timings"), dict) else {}
+    pin = u.get("prompt_tokens") if isinstance(u.get("prompt_tokens"), int) else tm.get("prompt_n")
+    pout = u.get("completion_tokens") if isinstance(u.get("completion_tokens"), int) else tm.get("predicted_n")
+    with t.lock:
+        if isinstance(pin, int):
+            t.tok["in"] += pin
+        if isinstance(pout, int):
+            t.tok["out"] += pout
+        elif isinstance(msg.get("chunks"), int):
+            t.tok["out"] += msg["chunks"]
+            t.tok["approx"] = True
+
+
+def agent_take_inserts(t, convo, turn):
+    """使用者在任務進行中補充的話：在讓模型決定下一步之前交給它。回交了幾條。"""
+    with t.lock:
+        q, t.inserts = t.inserts, []
+    for x in q:
+        convo.append({"role": "user", "content": f"（使用者在任務進行中補充）{x['text']}\n"
+                                                 "請把這條補充一起做完：已經做好的不用重做；跟之前的安排衝突時，以這條補充為準。"})
+        with t.lock:
+            turn["ops"] = (turn["ops"] + [f"（使用者中途補充）{x['text'][:300]}"])[-AGENT_OPS_KEEP:]
+        t.add("user", text=x["text"], inserted=True)
+    return len(q)
+
+
+def agent_insert(t, user, text):
+    """任務進行中再交代一句：排在下一步之前交給模型。回 (狀態碼, 回應)。"""
+    if t.user != user:
+        return 403, {"error": "只能補充自己的任務"}
+    text = str(text or "").strip()
+    if not text:
+        return 400, {"error": "補充的內容是空的"}
+    if len(text) > AGENT_INSERT_CHARS:
+        return 400, {"error": f"補充最多{AGENT_INSERT_CHARS}字"}
+    with t.lock:
+        if t.state not in AGENT_LIVE:
+            return 409, {"error": "任務已經結束了；要接著改請直接送出，會接在這件任務後面"}
+        if len(t.inserts) >= AGENT_INSERT_MAX:
+            return 409, {"error": f"已經排了{AGENT_INSERT_MAX}條補充還沒交給Agent，等它看完再補"}
+        item = {"id": secrets.token_hex(4), "text": text, "at": time.time()}
+        t.inserts.append(item)
+        t.updated = time.time()
+    t.save()
+    return 200, {"ok": True, "item": {"id": item["id"], "text": text}}
+
+
+def agent_withdraw(t, user, iid):
+    if t.user != user:
+        return 403, {"error": "只能撤回自己的補充"}
+    with t.lock:
+        hit = next((x for x in t.inserts if x["id"] == iid), None)
+        if hit:
+            t.inserts.remove(hit)
+    if not hit:
+        return 409, {"error": "這條補充已經交給Agent了，撤不回來"}
+    t.save()
+    return 200, {"ok": True, "text": hit["text"]}
+
+
+def _media_size(d, ratio):
+    """照模型預設的像素總量換比例：改直式不會變大變慢。寬高是16的倍數。"""
+    w0, h0 = int(d.get("width") or 1024), int(d.get("height") or 1024)
+
+    def r16(v):
+        return max(256, min(2048, int(round(v / 16)) * 16))
+    return r16((w0 * h0 * ratio) ** 0.5), r16((w0 * h0 / ratio) ** 0.5)
+
+
+def _media_frames(d, seconds):
+    """影格數：各家規則不同（LTX 8n+1、Wan 4n+1、MiniMax-H3由引擎自己對齊），上下限跟畫圖頁一致。"""
+    fps, step = int(d.get("fps") or 24), int(d.get("frame_step") or 8)
+    lo, hi = {1: (39, 107), 4: (17, 97)}.get(step, (17, 121))
+    return min(hi, max(lo, round(seconds * fps / step) * step + 1)), fps
+
+
+def _media_dest(save_to, ext, n, i, jid):
+    """產出要放到工作資料夾的哪裡：給資料夾（結尾/）就用編號當檔名；給檔名就換成正確的副檔名，多張時第二張起加_2、_3。"""
+    want = str(save_to or "").replace("\\", "/").strip() or "media/"
+    if want.endswith("/"):
+        return f"{want}{jid}{f'_{i + 1}' if n > 1 else ''}.{ext}"
+    leaf = want.rsplit("/", 1)[-1]
+    stem = want[:len(want) - len(leaf)] + (leaf.rsplit(".", 1)[0] if "." in leaf else leaf)
+    return f"{stem}{f'_{i + 1}' if i else ''}.{ext}"
+
+
+def agent_media(t, kind, args, gen):
+    """generate_image／generate_video：走這台的畫圖流程（同一道准入檢查），做好複製進工作資料夾。"""
+    if not t.media:
+        return {"error": "這一輪沒有打開「畫圖／影片」，不能產圖或做影片"}
+    what = "影片" if kind == "video" else "圖片"
+    prompt = str(args.get("prompt") or "").strip()
+    if not prompt:
+        return {"error": "要寫提示詞"}
+    code, lib = call_node(t.node, "/sd/library", timeout=60)
+    if code != 200:
+        return {"error": lib.get("error") or f"代理回{code}"}
+    if not lib.get("sd_cli"):
+        return {"error": "這台還沒安裝畫圖引擎；請使用者到「畫圖」頁按「安裝畫圖引擎」"}
+    ref = str(args.get("first_frame" if kind == "video" else "ref_image") or "").strip()
+    ready = [m for m in lib.get("models") or [] if m.get("ready") and m.get("kind") == kind]
+    # 沒給參考圖時不挑「一定要先給圖」的那種（圖生影片、改圖專用）
+    ready = [m for m in ready if ref or not (m.get("defaults") or {}).get("needs_image")] or ready
+    if not ready:
+        return {"error": f"這台還沒有下載好的{what}模型；請使用者到「模型」頁的畫圖與影片模型下載一顆"}
+    m = ready[0]
+    d = m.get("defaults") or {}
+    body = {"model": m["id"], "prompt": prompt[:2000], "negative": str(args.get("negative_prompt") or "")[:1000],
+            "steps": d.get("steps") or 20, "cfg": d.get("cfg") if d.get("cfg") is not None else 1, "seed": -1,
+            "sampler": d.get("sampler") or "euler", "by": t.user}
+    if kind == "video":
+        ratio = MEDIA_ORIENT.get(str(args.get("orientation") or ""), 16 / 9)
+        body["frames"], body["fps"] = _media_frames(d, _as_int(args.get("seconds"), 2, 1, 10))
+    else:
+        ratio = MEDIA_ASPECT.get(str(args.get("aspect") or ""), 1.0)
+        body["count"] = _as_int(args.get("count"), 1, 1, 4)
+    body["width"], body["height"] = _media_size(d, ratio)
+    if ref:
+        code, out = call_node(t.node, "/agent/fs/read", "POST", {"folder": t.folder, "path": ref, "raw": True}, timeout=60)
+        if code != 200:
+            return {"error": f"讀不到參考圖{ref}：{out.get('error')}"}
+        body["init_image"] = out.get("b64")
+        if kind == "image":
+            body["strength"] = 0.65
+    title = m.get("title") or m["id"]
+    t.set_live("media", tool=f"generate_{kind}", label=f"{title}・準備中")
+    code, out = call_node(t.node, "/sd/generate", "POST", body, timeout=120)
+    if code != 200:
+        why = "；".join((out.get("admit") or {}).get("reasons") or []) or out.get("error") or f"代理回{code}"
+        STORE.audit(t.user, t.ip, "agent.media", f"{t.node}/{t.folder}", False, {"task": t.id, "kind": kind, "model": m["id"], "message": why})
+        return {"error": f"產生{what}被擋下來或失敗：{why}"}
+    jid = out["id"]
+    STORE.audit(t.user, t.ip, "agent.media", f"{t.node}/{t.folder}", True,
+                {"task": t.id, "kind": kind, "model": m["id"], "job": jid, "size": f"{body['width']}x{body['height']}"})
+    j = {}
+    while True:
+        if t.stop or t.gen != gen or time.time() > t.deadline:
+            call_node(t.node, f"/sd/jobs/{jid}/cancel", "POST", {}, timeout=20)
+            return {"error": "任務已停止，產生到一半的已取消"}
+        time.sleep(MEDIA_POLL)
+        code, j = call_node(t.node, f"/sd/jobs/{jid}", timeout=30)
+        if code != 200:
+            continue
+        if j.get("state") != "running":
+            break
+        step = f"{j.get('step')}/{j.get('total')}步" if j.get("total") else (j.get("phase") or "")
+        t.set_live("media", tool=f"generate_{kind}", label=f"{title}・{step}")
+    if j.get("state") != "done":
+        return {"error": f"產生{what}沒有成功：" + str(j.get("error") or j.get("state"))[:300]}
+    n = len(j.get("outs") or []) or 1
+    ext = "webm" if kind == "video" else "png"
+    saved = []
+    for i in range(n):
+        dest = _media_dest(args.get("save_to"), ext, n, i, jid)
+        code, out = call_node(t.node, "/agent/fs/save_gen", "POST",
+                              {"folder": t.folder, "path": dest, "job": jid, "index": i, "by": t.user}, timeout=120)
+        if code == 404 and out.get("error") == "找不到":
+            return {"error": "這台的代理版本較舊，還不能把產出放進工作資料夾；請管理者更新這台", "job": jid}
+        if code != 200:
+            return {"error": f"產好了，但放不進工作資料夾：{out.get('error')}", "saved": saved}
+        with t.lock:
+            if out.get("created"):
+                t.files.setdefault(out["path"], "created")
+            elif t.files.get(out["path"]) != "created":
+                t.files[out["path"]] = "overwritten"
+        saved.append(out["path"])
+    _tree_snapshot(t)
+    res = {"ok": True, "files": saved, "model": title, "size": f"{body['width']}x{body['height']}"}
+    if kind == "image":
+        code, th = call_node(t.node, f"/sd/jobs/{jid}/thumb/0", timeout=60)
+        if code == 200 and isinstance(th.get("b64"), str):
+            res["_thumb"] = f"data:{th.get('mime') or 'image/png'};base64,{th['b64']}"
+    return res
+
+
+def agent_notice_items(user):
+    """這個人的任務做完、停下或出錯時的通知（畫面不在Agent頁也收得到）：記在任務上（跟著任務存進資料庫），看過就清掉。"""
+    with _AGENT_LOCK:
+        mine = [x for x in AGENT_TASKS.values() if x.user == user and x.notice and not x.dropped]
+    return [{"id": x.id, "title": re.sub(r"\s+", " ", x.prompt)[:30], "state": x.notice["state"], "at": x.notice["at"]}
+            for x in sorted(mine, key=lambda x: x.notice["at"])]
+
+
+def agent_notice_ack(user, ids):
+    n = 0
+    for i in ids[:200] if isinstance(ids, list) else []:
+        t = AGENT_TASKS.get(str(i))
+        if t and t.user == user and t.notice:
+            with t.lock:
+                t.notice = None
+            t.save()
+            n += 1
+    return n
+
+
+def agent_stats(turn):
+    """一輪結束時的統計那一行：耗時、步數、tokens、用的模型。"""
+    sec = max(0, int((turn.get("ended") or time.time()) - (turn.get("started") or time.time())))
+    tok = turn.get("tokens") or {}
+    return {"secs": sec, "steps": turn.get("steps") or 0, "tokens_in": tok.get("in") or 0, "tokens_out": tok.get("out") or 0,
+            "approx": bool(tok.get("approx")), "model": turn.get("model") or ""}
+
+
 class AgentTask:
     def __init__(self, user, ip, node, folder, model, prompt, label):
         self.id = secrets.token_hex(6)
@@ -4858,12 +5293,19 @@ class AgentTask:
         self.mcp_allow = []              # 勾了「這個任務不再詢問」的MCP服務id
         self.mcp_idx = {}                # 這一步交給模型的MCP工具：給模型的名稱 → 服務與工具
         self.dropped = False             # 已刪除：背景執行緒晚回來也不再寫回資料庫
+        self.inserts = []                # 進行中補充、還沒交給模型的：{id, text, at}
+        self.leftover = []               # 按停止或結束時還沒交出去的補充：畫面放回輸入框
+        self.media = False               # 這一輪打開了「畫圖／影片」
+        self.notice = None               # 結束了還沒讓本人看到的通知：{state, at}
+        self.tok = {"in": 0, "out": 0, "approx": False}   # 這一輪用了多少token
+        self.vision = False              # 這一輪的模型看不看得懂圖
+        self.max_out = AGENT_OUT_TOKENS
         self.event = threading.Event()
         self.lock = threading.Lock()
 
     DOC_KEYS = ("id", "ip", "node", "folder", "model", "prompt", "label", "state", "error", "summary", "plan", "files",
                 "log", "tree", "always", "steps", "created", "updated", "deadline", "can_exec", "turns", "turn_started",
-                "log_base", "no_stream", "mode", "mcp_allow")
+                "log_base", "no_stream", "mode", "mcp_allow", "inserts", "leftover", "media", "notice", "tok", "max_out")
 
     @classmethod
     def restore(cls, user, doc):
@@ -4925,7 +5367,9 @@ class AgentTask:
                    "created": self.created, "updated": self.updated, "deadline": self.deadline, "error": self.error,
                    "summary": self.summary, "always": self.always, "pending": self.pending, "turns": len(self.turns),
                    "turn_started": self.turn_started, "log_next": self.log_base + len(self.log), "tree_rev": self.tree_rev,
-                   "now": time.time(), "mode": self.mode}
+                   "now": time.time(), "mode": self.mode, "media": self.media, "tokens": dict(self.tok),
+                   "inserts": [{"id": x["id"], "text": x["text"]} for x in self.inserts], "leftover": list(self.leftover), "notice": bool(self.notice),
+                   "attach": [a["name"] for a in (self.turns[0].get("attach") or [])] if self.turns else []}
             if self.state in AGENT_LIVE and self.live:
                 out["live"] = dict(self.live)
             if full:
@@ -4955,12 +5399,12 @@ class StreamError(Exception):
 
 def sse_assemble(lines, on_delta=None, should_stop=None, every=0.25):
     """把OpenAI相容的串流片段組回一則完整訊息：內容、思考內容（reasoning_content或reasoning）、
-    工具呼叫（依index把id、名稱、參數片段接起來）、用量與結束原因。
+    工具呼叫（依index把id、名稱、參數片段接起來）、用量（usage或llama.cpp的timings，另數片段數備用）與結束原因。
     on_delta最多每every秒叫一次，收到(目前的內容, 目前的思考, 正在產生的那個工具呼叫或None)；
     should_stop()為真就不再讀（關連線是呼叫端的事）。串流裡回錯誤、或總量超過上限，丟StreamError。"""
     content, reasoning, calls = [], [], {}
-    usage = finish = None
-    last, total = 0.0, 0
+    usage = finish = timings = None
+    last, total, chunks = 0.0, 0, 0
 
     def snapshot():
         return "".join(content), "".join(reasoning), calls[max(calls)] if calls else None
@@ -4987,10 +5431,13 @@ def sse_assemble(lines, on_delta=None, should_stop=None, every=0.25):
             e = obj["error"]
             raise StreamError(str(e.get("message") if isinstance(e, dict) else e)[:400])
         usage = obj.get("usage") or usage
+        timings = obj.get("timings") or timings
         for ch in obj.get("choices") or []:
             if not isinstance(ch, dict):
                 continue
             d = ch.get("delta") or ch.get("message") or {}
+            if d.get("content") or d.get("reasoning_content") or d.get("reasoning") or d.get("tool_calls"):
+                chunks += 1
             if isinstance(d.get("content"), str):
                 content.append(d["content"])
             r = d.get("reasoning_content") or d.get("reasoning")
@@ -5021,7 +5468,7 @@ def sse_assemble(lines, on_delta=None, should_stop=None, every=0.25):
     for c in calls_out:
         c["id"] = c["id"] or "call_" + secrets.token_hex(4)
     return {"role": "assistant", "content": "".join(content), "reasoning_content": "".join(reasoning) or None,
-            "tool_calls": calls_out or None, "finish_reason": finish, "usage": usage}
+            "tool_calls": calls_out or None, "finish_reason": finish, "usage": usage, "timings": timings, "chunks": chunks}
 
 
 def agent_live_delta(t, content, reasoning, call):
@@ -5133,7 +5580,8 @@ def agent_model_call(t, req, halted):
             return code, out or {}
         if lines is None:
             ch = (out.get("choices") or [{}])[0]
-            return 200, dict(ch.get("message") or {}, finish_reason=ch.get("finish_reason"))
+            return 200, dict(ch.get("message") or {}, finish_reason=ch.get("finish_reason"), usage=out.get("usage"),
+                             timings=out.get("timings"))
         try:
             return 200, sse_assemble(lines, lambda c, r, k: agent_live_delta(t, c, r, k), halted)
         except StreamError as exc:
@@ -5154,18 +5602,30 @@ def _tree_snapshot(t):
         if tree != t.tree:
             t.tree = tree
             t.tree_rev += 1
-    return {r["path"]: (r["size"], r["mtime"]) for r in rows if not r["dir"]}
+    if out.get("truncated"):
+        return None                     # 只列到一部分：比不出哪些被刪掉，寧可不標
+    return {r["path"]: "dir" if r["dir"] else (r["size"], r["mtime"]) for r in rows}
 
 
 def _mark_files(t, before, after):
+    """執行指令前後比一次：新建、修改、刪除的檔案與新建的資料夾。這件任務裡先建後刪的，從清單拿掉。"""
     if before is None or after is None:
         return
     with t.lock:
         for p, v in after.items():
             if p not in before:
-                t.files.setdefault(p, "created")
-            elif before[p] != v and t.files.get(p) != "created":
+                t.files.setdefault(p, "mkdir" if v == "dir" else "created")
+            elif v != "dir" and before[p] != v and t.files.get(p) not in ("created", "overwritten"):
                 t.files[p] = "modified"
+        gone = {p for p, v in before.items() if v == "dir" and p not in after}
+        for p in before:
+            parts = p.split("/")
+            if p in after or any("/".join(parts[:i]) in gone for i in range(1, len(parts))):
+                continue                # 整個資料夾刪掉時只記資料夾那一筆
+            if t.files.get(p) in ("created", "mkdir"):
+                del t.files[p]
+            else:
+                t.files[p] = "deleted"
 
 
 def _wait_approval(t, cmd, timeout, gen, floor="", mcp=None):
@@ -5276,13 +5736,23 @@ def agent_read_tool(t, path, start, count):
             return {"error": err}
         rows = _split_lines(text)
         return agent_numbered(path, rows[first - 1:first - 1 + want], first, len(rows), "文件")
+    image = "." in name and name.rsplit(".", 1)[-1].lower() in AGENT_IMG_EXT
+    if image and t.vision:
+        code, out = call_node(t.node, "/agent/fs/read", "POST", {"folder": t.folder, "path": path, "raw": True}, timeout=60)
+        if code != 200:
+            return {"error": out.get("error")}
+        b64 = out.get("b64")
+        if isinstance(b64, str) and len(b64) <= AGENT_ATTACH_IMG * 4 // 3:
+            return {"path": path, "size": out.get("size"), "images": "這張圖附在下一則訊息給你看",
+                    "_images": [agent_data_url(path, b64)], "_seen": True}
     code, out = call_node(t.node, "/agent/fs/read", "POST", {"folder": t.folder, "path": path, "start": first, "lines": want},
                           timeout=60)
     if code != 200:
         return {"error": out.get("error")}
     if out.get("binary"):
         return {"path": out["path"], "size": out["size"],
-                "note": "這是二進位檔，不顯示內容；read_file讀得了文字檔與PDF、Word、Excel、PowerPoint"}
+                "note": ("這是圖片；" + ("圖太大（超過8 MB），沒有附給你看" if t.vision else "這個模型看不懂圖，只知道檔案在這裡")) if image
+                else "這是二進位檔，不顯示內容；read_file讀得了文字檔與PDF、Word、Excel、PowerPoint"}
     rows = _split_lines(out.get("content") or "")
     if "total_lines" in out:
         return agent_numbered(path, rows, first, out["total_lines"])
@@ -5320,6 +5790,8 @@ def agent_tool(t, name, args, gen=None):
                          "需要改的地方請寫給使用者，或請他在追問時把權限換成「工作資料夾」"}
     if name.startswith("mcp__"):
         return agent_mcp(t, name, args, gen)
+    if name in ("generate_image", "generate_video"):
+        return agent_media(t, name[9:], args, t.gen if gen is None else gen)
     more = agent_tool_more(t, name, args)
     if more is not None:
         return more
@@ -5338,9 +5810,9 @@ def agent_tool(t, name, args, gen=None):
             return {"error": out.get("error")}
         with t.lock:
             if out.get("created"):
-                t.files.setdefault(out["path"], "created")
+                t.files[out["path"]] = "created" if t.files.get(out["path"]) != "deleted" else "overwritten"
             elif t.files.get(out["path"]) != "created":
-                t.files[out["path"]] = "modified"
+                t.files[out["path"]] = "overwritten"
         _tree_snapshot(t)
         return {"ok": True, "path": out["path"], "size": out["size"], "created": out.get("created")}
     if name == "edit_file":
@@ -5353,7 +5825,7 @@ def agent_tool(t, name, args, gen=None):
         if code != 200:
             return {"error": out.get("error"), **({"count": out["count"]} if "count" in out else {})}
         with t.lock:
-            if t.files.get(out["path"]) != "created":
+            if t.files.get(out["path"]) not in ("created", "overwritten"):
                 t.files[out["path"]] = "modified"
         _tree_snapshot(t)
         return {"ok": True, "path": out["path"], "replaced": out.get("replaced"), "size": out.get("size")}
@@ -5410,8 +5882,16 @@ def _shown_args(args):
     return {k: (f"（{len(str(v))}字）" if k in ("content", "old_text", "new_text") else v) for k, v in args.items()}
 
 
+def agent_system_extra(text):
+    """使用者在對話設定寫的系統提示詞：接在最後，但不能推翻前面的權限與安全規定。"""
+    text = str(text or "").strip()[:AGENT_SYSTEM_EXTRA]
+    return ("使用者在「對話設定」寫的系統提示詞（語氣、格式與做事習慣照著做；跟上面的權限、確認與安全規定衝突時，以上面的為準）：\n"
+            f"<<<\n{text}\n>>>") if text else ""
+
+
 def agent_run(t):
-    """背景執行緒：跑任務的最新一輪。一步＝呼叫模型一次；每一輪上限AGENT_MAX_STEPS步、30分鐘。"""
+    """背景執行緒：跑任務的最新一輪。一步＝呼叫模型一次；每一輪上限AGENT_MAX_STEPS步、AGENT_MAX_SEC秒。
+    每一步之前：先把使用者進行中補充的話交給模型，上下文超過預算就先縮減、還不夠就請模型寫進度摘要。"""
     with t.lock:
         gen, turn, prior = t.gen, t.turns[-1], list(t.turns[:-1])
     convo, tools = [], []
@@ -5424,59 +5904,94 @@ def agent_run(t):
     def halted():
         return t.stop or t.gen != gen
 
-    def end(state, error=None):
+    def end(state, error=None, note=None):
         with t.lock:
             if t.gen != gen:                 # 已經換下一輪了：狀態歸新的那一輪管
                 return
             if t.stop:                       # 按過停止就維持「已停止」，背景晚回來的結果不改狀態
-                state, error = "stopped", None
+                state, error, note = "stopped", None, None
             t.state, t.error, t.pending, t.live = state, error, None, {}
             t.close_plan(state)
             t.updated = time.time()
-            turn.update(state=state, error=error, summary=t.summary if state == "done" else None, ended=time.time(), steps=t.steps)
+            turn.update(state=state, error=error, summary=t.summary if state == "done" else None, ended=time.time(), steps=t.steps,
+                        tokens=dict(t.tok))
             summary = t.summary if state == "done" else None
             said = next((e.get("text") for e in reversed(t.log) if e.get("type") == "text"), None)
+            # 還沒交給模型的補充不丟：畫面放回輸入框
+            t.leftover = [x["text"] for x in t.inserts] or t.leftover
+            t.inserts = []
+            if not t.stop:                   # 按停止的那一刻已經發過通知
+                t.notice = {"state": state, "at": time.time()}
         if error:
             t.add("error", text=error)
         elif summary and summary.strip() != (said or "").strip():
             t.add("summary", text=summary)
-        else:
-            t.save()
+        if note:
+            t.add("note", text=note)
+        t.add("stats", **agent_stats(turn))
         STORE.audit(t.user, t.ip, "agent.task_end", f"{t.node}/{t.folder}", state == "done",
-                    {"task": t.id, "state": state, "steps": t.steps, "turn": len(t.turns), "message": error})
+                    {"task": t.id, "state": state, "steps": t.steps, "turn": len(t.turns), "message": error,
+                     "tokens_in": t.tok["in"], "tokens_out": t.tok["out"]})
     try:
         _tree_snapshot(t)
         mem, _ = agent_memory(t.node, t.folder)
-        system = (agent_system_prompt(t.folder, t.model.get("os"), t.can_exec, bool(prior), t.mode) + "\n\n" + agent_prompt_more(t, mem)
-                  + ("\n\n" + MCP_HINT if t.mcp_idx else ""))
-        convo += [{"role": "system", "content": system}, *agent_history(prior),
-                  {"role": "user", "content": turn.get("ask") or turn["prompt"]}]
+        t.vision, budget = agent_slot_info(t.model)
+        system = "\n\n".join(p for p in (
+            agent_system_prompt(t.folder, t.model.get("os"), t.can_exec, bool(prior), t.mode), agent_prompt_more(t, mem),
+            MCP_HINT if t.mcp_idx else "", AGENT_MEDIA_PROMPT if t.media and t.mode != "read" else "",
+            agent_system_extra(turn.get("system"))) if p)
+        ask = turn.get("ask") or turn["prompt"]
+        convo += [{"role": "system", "content": system}, *agent_history(prior), agent_user_message(t, turn, t.vision)]
         base_tools = agent_tools_for(t)
         tools += base_tools
+        retried, sum_after = False, 0
         while True:
             if halted():
                 return end("stopped")
             if t.steps >= AGENT_MAX_STEPS:
-                return end("failed", f"已達{AGENT_MAX_STEPS}步上限，這一輪停在這裡；可以看已完成的部分，再接著交代下一步")
+                return end("stopped", note=f"已經連續做了{AGENT_MAX_STEPS}步，先停在這裡；要接著做就送出「繼續」")
             if time.time() > t.deadline:
-                return end("failed", "已超過30分鐘上限，這一輪停在這裡；可以再接著交代")
+                return end("failed", f"已超過{AGENT_MAX_SEC // 60}分鐘上限，這一輪停在這裡；可以再接著交代")
+            agent_take_inserts(t, convo, turn)
+            agent_compact(convo, budget)
+            if t.steps >= sum_after and agent_summarize(t, convo, budget, ask) is False:
+                sum_after = t.steps + 5          # 這次寫不出摘要：隔幾步再試，不要每一步都多問一次模型
+            if halted():
+                return end("stopped")
             t.steps += 1
             if with_mcp:
                 # MCP服務可能中途連上或斷線：每一步重新看一次能用哪些
                 mtools, t.mcp_idx = MCPH.index(mcp_sids(admin))
                 tools = base_tools + mtools
             t.set_live("thinking")
-            code, msg = agent_model_call(t, {"messages": convo, "tools": tools, "max_tokens": 4096, "temperature": 0.2},
+            code, msg = agent_model_call(t, {"messages": convo, "tools": tools, "max_tokens": t.max_out, "temperature": 0.2},
                                          lambda: halted() or time.time() > t.deadline)
             if halted():
                 return end("stopped")
             t.set_live("working")
             if code != 200:
                 err = mask_secret((msg or {}).get("error") or f"模型回{code}")
+                if not retried and t.max_out > AGENT_OUT_MIN and code == 400 and OUT_TOKENS_RX.search(err):
+                    t.max_out, retried = AGENT_OUT_MIN, True       # 對方不收這麼長的回覆上限：之後都用短的
+                    t.steps -= 1
+                    continue
+                if not retried and CTX_OVER_RX.search(err):
+                    # 預算估得太寬（欄位實際的上下文比回報的小）：縮到現在的六成、寫摘要，再試一次
+                    budget = max(AGENT_CTX_MIN // 2, int(convo_size(convo) * 0.6))
+                    agent_compact(convo, budget, keep=2)
+                    agent_summarize(t, convo, budget, ask, force=True)
+                    retried = True
+                    t.steps -= 1
+                    continue
+                if CTX_OVER_RX.search(err):
+                    return end("failed", "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，"
+                                         f"或在「執行」把這顆模型的上下文長度調大。對方的訊息：{err[:200]}")
                 if not used_tools and TOOLS_UNSUPPORTED_RX.search(err):
                     return end("failed", "這個模型（或它的推理引擎）不支援工具呼叫（tools），Agent 用不了。"
                                          f"請換一個支援工具呼叫的模型。對方的訊息：{err[:200]}")
                 return end("failed", f"模型回 {code}：{err[:300]}")
+            retried = False
+            agent_meter(t, msg)
             text = (msg.get("content") or "").strip()
             thought = (msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
             calls = [c for c in (msg.get("tool_calls") or []) if isinstance(c, dict)][:3]
@@ -5485,6 +6000,10 @@ def agent_run(t):
             if text:
                 t.add("text", text=text[:8000])
             if not calls:
+                if t.inserts:
+                    # 模型覺得做完了，但使用者剛好又補了話：把這次的回答記進前情，接著照補充做
+                    convo.append({"role": "assistant", "content": text})
+                    continue
                 if used_tools:
                     with t.lock:
                         t.summary = text or t.summary
@@ -5518,7 +6037,7 @@ def agent_run(t):
                 else:
                     mc = t.mcp_idx.get(name)
                     t.add("tool", tool=name, args=_shown_args(args), **({"label": mcp_label(mc)} if mc else {}))
-                    if name not in ("run_command", "update_plan", "finish") and not mc:
+                    if name not in ("run_command", "update_plan", "finish", "generate_image", "generate_video") and not mc:
                         t.set_live("tool", tool=name, path=str(args.get("path") or "")[:300])
                     result = agent_tool(t, name, args, gen)
                 if halted():
@@ -5532,20 +6051,22 @@ def agent_run(t):
                         turn["ops"] = (turn["ops"] + [agent_op(name, args, result)])[-AGENT_OPS_KEEP:]
                 is_text = isinstance(result, str)
                 imgs = None if is_text else result.pop("_images", None)
+                thumb = None if is_text else result.pop("_thumb", None)
                 if not is_text and result.pop("_seen", False) and imgs:
                     shown += imgs
                 if not ((name == "run_command" or name.startswith("mcp__")) and not is_text and result.get("denied")):
                     mc = t.mcp_idx.get(name)
-                    big = bool(imgs) and len(imgs[0]) > MCP_IMG_LOG
+                    pic = (imgs or [thumb])[0]
+                    big = bool(pic) and len(pic) > MCP_IMG_LOG
                     t.add("result", tool=name, ok=is_text or ("error" not in result and not result.get("is_error")),
                           text=result[:4000] if is_text else json.dumps(result, ensure_ascii=False)[:4000],
                           **({"label": mcp_label(mc)} if mc else {}),
-                          **({"image": imgs[0]} if imgs and not big else {}), **({"image_big": True} if big else {}))
+                          **({"image": pic} if pic and not big else {}), **({"image_big": True} if big else {}))
                 convo.append({"role": "tool", "tool_call_id": c["id"],
                               "content": result[:AGENT_TOOL_TEXT] if is_text else json.dumps(result, ensure_ascii=False)[:12000]})
             if shown:
                 convo.append(image_message(shown))
-            if finished:
+            if finished and not t.inserts:
                 return end("done")
     except Exception as exc:  # noqa: BLE001
         import traceback
@@ -5554,7 +6075,8 @@ def agent_run(t):
 
 
 def agent_stop(t, audit):
-    """按停止：馬上標成已停止並放開「一次一個任務」的鎖，正在跑的指令砍掉；串流中的模型回應在下一個片段就不再收、連線關掉。"""
+    """按停止：馬上標成已停止並放開「一次一個任務」的鎖，正在跑的指令砍掉；串流中的模型回應在下一個片段就不再收、連線關掉。
+    還沒交給模型的補充一起回去，畫面放回輸入框。"""
     with t.lock:
         was = t.state
         t.stop = True
@@ -5562,14 +6084,18 @@ def agent_stop(t, audit):
             t.state, t.pending, t.updated, t.live = "stopped", None, time.time(), {}
             t.close_plan("stopped")
             if t.turns:
-                t.turns[-1].update(state="stopped", ended=time.time(), steps=t.steps)
+                t.turns[-1].update(state="stopped", ended=time.time(), steps=t.steps, tokens=dict(t.tok))
+            t.leftover = [x["text"] for x in t.inserts] or t.leftover
+            t.inserts = []
+            t.notice = {"state": "stopped", "at": time.time()}
+        left = list(t.leftover)
     t.event.set()
     t.save()
     if was in ("running", "waiting_approval"):
         threading.Thread(target=call_node, args=(t.node, "/agent/exec/cancel", "POST", {}), kwargs={"timeout": 20},
                          daemon=True).start()
     audit("agent.task_stop", t.id, True)
-    return {"ok": True, "state": t.state}
+    return {"ok": True, "state": t.state, "leftover": left}
 
 
 def agent_tasks_load():
@@ -5589,6 +6115,9 @@ def agent_tasks_load():
                 t.close_plan("interrupted")
                 t.turns[-1].update(state="interrupted", error=t.error, ended=time.time(), steps=t.steps)
                 t.log.append({"type": "error", "ts": time.time(), "text": t.error})
+                t.leftover = [x["text"] for x in t.inserts] or t.leftover
+                t.inserts = []
+                t.notice = {"state": "interrupted", "at": time.time()}
             t.save()
         with _AGENT_LOCK:
             AGENT_TASKS[t.id] = t
@@ -5711,6 +6240,9 @@ def agent_start(user, ip, body, can_exec=True, may_node=lambda _n: True):
     prompt, ask, bad = agent_slash(user, node, folder, body, mode, "請寫要交代的事（最多 8000 字）")
     if bad:
         return bad
+    att, err = agent_attach_clean(body.get("attach"))
+    if err:
+        return 400, {"error": err}
     model, label, bad = agent_pick_model(node, body.get("model"), can_exec, may_node)
     if bad:
         return bad[0], {"error": bad[1]}
@@ -5722,10 +6254,8 @@ def agent_start(user, ip, body, can_exec=True, may_node=lambda _n: True):
         if bad:
             return bad
         t = AgentTask(user, ip, node, folder, model, prompt, label)
-        t.can_exec, t.mode = can_exec, mode
-        t.turns[0]["mode"] = mode
-        if ask:
-            t.turns[0]["ask"] = ask
+        t.can_exec, t.mode, t.media = can_exec, mode, body.get("media") is True
+        t.turns[0].update(agent_turn_extra(body, mode, ask, att))
         AGENT_TASKS[t.id] = t
     t.save()
     threading.Thread(target=agent_run, args=(t,), daemon=True, name=f"agent-{t.id}").start()
@@ -5743,6 +6273,9 @@ def agent_continue(t, user, body, can_exec=True, may_node=lambda _n: True):
     prompt, ask, bad = agent_slash(user, t.node, t.folder, body, mode, "請寫要接著交代的事（最多8000字）")
     if bad:
         return bad
+    att, err = agent_attach_clean(body.get("attach"))
+    if err:
+        return 400, {"error": err}
     if not may_node(t.node):
         return 404, {"error": "沒有這台機器"}
     if body.get("model"):
@@ -5766,16 +6299,17 @@ def agent_continue(t, user, body, can_exec=True, may_node=lambda _n: True):
             if t.dropped or t.id not in AGENT_TASKS:
                 return 404, {"error": "沒有這個任務"}
             now = time.time()
-            t.turns.append(dict(agent_turn(prompt, label), mode=mode, **({"ask": ask} if ask else {})))
+            t.turns.append(dict(agent_turn(prompt, label), **agent_turn_extra(body, mode, ask, att)))
             del t.turns[:-AGENT_TURNS_KEEP]
-            t.model, t.label, t.can_exec, t.mode = model, label, can_exec, mode
+            t.model, t.label, t.can_exec, t.mode, t.media = model, label, can_exec, mode, body.get("media") is True
             t.state, t.error, t.summary, t.pending, t.decision = "running", None, None, None, None
             t.stop, t.always, t.steps, t.gen = False, False, 0, t.gen + 1
-            t.mcp_allow = []
+            t.mcp_allow, t.inserts, t.leftover, t.notice = [], [], [], None
+            t.tok, t.max_out = {"in": 0, "out": 0, "approx": False}, AGENT_OUT_TOKENS
             t.turn_started, t.deadline, t.updated = now, now + AGENT_MAX_SEC, now
             t.live = {"phase": "thinking", "since": now}
             t.event.clear()
-    t.add("user", text=prompt)
+    t.add("user", text=prompt, **({"files": [a["name"] for a in att]} if att else {}))
     threading.Thread(target=agent_run, args=(t,), daemon=True, name=f"agent-{t.id}").start()
     return 200, t.public()
 
@@ -6037,6 +6571,51 @@ class Handler(BaseHTTPRequestHandler):
         self._audit("agent.skill_" + act, r["name"], True, {"id": sid})
         return 200, {"ok": True, **({} if act == "delete" else {"item": SKILLS.public(r)})}
 
+    def _agent_files(self, node_id, act, body):
+        """Agent頁的附件上傳（放進工作資料夾的uploads/）與用檔案總管打開工作資料夾。回 (狀態碼, 回應)。"""
+        folder = str(body.get("folder") or "")
+        if not self._mine_folder(node_id, folder):
+            return 404, {"error": "沒有這個工作資料夾"}
+        if act == "upload":
+            b64 = body.get("b64")
+            if not isinstance(b64, str) or not b64:
+                return 400, {"error": "沒有檔案內容"}
+            if len(b64) > AGENT_ATTACH_BYTES * 4 // 3 + 8:
+                return 413, {"error": f"一個附件最大{AGENT_ATTACH_BYTES >> 20} MB"}
+            name = str(body.get("name") or "")[:200]
+            code, out = call_node(node_id, "/agent/fs/upload", "POST", {"folder": folder, "name": name, "b64": b64}, timeout=120)
+            if code == 404 and out.get("error") == "找不到":
+                code, out = 409, {"error": "這台的代理版本較舊，還不能附檔案給Agent；請管理者先更新這台"}
+            self._audit("agent.upload", f"{node_id}/{folder}/{out.get('path') or name}", code == 200,
+                        {"bytes": out.get("size"), "message": out.get("error")})
+            return code, out
+        code, out = call_node(node_id, "/agent/folders", timeout=30)
+        if code != 200:
+            return code, out
+        f = next((x for x in out.get("folders") or [] if x.get("name") == folder), None)
+        if not f:
+            return 404, {"error": "沒有這個工作資料夾"}
+        root = str(out.get("root") or "")
+        where = f.get("path") if f.get("linked") else root + ("\\" if "\\" in root else "/") + folder   # 那台可能是Windows
+        if not self._viewer_here(node_id):
+            return 409, {"error": "工作資料夾在另一台機器上，這裡打不開；請複製路徑到那台找", "path": where}
+        code, res = call_node(node_id, "/desktop/open", "POST", {"path": where}, timeout=20)
+        self._audit("agent.folder_open", f"{node_id}/{folder}", code == 200, {"message": res.get("error")})
+        return code, res
+
+    def _agent_open(self, t, body):
+        """點「改動的檔案」的檔名：在那台用預設程式打開（只在看網頁的人就坐在那台時）。"""
+        path = str(body.get("path") or "")
+        if not path or len(path) > 400:
+            return 400, {"error": "要給工作資料夾裡的檔案路徑"}
+        if not self._viewer_here(t.node):
+            return 409, {"error": "檔案在另一台機器上，這裡打不開"}
+        code, out = call_node(t.node, "/agent/fs/open", "POST", {"folder": t.folder, "path": path}, timeout=30)
+        if code == 404 and out.get("error") == "找不到":
+            code, out = 409, {"error": "這台的代理版本較舊，還不能直接打開檔案；請管理者先更新這台"}
+        self._audit("agent.file_open", f"{t.node}/{t.folder}/{path[:200]}", code == 200, {"task": t.id, "message": out.get("error")})
+        return code, out
+
     def _agent_memory(self, node_id, body, save):
         """專案記憶（工作資料夾的AGENTS.md）：看與在網頁上直接改。只有自己的工作資料夾。"""
         folder = str(body.get("folder") or "")
@@ -6061,18 +6640,21 @@ class Handler(BaseHTTPRequestHandler):
         return 200, dict(memory_info(name, content), exists=True)
 
     def _sd_folder(self, node_id):
-        """作品資料夾的位置，與能不能直接用檔案總管打開：桌面版、那台代理就在主控台這台、看網頁的人也坐在這台，
-        三個都成立才開得到人眼前；否則只給路徑讓人複製，不給一顆按了在別台跳視窗的按鈕。"""
+        """作品資料夾的位置，與能不能直接用檔案總管打開（見_viewer_here）。"""
         code, out = call_node(node_id, "/sd/jobs", timeout=30)
         if code != 200:
             return code, out
         path = out.get("dir") if isinstance(out, dict) else None
         if not path:
             return 409, {"error": "這台的代理太舊，不會回報作品資料夾；請先更新代理"}
+        return 200, {"path": path, "can_open": self._viewer_here(node_id)}
+
+    def _viewer_here(self, node_id):
+        """能不能直接用檔案總管打開那台的資料夾：桌面版、那台代理就在主控台這台、看網頁的人也坐在這台，三個都成立才開得到人眼前；
+        否則只給路徑讓人複製，不給一顆按了在別台跳視窗的按鈕。"""
         node = next((n for n in fleet()["nodes"] if n["id"] == node_id), None)
-        here = bool(DESKTOP and node and node_on_this_machine(node.get("host"))
+        return bool(DESKTOP and node and node_on_this_machine(node.get("host"))
                     and (getattr(self, "loopback", False) or is_local_address(self.ip)))
-        return 200, {"path": path, "can_open": here}
 
     def _sd_job_mine(self, node_id, jid):
         if self.is_admin:
@@ -7109,7 +7691,10 @@ class Handler(BaseHTTPRequestHandler):
                     f["owner"] = STORE.folder_owner(m.group(1), f.get("name"))
                 if not self.is_admin:
                     out["folders"] = [f for f in out["folders"] if f["owner"] == self.user]
+                out["can_open"] = self._viewer_here(m.group(1))
             return self._json(code, out)
+        if path == "/api/agent/notices":
+            return self._json(200, {"items": agent_notice_items(self.user)})
         if path == "/api/schedules":
             return self._json(200, self._sched_list())
         if path == "/api/agent/skills":
@@ -7420,7 +8005,8 @@ class Handler(BaseHTTPRequestHandler):
         if not anon and self._gate("POST", path, drain=True):
             return None
         body = self._body(MAX_ANON_BODY if anon else EXTRACT_BODY if path == "/api/extract"
-                          else CHAT_BODY if path == "/api/chats/save" else MAX_BODY)
+                          else CHAT_BODY if path == "/api/chats/save" else AGENT_UPLOAD_BODY if AGENT_UPLOAD_RX.fullmatch(path)
+                          else MAX_BODY)
         self._headers_done()             # 本文讀完才停計時：後面像換模型這種要等好幾分鐘的處理不受影響
         if body is None:
             return self._json(413, {"error": "請求內容太大"})
@@ -7787,10 +8373,16 @@ class Handler(BaseHTTPRequestHandler):
             self._audit("llama.custom_args", f"{m.group(1)}/{body.get('model')}", code == 200,
                         {"args": out.get("args"), "message": out.get("error")})
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/agent/(upload|folder/open)", path)
+        if m:
+            return self._json(*self._agent_files(m.group(1), m.group(2), body))
         m = re.fullmatch(r"/api/node/([\w.-]+)/agent/(folders/create|folders/link|folders/unlink|fs/list|fs/read)", path)
         if m:
             node_id, act = m.groups()
             want = {k: body.get(k) for k in ("name", "folder", "path") if k in body}
+            leaf = str(body.get("path") or "").rsplit("/", 1)[-1]
+            if act == "fs/read" and body.get("raw") is True and "." in leaf and leaf.rsplit(".", 1)[1].lower() in AGENT_IMG_EXT:
+                want["raw"] = True              # 網頁上點開圖片看；其他類型照舊只回文字
             if act.startswith("fs/") and not self._mine_folder(node_id, body.get("folder")):
                 return self._json(404, {"error": "沒有這個工作資料夾"})
             code, out = call_node(node_id, f"/agent/{act}", "POST", want, timeout=60)
@@ -7936,11 +8528,21 @@ class Handler(BaseHTTPRequestHandler):
             code, out = call_node(m.group(1), "/desktop/open", "POST", {"path": body.get("path")}, timeout=20)
             self._audit("desktop.open", f"{m.group(1)}:{str(body.get('path') or '')[:200]}", code == 200, {"message": out.get("error")})
             return self._json(code, out)
-        m = re.fullmatch(r"/api/agent/tasks/([0-9a-f]{12})/(approve|stop|delete|continue)", path)
+        if path == "/api/agent/notices/ack":
+            return self._json(200, {"ok": True, "cleared": agent_notice_ack(self.user, body.get("ids"))})
+        m = re.fullmatch(r"/api/agent/tasks/([0-9a-f]{12})/(approve|stop|delete|continue|insert|withdraw|open)", path)
         if m:
             t = AGENT_TASKS.get(m.group(1))
             if not t or (not self.is_admin and t.user != self.user):
                 return self._json(404, {"error": "沒有這個任務"})
+            if m.group(2) == "insert":
+                code, out = agent_insert(t, self.user, body.get("text"))
+                self._audit("agent.task_insert", t.id, code == 200, {"chars": len(str(body.get("text") or "")), "message": out.get("error")})
+                return self._json(code, out)
+            if m.group(2) == "withdraw":
+                return self._json(*agent_withdraw(t, self.user, str(body.get("id") or "")))
+            if m.group(2) == "open":
+                return self._json(*self._agent_open(t, body))
             if m.group(2) == "continue":
                 if not self._mine_folder(t.node, t.folder):
                     return self._json(404, {"error": "沒有這個工作資料夾"})

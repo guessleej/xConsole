@@ -274,12 +274,17 @@ def main():
     check("  核准紀錄：危險指令按了不再詢問也記成 always=false", any(d.get("floor") and d.get("always") is False for d in ap), ap)
 
     # ---- 5. 步數上限
+    steps0 = x.AGENT_MAX_STEPS
     x.AGENT_MAX_STEPS = 4
     SCRIPT[:] = []                               # 假模型一直回 list_files
     st, t = req("POST", "/api/agent/tasks", {"node": "n1", "folder": "網頁", "model": model, "prompt": "一直列"})
-    t = wait(t["id"], ("failed", "done"))
-    check("步數上限：到了就停、講清楚", t["state"] == "failed" and "4步" in (t["error"] or "") and t["steps"] == 4, (t["state"], t.get("error")))
-    x.AGENT_MAX_STEPS = 40
+    t = wait(t["id"], ("failed", "done", "stopped"))
+    st, full = req("GET", f"/api/agent/tasks/{t['id']}")
+    notes = [e["text"] for e in full.get("log") or [] if e.get("type") == "note"]
+    check("步數上限：到了先停下（不算失敗）、講清楚可以送「繼續」接著做",
+          t["state"] == "stopped" and not t.get("error") and t["steps"] == 4 and any("4步" in n and "繼續" in n for n in notes),
+          (t["state"], t.get("error"), notes))
+    x.AGENT_MAX_STEPS = steps0
 
     # ---- 6. 模型不支援 tools
     SCRIPT[:] = [(500, {"error": {"message": "tools param requires --jinja flag"}})]
@@ -334,7 +339,7 @@ def main():
           and open(os.path.join(A.AGENT_ROOT, "網頁", "local.txt"), encoding="utf-8").read() == "本機模型寫的", t.get("error"))
     st, lst = req("GET", "/api/agent/tasks")
     check("任務清單（新的在前、不含完整 log）", st == 200 and lst["items"][0]["id"] == t["id"] and "log" not in lst["items"][0]
-          and lst["limits"] == {"steps": 40, "seconds": 1800}, lst["items"][:1])
+          and lst["limits"] == {"steps": x.AGENT_MAX_STEPS, "seconds": x.AGENT_MAX_SEC}, lst["items"][:1])
     st, out = req("POST", "/api/node/n1/agent/fs/read", {"folder": "網頁", "path": "local.txt"})
     check("右側面板可以經主控台讀檔（唯讀）", st == 200 and out["content"] == "本機模型寫的", out)
     st, out = req("POST", "/api/agent/tasks", {"node": "n1", "folder": "網頁", "model": {"kind": "x"}, "prompt": "x"})

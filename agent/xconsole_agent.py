@@ -7768,6 +7768,116 @@ AGENT_SEARCH_SCAN_LINE = 2000       # 比對時一行最多看幾個字：壓縮
 AGENT_SEARCH_SKIP = ("node_modules", "__pycache__", ".venv", "venv")
 
 
+AGENT_UPLOAD_DIR = "uploads"
+AGENT_UPLOAD_NAME_BAD = set('<>:"/\\|?*')
+AGENT_GEN_COPY_MAX = 200 << 20
+# 點檔名用預設程式打開：只開看的、不會執行的類型（.js、.sh、.bat在Windows或macOS上按兩下會直接執行）
+AGENT_OPEN_EXT = {"html", "htm", "md", "txt", "log", "csv", "json", "xml", "png", "jpg", "jpeg", "gif", "webp", "bmp", "svg",
+                  "pdf", "mp4", "webm", "mp3", "wav", "docx", "xlsx", "pptx"}
+
+
+def agent_upload(folder, name, b64):
+    """使用者附給Agent的檔案：放進工作資料夾的uploads/，同名的另取「名稱 (2).副檔名」，不蓋掉以前的。"""
+    if not agent_enabled():
+        return _agent_off()
+    name = str(name or "").strip()
+    if (not 1 <= len(name) <= 120 or name.startswith(".") or name in ("..",) or any(c in AGENT_UPLOAD_NAME_BAD for c in name)
+            or any(ord(c) < 32 or ord(c) == 127 for c in name)):
+        return 400, {"error": "檔名不能有 / \\ : * ? \" < > | 與控制字元，不能以點開頭，最多120字"}
+    try:
+        data = base64.b64decode(str(b64 or ""), validate=True)
+    except (ValueError, TypeError):
+        return 400, {"error": "檔案內容不是有效的base64"}
+    if not data:
+        return 400, {"error": "檔案是空的"}
+    if len(data) > AGENT_DOC_MAX:
+        return 413, {"error": f"一個附件最大{AGENT_DOC_MAX >> 20} MB"}
+    stem, ext = os.path.splitext(name)
+    try:
+        for i in range(1, 100):
+            rel = f"{AGENT_UPLOAD_DIR}/{name if i == 1 else f'{stem} ({i}){ext}'}"
+            base, full = agent_path(folder, rel)
+            if not os.path.lexists(full):
+                break
+        else:
+            return 409, {"error": "同名的附件太多了，請先改檔名"}
+    except FileNotFoundError as ex:
+        return 404, {"error": str(ex)}
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    bad = _agent_put(base, full, rel, data)
+    if bad:
+        return bad
+    return 200, {"ok": True, "path": rel, "size": len(data)}
+
+
+def agent_save_gen(folder, rel, jid, index=0, by=""):
+    """把畫圖／影片的產出複製進工作資料夾（Agent的generate_image、generate_video用）。只複製這個人自己的產出。"""
+    if not agent_enabled():
+        return _agent_off()
+    jid = str(jid or "")
+    if not re.fullmatch(r"[0-9a-f]{8}", jid):
+        return 400, {"error": "產出編號不對"}
+    j = _sd_job(jid)
+    if not j or j["state"] != "done" or (by and j.get("by") and j["by"] != by):
+        return 404, {"error": "沒有這件產出"}
+    outs = sd_outs(j)
+    try:
+        i = int(index or 0)
+    except (TypeError, ValueError):
+        return 400, {"error": "第幾張要是數字"}
+    if not 0 <= i < len(outs):
+        return 404, {"error": "沒有這一張"}
+    root = os.path.realpath(GEN_DIR)
+    src = os.path.realpath(os.path.join(root, outs[i]))
+    if not src.startswith(root + os.sep) or not os.path.isfile(src):
+        return 404, {"error": "產出的檔案不見了"}
+    if os.path.getsize(src) > AGENT_GEN_COPY_MAX:
+        return 413, {"error": "產出的檔案太大，放不進工作資料夾"}
+    ext = os.path.splitext(src)[1]
+    rel = str(rel or "").replace("\\", "/").strip()
+    if not rel.lower().endswith(ext):
+        rel = os.path.splitext(rel)[0] + ext            # 副檔名照實際的格式，免得存成打不開的檔
+    try:
+        base, full = agent_path(folder, rel)
+    except FileNotFoundError as ex:
+        return 404, {"error": str(ex)}
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    created = not os.path.exists(full)
+    with open(src, "rb") as fh:
+        bad = _agent_put(base, full, rel, fh.read())
+    if bad:
+        return bad
+    return 200, {"ok": True, "path": rel, "size": os.path.getsize(full), "created": created}
+
+
+def agent_open_file(folder, rel):
+    """在這台用預設程式打開工作資料夾裡的檔案（網頁、圖片、文件）；會執行的類型改成打開所在的資料夾。"""
+    if not agent_enabled():
+        return _agent_off()
+    try:
+        base, full = agent_path(folder, rel)
+    except FileNotFoundError as ex:
+        return 404, {"error": str(ex)}
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    if os.path.isdir(full):
+        return desktop_call("POST", "/desktop/open", {"path": full}, timeout=20)
+    if not os.path.isfile(full):
+        return 404, {"error": f"沒有這個檔案：{rel}"}
+    ext = os.path.splitext(full)[1].lower().lstrip(".")
+    if ext not in AGENT_OPEN_EXT:
+        code, out = desktop_call("POST", "/desktop/open", {"path": os.path.dirname(full)}, timeout=20)
+        return code, ({**out, "folder": True} if code == 200 else out)
+    code, out = desktop_call("POST", "/desktop/open", {"path": full, "file": True}, timeout=20)
+    if code == 404 and out.get("error") == "沒有這個資料夾":
+        # 桌面小幫手是舊版、只會開資料夾：先打開所在的資料夾
+        code, out = desktop_call("POST", "/desktop/open", {"path": os.path.dirname(full)}, timeout=20)
+        return code, ({**out, "folder": True} if code == 200 else out)
+    return code, out
+
+
 def agent_search(folder, pattern, rel="", ext="", case=False):
     """在工作資料夾裡找檔名與內容（一般文字，預設不分大小寫）。不收正規式：模型給的正規式可能回溯到卡死代理，
     要用正規式就走run_command（有核准）。跳過二進位檔、太大的檔、隱藏與套件資料夾，不跟著符號連結走；數量、大小、時間都有上限。"""
@@ -9644,6 +9754,13 @@ class Handler(BaseHTTPRequestHandler):
                                           body.get("replace_all") is True))
         if path == "/agent/fs/write":
             return self._send(*agent_write(body.get("folder"), body.get("path"), body.get("content")))
+        if path == "/agent/fs/upload":
+            return self._send(*agent_upload(body.get("folder"), body.get("name"), body.get("b64")))
+        if path == "/agent/fs/save_gen":
+            return self._send(*agent_save_gen(body.get("folder"), body.get("path"), body.get("job"), body.get("index"),
+                                              str(body.get("by") or "")))
+        if path == "/agent/fs/open":
+            return self._send(*agent_open_file(body.get("folder"), body.get("path")))
         if path == "/agent/fs/search":
             return self._send(*agent_search(body.get("folder"), body.get("pattern"), body.get("path") or "",
                                             body.get("ext") or "", body.get("case") is True))
@@ -10173,12 +10290,16 @@ def desktop_open_target(path):
     return None
 
 
-def desktop_open_direct(path):
-    """用檔案總管（Finder）打開一個資料夾。只開允許範圍裡的（代理那邊另外限定模型存放區與工作資料夾）。"""
+def desktop_open_direct(path, file=False):
+    """用檔案總管（Finder）打開一個資料夾；file＝用預設程式打開一個檔案（只限看的類型）。
+    只開允許範圍裡的（代理那邊另外限定模型存放區與工作資料夾）。"""
     full = in_browse_roots(path)
     if full is None:
         return 400, {"error": "只能打開家目錄、資料磁碟或外接碟裡的資料夾"}
-    if not os.path.isdir(full):
+    if file:
+        if not os.path.isfile(full) or os.path.splitext(full)[1].lower().lstrip(".") not in AGENT_OPEN_EXT:
+            return 400, {"error": "只能用預設程式打開網頁、圖片、文件這類檔案"}
+    elif not os.path.isdir(full):
         return 404, {"error": "沒有這個資料夾"}
     if OS == "windows":
         subprocess.Popen(["explorer", full])
@@ -10221,7 +10342,7 @@ def desktop_dispatch(method, path, body):
         if path == "/desktop/act":
             return desktop_act_direct(body)
         if path == "/desktop/open":
-            return desktop_open_direct(body.get("path"))
+            return desktop_open_direct(body.get("path"), body.get("file") is True)
     except (RuntimeError, OSError) as ex:
         return 500, {"error": str(ex)}
     return 404, {"error": "找不到"}

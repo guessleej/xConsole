@@ -8082,6 +8082,7 @@ async function refresh() {
     S.fleet = await api("/api/fleet");
     await loadSignals();
     S.lastOk = Date.now();
+    if (typeof checkAgentNotices === "function") checkAgentNotices();   // 不等它：通知慢一點沒關係，別卡住畫面更新
     $("#live").classList.remove("stale");
     $("#live-text").textContent = "即時";
     // 設定頁與記錄頁有表單或捲到一半的內容，自動更新時不重畫，否則選好的檔案、打到一半的密碼會蒸發
