@@ -202,8 +202,9 @@ def main():
     check("  log 有 text、tool、result 三種", {e["type"] for e in t["log"]} >= {"text", "tool", "result"}, {e["type"] for e in t["log"]})
     check("  tree 是資料夾的檔案清單", {r["path"] for r in t["tree"]} >= {"index.html", "out.txt"}, t["tree"])
     check("  總結取自 finish", t["summary"] == "首頁做好了，也產生了 out.txt")
-    check("  送給模型的是OpenAI tools格式（七個工具）", sorted(f["function"]["name"] for f in REQS[0]["tools"])
-          == sorted(["list_files", "read_file", "edit_file", "write_file", "run_command", "update_plan", "finish"]))
+    check("  送給模型的是OpenAI tools格式（基本七個加上搜尋檔案、讀網頁；沒設搜尋服務、沒有技能就不給那幾個）",
+          sorted(f["function"]["name"] for f in REQS[0]["tools"])
+          == sorted(["list_files", "read_file", "edit_file", "write_file", "run_command", "update_plan", "finish", "search_files", "web_fetch"]))
     check("  預設串流（第三方API也帶stream）", REQS[0].get("stream") is True)
     tool_msgs = [m for m in REQS[-1]["messages"] if m["role"] == "tool"]
     check("  指令結果（結束碼、輸出）回給模型", any('"exit_code": 0' in m["content"] for m in tool_msgs), tool_msgs[-1:])

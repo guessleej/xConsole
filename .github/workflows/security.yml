@@ -128,6 +128,8 @@ jobs:
         run: cd console && python test_agent_tasks.py
       - name: Agent追問、edit_file、read_file分段與讀文件、串流與即時狀態
         run: cd console && python test_agent_parity.py
+      - name: Agent技能、專案記憶、權限模式、搜尋檔案與聯網（zip跳脫與炸彈、GitHub擋內網、僅限查看、跳不出工作資料夾）
+        run: cd console && python test_agent_skills.py
       - name: 每天會碰到的對齊項目（新版通知與跳過版本、載入中最後一行記錄、思考開關預設、畫面守衛）
         run: cd console && python test_daily_parity.py
       - name: 加密入口金鑰（產生、撤銷、只存雜湊、用量）

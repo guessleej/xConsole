@@ -7757,6 +7757,94 @@ def agent_edit(folder, rel, old, new, replace_all=False):
     return 200, {"ok": True, "path": rel, "replaced": n if replace_all else 1, "size": len(out)}
 
 
+AGENT_SEARCH_HITS = 200             # 一次最多回幾行符合的內容
+AGENT_SEARCH_NAMES = 100            # 檔名符合的最多回幾個
+AGENT_SEARCH_FILES = 5000           # 最多掃幾個檔
+AGENT_SEARCH_FILE_MAX = 2 << 20     # 比這大的檔不掃內容（多半是資料或打包過的檔）
+AGENT_SEARCH_BYTES = 64 << 20       # 一次搜尋最多讀這麼多
+AGENT_SEARCH_SEC = 15
+AGENT_SEARCH_LINE = 300             # 回傳的那一行最多幾個字
+AGENT_SEARCH_SCAN_LINE = 2000       # 比對時一行最多看幾個字：壓縮過的js一行幾MB
+AGENT_SEARCH_SKIP = ("node_modules", "__pycache__", ".venv", "venv")
+
+
+def agent_search(folder, pattern, rel="", ext="", case=False):
+    """在工作資料夾裡找檔名與內容（一般文字，預設不分大小寫）。不收正規式：模型給的正規式可能回溯到卡死代理，
+    要用正規式就走run_command（有核准）。跳過二進位檔、太大的檔、隱藏與套件資料夾，不跟著符號連結走；數量、大小、時間都有上限。"""
+    if not agent_enabled():
+        return _agent_off()
+    pattern = str(pattern or "")
+    if not pattern.strip():
+        return 400, {"error": "要找的文字是空的"}
+    if len(pattern) > 200:
+        return 400, {"error": "要找的文字最多200字"}
+    needle = pattern if case else pattern.casefold()
+
+    def hit(text):
+        return needle in (text if case else text.casefold())
+    exts = {e.strip().lower().lstrip(".") for e in str(ext or "").split(",") if e.strip()}
+    try:
+        base = agent_folder(folder)
+        top = agent_path(folder, rel)[1] if str(rel or "").strip() not in ("", ".", "./") else base
+    except FileNotFoundError as ex:
+        return 404, {"error": str(ex)}
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    if not os.path.isdir(top):
+        return 404, {"error": "沒有這個資料夾"}
+    hits, names, scanned, read, skipped = [], [], 0, 0, {"binary": 0, "large": 0}
+    cut, deadline = None, time.monotonic() + AGENT_SEARCH_SEC
+    for dp, dns, fns in os.walk(top):
+        dns[:] = sorted(d for d in dns if not d.startswith(".") and d not in AGENT_SEARCH_SKIP
+                        and not os.path.islink(os.path.join(dp, d)))
+        for f in sorted(fns):
+            if cut:
+                break
+            full = os.path.join(dp, f)
+            relp = os.path.relpath(full, base).replace(os.sep, "/")
+            if exts and f.rsplit(".", 1)[-1].lower() not in exts:
+                continue
+            try:
+                st = os.lstat(full)
+            except OSError:
+                continue
+            if not os.path.isfile(full) or os.path.islink(full):
+                continue
+            if hit(f) and len(names) < AGENT_SEARCH_NAMES:
+                names.append(relp)
+            if scanned >= AGENT_SEARCH_FILES:
+                cut = "files"
+                break
+            if time.monotonic() > deadline:
+                cut = "time"
+                break
+            if st.st_size > AGENT_SEARCH_FILE_MAX:
+                skipped["large"] += 1
+                continue
+            if read + st.st_size > AGENT_SEARCH_BYTES:
+                cut = "bytes"
+                break
+            try:
+                with open(full, "rb") as fh:
+                    data = fh.read(AGENT_SEARCH_FILE_MAX)
+            except OSError:
+                continue
+            scanned += 1
+            read += len(data)
+            if b"\x00" in data[:8192]:
+                skipped["binary"] += 1
+                continue
+            for no, line in enumerate(_agent_decode(data).splitlines(), 1):
+                if hit(line[:AGENT_SEARCH_SCAN_LINE]):
+                    hits.append({"path": relp, "line": no, "text": line.strip()[:AGENT_SEARCH_LINE]})
+                    if len(hits) >= AGENT_SEARCH_HITS:
+                        cut = "hits"
+                        break
+        if cut:
+            break
+    return 200, {"hits": hits, "names": names, "scanned": scanned, "skipped": skipped, "truncated": cut}
+
+
 def agent_env():
     """指令的環境變數：拿掉代理權杖與任何看起來像機密的（*_KEY、*_TOKEN、*_SECRET…），值等於代理權杖的也拿掉。"""
     return {k: v for k, v in os.environ.items() if not SECRET_ENV_RX.search(k) and v != TOKEN}
@@ -9797,6 +9885,9 @@ class Handler(BaseHTTPRequestHandler):
                                           body.get("replace_all") is True))
         if path == "/agent/fs/write":
             return self._send(*agent_write(body.get("folder"), body.get("path"), body.get("content")))
+        if path == "/agent/fs/search":
+            return self._send(*agent_search(body.get("folder"), body.get("pattern"), body.get("path") or "",
+                                            body.get("ext") or "", body.get("case") is True))
         if path == "/agent/exec":
             return self._send(*agent_exec(body.get("folder"), body.get("cmd"), body.get("timeout")))
         if path == "/agent/exec/cancel":
