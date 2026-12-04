@@ -263,7 +263,8 @@ def _roles_and_scope(admin):
     check("  登記既有服務 → 403", st == 403 and len(sent) == 1, (st, o))
     check("  範圍外的機器 → 404", op.req("POST", "/api/node/n2/slots/add", {"type": "empty"})[0] == 404)
     x.call_node = keep_call
-    for path in ("/api/nodes/n1/update", "/api/users/create", "/api/node/n1/library/download", "/api/groups"):
+    for path in ("/api/nodes/n1/update", "/api/users/create", "/api/node/n1/library/download",
+                 "/api/node/n1/library/download/abcd1234/remove", "/api/groups"):
         st, o = op.req("POST", path, {})
         check(f"維運不能：{path} → 403", st == 403 and o.get("admin_only"), (st, o))
 

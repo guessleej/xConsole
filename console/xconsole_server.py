@@ -6064,6 +6064,11 @@ class Handler(BaseHTTPRequestHandler):
             code, out = call_node(m.group(1), f"/library/download/{m.group(2)}/cancel", "POST", {})
             self._audit("library.cancel", f"{m.group(1)}/{m.group(2)}", code == 200)
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/download/([0-9a-f]{8})/remove", path)
+        if m:
+            code, out = call_node(m.group(1), f"/library/download/{m.group(2)}/remove", "POST", {})
+            self._audit("library.download_remove", f"{m.group(1)}/{m.group(2)}", code == 200)
+            return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/admit/([\w.-]+)", path)
         if m:
             return self._json(*call_node(m.group(1), f"/admit/{m.group(2)}", "POST", body))

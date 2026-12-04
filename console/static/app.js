@@ -1354,8 +1354,51 @@ function libSwapIn(n, m) {
 
 const jobActive = (j) => j.state === "running" || j.state === "queued";
 
+// 沒下載完就結束的（取消、失敗、中斷）在硬碟上留著暫存檔，移除紀錄時一起刪
+const jobUnfinished = (j) => !jobActive(j) && j.state !== "done";
+
+async function removeJobs(entries, picks) {
+  let freed = 0;
+  let failed = 0;
+  for (const { n, j } of picks) {
+    try {
+      freed += (await api(`/api/node/${n.id}/library/download/${j.id}/remove`, { method: "POST", body: {} })).freed_gib || 0;
+      const jobs = entries.find((x) => x.n === n).jobs;
+      if (jobs.includes(j)) jobs.splice(jobs.indexOf(j), 1);   // 原地改：每 3 秒更新的那一輪拿的是同一個陣列
+    } catch (ex) { failed += 1; toast(`${n.name}：${ex.message}`, "bad"); }
+  }
+  if (picks.length > failed) toast(freed ? `已移除紀錄，騰出 ${fmt(freed)} GiB` : "已移除紀錄");
+}
+
+function confirmRemoveJobs(entries, picks, jc) {
+  const unfinished = picks.filter(({ j }) => jobUnfinished(j)).length;
+  const go = async () => {
+    await removeJobs(entries, picks);
+    if (!jc.isConnected) return;               // 確認期間這張卡已被下一輪更新換掉，下一輪會照新的紀錄畫
+    const left = entries.filter((x) => x.jobs.length);
+    if (!left.length) { jc.remove(); return; }
+    const fresh = libJobsCard(left);
+    jc.replaceWith(fresh);
+    if (left.some((x) => x.jobs.some(jobActive))) watchLibJobs(S.view, fresh, left);   // 舊卡離開畫面，原本那輪會自己停
+  };
+  if (!unfinished) { go(); return; }
+  modal({
+    title: picks.length > 1 ? `清除 ${picks.length} 筆已結束的下載` : "移除這筆下載紀錄",
+    bodyNode: el("p", null, picks.length > 1
+      ? `其中 ${unfinished} 筆沒下載完，硬碟上的暫存檔會一起刪掉，之後要用得重新下載。下載完成的模型檔不會動。`
+      : "這筆沒下載完，硬碟上的暫存檔會一起刪掉，之後要用得重新下載。"),
+    confirmText: "移除", danger: true, onConfirm: go,
+  });
+}
+
 function libJobsCard(entries) {
   const jc = card("下載紀錄", "進行中的下載每 3 秒更新");
+  const ended = entries.flatMap(({ n, jobs }) => jobs.filter((j) => !jobActive(j)).map((j) => ({ n, j })));
+  if (ended.length > 1) {
+    const all = el("button", "btn sm", "清除已結束");
+    all.onclick = () => confirmRemoveJobs(entries, ended, jc);
+    jc.querySelector(".card-head").append(el("span", "spacer"), all);
+  }
   const multi = entries.length > 1;
   entries.forEach(({ n, jobs }) => jobs.slice(0, 5).forEach((j) => {
     const g = el("div", "dl");
@@ -1370,6 +1413,10 @@ function libJobsCard(entries) {
       const c = el("button", "btn sm", "取消");
       c.onclick = async () => { try { await api(`/api/node/${n.id}/library/download/${j.id}/cancel`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); } };
       top.appendChild(c);
+    } else {
+      const r = el("button", "btn sm", "移除");
+      r.onclick = () => confirmRemoveJobs(entries, [{ n, j }], jc);
+      top.appendChild(r);
     }
     g.appendChild(top);
     const bar = el("div", "bar");

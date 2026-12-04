@@ -5048,14 +5048,15 @@ def start_download(repo, stem, mmproj=None, token=""):
     return 200, {"ok": True, "id": jid, "folder": folder, "size_gib": pick["size_gib"]}
 
 
-def _job_files(j, dest):
+def _job_files(j, dest, mkdir=True):
     """(repo, 檔案路徑, 存到哪)。文字模型整批來自同一個 repo、放同一個資料夾；畫圖模型每個檔各有來源與資料夾。"""
     out = []
     for f in j["files"]:
         if isinstance(f, list):
             repo, path, folder, name = f
             d = inside(dest, folder)
-            os.makedirs(d, exist_ok=True)
+            if mkdir:
+                os.makedirs(d, exist_ok=True)
             out.append((repo, path, inside(d, name)))
         else:
             out.append((j["repo"], f, inside(dest, os.path.basename(f))))
@@ -5139,6 +5140,39 @@ def cancel_download(jid):
         return 404, {"error": "沒有這個下載"}
     j["_cancel"] = True
     return 200, {"ok": True}
+
+
+def remove_download(jid):
+    """移除一筆已結束的下載紀錄。沒下載完的（取消、失敗、中斷）連留下的 .part 一起刪，不然硬碟被佔著卻看不到；
+    完成的只拿掉紀錄，模型檔不動，要刪模型到「已安裝」刪。"""
+    downloads_list()
+    with _DL_LOCK:
+        j = _DL.get(jid)
+        if not j:
+            return 404, {"error": "沒有這筆下載紀錄"}
+        if j.get("state") in ("running", "queued"):
+            return 409, {"error": "還在下載，先按取消"}
+        busy = set()
+        for x in _DL.values():
+            if x is not j and x.get("state") in ("running", "queued") and x.get("dest"):
+                try:
+                    busy.update(out for _, _, out in _job_files(x, x["dest"], mkdir=False))
+                except (KeyError, ValueError, TypeError):
+                    pass
+        del _DL[jid]
+    freed = 0
+    if j.get("state") != "done" and j.get("dest"):
+        try:
+            outs = [out for _, _, out in _job_files(j, j["dest"], mkdir=False)]
+        except (KeyError, ValueError, TypeError):
+            outs = []
+        for out in outs:
+            part = out + ".part"
+            if out not in busy and os.path.isfile(part):         # 另一筆正在下載同一個檔：它的暫存不能刪
+                freed += os.path.getsize(part)
+                os.remove(part)
+    _dl_save()
+    return 200, {"ok": True, "freed_gib": round(freed / GIB, 1)}
 
 
 def delete_model(model_id):
@@ -9323,6 +9357,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/library/download/([0-9a-f]{8})/cancel", path)
         if m:
             return self._send(*cancel_download(m.group(1)))
+        m = re.fullmatch(r"/library/download/([0-9a-f]{8})/remove", path)
+        if m:
+            return self._send(*remove_download(m.group(1)))
         if path == "/library/dirs":
             return self._send(*set_model_dirs(body))
         if path == "/comfy/scan":
@@ -10991,7 +11028,7 @@ DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admi
 # 停用中仍然可以做的：停止、看狀態類的檢查、接收群組設定（存起來，恢復後才套用）、更新代理、改這台的設定
 DISABLED_OK = re.compile(r"/safety|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/update|/machine"
                          r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs)|/comfy/scan"
-                         r"|/library/download/[0-9a-f]{8}/cancel|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
+                         r"|/library/download/[0-9a-f]{8}/(cancel|remove)|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
                          r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
 
 
