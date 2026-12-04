@@ -51,7 +51,7 @@
 | 27 | 一般人的電腦也跑得動 | 放不下先縮上下文；Windows／macOS記憶體底線改成建議；推薦清單補入門小模型（Gemma 4 E2B）與LocModel有的非中國來源模型 | 完成（PR #33） |
 | 28 | 任何Hugging Face模型 | 直接貼網址；原始權重的repo自動列出社群轉好的GGUF | 完成（PR #33） |
 | 29 | 畫圖與影片的說法 | 中文提示詞先用執行中的對話模型翻成英文；影片長度用秒數、畫幅用480P／720P橫式／直式 | 完成（PR #33）；畫圖與影片清單補上LocModel的中國來源模型見第32項 |
-| 30 | 推薦清單放入所有模型 | LocModel內建16顆（8顆中國來源）全部收進來，再加Meta、Microsoft、IBM、NVIDIA、Mistral、Liquid AI、Allen AI、Hugging Face的熱門模型，共56顆（含Kimi K3）；中國來源只標示不遮蔽（使用者拍板） | 完成（PR #34） |
+| 30 | 推薦清單放入所有模型 | LocModel內建16顆（8顆中國來源）全部收進來，再加Meta、Microsoft、IBM、NVIDIA、Mistral、Liquid AI、Allen AI、Hugging Face的熱門模型，共62顆（含Kimi K3；2026-12加入Inkling 2、Qwen4、MedGemma 2、Flint v1.1）；中國來源只標示不遮蔽（使用者拍板） | 完成（PR #34） |
 | 31 | 電腦裡已經有的模型 | 自動找到LM Studio、LocModel（C:\AI-Models）、C:\models等資料夾，模型庫頁首一鍵加入；只讀，不搬、不複製、不刪；存放區根目錄的散檔也認得 | 完成（PR #34） |
 | 32 | 畫圖與影片放入所有模型 | LocModel的11顆全收（Z-Image Turbo、Qwen-Image、FLUX.1 schnell、FLUX.2 klein、Qwen-Image-Edit、Wan2.1 1.3B、Wan2.2 5B、LTX-2.3、MiniMax-H3有聲影片、MiniMax-H3多圖參考、Wan2.2 A14B），共14顆；引擎補「高雜訊模型」「看圖元件」、參考圖 -r、flow-shift、model-args、各家影格規則 | 完成（PR #34）；逐顆實際產圖待做 |
 | 33 | 模型頁與畫圖／影片頁的版面 | 照HP上LocModel並排比對：模型頁拿掉硬體卡、一排篩選＋一列一顆；畫圖／影片頁說明＋先安裝引擎橫幅＋畫圖、影片兩區，跑不動的也列並寫原因；等級字樣流暢／能跑／很慢／跑不動、較慢 | 完成（PR #34） |
@@ -74,6 +74,15 @@
 | 43 | 推薦列速度小於1 | 顯示「不到1 tok/s」，不再出現「約0.0 tok/s」 | 完成（PR #84） |
 | 44 | 載入中看得到記錄 | 載入進度卡顯示llama-server最後一行記錄（像金鑰的值遮掉）；執行頁加可展開的執行日誌，只接新增的行 | 完成（PR #84） |
 | 45 | 執行頁偵測引擎未安裝 | 沒有llama.cpp時直接顯示「先安裝推理引擎」與一鍵安裝、匯入安裝包（zip），不用等按啟動才出錯 | 完成（PR #84） |
+
+## 七、串接ComfyUI（第五批，2026-11-25在HP上實查LocModel 3.6.2後補）
+
+| # | 項目 | xConsole要做到 | 狀態 |
+|---|---|---|---|
+| 46 | 連線 | 自動找本機與納管機器上的ComfyUI（8188、8000、8189），找不到就填網址；用 `/system_stats` 驗證對方真的是ComfyUI並顯示版本；回HTML、404、401、轉址各講人話；ComfyUI可以在別台，金鑰加密、只走Authorization標頭，https驗證憑證並可匯入對方CA | 完成 |
+| 47 | ComfyUI資料夾 | 根目錄或models資料夾都收，列出diffusion_models、unet、checkpoints、text_encoders、clip、vae、loras裡的模型；畫面寫明這些檔案歸ComfyUI管、xConsole不刪 | 完成 |
+| 48 | 匯入工作流 | 收ComfyUI存的 .json與「匯出（API）」；一般格式讀 `/object_info` 轉API格式，含子圖（巢狀）、動態選單、動態群組、略過與靜音的節點；缺節點列名稱並提示ComfyUI Manager「安裝缺失節點」後重啟；缺模型講要放進哪個models子資料夾（指定了資料夾就寫完整路徑）；可命名、分圖片或影片、刪除 | 完成；ComfyUI官方範本與前端「匯出（API）」比對，圖片、影片、聲音範本317個中280個完全一致 |
+| 49 | 產生 | 上傳輸入圖片（`/upload/image`）、送 `/prompt`、WebSocket追進度（排隊、哪個節點、第幾步），WebSocket不通改輪詢 `/history`；取回 `/view` 的產出；沒有輸出節點講清楚；可取消；錯誤指出是哪個節點；提示詞、尺寸、步數、種子在網頁上填 | 完成（真的ComfyUI 0.46.0端到端：圖片、MP4、上傳、取消） |
 
 ## 五、交付
 
