@@ -3408,17 +3408,32 @@ PREVIEW_SHIM = ("<script>(function(){function m(){var d=Object.create(null);retu
                 "key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}"
                 "['localStorage','sessionStorage'].forEach(function(n){try{window[n].length}catch(e){try{Object.defineProperty(window,n,"
                 "{value:m(),configurable:true})}catch(_){}}})})();</script>")
-_HEAD_RX = re.compile(r"<head\b[^>]*>", re.I)
-_DOCTYPE_RX = re.compile(r"\s*<!doctype[^>]*>", re.I)
+# 只轉ASCII大小寫：str.lower()會把少數字元變成兩個字，索引就對不回原文
+_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def _head_end(low):
+    """第一個<head>標籤結束的位置；用字串搜尋，不用正規式，任意輸入都是線性時間。"""
+    at = low.find("<head")
+    while at >= 0:
+        nxt = low[at + 5:at + 6]
+        if nxt in (">", "/") or nxt.isspace():
+            end = low.find(">", at)
+            return end + 1 if end >= 0 else -1
+        at = low.find("<head", at + 5)
+    return -1
 
 
 def preview_shim(html):
     """把PREVIEW_SHIM放在頁面所有程式之前：有<head>放它後面，沒有就放在doctype後面（放在doctype前面會變成怪異模式）。"""
-    mt = _HEAD_RX.search(html)
-    if mt:
-        return html[:mt.end()] + PREVIEW_SHIM + html[mt.end():]
-    mt = _DOCTYPE_RX.match(html)
-    at = mt.end() if mt else 0
+    low = html.translate(_ASCII_LOWER)
+    at = _head_end(low)
+    if at < 0:
+        lead = len(low) - len(low.lstrip())
+        at = 0
+        if low.startswith("<!doctype", lead):
+            end = low.find(">", lead)
+            at = end + 1 if end >= 0 else 0
     return html[:at] + PREVIEW_SHIM + html[at:]
 
 
