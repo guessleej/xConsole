@@ -3449,6 +3449,50 @@ def check_provider_url(url):
     return url, None
 
 
+PROVIDER_POLICY_TTL = 30
+_PPOL = {"at": 0.0, "known": False, "allowed": None}
+
+
+def provider_policy():
+    """這台受群組管理時的外部API白名單（清單 #24），從同一台系統代理的本機使用者通道讀。
+    回 (allowed, 錯誤)：allowed是None就不限。讀不到時沿用上一次讀到的；從來沒讀到過就先不連外。"""
+    node = next((n for n in fleet()["nodes"] if n.get("link") == USERCH), None)
+    if not node:
+        return None, None
+    now = time.monotonic()
+    if _PPOL["known"] and now - _PPOL["at"] < PROVIDER_POLICY_TTL:
+        return _PPOL["allowed"], None
+    code, st = call_node(node["id"], "/group/state", timeout=5)
+    if code == 200 and isinstance(st, dict):
+        try:
+            allowed = groups.check({"allowed_providers": st.get("allowed_providers")})["allowed_providers"]
+        except ValueError:
+            allowed = []                      # 名單格式不對：當成只准本機，不當成不限
+        _PPOL.update(at=now, known=True, allowed=allowed)
+        return allowed, None
+    if _PPOL["known"]:
+        _PPOL["at"] = now
+        return _PPOL["allowed"], None
+    return [], "讀不到這台所屬群組的外部API白名單（系統代理沒有回應），先不連外"
+
+
+def provider_blocked(host, pol=None):
+    """回擋下的原因或None。pol是provider_policy()的結果，一次列很多筆時先讀一次傳進來。"""
+    if groups.provider_ok(host, []):          # 本機回環：同一台，讀不到名單也照用
+        return None
+    allowed, err = pol or provider_policy()
+    if err:
+        return err
+    if groups.provider_ok(host, allowed):
+        return None
+    if not allowed:
+        return f"這台受群組管理，只准用本機模型，不能連外部API（{host}）。要用請洽管理者"
+    return f"這台受群組管理，外部API只准連：{'、'.join(allowed)}。{host} 不在名單內，要用請洽管理者"
+
+
+mcphub.HOST_GUARD = provider_blocked
+
+
 class ProviderError(Exception):
     def __init__(self, code, msg):
         super().__init__(msg)
@@ -3464,6 +3508,9 @@ def provider_open(prov, method, path, body=None, timeout=60):
     """連第三方服務：http 時先解析、確認是私有位址才直接連那個 IP（不讓 DNS 在檢查和連線之間換位址）；
     https 一律驗憑證（可加對方的 CA）、TLS 1.2 以上。回 (連線, 回應, 金鑰)。"""
     u = urlparse(prov["base_url"])
+    blocked = provider_blocked(u.hostname)
+    if blocked:
+        raise ProviderError(403, blocked)
     key = provider_key(prov)
     port = u.port or (443 if u.scheme == "https" else 80)
     if u.scheme == "http":
@@ -3712,8 +3759,9 @@ class _ModCore:
 MODULES = modules.Modules(_ModCore, os.path.dirname(os.path.abspath(__file__)))
 
 
-def provider_public(p):
+def provider_public(p, pol=None):
     return {"id": p["id"], "name": p["name"], "base_url": p["base_url"], "default_model": p.get("default_model") or "",
+            "blocked": provider_blocked(urlparse(p["base_url"]).hostname, pol) if pol else None,
             "key_set": bool(p.get("api_key")), "ca_set": bool(p.get("ca_pem")),
             "cn_origin": cn_origin_host(urlparse(p["base_url"]).hostname, p.get("default_model")),
             "created": p.get("created"), "updated": p.get("updated")}
@@ -3733,6 +3781,9 @@ def provider_save(body):
     url, err = check_provider_url(body.get("base_url"))
     if err:
         return 400, {"error": err}, None
+    blocked = provider_blocked(urlparse(url).hostname)
+    if blocked:
+        return 403, {"error": blocked}, None
     # 沒帶 default_model 欄位就沿用原本的（帶了空字串才是清掉）
     model = str((body.get("default_model") if "default_model" in body else (cur or {}).get("default_model")) or "").strip()
     if not PROVIDER_MODEL_RX.fullmatch(model):
@@ -7537,8 +7588,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/providers":
             if not self.is_admin:                    # 第三方 API 用的是單位付費的金鑰：只有管理員能用
                 return self._json(200, {"items": [], "presets": []})
-            return self._json(200, {"items": [provider_public(p) for p in STORE.provider_list()],
-                                    "presets": PROVIDER_PRESETS})
+            pol = provider_policy()
+            return self._json(200, {"items": [provider_public(p, pol) for p in STORE.provider_list()],
+                                    "presets": PROVIDER_PRESETS, "allowed": pol[0], "policy_error": pol[1]})
         m = re.fullmatch(r"/api/node/([\w.-]+)/recommend", path)
         if m:
             code, st = call_node(m.group(1), "/state", timeout=30)

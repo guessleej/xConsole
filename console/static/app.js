@@ -19,6 +19,9 @@ const el = (tag, cls, text) => {
   return n;
 };
 // 中國來源一律同一個紅底標籤（清單 #27）：只標示不擋，政府案不得使用
+// 受群組管理的機器：外部API白名單外的服務不給選（清單 #24）
+const usableProviders = (r) => (r.items || []).filter((p) => !p.blocked);
+
 function cnChip() {
   const c = el("span", "chip cn", "中國來源");
   c.title = "中國來源的模型：內部測試可以用，政府案不得使用";
@@ -6276,7 +6279,7 @@ async function settingsGroups(wrap) {
 const GROUP_PHASE = { queued: "收到，排隊中", preparing: "準備中", waiting_boot: "已準備，等下次開機套用", waiting_time: "已準備，等指定時間套用",
   applying: "套用中", done: "已套用", failed: "失敗", idle: "—" };
 
-const GROUP_FIELD_NAMES = { models: "模型", allowed_models: "只准用的模型", profile: "執行參數", reserve_user_gib: "保留記憶體",
+const GROUP_FIELD_NAMES = { models: "模型", allowed_models: "只准用的模型", allowed_providers: "外部 API", profile: "執行參數", reserve_user_gib: "保留記憶體",
   gpu_power_limit: "功耗上限", storage_root: "存放位置", sources: "模型來源", locked: "鎖定", apply_at: "套用時機" };
 
 async function groupHistory(g) {
@@ -6451,6 +6454,17 @@ function groupEditor(g, d) {
   fModels.value = lines(st.models);
   const fAllowed = groupField(form, "只准用的模型（一行一個；空的就是不限）", el("textarea"), true);
   fAllowed.value = lines(st.allowed_models);
+  const ap = st.allowed_providers;
+  const fProvMode = el("select");
+  [["any", "不限"], ["none", "只用本機模型，不連外部 API"], ["list", "只准下面這些主機"]].forEach(([v, t]) => {
+    const o = el("option", null, t); o.value = v; o.selected = v === (ap == null ? "any" : ap.length ? "list" : "none"); fProvMode.appendChild(o);
+  });
+  groupField(form, "外部 API（第三方 API 與連外的 MCP 服務，由每台的主控台強制）", fProvMode);
+  const fProv = groupField(form, "准連的主機（一行一個：api.openai.com、*.example.com、203.0.113.0/24；本機一律可以）", el("textarea"), true);
+  fProv.value = lines(ap);
+  const provSync = () => { fProv.parentElement.hidden = fProvMode.value !== "list"; };
+  fProvMode.onchange = provSync;
+  provSync();
   if ((g.cn_models || []).length) {
     const cn = el("div", "field wide", "設定裡的中國來源模型（照樣可以用，政府案不得使用）");
     cn.appendChild(modelChips(g.cn_models, g.cn_models));
@@ -6567,6 +6581,7 @@ function groupEditor(g, d) {
     }
     const settings = {
       models: ls(fModels), allowed_models: ls(fAllowed), profile,
+      allowed_providers: { any: null, none: [], list: ls(fProv) }[fProvMode.value],
       reserve_user_gib: n(fRes), gpu_power_limit: n(fPow), storage_root: fRoot.value.trim(),
       rate_limit: n(fRate) === null ? null : { mbps: n(fRate), hours: [...hoursBox.children].map((r) => r.read()) },
       sources: Object.keys(srcCb).filter((k) => srcCb[k].checked),
