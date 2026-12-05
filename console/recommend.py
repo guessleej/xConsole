@@ -189,7 +189,7 @@ def speed_params(cap):
 
 
 RUN_CTX = (8192, 16384, 32768, 65536, 131072)     # 執行頁的上下文選項，跟 pages.js 的 RUN_CTX_OPTS 一致
-CTX_STEPS = (32768, 16384, 8192)    # 跟 LocModel 一樣：放不下先把上下文縮到 16K、8K，再考慮放硬碟
+CTX_STEPS = (32768, 16384, 8192)    # 放不下先把上下文縮到 16K、8K，再考慮放硬碟
 
 
 def plan_quant(cap, prof, q, mmproj_gib=0.0, hdd=None, guess=False):
@@ -393,7 +393,7 @@ def pick(plans):
     2. 這個 repo 根本沒有 4～6 位元時，才考慮流暢的 8 位元；
     3. 都不流暢，退到放得下的 4 位元裡最小的（求快）；
     4. 再不行挑放得下的最大一個；
-    5. 記憶體放不下、只能用硬碟跑的（跟 LocModel 一樣照樣能跑，只是慢）：挑最小、最快的那個。全都不行回 None。"""
+    5. 記憶體放不下、只能用硬碟跑的（照樣能跑，只是慢）：挑最小、最快的那個。全都不行回 None。"""
     disk = [p for p in plans if p["level"] == "disk"]
     plans = [p for p in plans if p["level"] != "disk"]
     usable = [p for p in plans if p["level"] != "no" and p["bits"] and p["bits"] <= 8]

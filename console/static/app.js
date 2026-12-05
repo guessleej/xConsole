@@ -329,7 +329,7 @@ function groups() {
   return g;
 }
 
-// 頂層照使用者的動線排（參考 LocModel，見 docs/WORKFLOW.md）：看這台 → 準備模型 → 啟動 → 用（對話、Agent、畫圖、影片）
+// 頂層照使用者的動線排（見 docs/WORKFLOW.md）：看這台 → 準備模型 → 啟動 → 用（對話、Agent、畫圖、影片）
 // → 管理（最後）。機群管理（機器清單、加機器、記錄）收進設定；全站共用頂列右側的「目前這台機器」。
 const NAV = [["home", "概覽"], ["models", "模型"], ["run", "執行"], ["chat", "對話"], ["agent", "Agent"],
   ["image", "畫圖"], ["video", "影片"], ["settings", "設定"]];
@@ -844,7 +844,7 @@ async function openSwap(node, s, pre) {
 }
 
 /* ---------------------------------------------------------------- 模型
-   目前這台機器的模型（參考 LocModel 的模型頁）：推薦模型｜已安裝｜畫圖與影片模型｜搜尋 Hugging Face｜存放區，
+   目前這台機器的模型：推薦模型｜已安裝｜畫圖與影片模型｜搜尋 Hugging Face｜存放區，
    右上「匯入本機 GGUF」。每顆都標等級、預估速度與三色分層條；裝好的按「執行」帶到執行頁。 */
 async function viewLib() {
   const v = S.view;
@@ -943,7 +943,7 @@ async function libRec(body, ok, only, v) {
   if (S.view !== v || !holder.isConnected) return;
   holder.textContent = "";
   const n = S.fleet.nodes.find((x) => x.id === pickN.n.id) || pickN.n;
-  holder.append(recList(n, rec, pickN.lib, { after: viewLib }));     // 照 LocModel：硬體卡在概覽，模型頁直接是清單
+  holder.append(recList(n, rec, pickN.lib, { after: viewLib }));     // 硬體卡在概覽，模型頁直接是清單
   reveal(holder);
 }
 
@@ -1106,7 +1106,7 @@ function modelDirsBox(n, lib, many) {
   add.onclick = () => openFolderBrowser(n, () => { if (S.rec) delete S.rec[n.id]; viewLib(); }, { kind: "models" });
   h.appendChild(add);
   box.appendChild(h);
-  box.appendChild(el("p", "small muted", "別的程式（LM Studio、LocModel）下載的、或自己放的 GGUF 所在的資料夾。xConsole 只讀這些資料夾，不會搬動、複製或刪除裡面的檔案；往下最多找三層。"));
+  box.appendChild(el("p", "small muted", "別的程式（例如LM Studio）下載的、或自己放的 GGUF 所在的資料夾。xConsole 只讀這些資料夾，不會搬動、複製或刪除裡面的檔案；往下最多找三層。"));
   const dirs = lib.model_dirs || [];
   if (!dirs.length) box.appendChild(el("p", "small muted", "還沒有加入其他資料夾。"));
   dirs.forEach((x) => {
@@ -1602,7 +1602,7 @@ function libUploadCard(ok, only) {
   return c;
 }
 
-/* ================================================================ 執行設定（參考 LocModel 執行模型的那一頁）
+/* ================================================================ 執行設定
    上下文一鍵切換（每個選項都先用准入公式試算放不放得下）、思考模式、區網存取，並顯示預估速度與載入時間。 */
 async function openRunSettings(node, s) {
   const body = el("div");
@@ -1688,10 +1688,10 @@ async function openRunSettings(node, s) {
 }
 
 /* ================================================================ 推薦模型
-   參考 LocModel 的做法：先讀懂這台（晶片、記憶體、頻寬、存放區）→ 依記憶體算出每顆模型放不放得下、
+   先讀懂這台（晶片、記憶體、頻寬、存放區）→ 依記憶體算出每顆模型放不放得下、
    放在哪、大概多快、該下載哪個量化 → 一鍵下載 → 換上欄位。數字全由主控台 recommend.py 算，畫面不自己算。 */
 
-// 等級的字照 LocModel：流暢／能跑／很慢（要用硬碟）／跑不動
+// 等級的字：流暢／能跑／很慢（要用硬碟）／跑不動
 const LEVEL = { smooth: ["流暢", "ok"], ok: ["能跑", "warn"], disk: ["很慢", "bad"], no: ["跑不動", "bad"], unknown: ["待更新", "idle"] };
 
 async function getRec(nid, fresh) {
@@ -1843,7 +1843,7 @@ function hwCard(n, rec) {
 const recMmproj = (it) => it.mmproj_pick || null;
 
 // 一列推薦：名稱與說明 ｜ 量化（可改） ｜ 適配程度、放在哪、預估速度 ｜ 下載／換上
-// 「新」：釋出四個月內（照 LocModel 的標籤）
+// 「新」：釋出四個月內
 function isNew(released) {
   const m = /^(\d{4})-(\d{2})/.exec(released || "");
   if (!m) return false;
@@ -1856,7 +1856,7 @@ function relLabel(released) {
   return y ? (mo ? `${y}年${Number(mo)}月釋出` : `${y}年`) : "";
 }
 
-// 推薦清單的一列，照 LocModel：名稱＋標籤＋釋出月／來源・說明｜量化（推薦）＋大小｜等級＋速度＋分層條｜下載
+// 推薦清單的一列：名稱＋標籤＋釋出月／來源・說明｜量化（推薦）＋大小｜等級＋速度＋分層條｜下載
 function recRow(n, it, lib, ctx) {
   const row = el("div", "rec-row");
   const draw = (stem) => {
@@ -1906,7 +1906,7 @@ function recRow(n, it, lib, ctx) {
     fit.appendChild(line);
     if (p) {
       const bar = splitBar(p.split);
-      bar.title = p.place;                          // 放在哪：滑過去看（LocModel 也是只畫一條）
+      bar.title = p.place;                          // 放在哪：滑過去看（只畫一條）
       fit.appendChild(bar);
     }
     row.appendChild(fit);
@@ -1993,7 +1993,7 @@ function recDownload(n, it, p, mm, ctx) {
   } });
 }
 
-// 推薦清單（模型庫的「推薦模型」分頁），照 LocModel：一排篩選（適合我的電腦／全部／對話／程式設計／看圖／推理），下面一列一顆。
+// 推薦清單（模型庫的「推薦模型」分頁）：一排篩選（適合我的電腦／全部／對話／程式設計／看圖／推理），下面一列一顆。
 // 「適合我的電腦」只列流暢與能跑的；「全部」連很慢、跑不動的也列（寫原因），排在後面
 function recList(n, rec, lib, ctx) {
   const c = el("div", "rec-wrap rv");
@@ -2165,7 +2165,7 @@ function catalogEditor(e, uses, done) {
 }
 
 /* ================================================================ 畫圖與影片
-   參考 LocModel 的「畫圖／影片模型」：先裝 stable-diffusion.cpp 引擎 → 照這台記憶體挑一顆、主體＋文字編碼器＋VAE
+   畫圖／影片模型：先裝 stable-diffusion.cpp 引擎 → 照這台記憶體挑一顆、主體＋文字編碼器＋VAE
    一次下載齊 → 產圖。產圖前一律先照三種記憶體架構試算，不夠就擋；數字全由主控台 recommend.py 與代理算。 */
 
 const SD_KIND = { image: "畫圖", video: "影片" };
@@ -2202,7 +2202,7 @@ async function getSdRec(nid, fresh) {
   return data;
 }
 
-// 畫圖／影片模型分頁，照 LocModel：說明＋「自己組一顆」、還沒裝引擎時一條「先安裝畫圖 / 影片引擎」，
+// 畫圖／影片模型分頁：說明＋「自己組一顆」、還沒裝引擎時一條「先安裝畫圖 / 影片引擎」，
 // 下面分「畫圖模型」「影片模型」兩區，每一顆都列（跑不動的也列、寫原因），已下載的直接「去畫圖／去產影片」
 async function libSd(body, ok, only, v) {
   const pickN = only ? ok[0] : ok.find((x) => x.n.id === S.recNode) || ok[0];
@@ -2267,7 +2267,7 @@ async function libSd(body, ok, only, v) {
 }
 
 const sdMeasured = (m) => m ? `實測：${m.w}×${m.h}${m.frames > 1 ? `、${m.frames} 格` : ""}、${m.steps} 步 ${fmt(m.secs, 0)} 秒，最高用 ${fmt(m.peak_gib)} GiB` : "";
-// 畫圖／影片的等級照 LocModel：流暢／較慢／跑不動，後面一句講原因
+// 畫圖／影片的等級：流暢／較慢／跑不動，後面一句講原因
 const SD_LEVEL = { smooth: ["流暢", "ok"], ok: ["較慢", "warn"], no: ["跑不動", "bad"], unknown: ["待更新", "idle"] };
 const SD_WHY = { ok: "部分放記憶體，生成較慢", no: "視訊記憶體和記憶體都不夠" };
 const SD_TAG_INFO = new Set(["能改圖", "只能改圖", "圖生影片", "多圖參考", "需要上傳圖片", "首尾幀", "透明背景"]);
@@ -2422,7 +2422,7 @@ function sdMine(n, rec, redraw) {
 }
 
 /* ---- 產生：左邊填，右邊看進度與結果；進度每2秒只換掉進度那幾個字與長條。下面是作品牆 */
-// 畫幅照 LocModel：圖片＝比例×清晰度（1K≈100萬像素、2K≈400萬、4K≈1600萬），寬高取64的倍數；
+// 畫幅：圖片＝比例×清晰度（1K≈100萬像素、2K≈400萬、4K≈1600萬），寬高取64的倍數；
 // 影片＝比例×480P／720P，寬高取32的倍數（Wan2.2 5B要32的倍數）；有參考圖時跟著參考圖的比例（約100萬像素、32的倍數：Qwen-Image 2.1、H3-Image要32）
 const IMG_SIZES = [["1:1", 1024, 1024], ["3:4", 896, 1152], ["4:3", 1152, 896], ["9:16", 768, 1344], ["16:9", 1344, 768]];
 const IMG_RES = [["1K", 1024 * 1024], ["2K", 2048 * 2048], ["4K", 4096 * 4096]];
@@ -5008,7 +5008,7 @@ function viewOverview() {
   const wrap = el("div", "wrap");
   const sig = signalsCard();
   if (sig) wrap.appendChild(sig);
-  // 從零到跑起來的三步（LocModel 的開場）：全部完成就收起來，已經設好的機群不佔版面
+  // 從零到跑起來的三步：全部完成就收起來，已經設好的機群不佔版面
   const steps = fleetSteps();
   if (steps.some((x) => !x.done)) {
     const sc = el("section", "card rv");
@@ -7638,7 +7638,7 @@ async function settingsReport(wrap) {
 
 /* ---------------------------------------------------------------- 4 帳號與安全 */
 
-// 桌面版：區網存取開關（照 LocModel：預設只有這台自己用；打開才讓別台電腦連進來，走 HTTPS＋密碼）
+// 桌面版：區網存取開關（預設只有這台自己用；打開才讓別台電腦連進來，走 HTTPS＋密碼）
 function settingsLan(wrap, me) {
   const c = card("區網存取", me.lan_access ? `別台電腦可以用 https://這台的位址:${me.https_port} 連進來（要登入）`
     : "目前只有這台電腦自己能用");

@@ -2,7 +2,7 @@
 """產生隨附的畫圖與影片推薦清單 console/sd_catalog_default.json。
 
 每個元件的檔案與大小用代理的 hf_tree 從 Hugging Face 的檔案清單讀（不下載），跟網頁上「從 Hugging Face 重新讀取」
-走同一段程式。這裡只寫人看的欄位與元件組成。照 LocModel 放入所有模型；中國來源（含文字編碼器、VAE，
+走同一段程式。這裡只寫人看的欄位與元件組成。放入所有熱門模型；中國來源（含文字編碼器、VAE，
 例 FLUX.2 klein 的 Qwen3）照列，畫面標「中國來源・政府案不可用」。
 
 用法（要能連 Hugging Face）：python3 -I scripts/build_sd_catalog.py [repo …]

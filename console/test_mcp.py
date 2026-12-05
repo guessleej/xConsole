@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MCP服務（LocModel 3.6.2比對5.7之二）。起兩支假的MCP伺服器（stdio一支、HTTP一支），驗：
+"""MCP服務。起兩支假的MCP伺服器（stdio一支、HTTP一支），驗：
 - 協定：握手、分頁列工具、呼叫、服務反過來問ping、逾時後同一個行程還能用、行程掛掉後自動重啟、掛太多次就不再重啟
 - HTTP：Streamable HTTP（JSON與SSE兩種回應、工作階段過期重新握手）、舊版SSE、initialize被拒時退回SSE、
   HTTPS自簽沒匯入CA就驗不過、不跟轉址、http只准內網、金鑰不准放網址
