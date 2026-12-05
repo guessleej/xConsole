@@ -17724,10 +17724,10 @@
 "ja": "フォルダーを追加",
 "ko": "폴더 추가"
 },
-"別的程式（LM Studio、LocModel）下載的、或自己放的 GGUF 所在的資料夾。xConsole 只讀這些資料夾，不會搬動、複製或刪除裡面的檔案；往下最多找三層。": {
-"en": "Folders holding GGUF files downloaded by other apps (LM Studio, LocModel) or placed there yourself. xConsole only reads these folders and never moves, copies or deletes the files in them; it looks up to three levels deep.",
-"ja": "他のアプリ（LM Studio、LocModel）がダウンロードした、または自分で置いた GGUF があるフォルダー。xConsole はこれらのフォルダーを読み取るだけで、中のファイルを移動・コピー・削除しません。3 階層下まで探します。",
-"ko": "다른 앱(LM Studio, LocModel)이 내려받았거나 직접 넣어 둔 GGUF가 있는 폴더입니다. xConsole은 이 폴더를 읽기만 하며 안의 파일을 옮기거나 복사하거나 삭제하지 않습니다. 세 단계 아래까지 찾습니다."
+"別的程式（例如LM Studio）下載的、或自己放的 GGUF 所在的資料夾。xConsole 只讀這些資料夾，不會搬動、複製或刪除裡面的檔案；往下最多找三層。": {
+"en": "Folders holding GGUF files downloaded by other apps (such as LM Studio) or placed there yourself. xConsole only reads these folders and never moves, copies or deletes the files in them; it looks up to three levels deep.",
+"ja": "他のアプリ（LM Studio など）がダウンロードした、または自分で置いた GGUF があるフォルダー。xConsole はこれらのフォルダーを読み取るだけで、中のファイルを移動・コピー・削除しません。3 階層下まで探します。",
+"ko": "다른 앱(LM Studio 등)이 내려받았거나 직접 넣어 둔 GGUF가 있는 폴더입니다. xConsole은 이 폴더를 읽기만 하며 안의 파일을 옮기거나 복사하거나 삭제하지 않습니다. 세 단계 아래까지 찾습니다."
 },
 "還沒有加入其他資料夾。": {
 "en": "No other folders added yet.",

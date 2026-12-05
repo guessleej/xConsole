@@ -1106,7 +1106,7 @@ function modelDirsBox(n, lib, many) {
   add.onclick = () => openFolderBrowser(n, () => { if (S.rec) delete S.rec[n.id]; viewLib(); }, { kind: "models" });
   h.appendChild(add);
   box.appendChild(h);
-  box.appendChild(el("p", "small muted", "別的程式（LM Studio、LocModel）下載的、或自己放的 GGUF 所在的資料夾。xConsole 只讀這些資料夾，不會搬動、複製或刪除裡面的檔案；往下最多找三層。"));
+  box.appendChild(el("p", "small muted", "別的程式（例如LM Studio）下載的、或自己放的 GGUF 所在的資料夾。xConsole 只讀這些資料夾，不會搬動、複製或刪除裡面的檔案；往下最多找三層。"));
   const dirs = lib.model_dirs || [];
   if (!dirs.length) box.appendChild(el("p", "small muted", "還沒有加入其他資料夾。"));
   dirs.forEach((x) => {
