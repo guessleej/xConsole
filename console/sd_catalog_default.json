@@ -1,5 +1,137 @@
 [
  {
+  "repo": "leejet/Qwen-Image-2.1-GGUF",
+  "title": "Qwen-Image 2.1",
+  "kind": "image",
+  "desc": "Qwen-Image 新一代：畫質和圖裡的中英文字都比上一代好，主體小一半，還能一句話改圖；提示詞照官方寫法可以產透明背景的 PNG",
+  "vendor": "阿里 Qwen",
+  "license": "apache-2.0",
+  "released": "2026-09",
+  "tags": [
+   "畫圖",
+   "能改圖",
+   "透明背景"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "leejet/Qwen-Image-2.1-GGUF",
+    "match": "qwen_image_2.1-"
+   },
+   {
+    "role": "llm",
+    "repo": "Qwen/Qwen3-VL-8B-Instruct-GGUF",
+    "match": "Qwen3VL-8B-Instruct-"
+   },
+   {
+    "role": "llm_vision",
+    "repo": "Qwen/Qwen3-VL-8B-Instruct-GGUF",
+    "path": "mmproj-Qwen3VL-8B-Instruct-F16.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "Comfy-Org/Qwen-Image-2.1",
+    "path": "vae/qwen_image_2.1_vae_bf16.safetensors"
+   }
+  ],
+  "defaults": {
+   "width": 1024,
+   "height": 1024,
+   "steps": 20,
+   "cfg": 6.0,
+   "sampler": "euler",
+   "image": "ref"
+  },
+  "min_build": 914,
+  "excluded_regions": [],
+  "added": "2026-12",
+  "files": {
+   "leejet/Qwen-Image-2.1-GGUF": {
+    "qwen_image_2.1-Q2_K.gguf": 2561716256,
+    "qwen_image_2.1-Q3_K.gguf": 3270553632,
+    "qwen_image_2.1-Q4_0.gguf": 4197494816,
+    "qwen_image_2.1-Q4_K.gguf": 4197494816,
+    "qwen_image_2.1-Q5_0.gguf": 5069910048,
+    "qwen_image_2.1-Q6_K.gguf": 5996851232,
+    "qwen_image_2.1-Q8_0.gguf": 7687155744
+   },
+   "Qwen/Qwen3-VL-8B-Instruct-GGUF": {
+    "Qwen3VL-8B-Instruct-F16.gguf": 16388044896,
+    "Qwen3VL-8B-Instruct-Q4_K_M.gguf": 5027784800,
+    "Qwen3VL-8B-Instruct-Q8_0.gguf": 8709519456,
+    "mmproj-Qwen3VL-8B-Instruct-F16.gguf": 1159029824
+   },
+   "Comfy-Org/Qwen-Image-2.1": {
+    "vae/qwen_image_2.1_vae_bf16.safetensors": 675509688
+   }
+  },
+  "refreshed": 1796453569
+ },
+ {
+  "repo": "Hearthscale/MiniMax-H3-Image-GGUF",
+  "title": "MiniMax-H3-Image",
+  "kind": "image",
+  "desc": "33B 大模型、6 步出圖，畫質和細節很強，看得懂長描述、會寫字，還能參考多張圖改圖；建議 16 GB 視訊記憶體＋32 GB 記憶體",
+  "vendor": "MiniMax 海螺",
+  "license": "minimax-h3-image",
+  "released": "2026-11",
+  "tags": [
+   "畫圖",
+   "能改圖",
+   "多圖參考"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "Hearthscale/MiniMax-H3-Image-GGUF",
+    "match": "minimax_h3_image_pruned-"
+   },
+   {
+    "role": "llm",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "Comfy-Org/MiniMax-H3-Image",
+    "path": "vae/minimax_h3_image_vae_fp16.safetensors"
+   }
+  ],
+  "defaults": {
+   "width": 1024,
+   "height": 1024,
+   "steps": 6,
+   "cfg": 1.0,
+   "sampler": "euler",
+   "image": "ref"
+  },
+  "min_build": 1088,
+  "excluded_regions": [
+   "US",
+   "EU",
+   "GB",
+   "KR"
+  ],
+  "added": "2026-12",
+  "files": {
+   "Hearthscale/MiniMax-H3-Image-GGUF": {
+    "minimax_h3_image_pruned-Q3_K_M.gguf": 8768254560,
+    "minimax_h3_image_pruned-Q4_K_M.gguf": 11429589600,
+    "minimax_h3_image_pruned-Q5_K_M.gguf": 13934375520,
+    "minimax_h3_image_pruned-Q8_0.gguf": 21447217248
+   },
+   "unsloth/MiniMax-H3-GGUF": {
+    "qwen3vl_32b_minimax_h3-Q4_K_M.gguf": 18218065024
+   },
+   "Comfy-Org/MiniMax-H3-Image": {
+    "vae/minimax_h3_image_vae_fp16.safetensors": 1168505312
+   }
+  },
+  "refreshed": 1796453569
+ },
+ {
   "repo": "leejet/Z-Image-Turbo-GGUF",
   "title": "Z-Image Turbo",
   "kind": "image",
@@ -35,6 +167,8 @@
    "cfg": 1.0,
    "sampler": "euler"
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "leejet/Z-Image-Turbo-GGUF": {
     "z_image_turbo-Q2_K.gguf": 2592442304,
@@ -91,6 +225,8 @@
    "sampler": "euler",
    "flow_shift": 3.0
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "QuantStack/Qwen-Image-GGUF": {
     "Qwen_Image-Q2_K.gguf": 7062518304,
@@ -155,6 +291,8 @@
    "cfg": 1.0,
    "sampler": "euler"
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "leejet/FLUX.1-schnell-gguf": {
     "flux1-schnell-q2_k.gguf": 4110959520,
@@ -223,6 +361,8 @@
    "sampler": "euler",
    "image": "ref"
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "leejet/FLUX.2-klein-4B-GGUF": {
     "flux-2-klein-4b-Q4_0.gguf": 2460378560,
@@ -283,6 +423,8 @@
    "image": "ref",
    "needs_image": true
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "unsloth/Qwen-Image-Edit-2511-GGUF": {
     "qwen-image-edit-2511-BF16.gguf": 40872114784,
@@ -349,6 +491,8 @@
    "cfg": 4.0,
    "sampler": "euler"
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "silveroxides/Chroma-GGUF": {
     "Chroma1-HD/Chroma1-HD-BF16.gguf": 17804202144,
@@ -415,6 +559,8 @@
    "cfg": 4.5,
    "sampler": "euler"
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "second-state/stable-diffusion-3.5-medium-GGUF": {
     "sd3.5_medium-Q4_0.gguf": 2079836768,
@@ -470,6 +616,8 @@
    "cfg": 7.0,
    "sampler": "euler_a"
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "second-state/stable-diffusion-v1-5-GGUF": {
     "stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf": 1566768416,
@@ -523,6 +671,8 @@
    "frame_step": 4,
    "flow_shift": 3.0
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "Comfy-Org/Wan-2.1": {
     "split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors": 2838303560,
@@ -585,6 +735,8 @@
    "frame_step": 4,
    "flow_shift": 3.0
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "QuantStack/Wan2.2-TI2V-5B-GGUF": {
     "Wan2.2-TI2V-5B-Q2_K.gguf": 1853862240,
@@ -668,6 +820,8 @@
    "frames": 33,
    "fps": 24
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "unsloth/LTX-2.3-GGUF": {
     "distilled-1.1/ltx-2.3-22b-distilled-1.1-BF16.gguf": 42035412000,
@@ -771,6 +925,13 @@
    "fps": 24,
    "frame_step": 1
   },
+  "min_build": null,
+  "excluded_regions": [
+   "US",
+   "EU",
+   "GB",
+   "KR"
+  ],
   "files": {
    "unsloth/MiniMax-H3-GGUF": {
     "minimax_h3_fl2va_pruned-Q2_K.gguf": 6724190304,
@@ -837,6 +998,13 @@
    "image": "ref",
    "needs_image": true
   },
+  "min_build": null,
+  "excluded_regions": [
+   "US",
+   "EU",
+   "GB",
+   "KR"
+  ],
   "files": {
    "leejet/MiniMax-H3-GGUF": {
     "minimax_h3_ref2va_pruned-Q2_K_M.gguf": 6724190304,
@@ -849,6 +1017,76 @@
    }
   },
   "refreshed": 1794024975
+ },
+ {
+  "repo": "Abiray/Sulphur-3-GGUF",
+  "title": "Sulphur-3 有聲影片",
+  "kind": "video",
+  "desc": "社群在 MiniMax-H3 上微調的版本，畫面＋立體聲一起生成，可以上傳圖片當第一幀；和 MiniMax-H3 共用文字編碼器和 VAE，下過 H3 只需再下主體；建議 24 GB 視訊記憶體＋64 GB 記憶體",
+  "vendor": "SulphurAI（社群微調）",
+  "license": "minimax-h3",
+  "released": "2026-11",
+  "tags": [
+   "影片",
+   "圖生影片",
+   "首尾幀",
+   "帶聲音"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "Abiray/Sulphur-3-GGUF",
+    "match": "Sulphur-3-"
+   },
+   {
+    "role": "llm",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "vae/minimax_h3_video_vae_fp16.safetensors"
+   },
+   {
+    "role": "audio_vae",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "vae/minimax_h3_audio_vae_fp32.safetensors"
+   }
+  ],
+  "defaults": {
+   "width": 864,
+   "height": 480,
+   "steps": 20,
+   "cfg": 1.0,
+   "sampler": "euler",
+   "frames": 56,
+   "fps": 24,
+   "frame_step": 1
+  },
+  "min_build": 812,
+  "excluded_regions": [
+   "US",
+   "EU",
+   "GB",
+   "KR"
+  ],
+  "added": "2026-12",
+  "files": {
+   "Abiray/Sulphur-3-GGUF": {
+    "Sulphur-3-Q3_K_M.gguf": 8902845536,
+    "Sulphur-3-Q4_K_M.gguf": 11564180576,
+    "Sulphur-3-Q4_K_S.gguf": 11564180576,
+    "Sulphur-3-Q5_K_M.gguf": 14068966496
+   },
+   "unsloth/MiniMax-H3-GGUF": {
+    "qwen3vl_32b_minimax_h3-Q4_K_M.gguf": 18218065024,
+    "vae/minimax_h3_video_vae_fp16.safetensors": 5207808496,
+    "vae/minimax_h3_audio_vae_fp32.safetensors": 605254808
+   }
+  },
+  "refreshed": 1796453570
  },
  {
   "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
@@ -899,6 +1137,8 @@
    "high_steps": 8,
    "high_cfg": 3.5
   },
+  "min_build": null,
+  "excluded_regions": [],
   "files": {
    "QuantStack/Wan2.2-I2V-A14B-GGUF": {
     "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q2_K.gguf": 5300957696,

@@ -581,26 +581,41 @@ def is_cn(e):
 class Catalog:
     """推薦清單：存在主控台（~/.xconsole/catalog.json），第一次用時從隨附的預設清單複製。"""
 
-    def __init__(self, path, default_path, keys=("title", "use", "desc", "tags", "vendor", "match")):
-        self.path, self.default_path, self.keys = path, default_path, keys
+    def __init__(self, path, default_path, keys=("title", "use", "desc", "tags", "vendor", "match"), fill=()):
+        self.path, self.default_path, self.keys, self.fill = path, default_path, keys, fill
         self.lock = threading.Lock()
 
-    def load(self):
-        for p in (self.path, self.default_path):
-            try:
-                with open(p, encoding="utf-8") as fh:
-                    data = json.load(fh)
-                if isinstance(data, list):
-                    return data
-            except (OSError, ValueError):
-                continue
-        return []
+    @staticmethod
+    def _read(p):
+        try:
+            with open(p, encoding="utf-8") as fh:
+                data = json.load(fh)
+            return data if isinstance(data, list) else None
+        except (OSError, ValueError):
+            return None
 
-    def _save(self, rows):
-        tmp = self.path + ".tmp"
+    def load(self):
+        """管理者改過就讀這台存的那份。隨附清單之後新加、帶 added 的項目補在後面：
+        改過清單的主控台才看得到新模型；管理者移除過的（記在 .removed.json）不再補回來。
+        fill 的欄位是之後才有的（例：授權限制地區），存的那份沒有這個鍵就用隨附清單的值，管理者存過的照他的。"""
+        saved = self._read(self.path)
+        default = self._read(self.default_path) or []
+        if saved is None:
+            return default
+        by_repo = {r.get("repo"): r for r in default}
+        for r in saved:
+            d = by_repo.get(r.get("repo")) or {}
+            r.update({k: d[k] for k in self.fill if k not in r and k in d})
+        have = {r.get("repo") for r in saved}
+        gone = set(self._read(self.path + ".removed.json") or [])
+        return saved + [r for r in default if r.get("added") and r.get("repo") not in have and r.get("repo") not in gone]
+
+    def _save(self, rows, path=None):
+        path = path or self.path
+        tmp = path + ".tmp"
         with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as fh:
             json.dump(rows, fh, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.path)
+        os.replace(tmp, path)
 
     def upsert(self, fields, hf=None, extra=None):
         """fields：管理者在網頁上填的（名稱、用途、說明、標籤、廠商）。hf：代理 hf_profile 的回應，有就一起更新。
@@ -629,6 +644,9 @@ class Catalog:
             if len(left) == len(rows):
                 return False
             self._save(left)
+            if any(r.get("repo") == repo and r.get("added") for r in self._read(self.default_path) or []):
+                gone = self._read(self.path + ".removed.json") or []
+                self._save(sorted(set(gone) | {repo}), self.path + ".removed.json")
             return True
 
     def move(self, repo, step):
@@ -705,6 +723,10 @@ SD_COMPUTE = {"image": 2.0, "video": 0.3}
 SD_RAM_SELF = 2.0
 SD_MAX_SIDE = {"image": 4096, "video": 2048}
 SD_MAX_SECS = 20
+# 授權排除的地區（MiniMax-H3 系列的授權不准在這四地使用）：清單與下載前標出來讓使用者自己判斷，不擋
+SD_REGIONS = ("US", "EU", "GB", "KR")
+# 畫圖引擎版本：sd.cpp 正式版標籤 master-<編號>-<commit>，新架構從某一版才讀得懂
+SD_BUILD_MAX = 1_000_000
 SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w*?|BF16|F16|F32|FP16|FP8\w*)\.(?:gguf|safetensors|sft)$", re.I)
 SAFE_PATH_RX = re.compile(r"[\w.+-]+(?:/[\w.+-]+)*")
 
@@ -795,7 +817,8 @@ def sd_spec(entry, combo):
     q = combo["main"]["quant"]
     return {"id": sd_model_id(entry["repo"], q), "title": f"{entry['title']}{' ' + q if q else ''}", "kind": entry["kind"],
             "parts": [{"role": p["role"], "repo": p["repo"], "path": p["path"]} for p in combo["parts"]],
-            "defaults": entry.get("defaults") or {}, "desc": entry.get("desc") or "", "quant": q, "catalog": entry["repo"]}
+            "defaults": entry.get("defaults") or {}, "desc": entry.get("desc") or "", "quant": q, "catalog": entry["repo"],
+            "min_build": entry.get("min_build")}
 
 
 def sd_capacity(state):
@@ -862,9 +885,10 @@ def sd_video_caps(kind, defaults, tags):
             "t2v": not d.get("needs_image"), "end_frame": "首尾幀" in t, "refs": d.get("image") == "ref", "hd": "720P" in t}
 
 
-# 匯入的模型檔從檔名認家族：順序有意義（改圖版要排在同家族之前，ref2va要排在fl2va之前，TI2V要排在I2V之前）
+# 匯入的模型檔從檔名認家族：順序有意義（改圖版與2.1版要排在第一代Qwen-Image之前，H3-Image、Sulphur-3、ref2va要排在fl2va之前，TI2V要排在I2V之前）
 SD_FAMILY_RX = [
     (re.compile(r"qwen[-_. ]?image[-_. ]?edit", re.I), "unsloth/Qwen-Image-Edit-2511-GGUF"),
+    (re.compile(r"qwen[-_. ]?image[-_. ]?2[-_. ]?1(?!\d)", re.I), "leejet/Qwen-Image-2.1-GGUF"),
     (re.compile(r"qwen[-_. ]?image", re.I), "QuantStack/Qwen-Image-GGUF"),
     (re.compile(r"z[-_. ]?image", re.I), "leejet/Z-Image-Turbo-GGUF"),
     (re.compile(r"flux[-_. ]?2|klein", re.I), "leejet/FLUX.2-klein-4B-GGUF"),
@@ -872,6 +896,8 @@ SD_FAMILY_RX = [
     (re.compile(r"chroma", re.I), "silveroxides/Chroma-GGUF"),
     (re.compile(r"sd[-_. ]?3[-_. ]?5|stable[-_. ]?diffusion[-_. ]?3", re.I), "second-state/stable-diffusion-3.5-medium-GGUF"),
     (re.compile(r"v1[-_. ]?5|sd[-_. ]?1[-_. ]?5", re.I), "second-state/stable-diffusion-v1-5-GGUF"),
+    (re.compile(r"h3[-_. ]?image", re.I), "Hearthscale/MiniMax-H3-Image-GGUF"),
+    (re.compile(r"sulphur[-_. ]?3", re.I), "Abiray/Sulphur-3-GGUF"),
     (re.compile(r"ref2va", re.I), "leejet/MiniMax-H3-GGUF"),
     (re.compile(r"minimax[-_. ]?h3|fl2va", re.I), "unsloth/MiniMax-H3-GGUF"),
     (re.compile(r"ltx", re.I), "unsloth/LTX-2.3-GGUF"),
@@ -902,12 +928,18 @@ def sd_adopt_spec(entry, name):
         parts.append({"role": p["role"], "repo": p["repo"], "path": o["path"]})
     return {"id": sd_model_id("local/" + os.path.splitext(name)[0], ""), "title": f"{entry['title']}（匯入）"[:60],
             "kind": entry["kind"], "parts": parts, "defaults": entry.get("defaults") or {}, "desc": entry.get("desc") or "",
-            "quant": sd_quant(name), "catalog": entry["repo"]}, None
+            "quant": sd_quant(name), "catalog": entry["repo"], "min_build": entry.get("min_build")}, None
+
+
+def sd_engine_old(min_build, build):
+    """這台的畫圖引擎比這顆要的舊：版本讀不出來（手動匯入、自己指定的執行檔）就不擋，交給產圖時的錯誤訊息。"""
+    return bool(min_build and build and build < min_build)
 
 
 def recommend_sd(state, sdlib, catalog):
     cap = sd_capacity(state)
     lib = sdlib or {}
+    build = lib.get("sd_build")
     have = {m["id"]: m for m in lib.get("models") or []}
     # 已經在這台的檔（別顆下載過的共用 t5xxl、VAE…）不會再下載，空間只算還沒有的（同代理 _sd_have 的判斷）
     present = {(p.get("repo"), p.get("path")) for m in have.values() for p in m.get("parts") or []
@@ -931,19 +963,24 @@ def recommend_sd(state, sdlib, catalog):
         mine = next((p for p in plans if p["ready"]), None) or next((p for p in plans if p["installed_id"]), None)
         job = next((j for j in jobs if j.get("sd_model") in {sd_model_id(e["repo"], p["quant"]) for p in plans}), None)
         items.append({**{k: e.get(k) for k in ("repo", "title", "kind", "desc", "tags", "vendor", "license", "defaults", "refreshed",
-                                               "released", "cn_origin")},
+                                               "released", "cn_origin", "min_build")},
+                      "excluded_regions": e.get("excluded_regions") or [],
+                      "engine_old": sd_engine_old(e.get("min_build"), build),
                       "order": i, "plans": plans, "pick": best["path"] if best else None,
                       "installed": mine["path"] if mine else None,
                       "level": (mine or best or {"level": "no" if plans else "unknown"})["level"],
                       "job": {"id": job["id"], "done": job.get("done"), "total": job.get("total")} if job else None})
     rank = {"smooth": 0, "ok": 1, "no": 2, "unknown": 3}
     order = sorted(items, key=lambda x: (rank[x["level"]], x["order"]))
-    return {"capacity": cap, "items": items, "featured": next((x["repo"] for x in order if x["level"] in ("smooth", "ok")), None),
+    return {"capacity": cap, "items": items,
+            "featured": next((x["repo"] for x in order if x["level"] in ("smooth", "ok") and not x["engine_old"]), None),
             "models": [{**m, "edit": sd_edit_cap(m.get("kind"), m.get("defaults")),
-                        "caps": sd_video_caps(m.get("kind"), m.get("defaults"), (by_repo.get(m.get("catalog")) or {}).get("tags"))}
+                        "caps": sd_video_caps(m.get("kind"), m.get("defaults"), (by_repo.get(m.get("catalog")) or {}).get("tags")),
+                        "excluded_regions": (by_repo.get(m.get("catalog")) or {}).get("excluded_regions") or [],
+                        "engine_old": sd_engine_old(m.get("min_build"), build)}
                        for m in lib.get("models") or []],
             "root": lib.get("root"), "free_gib": lib.get("free_gib"),
-            "sd_cli": lib.get("sd_cli"), "building": lib.get("building")}
+            "sd_cli": lib.get("sd_cli"), "sd_build": build, "building": lib.get("building")}
 
 
 def check_sd_defaults(d, kind):
@@ -1065,4 +1102,15 @@ def check_sd_fields(body):
     if len(tags) > 6:
         return None, "標籤最多6個（含自動加上的「能改圖」或「只能改圖」）"
     out["tags"] = tags
+    mb = body.get("min_build")
+    if mb in (None, "", 0):
+        out["min_build"] = None
+    elif isinstance(mb, bool) or not isinstance(mb, (int, str)) or not str(mb).isdigit() or not 1 <= int(mb) <= SD_BUILD_MAX:
+        return None, "最低畫圖引擎版本填 master- 後面的編號（例：914），不限就留空"
+    else:
+        out["min_build"] = int(mb)
+    regions = body.get("excluded_regions") or []
+    if not isinstance(regions, list) or any(r not in SD_REGIONS for r in regions):
+        return None, "授權限制地區只能選：" + "、".join(SD_REGIONS)
+    out["excluded_regions"] = [r for r in SD_REGIONS if r in regions]
     return out, None
