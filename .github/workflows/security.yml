@@ -124,6 +124,8 @@ jobs:
         run: cd console && python test_chattools.py
       - name: 定時任務與推送（規則、補跑、執行、存成對話、Telegram與Webhook、令牌加密、權限）
         run: cd console && python test_schedules.py
+      - name: 定時任務的中國推送管道（微信、QQ、釘釘、飛書：官方網域、偽造網址、加簽與簽名校驗、錯誤講人話、機密不落明文不進記錄、驗憑證、OneBot內網權限）
+        run: cd console && python test_push_cn.py
       - name: MCP服務（假的stdio與HTTP服務：握手、呼叫、逾時、掛掉重啟、SSE、HTTPS驗證；機密加密、權限、先問與不再詢問、定時任務只給不詢問的服務）
         run: cd console && python test_mcp.py
       - name: Agent任務（等核准、拒絕、不再詢問擋不住危險指令、步數上限、停止、加密落地、重啟後標成已中斷、只能刪自己的、計畫收尾）

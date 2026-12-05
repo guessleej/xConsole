@@ -14584,11 +14584,107 @@
 "pattern": false
 },
 {
+"zh": "SCT…、sctp…或scx-…",
+"pattern": false
+},
+{
+"zh": "到sct.ftqq.com（Server醬Turbo）或sc3.ft07.com（Server醬³）用微信掃碼登入，複製SendKey。訊息會送到微信裡的「方糖」服務號，個人微信就收得到。",
+"pattern": false
+},
+{
+"zh": "一對一推送的Token",
+"pattern": false
+},
+{
+"zh": "到pushplus.plus用微信掃碼登入，複製「一對一推送」的Token。訊息會送到微信裡的「pushplus推送加」服務號。",
+"pattern": false
+},
+{
+"zh": "Webhook網址",
+"pattern": false
+},
+{
+"zh": "企業微信群 → 右上角「…」→ 加群機器人 → 複製Webhook網址。只收企業微信官方的網址。",
+"pattern": false
+},
+{
+"zh": "發到QQ群",
+"pattern": false
+},
+{
+"zh": "QQ群號",
+"pattern": false
+},
+{
+"zh": "5到12位數字",
+"pattern": false
+},
+{
+"zh": "到qmsg.zendee.cn登入，加好接收訊息的QQ並把機器人加為好友，複製KEY。不勾「發到QQ群」就送到KEY綁定的QQ；發到群要先在Qmsg醬的後台綁好那個群。同一個KEY每3秒最多發一則、每天最多500則。",
+"pattern": false
+},
+{
+"zh": "HTTP位址",
+"pattern": false
+},
+{
+"zh": "Access Token（選填）",
+"pattern": false
+},
+{
+"zh": "接收的QQ號或群號",
+"pattern": false
+},
+{
+"zh": "給自己架NapCat、LLOneBot等QQ機器人（OneBot 11）的人：填它HTTP服務的位址。結果以純文字送出，模型寫出的CQ碼不會被執行。一般帳號只能填https://；管理員可以填內網的http://，但不能填127.0.0.1，機器人跟主控台在同一台時請填這台的區網位址。",
+"pattern": false
+},
+{
+"zh": "加簽密鑰（選填）",
+"pattern": false
+},
+{
+"zh": "釘釘群 → 設定 → 機器人 → 加自訂機器人。安全設定選「加簽」就把SEC開頭的密鑰填在下面；選「自訂關鍵詞」就填xConsole（每則訊息都會帶這個字）。",
+"pattern": false
+},
+{
+"zh": "簽名校驗密鑰（選填）",
+"pattern": false
+},
+{
+"zh": "飛書群 → 設定 → 群機器人 → 加自訂機器人，複製Webhook網址（Lark國際版的open.larksuite.com也可以）。開了簽名校驗就把密鑰填在下面；設了自訂關鍵詞就填xConsole（每則訊息都會帶這個字）。",
+"pattern": false
+},
+{
+"zh": "中國的服務：訊息內容會送到中國，政府案與含個資的內容不得使用",
+"pattern": false
+},
+{
+"zh": "{0}・群{1}",
+"pattern": true
+},
+{
+"zh": "群",
+"pattern": false
+},
+{
+"zh": "・已設簽名",
+"pattern": false
+},
+{
+"zh": "{0}・服務所在地：{1}",
+"pattern": true
+},
+{
+"zh": "服務所在地",
+"pattern": false
+},
+{
 "zh": "發測試訊息",
 "pattern": false
 },
 {
-"zh": "測試訊息送出了，去手機看看",
+"zh": "測試訊息送出了，去手機或群組看看",
 "pattern": false
 },
 {
@@ -14612,8 +14708,20 @@
 "pattern": false
 },
 {
+"zh": "加微信、QQ、釘釘、飛書",
+"pattern": false
+},
+{
 "zh": "令牌與網址加密存在主控台，存好之後畫面只顯示「已設定」。Telegram最方便：手機裝Telegram、找@BotFather建一個機器人拿Token。",
 "pattern": false
+},
+{
+"zh": "下面這些是中國的服務：定時任務的結果會送到中國的伺服器。企業或個人要用可以用；政府案與含個資的內容不得使用。",
+"pattern": false
+},
+{
+"zh": "服務所在地：{0}",
+"pattern": true
 },
 {
 "zh": "例：我的手機",
@@ -14652,10 +14760,6 @@
 "pattern": false
 },
 {
-"zh": "Webhook網址",
-"pattern": false
-},
-{
 "zh": "主控台會POST一個JSON：{\"title\", \"content\", \"source\": \"xConsole\"}，可以接Teams、LINE、n8n、Home Assistant或自家系統。",
 "pattern": false
 },
@@ -14666,6 +14770,38 @@
 {
 "zh": "編輯{0}",
 "pattern": true
+},
+{
+"zh": "訊息內容（定時任務的結果）會送到這個服務：{0}。政府案與含個資的內容不得使用。",
+"pattern": true
+},
+{
+"zh": "訊息內容（定時任務的結果）會送到這個服務",
+"pattern": false
+},
+{
+"zh": "政府案與含個資的內容不得使用",
+"pattern": false
+},
+{
+"zh": "例：{0}",
+"pattern": true
+},
+{
+"zh": "例",
+"pattern": false
+},
+{
+"zh": "清除這個設定",
+"pattern": false
+},
+{
+"zh": "加{0}",
+"pattern": true
+},
+{
+"zh": "加",
+"pattern": false
 },
 {
 "zh": "本機程式",
@@ -16208,14 +16344,6 @@
 "pattern": false
 },
 {
-"zh": "Webhook回{0}",
-"pattern": true
-},
-{
-"zh": "Webhook回",
-"pattern": false
-},
-{
 "zh": "定時任務「{0}」沒有完成",
 "pattern": true
 },
@@ -17109,14 +17237,6 @@
 },
 {
 "zh": "這個MCP服務要先問人",
-"pattern": false
-},
-{
-"zh": "Telegram回{0}：{1}",
-"pattern": true
-},
-{
-"zh": "Telegram回",
 "pattern": false
 },
 {
@@ -20000,6 +20120,10 @@
 "pattern": true
 },
 {
+"zh": "Telegram回",
+"pattern": false
+},
+{
 "zh": "還沒有人傳訊息給這個機器人：先在Telegram找到它、傳一句話，再按一次查找",
 "pattern": false
 },
@@ -20520,6 +20644,34 @@
 "pattern": false
 },
 {
+"zh": "新加坡（字節跳動Lark）",
+"pattern": false
+},
+{
+"zh": "{0}\n\n{1}\n\n（{2}定時任務）",
+"pattern": true
+},
+{
+"zh": "機器人沒送出（retcode {0}），請看機器人那邊的記錄；常見原因是QQ號或群號不對、機器人不在那個群",
+"pattern": true
+},
+{
+"zh": "機器人沒送出（retcode",
+"pattern": false
+},
+{
+"zh": "請看機器人那邊的記錄；常見原因是QQ號或群號不對、機器人不在那個群",
+"pattern": false
+},
+{
+"zh": "釘釘回{0}：{1}",
+"pattern": true
+},
+{
+"zh": "釘釘回",
+"pattern": false
+},
+{
 "zh": "現在是{0}（星期{1}）。這是排定時間自動執行的任務，旁邊沒有人可以回答問題：不要寒暄、不要反問、不要說「我無法」，直接把事情做完並交出結果。結果會推送到手機，用條列、段落短一點；引用網路資料要附來源網址。用任務描述的語言回答，中文一律用繁體中文（台灣用語）。",
 "pattern": true
 },
@@ -20541,6 +20693,202 @@
 },
 {
 "zh": "要模型做的事",
+"pattern": false
+},
+{
+"zh": "海外（Telegram）",
+"pattern": false
+},
+{
+"zh": "看你填的網址",
+"pattern": false
+},
+{
+"zh": "Server醬（微信）",
+"pattern": false
+},
+{
+"zh": "中國（方糖Server醬，經微信送達）",
+"pattern": false
+},
+{
+"zh": "PushPlus（微信）",
+"pattern": false
+},
+{
+"zh": "中國（PushPlus推送加，經微信送達）",
+"pattern": false
+},
+{
+"zh": "企業微信群機器人",
+"pattern": false
+},
+{
+"zh": "中國（騰訊企業微信）",
+"pattern": false
+},
+{
+"zh": "Qmsg醬（QQ）",
+"pattern": false
+},
+{
+"zh": "中國（Qmsg醬，經QQ送達）",
+"pattern": false
+},
+{
+"zh": "OneBot（QQ機器人）",
+"pattern": false
+},
+{
+"zh": "你自架的QQ機器人，訊息經騰訊QQ送達（中國）",
+"pattern": false
+},
+{
+"zh": "釘釘群機器人",
+"pattern": false
+},
+{
+"zh": "中國（阿里巴巴釘釘）",
+"pattern": false
+},
+{
+"zh": "飛書群機器人",
+"pattern": false
+},
+{
+"zh": "中國（字節跳動飛書）",
+"pattern": false
+},
+{
+"zh": "簽名校驗密鑰",
+"pattern": false
+},
+{
+"zh": "從機器人的安全設定複製那一串英數字",
+"pattern": false
+},
+{
+"zh": "定時任務）",
+"pattern": false
+},
+{
+"zh": "機器人有設Access Token，這裡沒填",
+"pattern": false
+},
+{
+"zh": "Access Token不對",
+"pattern": false
+},
+{
+"zh": "這個位址不是OneBot的HTTP接口（找不到send_private_msg），請確認填的是HTTP服務的位址與埠",
+"pattern": false
+},
+{
+"zh": "OneBot機器人回{0}",
+"pattern": true
+},
+{
+"zh": "OneBot機器人回",
+"pattern": false
+},
+{
+"zh": "機器人沒送出（retcode ",
+"pattern": false
+},
+{
+"zh": "），請看機器人那邊的記錄；常見原因是QQ號或群號不對、機器人不在那個群",
+"pattern": false
+},
+{
+"zh": "SendKey不對或已失效（Server醬回：{0}）",
+"pattern": true
+},
+{
+"zh": "SendKey不對或已失效（Server醬回",
+"pattern": false
+},
+{
+"zh": "Server醬回{0}：{1}",
+"pattern": true
+},
+{
+"zh": "Server醬回",
+"pattern": false
+},
+{
+"zh": "Server醬回{0}",
+"pattern": true
+},
+{
+"zh": "PushPlus回{0}：{1}",
+"pattern": true
+},
+{
+"zh": "PushPlus回",
+"pattern": false
+},
+{
+"zh": "企業微信回{0}：{1}",
+"pattern": true
+},
+{
+"zh": "企業微信回",
+"pattern": false
+},
+{
+"zh": "KEY不對或已失效（Qmsg醬回：{0}）",
+"pattern": true
+},
+{
+"zh": "KEY不對或已失效（Qmsg醬回",
+"pattern": false
+},
+{
+"zh": "Qmsg醬回：{0}（同一個KEY每3秒最多發一則、每天最多500則）",
+"pattern": true
+},
+{
+"zh": "Qmsg醬回",
+"pattern": false
+},
+{
+"zh": "同一個KEY每3秒最多發一則、每天最多500則",
+"pattern": false
+},
+{
+"zh": "Qmsg醬回{0}",
+"pattern": true
+},
+{
+"zh": "機器人的關鍵詞沒對上：到釘釘群機器人的安全設定，自訂關鍵詞加上「{0}」",
+"pattern": true
+},
+{
+"zh": "機器人的關鍵詞沒對上：到釘釘群機器人的安全設定，自訂關鍵詞加上「",
+"pattern": false
+},
+{
+"zh": "加簽密鑰不對，或主控台這台的時間跟實際差超過1小時",
+"pattern": false
+},
+{
+"zh": "主控台對外的IP不在機器人的IP白名單裡",
+"pattern": false
+},
+{
+"zh": "Webhook網址的access_token不對，或機器人已經被刪掉",
+"pattern": false
+},
+{
+"zh": "發太頻繁了（釘釘每個機器人每分鐘最多20則）",
+"pattern": false
+},
+{
+"zh": "飛書回{0}：{1}",
+"pattern": true
+},
+{
+"zh": "飛書回",
 "pattern": false
 },
 {
@@ -20588,19 +20936,103 @@
 "pattern": false
 },
 {
+"zh": "{0}格式不對，{1}",
+"pattern": true
+},
+{
+"zh": "這不是{0}的Webhook網址，應該像{1}",
+"pattern": true
+},
+{
+"zh": "這不是",
+"pattern": false
+},
+{
+"zh": "的Webhook網址，應該像",
+"pattern": false
+},
+{
+"zh": "{0}的Webhook網址只會帶{1}=…這一個參數，請從群機器人重新複製",
+"pattern": true
+},
+{
+"zh": "的Webhook網址只會帶",
+"pattern": false
+},
+{
+"zh": "=…這一個參數，請從群機器人重新複製",
+"pattern": false
+},
+{
+"zh": "{0}要是http://或https://開頭",
+"pattern": true
+},
+{
+"zh": "要是http://或https://開頭",
+"pattern": false
+},
+{
+"zh": "一般帳號的{0}只能用https://",
+"pattern": true
+},
+{
+"zh": "一般帳號的",
+"pattern": false
+},
+{
+"zh": "只能用https://",
+"pattern": false
+},
+{
 "zh": "推送方式不對",
 "pattern": false
 },
 {
-"zh": "請填Webhook網址",
+"zh": "到qmsg.zendee.cn登入後複製那一串英數字",
 "pattern": false
 },
 {
-"zh": "網址要是http://或https://開頭",
+"zh": "不能有空白或中文",
 "pattern": false
 },
 {
-"zh": "一般帳號的Webhook只能用https://",
+"zh": "請從群機器人的設定重新複製",
+"pattern": false
+},
+{
+"zh": "加簽密鑰",
+"pattern": false
+},
+{
+"zh": "是SEC開頭的那一串",
+"pattern": false
+},
+{
+"zh": "SendKey不對或已失效（Server醬回：",
+"pattern": false
+},
+{
+"zh": "KEY不對或已失效（Qmsg醬回：",
+"pattern": false
+},
+{
+"zh": "Qmsg醬回：",
+"pattern": false
+},
+{
+"zh": "（同一個KEY每3秒最多發一則、每天最多500則）",
+"pattern": false
+},
+{
+"zh": "Telegram回{0}：{1}",
+"pattern": true
+},
+{
+"zh": "Webhook回{0}",
+"pattern": true
+},
+{
+"zh": "Webhook回",
 "pattern": false
 },
 {
@@ -20644,6 +21076,10 @@
 "pattern": false
 },
 {
+"zh": "格式不對，",
+"pattern": false
+},
+{
 "zh": "請填Bot Token（跟@BotFather要）",
 "pattern": false
 },
@@ -20656,7 +21092,83 @@
 "pattern": false
 },
 {
+"zh": "請填Webhook網址",
+"pattern": false
+},
+{
+"zh": "QQ群號是5到12位數字",
+"pattern": false
+},
+{
+"zh": "請填OneBot的HTTP位址",
+"pattern": false
+},
+{
+"zh": "HTTP位址不要帶?或#後面的參數；Access Token另外填，會放在標頭送",
+"pattern": false
+},
+{
+"zh": "QQ號與群號是5到12位數字",
+"pattern": false
+},
+{
+"zh": "飛書的Webhook網址不會帶?後面的參數，請從群機器人重新複製",
+"pattern": false
+},
+{
 "zh": "\n\n使用者另外的指示：",
+"pattern": false
+},
+{
+"zh": "Server醬Turbo是SCT開頭、Server醬³是sctp開頭、Max是scx-開頭",
+"pattern": false
+},
+{
+"zh": "到pushplus.plus的「一對一推送」複製那一串英數字",
+"pattern": false
+},
+{
+"zh": "Token不對（要用「一對一推送」的Token）",
+"pattern": false
+},
+{
+"zh": "PushPlus帳號被限制發送（太頻繁或超過每天的次數）",
+"pattern": false
+},
+{
+"zh": "PushPlus帳號還沒實名認證，認證後才能發",
+"pattern": false
+},
+{
+"zh": "PushPlus的積分不足",
+"pattern": false
+},
+{
+"zh": "Webhook網址不對，或機器人已經被移出群",
+"pattern": false
+},
+{
+"zh": "發太頻繁了（企業微信每個機器人每分鐘最多20則）",
+"pattern": false
+},
+{
+"zh": "機器人的關鍵詞沒對上：到飛書群機器人的安全設定，自訂關鍵詞加上「{0}」",
+"pattern": true
+},
+{
+"zh": "機器人的關鍵詞沒對上：到飛書群機器人的安全設定，自訂關鍵詞加上「",
+"pattern": false
+},
+{
+"zh": "簽名校驗密鑰不對，或主控台這台的時間跟實際差超過1小時",
+"pattern": false
+},
+{
+"zh": "發太頻繁了（飛書每個機器人每秒最多5則、每分鐘最多100則）",
+"pattern": false
+},
+{
+"zh": "Webhook網址不對，或機器人已經被移除",
 "pattern": false
 },
 {
@@ -30585,10 +31097,6 @@
 },
 {
 "zh": " 份），稍後再試",
-"pattern": false
-},
-{
-"zh": "加",
 "pattern": false
 },
 {
