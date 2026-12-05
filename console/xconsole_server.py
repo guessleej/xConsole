@@ -211,7 +211,9 @@ CATALOG = recommend.Catalog(os.path.join(STATE_DIR, "catalog.json"),
                             os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog_default.json"))
 SD_CATALOG = recommend.Catalog(os.path.join(STATE_DIR, "sd_catalog.json"),
                                os.path.join(os.path.dirname(os.path.abspath(__file__)), "sd_catalog_default.json"),
-                               keys=("title", "kind", "desc", "tags", "vendor", "license", "parts", "defaults"))
+                               keys=("title", "kind", "desc", "tags", "vendor", "license", "parts", "defaults", "released",
+                                     "cn_origin", "min_build", "excluded_regions"),
+                               fill=("min_build", "excluded_regions"))
 
 
 def load_json(path, default=None):
@@ -8384,7 +8386,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, recommend.recommend_sd(st, lib, SD_CATALOG.load()))
         if path == "/api/sd/catalog":
             return self._json(200, {"items": SD_CATALOG.load(), "roles": recommend.SD_ROLES, "kinds": recommend.SD_KINDS,
-                                    "samplers": recommend.SD_SAMPLERS})
+                                    "samplers": recommend.SD_SAMPLERS, "regions": recommend.SD_REGIONS})
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/folder", path)
         if m:
             return self._json(*self._sd_folder(m.group(1)))

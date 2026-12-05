@@ -84,6 +84,8 @@ jobs:
         run: python console/test_extract.py
       - name: 遠端畫圖服務連線層（金鑰只走標頭、不跟轉址、HTTPS驗證與匯入CA）
         run: python console/test_sdremote.py
+      - name: 畫圖模型清單與ComfyUI格式GGUF的檔頭改寫（每個平台的檔案讀寫）
+        run: python console/test_cn_image_models.py
       - name: 安裝腳本產得出來、語法正確（Linux／macOS 的 bash 與 Windows 的 PowerShell）
         shell: bash
         run: |

@@ -2524,7 +2524,55 @@
 "pattern": false
 },
 {
+"zh": "透明背景",
+"pattern": false
+},
+{
+"zh": "美國",
+"pattern": false
+},
+{
+"zh": "歐盟",
+"pattern": false
+},
+{
+"zh": "英國",
+"pattern": false
+},
+{
+"zh": "韓國",
+"pattern": false
+},
+{
+"zh": "授權不准在這些地區使用：",
+"pattern": false
+},
+{
+"zh": "這顆要畫圖引擎master-{0}以上才讀得懂，這台是master-{1}",
+"pattern": true
+},
+{
+"zh": "這顆要畫圖引擎master-",
+"pattern": false
+},
+{
+"zh": "以上才讀得懂，這台是master-",
+"pattern": false
+},
+{
+"zh": "更新畫圖引擎",
+"pattern": false
+},
+{
+"zh": "請管理員更新畫圖引擎",
+"pattern": false
+},
+{
 "zh": "帶聲音",
+"pattern": false
+},
+{
+"zh": "需要較新版畫圖引擎",
 "pattern": false
 },
 {
@@ -2613,6 +2661,26 @@
 },
 {
 "zh": "GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列按「去畫圖」或「去產影片」",
+"pattern": false
+},
+{
+"zh": "所在地區或用途在這些範圍內的，請先確認授權再下載。",
+"pattern": false
+},
+{
+"zh": "這台的畫圖引擎是master-{0}，這顆要master-{1}以上：可以先下載，產生前要先更新畫圖引擎。",
+"pattern": true
+},
+{
+"zh": "這台的畫圖引擎是master-",
+"pattern": false
+},
+{
+"zh": "這顆要master-",
+"pattern": false
+},
+{
+"zh": "以上：可以先下載，產生前要先更新畫圖引擎",
 "pattern": false
 },
 {
@@ -2825,6 +2893,10 @@
 },
 {
 "zh": "・手動組",
+"pattern": false
+},
+{
+"zh": "・需要較新版畫圖引擎",
 "pattern": false
 },
 {
@@ -3041,6 +3113,10 @@
 },
 {
 "zh": "Wan 模型照 5 秒左右訓練，超過 5 秒畫面可能變差。",
+"pattern": false
+},
+{
+"zh": "這台的畫圖引擎太舊，讀不懂這顆：請管理員到「設定 › 推理引擎」按「更新畫圖引擎」",
 "pattern": false
 },
 {
@@ -3853,6 +3929,30 @@
 },
 {
 "zh": "預設參數",
+"pattern": false
+},
+{
+"zh": "版本與授權",
+"pattern": false
+},
+{
+"zh": "不限就留空",
+"pattern": false
+},
+{
+"zh": "最低畫圖引擎版本",
+"pattern": false
+},
+{
+"zh": "stable-diffusion.cpp 正式版 master- 後面的編號；這台比它舊就標「需要較新版畫圖引擎」，也不准產生",
+"pattern": false
+},
+{
+"zh": "授權不准使用的地區",
+"pattern": false
+},
+{
+"zh": "勾了會在清單與下載前標出來，只提醒、不擋",
 "pattern": false
 },
 {
@@ -11965,10 +12065,6 @@
 },
 {
 "zh": "安裝 llama.cpp",
-"pattern": false
-},
-{
-"zh": "更新畫圖引擎",
 "pattern": false
 },
 {
@@ -23128,6 +23224,14 @@
 "pattern": false
 },
 {
+"zh": "最低畫圖引擎版本填 master- 後面的編號（例：914），不限就留空",
+"pattern": false
+},
+{
+"zh": "授權限制地區只能選：",
+"pattern": false
+},
+{
 "zh": "BIOS 把記憶體切成兩塊：模型放 GPU 那塊；系統那塊只給引擎，放不下時當頁快取、從 SSD 補，跑的時候有看門狗盯著",
 "pattern": false
 },
@@ -27360,6 +27464,26 @@
 "pattern": false
 },
 {
+"zh": "不是 GGUF 檔",
+"pattern": false
+},
+{
+"zh": "GGUF 檔頭的版本或筆數不對",
+"pattern": false
+},
+{
+"zh": "檔頭記了不存在的張量形狀，檔案可能壞了",
+"pattern": false
+},
+{
+"zh": "檔頭空間不夠改寫，請改用其他人轉的 GGUF",
+"pattern": false
+},
+{
+"zh": "改寫後的檔頭驗證不過，沒有寫入",
+"pattern": false
+},
+{
 "zh": "LoRA一次最多疊{0}個",
 "pattern": true
 },
@@ -28988,6 +29112,10 @@
 "pattern": false
 },
 {
+"zh": "最低畫圖引擎版本要是 master- 後面的編號",
+"pattern": false
+},
+{
 "zh": "名稱格式是「作者/模型」",
 "pattern": false
 },
@@ -29048,6 +29176,18 @@
 "pattern": false
 },
 {
+"zh": "這顆要畫圖引擎master-{0}以上才讀得懂，這台裝的是master-{1}；請管理員到「設定 › 推理引擎」按「更新畫圖引擎」",
+"pattern": true
+},
+{
+"zh": "以上才讀得懂，這台裝的是master-",
+"pattern": false
+},
+{
+"zh": "請管理員到「設定 › 推理引擎」按「更新畫圖引擎」",
+"pattern": false
+},
+{
 "zh": "參考圖最多 {0} 張",
 "pattern": true
 },
@@ -29056,7 +29196,7 @@
 "pattern": false
 },
 {
-"zh": "這顆模型只用一張參考圖；能同時參考多張的是改圖模型（Qwen-Image-Edit、FLUX.2 klein）與多圖參考影片",
+"zh": "這顆模型只用一張參考圖；能同時參考多張的是標「能改圖」「只能改圖」的畫圖模型與多圖參考影片",
 "pattern": false
 },
 {
@@ -30388,6 +30528,42 @@
 "pattern": false
 },
 {
+"zh": "檔頭有不認得的欄位型別 {0}",
+"pattern": true
+},
+{
+"zh": "檔頭有不認得的欄位型別",
+"pattern": false
+},
+{
+"zh": "{0} 的格式不對",
+"pattern": true
+},
+{
+"zh": "的格式不對",
+"pattern": false
+},
+{
+"zh": "張量 {0} 是量化過的攤平格式，畫圖引擎讀不了，請改用其他人轉的 GGUF",
+"pattern": true
+},
+{
+"zh": "張量",
+"pattern": false
+},
+{
+"zh": "是量化過的攤平格式，畫圖引擎讀不了，請改用其他人轉的 GGUF",
+"pattern": false
+},
+{
+"zh": "張量 {0} 記錄的原本形狀跟資料大小對不上，檔案可能壞了",
+"pattern": true
+},
+{
+"zh": "記錄的原本形狀跟資料大小對不上，檔案可能壞了",
+"pattern": false
+},
+{
 "zh": "LoRA強度要是數字",
 "pattern": false
 },
@@ -30501,6 +30677,10 @@
 },
 {
 "zh": "產出檢查略過 ",
+"pattern": false
+},
+{
+"zh": "；請管理員到「設定 › 推理引擎」按「更新畫圖引擎」",
 "pattern": false
 },
 {
@@ -31333,6 +31513,26 @@
 },
 {
 "zh": "在這台編譯",
+"pattern": false
+},
+{
+"zh": "檔頭有不認得的欄位型別 ",
+"pattern": false
+},
+{
+"zh": " 的格式不對",
+"pattern": false
+},
+{
+"zh": "張量 ",
+"pattern": false
+},
+{
+"zh": " 是量化過的攤平格式，畫圖引擎讀不了，請改用其他人轉的 GGUF",
+"pattern": false
+},
+{
+"zh": " 記錄的原本形狀跟資料大小對不上，檔案可能壞了",
 "pattern": false
 },
 {
