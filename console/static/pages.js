@@ -240,7 +240,7 @@ function viewHome() {
   reveal(main);
 }
 
-// 這台從零到能用的三步（LocModel 的開場）：狀態全由代理回報的真實資料算
+// 這台從零到能用的三步：狀態全由代理回報的真實資料算
 function homeSteps(n) {
   const st = n.state;
   const unsure = mmUnsure(n);
@@ -437,7 +437,7 @@ async function viewRun() {
   left.classList.add("rv");
   right.classList.add("rv");
   grid.append(left, right);
-  // 載入進度放在最上面（LocModel 也是）：按下啟動後眼睛不用往下找
+  // 載入進度放在最上面：按下啟動後眼睛不用往下找
   const prog = el("div");
   holder.append(prog, grid);
   const statusHolder = el("div");
@@ -652,7 +652,7 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
       p?.load_sec != null ? "上次實際載入" : "依磁碟速度估"));
   c.appendChild(est);
 
-  // 要用硬碟：跟 LocModel 一樣自動往後排（顯示卡→系統記憶體→硬碟），不必另外勾選；分層與速度上面已經寫清楚。
+  // 要用硬碟：自動往後排（顯示卡→系統記憶體→硬碟），不必另外勾選；分層與速度上面已經寫清楚。
   // 每一種機器都可以，包括 BIOS 切兩塊的 AI 395（系統那塊只當頁快取，跑的時候有看門狗）
   const diskNeed = p?.level === "disk";
   const diskBlocked = diskNeed && p.disk_allowed === false;

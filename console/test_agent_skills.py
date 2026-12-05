@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Agent的技能、專案記憶、權限模式、搜尋檔案與聯網（對齊LocModel 3.6.2）的自我檢查：
+"""Agent的技能、專案記憶、權限模式、搜尋檔案與聯網的自我檢查：
   1. 技能：zip的路徑跳脫、符號連結、炸彈檔被擋；GitHub網址只收github.com、指到內網被擋；
      use_skill與read_skill_file讀得到、跳不出技能資料夾；停用的技能不出現；一般使用者只能看、不能裝
   2. 專案記憶：AGENTS.md開工時帶給模型、太長會截斷；/init寫得出來、「僅限查看」不能/init；/continue接最近的任務；網頁上看與改
