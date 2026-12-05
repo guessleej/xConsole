@@ -30,9 +30,11 @@ EVAL_MS = 30000        # 等頁面裡的非同步函式（refresh、開設定窗
 ROUTE_ERRS = []
 
 
-# 撐寬整頁的是哪個元素：最裡層、自己比視窗寬的那個（頂列的分頁本來就在列內捲動，不算）
+# 撐寬整頁的是哪個元素：最裡層、右緣超出視窗又沒被外層裁掉的那個（頂列的分頁本來就在列內捲動，不算）
 WIDEST = """(w) => {
-  const wide = [...document.querySelectorAll('#app *')].filter(e => e.scrollWidth > w && !e.closest('.topbar'));
+  const app = document.getElementById('app');
+  const clipped = e => { for (let a = e.parentElement; a && a !== app; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true; return false; };
+  const wide = [...app.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > w + 1 && !e.closest('.topbar') && !clipped(e));
   const e = wide.find(x => ![...x.children].some(c => wide.includes(c)));
   if (!e) return '找不到';
   const cls = typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).join('.') : '';
