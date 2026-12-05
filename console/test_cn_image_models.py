@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LocModel 3.6.2 另外三顆畫圖／影片模型：Qwen-Image 2.1、MiniMax-H3-Image、Sulphur-3。
+"""另外三顆畫圖／影片模型：Qwen-Image 2.1、MiniMax-H3-Image、Sulphur-3。
 清單內容（量化、配件、預設參數、能不能改圖、中國來源、授權限制地區）、畫圖引擎版本太舊時的標示與擋下、
 改過清單的主控台也補得到新模型、ComfyUI 格式 GGUF 的形狀改回去、匯入檔名認家族、畫面接線。
 這支壞掉，使用者會下載到一顆按了就失敗的模型，或看不到 MiniMax 授權不准在哪些地區使用。
@@ -37,7 +37,7 @@ MINIMAX = ["US", "EU", "GB", "KR"]
 # ---- 1. 清單內容
 check("三顆都在隨附清單", all(r in BY for r in (QI21, H3I, SUL)), [r for r in (QI21, H3I, SUL) if r not in BY])
 titles = [r["title"] for r in ROWS]
-check("順序照 LocModel 3.6.2：畫圖先 Qwen-Image 2.1、MiniMax-H3-Image，影片 Sulphur-3 排在 Wan2.2 A14B 前",
+check("順序：畫圖先 Qwen-Image 2.1、MiniMax-H3-Image，影片 Sulphur-3 排在 Wan2.2 A14B 前",
       titles[:3] == ["Qwen-Image 2.1", "MiniMax-H3-Image", "Z-Image Turbo"]
       and titles.index("Sulphur-3 有聲影片") == titles.index("Wan2.2 圖生影片 A14B") - 1, titles)
 check("三顆都標中國來源（照列、只標示）", all(BY[r]["cn_origin"] for r in (QI21, H3I, SUL)))

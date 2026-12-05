@@ -32,7 +32,7 @@ H3_PARTS = [{"role": "llm", "repo": "unsloth/MiniMax-H3-GGUF", "path": "qwen3vl_
             {"role": "audio_vae", "repo": "unsloth/MiniMax-H3-GGUF", "path": "vae/minimax_h3_audio_vae_fp32.safetensors"}]
 # MiniMax-H3 系列（含 H3-Image 與社群微調的 Sulphur-3）授權不准在美國、歐盟、英國、韓國使用
 MINIMAX_REGIONS = ["US", "EU", "GB", "KR"]
-# 順序、說法照 LocModel 3.6.2 的「畫圖 / 影片模型」頁（畫圖 7 顆＋影片 7 顆），再加原本就有的三顆
+# 清單順序：畫圖 7 顆＋影片 7 顆，再加原本就有的三顆
 # 參數照 stable-diffusion.cpp 的 docs/models/（qwen_image_2.1、minimax_h3_image、z_image、qwen_image、qwen_image_edit、
 # flux2、wan、minimax_h3、ltx2）。min_build＝第一個讀得懂這個架構、而且修好已知畫面錯誤的正式版編號；
 # added＝隨附清單之後才加的，管理者改過清單的主控台也會補上
