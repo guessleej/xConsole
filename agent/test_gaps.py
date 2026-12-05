@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""補齊 LocModel 差距那一批的代理端自我檢查。
+"""補齊功能差距那一批的代理端自我檢查。
   1. Linux 的 Intel 顯示卡：sysfs 偵測、Arc 讀得到顯存／內建晶片讀不到、記憶體架構建議、不給綁卡、
      獨立顯存架構下只有讀不到顯存的卡時照「沒有 GPU」算（不會把每個模型都擋下）、Vulkan 編譯旗標
   2. 機械硬碟或 SSD：macOS 讀 diskutil 的 SolidState、Windows 讀 Get-PhysicalDisk 的 MediaType

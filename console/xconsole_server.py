@@ -5070,7 +5070,7 @@ def agent_history(turns):
 
 
 # ---------------------------------------------------------------- Agent：權限模式、專案記憶、技能、搜尋檔案與聯網
-# LocModel的「完全權限」（工作資料夾外也能動、指令不問）不做：工作資料夾外一律拒絕是這裡的底線
+# 「完全權限」（工作資料夾外也能動、指令不問）不做：工作資料夾外一律拒絕是這裡的底線
 AGENT_MODES = ("workspace", "read")                # 工作資料夾、僅限查看
 # 「僅限查看」只給這幾個工具；之後新加的工具沒列進來就自動不給，不必每加一個都記得另外擋
 AGENT_READ_TOOLS = {"list_files", "read_file", "search_files", "web_search", "web_fetch", "use_skill", "read_skill_file",

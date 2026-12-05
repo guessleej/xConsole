@@ -1,6 +1,6 @@
 /* Agent頁的權限模式、技能（SKILL.md）、專案記憶（AGENTS.md）與斜線指令。
    viewAgent()（pages.js）呼叫agentKit()拿到這幾塊，各自放進頂列、側欄與輸入框；送出前先問kit.slash()。
-   權限只有兩種：工作資料夾外一律拒絕是底線，LocModel那一級「資料夾外也能動、指令不問」不做。 */
+   權限只有兩種：工作資料夾外一律拒絕是底線，「資料夾外也能動、指令不問」那一級不做。 */
 
 const AGENT_MODES = [["workspace", "權限：工作資料夾"], ["read", "權限：僅限查看"]];
 const AGENT_MODE_NOTE = {

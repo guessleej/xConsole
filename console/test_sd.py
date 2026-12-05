@@ -157,7 +157,7 @@ def main():
     case("預設清單：有畫圖也有影片", sorted({r["kind"] for r in rows}), ["image", "video"])
     lm = ["Z-Image Turbo", "Qwen-Image", "FLUX.1 schnell", "FLUX.2 klein 4B", "Qwen-Image-Edit 改圖", "Wan2.1 文生影片 1.3B",
           "Wan2.2 影片 5B", "LTX-2.3 有聲影片", "MiniMax-H3 有聲影片", "MiniMax-H3 多圖參考影片", "Wan2.2 圖生影片 A14B"]
-    case("預設清單：LocModel 的 11 顆都有", [t for t in lm if t not in {r["title"] for r in rows}], [])
+    case("預設清單：常用的 11 顆都有", [t for t in lm if t not in {r["title"] for r in rows}], [])
     case("預設清單：代理端也收每一筆的預設參數", [r["repo"] for r in rows if not _agent_defaults_ok(r)], [])
 
     # ---- 代理：macOS／Windows 裝官方預編譯版（檔名照 master-1030 實際的 release）
