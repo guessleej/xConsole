@@ -55,7 +55,7 @@ function schedDialog(title, body, buttons) {
   overlay.appendChild(box);
   document.addEventListener("keydown", esc);
   $("#modal-host").appendChild(overlay);
-  return { overlay, close };
+  return { overlay, close, buttons: [...actions.querySelectorAll("button")].slice(1) };
 }
 
 async function viewSchedule() {
@@ -260,7 +260,8 @@ function openSchedEditor(t, reload, fromTemplate) {
   const [stopL, stopC] = check("跑完把自動啟動的模型關掉，讓出顯示卡", t?.auto_stop);
   const chanBox = el("div", "sched-chans");
   const chanCbs = d.channels.map((ch) => {
-    const [l, cb] = check(ch.name, editing ? (t.channels || []).includes(ch.id) : true, ch.kind === "telegram" ? "Telegram" : "Webhook");
+    const [l, cb] = check(ch.name, editing ? (t.channels || []).includes(ch.id) : true, chanKindText(ch));
+    if (ch.cn) l.appendChild(chanCnChip());
     chanBox.appendChild(l);
     return [ch.id, cb];
   });
@@ -287,6 +288,45 @@ function openSchedEditor(t, reload, fromTemplate) {
   (editing ? name : prompt).focus();
 }
 
+// 微信、QQ、釘釘、飛書的推送方式：欄位 [鍵, 名稱, 種類, 提示, 只在勾了哪一格時顯示]。
+// 種類：secret＝必填機密（存好只顯示已設定）、secret-opt＝選填機密（可清除）、text、check。
+// 這些都是中國的服務：照樣提供，清單與新增視窗標出服務所在地與「中國來源」，讓使用者自己選
+const CN_PUSH = {
+  serverchan: { fields: [["key", "SendKey", "secret", "SCT…、sctp…或scx-…"]],
+    help: "到sct.ftqq.com（Server醬Turbo）或sc3.ft07.com（Server醬³）用微信掃碼登入，複製SendKey。訊息會送到微信裡的「方糖」服務號，個人微信就收得到。" },
+  pushplus: { fields: [["token", "Token", "secret", "一對一推送的Token"]],
+    help: "到pushplus.plus用微信掃碼登入，複製「一對一推送」的Token。訊息會送到微信裡的「pushplus推送加」服務號。" },
+  wecom: { fields: [["url", "Webhook網址", "secret", "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…"]],
+    help: "企業微信群 → 右上角「…」→ 加群機器人 → 複製Webhook網址。只收企業微信官方的網址。" },
+  qmsg: { fields: [["key", "KEY", "secret", ""], ["group", "發到QQ群", "check"], ["target", "QQ群號", "text", "5到12位數字", "group"]],
+    help: "到qmsg.zendee.cn登入，加好接收訊息的QQ並把機器人加為好友，複製KEY。不勾「發到QQ群」就送到KEY綁定的QQ；發到群要先在Qmsg醬的後台綁好那個群。同一個KEY每3秒最多發一則、每天最多500則。" },
+  onebot: { fields: [["url", "HTTP位址", "secret", "https://bot.example.com:3000"], ["token", "Access Token（選填）", "secret-opt", ""],
+    ["target", "接收的QQ號或群號", "text", "5到12位數字"], ["group", "發到QQ群", "check"]],
+    help: "給自己架NapCat、LLOneBot等QQ機器人（OneBot 11）的人：填它HTTP服務的位址。結果以純文字送出，模型寫出的CQ碼不會被執行。一般帳號只能填https://；管理員可以填內網的http://，但不能填127.0.0.1，機器人跟主控台在同一台時請填這台的區網位址。" },
+  dingtalk: { fields: [["url", "Webhook網址", "secret", "https://oapi.dingtalk.com/robot/send?access_token=…"], ["secret", "加簽密鑰（選填）", "secret-opt", "SEC…"]],
+    help: "釘釘群 → 設定 → 機器人 → 加自訂機器人。安全設定選「加簽」就把SEC開頭的密鑰填在下面；選「自訂關鍵詞」就填xConsole（每則訊息都會帶這個字）。" },
+  feishu: { fields: [["url", "Webhook網址", "secret", "https://open.feishu.cn/open-apis/bot/v2/hook/…"], ["secret", "簽名校驗密鑰（選填）", "secret-opt", ""]],
+    help: "飛書群 → 設定 → 群機器人 → 加自訂機器人，複製Webhook網址（Lark國際版的open.larksuite.com也可以）。開了簽名校驗就把密鑰填在下面；設了自訂關鍵詞就填xConsole（每則訊息都會帶這個字）。" },
+};
+const kindInfo = (kind) => (S.sched?.push_kinds || []).find((k) => k.kind === kind) || { kind, label: kind, region: "", cn: false };
+
+// 推送管道的「中國來源」用同一個紅底標籤，說明改成服務的意思
+function chanCnChip() {
+  const c = cnChip();
+  c.title = "中國的服務：訊息內容會送到中國，政府案與含個資的內容不得使用";
+  return c;
+}
+
+function chanKindText(ch) {
+  if (ch.kind === "telegram") return `Telegram・Chat ID ${ch.chat_id}`;
+  if (ch.kind === "webhook") return `Webhook・${ch.host}`;
+  const base = kindInfo(ch.kind).label;
+  if (ch.kind === "qmsg") return ch.group ? `${base}・群${ch.target}` : base;
+  if (ch.kind === "onebot") return `${base}・${ch.host}・${ch.group ? "群" : "QQ"}${ch.target}`;
+  if (ch.kind === "dingtalk" || ch.kind === "feishu") return `${base}${ch.signed ? "・已設簽名" : ""}`;
+  return base;
+}
+
 function openChannels(reload) {
   const body = el("div", "stack");
   const list = el("div", "stack");
@@ -294,12 +334,15 @@ function openChannels(reload) {
     const chans = S.sched?.channels || [];
     list.replaceChildren(...(chans.length ? chans.map((ch) => {
       const r = el("div", "sched-chan-row");
-      r.append(el("b", null, ch.name), el("span", "small muted", ch.kind === "telegram" ? `Telegram・Chat ID ${ch.chat_id}` : `Webhook・${ch.host}`));
-      const sp = el("span", "spacer");
+      const info = el("div", "sched-chan-info");
+      const head = el("div", "sched-chan-head");
+      head.appendChild(el("b", null, ch.name));
+      if (ch.cn) head.appendChild(chanCnChip());
+      info.append(head, el("span", "small muted", `${chanKindText(ch)}・服務所在地：${ch.region}`));
       const test = el("button", "btn sm", "發測試訊息");
       test.onclick = async () => {
         test.disabled = true;
-        try { await api(`/api/push/${ch.id}/test`, { method: "POST", body: {} }); toast("測試訊息送出了，去手機看看", "ok"); } catch (ex) { toast(ex.message, "bad"); }
+        try { await api(`/api/push/${ch.id}/test`, { method: "POST", body: {} }); toast("測試訊息送出了，去手機或群組看看", "ok"); } catch (ex) { toast(ex.message, "bad"); }
         test.disabled = false;
       };
       const ed = el("button", "btn sm", "編輯");
@@ -310,7 +353,9 @@ function openChannels(reload) {
         try { await api(`/api/push/${ch.id}/delete`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); }
         after();
       };
-      r.append(sp, test, ed, del);
+      const acts = el("div", "sched-chan-acts");
+      acts.append(test, ed, del);
+      r.append(info, acts);
       return r;
     }) : [el("p", "small muted", "還沒有推送管道。")]));
   };
@@ -319,19 +364,43 @@ function openChannels(reload) {
   addT.onclick = () => editChannel({ kind: "telegram" }, after);
   const addW = el("button", "btn sm", "加Webhook");
   addW.onclick = () => editChannel({ kind: "webhook" }, after);
+  const addC = el("button", "btn sm", "加微信、QQ、釘釘、飛書");
+  addC.onclick = () => pickCnChannel(after);
   const addRow = el("div", "slot-actions");
-  addRow.append(addT, addW);
+  addRow.append(addT, addW, addC);
   body.append(el("p", "small muted", "令牌與網址加密存在主控台，存好之後畫面只顯示「已設定」。Telegram最方便：手機裝Telegram、找@BotFather建一個機器人拿Token。"), list, addRow);
   drawList();
   schedDialog("推送管道", body, []);
 }
 
+// 中國的推送服務：先列出每一個的服務所在地，選了才開設定視窗
+function pickCnChannel(after) {
+  const body = el("div", "stack");
+  body.appendChild(el("p", "note warn", "下面這些是中國的服務：定時任務的結果會送到中國的伺服器。企業或個人要用可以用；政府案與含個資的內容不得使用。"));
+  const box = el("div", "grid sched-kinds");
+  let dlg;
+  Object.keys(CN_PUSH).forEach((kind) => {
+    const k = kindInfo(kind);
+    const b = el("button", "sched-tpl-card sched-kind");
+    const head = el("span", "sched-chan-head");
+    head.appendChild(el("b", null, k.label));
+    if (k.cn) head.appendChild(chanCnChip());
+    b.append(head, el("span", "small muted", `服務所在地：${k.region}`));
+    b.onclick = () => { dlg.close(); editChannel({ kind }, after); };
+    box.appendChild(b);
+  });
+  body.appendChild(box);
+  dlg = schedDialog("加微信、QQ、釘釘、飛書", body, []);
+}
+
 function editChannel(ch, after) {
+  if (CN_PUSH[ch.kind]) return editCnChannel(ch, after);
   const isT = ch.kind === "telegram";
   const body = el("div", "stack");
   const name = textInput(ch.name || "", isT ? "例：我的手機" : "例：Teams頻道");
   name.maxLength = 40;
   let save;
+  let enterBoxes;
   if (isT) {
     const token = el("input");
     token.type = "password";
@@ -354,6 +423,7 @@ function editChannel(ch, after) {
     };
     body.append(fieldBox("名稱", name), fieldBox("Bot Token", token, "跟Telegram的@BotFather建機器人時給的那一串。"),
       fieldBox("Chat ID", chat, "先在Telegram傳一句話給你的機器人，再按「查找Chat ID」自動填。"), look, pick);
+    enterBoxes = [name, token, chat];
     save = () => api("/api/push/save", { method: "POST", body: { ...(ch.id ? { id: ch.id } : {}), kind: "telegram", name: name.value, token: token.value, chat_id: chat.value } });
   } else {
     const url = el("input");
@@ -366,8 +436,74 @@ function editChannel(ch, after) {
     bearer.placeholder = "選填";
     body.append(fieldBox("名稱", name), fieldBox("Webhook網址", url, "主控台會POST一個JSON：{\"title\", \"content\", \"source\": \"xConsole\"}，可以接Teams、LINE、n8n、Home Assistant或自家系統。"),
       fieldBox("Bearer Token", bearer, "對方要驗身分才填；放在Authorization標頭送，不會放進網址。"));
+    enterBoxes = [name, url, bearer];
     save = () => api("/api/push/save", { method: "POST", body: { ...(ch.id ? { id: ch.id } : {}), kind: "webhook", name: name.value, url: url.value, bearer: bearer.value } });
   }
-  schedDialog(ch.id ? `編輯${ch.name}` : isT ? "加Telegram" : "加Webhook", body, [["儲存", "primary", async () => { await save(); toast("已儲存", "ok"); after(); }]]);
+  const dlg = schedDialog(ch.id ? `編輯${ch.name}` : isT ? "加Telegram" : "加Webhook", body, [["儲存", "primary", async () => { await save(); toast("已儲存", "ok"); after(); }]]);
+  enterBoxes.forEach((i) => imeGuard(i, () => dlg.buttons[0].click()));
+  name.focus();
+}
+
+function editCnChannel(ch, after) {
+  const spec = CN_PUSH[ch.kind];
+  const k = kindInfo(ch.kind);
+  const body = el("div", "stack");
+  const where = el("p", "note warn");
+  where.append(chanCnChip(), document.createTextNode(`訊息內容（定時任務的結果）會送到這個服務：${k.region}。政府案與含個資的內容不得使用。`));
+  body.appendChild(where);
+  const name = textInput(ch.name || "", `例：${k.label}`);
+  name.maxLength = 40;
+  body.appendChild(fieldBox("名稱", name));
+  const inputs = {};
+  const rows = {};
+  const texts = [name];
+  // 選填機密存好之後可以清掉：OneBot的Access Token、釘釘與飛書的簽名密鑰
+  const setNow = { token: ch.auth, secret: ch.signed };
+  spec.fields.forEach(([key, label, type, ph, onlyIf]) => {
+    let input;
+    if (type === "check") {
+      const l = el("label", "check-row sched-chk");
+      input = el("input");
+      input.type = "checkbox";
+      input.checked = !!ch[key];
+      l.append(input, document.createTextNode(label));
+      rows[key] = l;
+      body.appendChild(l);
+    } else {
+      input = el("input");
+      input.type = type === "text" ? "text" : "password";
+      input.autocomplete = "off";
+      input.maxLength = 500;
+      if (type === "text") input.value = ch[key] || "";
+      input.placeholder = type !== "text" && ch.id && (type === "secret" || setNow[key]) ? "已設定（要換才重填）" : (ph || (type === "secret-opt" ? "選填" : ""));
+      const box = fieldBox(label, input);
+      if (type === "secret-opt" && ch.id && setNow[key]) {
+        const l = el("label", "check-row sched-chk");
+        const clr = el("input");
+        clr.type = "checkbox";
+        l.append(clr, document.createTextNode("清除這個設定"));
+        box.appendChild(l);
+        inputs["clear_" + key] = clr;
+      }
+      rows[key] = box;
+      body.appendChild(box);
+      texts.push(input);
+    }
+    inputs[key] = input;
+    if (onlyIf) {
+      const sync = () => { rows[key].hidden = !inputs[onlyIf].checked; };
+      inputs[onlyIf].addEventListener("change", sync);
+      sync();
+    }
+  });
+  body.appendChild(el("p", "small muted", spec.help));
+  const collect = () => {
+    const out = { ...(ch.id ? { id: ch.id } : {}), kind: ch.kind, name: name.value.trim() || i18nText(k.label) };
+    Object.entries(inputs).forEach(([key, input]) => { out[key] = input.type === "checkbox" ? input.checked : input.value; });
+    return out;
+  };
+  const save = async () => { await api("/api/push/save", { method: "POST", body: collect() }); toast("已儲存", "ok"); after(); };
+  const dlg = schedDialog(ch.id ? `編輯${ch.name}` : `加${k.label}`, body, [["儲存", "primary", save]]);
+  texts.forEach((i) => imeGuard(i, () => dlg.buttons[0].click()));
   name.focus();
 }

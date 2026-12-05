@@ -1664,7 +1664,8 @@ def chan_all(user):
 
 
 def chan_public(cid, d):
-    return {"id": cid, **d["pub"], "secret_set": bool(d.get("sec"))}
+    region, cn = schedules.chan_region(d["pub"])
+    return {"id": cid, **d["pub"], "secret_set": bool(d.get("sec")), "region": region, "cn": cn}
 
 
 def sched_owner(user):
@@ -1832,23 +1833,20 @@ def push_ip_admin(ip):
 
 
 def push_send(user, ch, title, content):
-    """送一則推送。回錯誤訊息或None。令牌只在這裡解開，不寫進記錄。"""
+    """送一則推送。回錯誤訊息或None。令牌只在這裡解開；Telegram與多數中國服務的API規定令牌放在網址裡，
+    那個網址只在這裡組、不寫進任何記錄，回出去的錯誤一律先遮掉這個管道的機密。"""
     pub, sec = ch["pub"], ch.get("sec") or {}
-    row = STORE.user_get(user) or {}
-    allow = push_ip_admin if row.get("role") == "admin" else chattools.ip_ok
+    kind = pub["kind"]
+    allow = chattools.ip_ok
+    if kind in ("webhook", "onebot") and (STORE.user_get(user) or {}).get("role") == "admin":
+        allow = push_ip_admin           # 自架的服務（自訂Webhook、OneBot）：管理員可以送到內網；其他一律只連網際網路
     try:
-        if pub["kind"] == "telegram":
-            # Telegram 的 API 規定令牌放在網址路徑裡（沒有標頭的寫法）：這個網址只在這裡組，不寫進任何記錄
-            code, data, _ = chattools.request_json("POST", f"https://api.telegram.org/bot{sec.get('token')}/sendMessage",
-                                                   schedules.push_payload("telegram", title, content, pub["chat_id"]))
-            if code != 200 or not (data or {}).get("ok"):
-                return f"Telegram回{code}：{((data or {}).get('description') or '')[:200]}"
-            return None
-        hdr = {"Authorization": f"Bearer {sec['bearer']}"} if sec.get("bearer") else {}
-        code, _, _ = chattools.request_json("POST", sec["url"], schedules.push_payload("webhook", title, content), hdr, allow=allow)
-        return None if 200 <= code < 300 else f"Webhook回{code}"
+        url, payload, hdr = schedules.push_request(pub, sec, title, content, time.time())
+        code, data, _ = chattools.request_json("POST", url, payload, hdr, allow=allow)
+        err = schedules.push_error(kind, code, data)
     except chattools.FetchError as exc:
-        return str(exc)
+        err = str(exc)
+    return schedules.mask(err, sec) if err else None
 
 
 def sched_execute(user, tid, manual):
@@ -7674,6 +7672,7 @@ class Handler(BaseHTTPRequestHandler):
                           "model": sched_label(t["target"]), "runs": (t.get("runs") or [])[:5],
                           "running": running == (self.user, tid), "queued": tid in queued})
         return {"tasks": tasks, "channels": [chan_public(cid, d) for cid, d in chan_all(self.user).items()],
+                "push_kinds": [{"kind": k, "label": n, "region": r, "cn": cn} for k, (n, r, cn) in schedules.CHAN_INFO.items()],
                 "search": bool(search_cfg()), "may_operate": self.is_admin or (self.who or {}).get("role") == "operator",
                 "mcp_auto": [x["name"] for x in MCPH.status(mcp_sids(self.is_admin, auto_only=True))], "now": now}
 
