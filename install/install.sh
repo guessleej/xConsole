@@ -374,6 +374,7 @@ mkdir -p -m 700 "$ST" "$DST/static" "$DST/agent"
 for f in xconsole_server.py tls.py agentlink.py userchan.py mirror.py issues.py linkcert.py groups.py joincodes.py modules.py winrt.py gateway.py store.py report.py recommend.py extract.py chats.py chattools.py cmdfloor.py comfy.py sdremote.py computer.py agentskills.py updater.py schedules.py mcphub.py catalog_default.json sd_catalog_default.json; do cp "$SRC/console/$f" "$DST/$f"; done
 cp "$SRC/console/static/"* "$DST/static/"
 cp "$SRC/agent/xconsole_agent.py" "$DST/agent/xconsole_agent.py"       # 「加一台機器」要發給別台的那一份
+cp "$SRC/agent/lipsync_runner.py" "$DST/agent/lipsync_runner.py"       # 對口型的執行端，產生時由主控台帶給代理
 cp "$SRC/agent/xconsole_agent.py" "$HOME/xconsole_agent.py"
 cp "$SRC/requirements.txt" "$DST/requirements.txt"
 cp "$SRC/VERSION" "$DST/VERSION"

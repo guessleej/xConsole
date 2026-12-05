@@ -158,6 +158,10 @@ jobs:
         run: cd agent && python test_parity.py
       - name: 用硬碟執行（分層、准入、看門狗、擋關映射的引數、實際換模型）
         run: cd agent && python test_load_disk.py
+      - name: 對口型影片（硬體門檻、下載接續與取消、雜湊、上傳看檔頭、三種記憶體准入、執行端核對、進度、作品牆、主控台權限）
+        run: cd console && python test_lipsync.py
+      - name: 對口型執行端（分段數、尺寸檔位、裁切、常駐規劃、GGUF讀檔與反量化）
+        run: cd agent && python test_lipsync_runner.py
       - name: 生字探測與載入診斷（清單回得來但生不出字、不引警告行、搬進 GPU 的進度與逾時）
         run: cd agent && python test_health.py
       - name: 其他模型資料夾（LM Studio、C:\models）

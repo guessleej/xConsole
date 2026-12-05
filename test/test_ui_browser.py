@@ -30,6 +30,16 @@ EVAL_MS = 30000        # 等頁面裡的非同步函式（refresh、開設定窗
 ROUTE_ERRS = []
 
 
+# 撐寬整頁的是哪個元素：最裡層、自己比視窗寬的那個（頂列的分頁本來就在列內捲動，不算）
+WIDEST = """(w) => {
+  const wide = [...document.querySelectorAll('#app *')].filter(e => e.scrollWidth > w && !e.closest('.topbar'));
+  const e = wide.find(x => ![...x.children].some(c => wide.includes(c)));
+  if (!e) return '找不到';
+  const cls = typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).join('.') : '';
+  return e.tagName.toLowerCase() + cls + ' ' + (e.textContent || '').trim().slice(0, 60);
+}"""
+
+
 def check(name, cond, detail=""):
     global OK
     print(f"[{'通過' if cond else '失敗'}] {name}" + (f"（{detail}）" if detail != "" and not cond else ""))
@@ -209,7 +219,7 @@ def test_mobile_width(ctx, base):
             pg.wait_for_timeout(1200)
             sw = pg.evaluate("document.documentElement.scrollWidth")
             if sw > w:
-                bad.append(f"{v}={sw}")
+                bad.append(f"{v}={sw}（{pg.evaluate(WIDEST, w)}）")
         check(f"手機 {w} 寬：每一頁都不比視窗寬", not bad, "、".join(bad))
         pg.close()
 
@@ -422,6 +432,67 @@ def test_english(ctx, base):
     pg.close()
 
 
+LIP_STATES = {
+    # 這台（Mac、沒有NVIDIA）真的回什麼就照著畫：不支援的原因
+    "unsupported": lambda d: None,
+    "setup": lambda d: d.update(supported=True, reasons=[], ready=False, setup=None, disk_free_gib=500,
+                                hw={"vram_gib": 24, "ram_gib": 64, "cc": "8.9"}),
+    "form": lambda d: d.update(supported=True, reasons=[], ready=True, setup=None, both=True, variant="fp8", disk_free_gib=500,
+                               env={"torch": "2.8.0", "cuda": "12.8", "sage": True},
+                               variants={k: dict(v, ready=True) for k, v in d["variants"].items()}),
+}
+
+
+def test_lipsync(ctx, base):
+    """影片頁的對口型分頁：不支援時講原因、準備環境、產生表單三種畫面都畫得出來，模型組成標中國來源，
+    分頁記得上次選的；英文介面三種畫面都沒有沒翻到的介面字。"""
+    left = {}
+    for lang in ("zh-TW", "en"):
+        pg = ctx.new_page()
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        # 同一個 context 的 localStorage 共用，前面的英文測試會留下語言設定：每一輪自己指定
+        pg.add_init_script(f"try {{ localStorage.setItem('xconsole-lang', '{lang}') }} catch (e) {{}}")
+        pg.route("**/api/fleet", with_slot)
+        state = {"now": "unsupported"}
+        pg.route("**/api/node/local/lipsync/status", patched(lambda d: LIP_STATES[state["now"]](d)))
+        pg.goto(base + "/")
+        pg.wait_for_selector("#nav button", state="attached", timeout=30000)
+        pg.evaluate("() => { S.vidTab = 'gen'; go('video'); }")
+        pg.locator("#main .src-switch button").nth(1).click()
+        for s in LIP_STATES:
+            state["now"] = s
+            pg.evaluate("() => viewCreate('video')")
+            pg.wait_for_selector("#main table.api-table", timeout=15000)
+            pg.wait_for_timeout(2500)
+            txt = pg.locator("#main").text_content()
+            if lang == "zh-TW":
+                want = {"unsupported": "這台不支援對口型影片", "setup": "一鍵準備", "form": "產生對口型影片"}[s]
+                check(f"對口型「{s}」畫面：出現「{want}」", want in txt)
+                if s == "form":
+                    check("  兩份都下載了：管理卡提示可以刪掉一份", "用不到的那一份可以刪掉" in txt)
+            else:
+                end = time.time() + 20
+                got = pg.evaluate(UNTRANSLATED)
+                while got and time.time() < end:
+                    pg.wait_for_timeout(500)
+                    got = pg.evaluate(UNTRANSLATED)
+                if got:
+                    left[s] = got
+        if lang == "zh-TW":
+            check("  模型組成：中國來源的元件都標紅底標籤", pg.locator("#main table.api-table .chip.cn").count() >= 5,
+                  pg.locator("#main table.api-table .chip.cn").count())
+            pg.reload()
+            pg.wait_for_selector("#nav button", state="attached", timeout=30000)
+            pg.evaluate("() => go('video')")
+            pg.wait_for_timeout(1500)
+            check("  重新整理後影片頁還是停在對口型分頁",
+                  pg.locator("#main .src-switch button[aria-current=true]").first.text_content() == "對口型影片")
+        check(f"  對口型分頁沒有 JavaScript 錯誤（{lang}）", not errs, errs[:3])
+        pg.close()
+    check("  英文介面：對口型三種畫面沒有沒翻到的介面字", not left, left)
+
+
 def main():
     agent, console, base = start()
     errs = []
@@ -441,6 +512,7 @@ def main():
             test_home_quiet(pg)
             test_mobile_width(ctx, base)
             test_english(ctx, base)
+            test_lipsync(ctx, base)
             b.close()
         check("瀏覽器沒有 JavaScript 錯誤", not errs, errs[:3])
         if ROUTE_ERRS:

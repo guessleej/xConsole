@@ -159,7 +159,8 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
                   r"POST /api/push/[0-9a]{12}/(delete|test)",
                   r"GET /api/comfy/jobs/[0-9a]{12}(/output/[0-9]{1,2})?", r"POST /api/comfy/jobs/[0-9a]{12}/(cancel|delete)",
                   r"GET /api/sdremote/jobs/[0-9a]{12}(/output/0|/init)?", r"POST /api/sdremote/jobs/[0-9a]{12}/(cancel|delete)",
-                  r"(GET|POST) /api/node/a/signal"]
+                  r"(GET|POST) /api/node/a/signal",
+                  r"GET /api/node/a/lipsync/status", r"POST /api/node/a/lipsync/(upload|upload/preview|reuse|admit|generate)"]
 
 
 EXPECT_VIEWER_RX = [r"GET /api/(groups|catalog|signals)", r"GET /api/groups/a{8}/(history|plan)",
