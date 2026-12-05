@@ -1510,6 +1510,9 @@ input.switch:checked::after { transform: translateX(18px); }
 .sd-engine b { display: block; color: var(--brand); margin-bottom: 4px; }
 h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .rec-list.sd-list { max-height: none; min-height: 0; overflow: visible; }
+.sd-region { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: var(--warn-t); }
+.note.sd-region { color: var(--ink-2); }
+.sd-engine-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
 
 /* 群組設定：兩欄表單，窄螢幕一欄 */
 .grp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; }

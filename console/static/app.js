@@ -2270,7 +2270,26 @@ const sdMeasured = (m) => m ? `實測：${m.w}×${m.h}${m.frames > 1 ? `、${m.f
 // 畫圖／影片的等級：流暢／較慢／跑不動，後面一句講原因
 const SD_LEVEL = { smooth: ["流暢", "ok"], ok: ["較慢", "warn"], no: ["跑不動", "bad"], unknown: ["待更新", "idle"] };
 const SD_WHY = { ok: "部分放記憶體，生成較慢", no: "視訊記憶體和記憶體都不夠" };
-const SD_TAG_INFO = new Set(["能改圖", "只能改圖", "圖生影片", "多圖參考", "需要上傳圖片", "首尾幀"]);
+const SD_TAG_INFO = new Set(["能改圖", "只能改圖", "圖生影片", "多圖參考", "需要上傳圖片", "首尾幀", "透明背景"]);
+// 授權排除的地區（MiniMax-H3 系列）：只標示、不擋，所在地區與用途由使用者自己判斷
+const SD_REGION = { US: "美國", EU: "歐盟", GB: "英國", KR: "韓國" };
+function sdRegionNote(codes, cls = "sd-region") {
+  const p = el("div", cls);
+  p.appendChild(el("span", null, "授權不准在這些地區使用："));
+  codes.forEach((c) => p.appendChild(el("span", "chip warn", SD_REGION[c] || c)));
+  return p;
+}
+// 這台的畫圖引擎比這顆要的舊：說清楚要哪一版、這台是哪一版，管理員可以直接按更新
+function sdEngineNote(n, rec, it, redraw) {
+  const w = el("div", "note warn sd-engine-old");
+  w.appendChild(el("span", null, `這顆要畫圖引擎master-${it.min_build}以上才讀得懂，這台是master-${rec.sd_build}`));
+  if (isAdmin()) {
+    const b = el("button", "btn sm", "更新畫圖引擎");
+    b.onclick = () => openEngineBuild(n.id, "sd", redraw);
+    w.appendChild(b);
+  } else w.appendChild(el("span", null, "請管理員更新畫圖引擎"));
+  return w;
+}
 
 function sdRow(n, rec, it, redraw, toGen) {
   const row = el("div", "rec-row");
@@ -2283,9 +2302,12 @@ function sdRow(n, rec, it, redraw, toGen) {
     (it.tags || []).forEach((x) => t.appendChild(el("span", "chip " + (x === "畫圖" || x === "影片" ? "brand"
       : x === "帶聲音" ? "ok" : SD_TAG_INFO.has(x) ? "info" : "idle"), x)));
     if (it.cn_origin) t.appendChild(cnChip());
+    if (it.engine_old) t.appendChild(el("span", "chip warn", "需要較新版畫圖引擎"));
     if (it.released) t.appendChild(el("span", "small muted", relLabel(it.released)));
     main.appendChild(t);
     main.appendChild(el("div", "small muted", [it.vendor, it.desc].filter(Boolean).join(" · ")));
+    if (it.excluded_regions?.length) main.appendChild(sdRegionNote(it.excluded_regions));
+    if (it.engine_old) main.appendChild(sdEngineNote(n, rec, it, redraw));
     row.appendChild(main);
     const q = el("div", "rec-quant");
     if (!it.plans.length) q.appendChild(el("span", "small muted", "還沒從 Hugging Face 讀到檔案"));
@@ -2328,7 +2350,7 @@ function sdRow(n, rec, it, redraw, toGen) {
       const b = el("button", "btn sm primary", p.installed_id ? "補齊下載" : p.download_gib ? `下載 ${fmt(p.download_gib)} GiB` : "加入（檔案都在了）");
       b.disabled = !p.fits_disk;
       b.title = !p.fits_disk ? "存放區空間不夠（另需保留 10 GiB）" : lv === "no" ? "這台記憶體不夠，下載了也跑不動" : "";
-      b.onclick = () => sdDownload(n, it, p);
+      b.onclick = () => sdModelDownload(n, rec, it, p);
       act.appendChild(b);
     }
     row.appendChild(act);
@@ -2337,7 +2359,8 @@ function sdRow(n, rec, it, redraw, toGen) {
   return row;
 }
 
-function sdDownload(n, it, p) {
+// 不能叫 sdDownload：作品牆的「下載作品」也叫這個名字，後宣告的會蓋掉前一個
+function sdModelDownload(n, rec, it, p) {
   const d = el("div");
   d.appendChild(el("p", null, `把 ${it.title} ${p.quant || ""} 下載到 ${n.name}？共 ${p.parts.length} 個檔、${fmt(p.size_gib)} GiB；`
     + (p.download_gib < p.size_gib ? `這台已經有其中幾個共用檔，實際要下載 ${fmt(p.download_gib)} GiB：` : "全部都要下載：")));
@@ -2345,6 +2368,12 @@ function sdDownload(n, it, p) {
   p.parts.forEach((x) => ul.appendChild(el("li", null, `${SD_ROLE[x.role] || x.role}：${x.repo}/${x.path}（${fmt(x.size_gib, 2)} GiB）`)));
   d.appendChild(ul);
   d.appendChild(el("p", "small muted", `${p.place}，產圖時要約 ${fmt(p.need_gib, 0)} GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列按「去畫圖」或「去產影片」。`));
+  if (it.excluded_regions?.length) {
+    const w = sdRegionNote(it.excluded_regions, "note warn sd-region");
+    w.appendChild(el("span", null, "所在地區或用途在這些範圍內的，請先確認授權再下載。"));
+    d.appendChild(w);
+  }
+  if (it.engine_old) d.appendChild(el("p", "note warn", `這台的畫圖引擎是master-${rec.sd_build}，這顆要master-${it.min_build}以上：可以先下載，產生前要先更新畫圖引擎。`));
   modal({ title: "下載畫圖／影片模型", bodyNode: d, confirmText: "開始下載", onConfirm: async () => {
     try {
       const r = await api(`/api/node/${n.id}/sd/download`, { method: "POST", body: { repo: it.repo, path: p.path } });
@@ -2394,7 +2423,7 @@ function sdMine(n, rec, redraw) {
 
 /* ---- 產生：左邊填，右邊看進度與結果；進度每2秒只換掉進度那幾個字與長條。下面是作品牆 */
 // 畫幅：圖片＝比例×清晰度（1K≈100萬像素、2K≈400萬、4K≈1600萬），寬高取64的倍數；
-// 影片＝比例×480P／720P，寬高取32的倍數（Wan2.2 5B要32的倍數）；有參考圖時跟著參考圖的比例（約100萬像素、16的倍數）
+// 影片＝比例×480P／720P，寬高取32的倍數（Wan2.2 5B要32的倍數）；有參考圖時跟著參考圖的比例（約100萬像素、32的倍數：Qwen-Image 2.1、H3-Image要32）
 const IMG_SIZES = [["1:1", 1024, 1024], ["3:4", 896, 1152], ["4:3", 1152, 896], ["9:16", 768, 1344], ["16:9", 1344, 768]];
 const IMG_RES = [["1K", 1024 * 1024], ["2K", 2048 * 2048], ["4K", 4096 * 4096]];
 const clampTo = (v, step, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v / step) * step));
@@ -2408,7 +2437,7 @@ const imgSlowNote = (w, h) => (w * h > 6e6 ? "4K比1K慢十倍以上、記憶體
   : w * h > 2.5e6 ? "2K比1K慢3～4倍" : "");
 function refDims(ar) {
   const r = Math.max(0.4, Math.min(2.5, +ar || 1));
-  return [clampTo(Math.sqrt(1048576 * r), 16, 512, 1536), clampTo(Math.sqrt(1048576 / r), 16, 512, 1536)];
+  return [clampTo(Math.sqrt(1048576 * r), 32, 512, 1536), clampTo(Math.sqrt(1048576 / r), 32, 512, 1536)];
 }
 const VID_ASPECTS = [["orig", "原圖比例"], ["16:9", "橫式 16:9"], ["9:16", "直式 9:16"], ["1:1", "1:1"], ["4:3", "4:3"], ["3:4", "3:4"], ["custom", "自訂"]];
 // 橫式、直式沿用驗證過的尺寸，其他比例照同樣的總像素換算
@@ -2632,7 +2661,7 @@ const SD_EDIT_LABEL = { both: "能畫也能改圖", only: "只能改圖", draw: 
 function sdModelLabel(m) {
   if (m.remote) return `${m.title}（遠端・${m.remote.kind_name}${m.cn_origin ? "・中國來源" : ""}）`;
   const what = m.kind === "image" && SD_EDIT_LABEL[m.edit] ? SD_EDIT_LABEL[m.edit] : SD_KIND[m.kind];
-  return `${m.title}（${what}${m.internal ? "・手動組" : ""}${m.cn_origin ? "・中國來源" : ""}）`;
+  return `${m.title}（${what}${m.internal ? "・手動組" : ""}${m.cn_origin ? "・中國來源" : ""}${m.engine_old ? "・需要較新版畫圖引擎" : ""}）`;
 }
 
 // 遠端畫圖服務在模型選單裡長得跟本機模型一樣；只畫圖，A1111吃一張參考圖，OpenAI相容不吃
@@ -2817,9 +2846,11 @@ function sdGen(n, rec, redraw, toRec, kind) {
   const syncGo = () => {
     const m = model();
     const need = !!m?.defaults?.needs_image && !picsA.list().length;
-    go.disabled = gate.busy || !gate.admit || need;
-    goWhy.hidden = !need;
-    if (need) goWhy.textContent = m.edit === "only" ? "這顆只能改圖：先選一張要修改的圖片" : refMode(m) ? "這顆要先選至少一張參考圖" : "這顆要先選一張圖片當第一格畫面";
+    const old = !!m?.engine_old;
+    go.disabled = gate.busy || !gate.admit || need || old;
+    goWhy.hidden = !need && !old;
+    if (old) goWhy.textContent = "這台的畫圖引擎太舊，讀不懂這顆：請管理員到「設定 › 推理引擎」按「更新畫圖引擎」";
+    else if (need) goWhy.textContent = m.edit === "only" ? "這顆只能改圖：先選一張要修改的圖片" : refMode(m) ? "這顆要先選至少一張參考圖" : "這顆要先選一張圖片當第一格畫面";
   };
   const setBusy = (on) => { gate.busy = on; syncGo(); };
   const remember = () => {
@@ -4092,6 +4123,23 @@ function sdCatalogEditor(e, meta, done) {
   const defs = sdDefaultsEditor(e?.defaults || {}, e?.kind || "image", meta.samplers);
   fKind.onchange = () => defs.setKind(fKind.value);
   body.appendChild(defs.node);
+  body.appendChild(el("h4", "pick-h", "版本與授權"));
+  const lim = el("div", "form-row");
+  const fMin = numInput(e?.min_build ?? "", "不限就留空");
+  fMin.step = "1";
+  lim.appendChild(fieldBox("最低畫圖引擎版本", fMin, "stable-diffusion.cpp 正式版 master- 後面的編號；這台比它舊就標「需要較新版畫圖引擎」，也不准產生"));
+  const regBox = el("div", "chip-row");
+  const regs = (meta.regions || []).map((c) => {
+    const r = el("label", "check-row");
+    const cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = (e?.excluded_regions || []).includes(c);
+    r.append(cb, document.createTextNode(" " + (SD_REGION[c] || c)));
+    regBox.appendChild(r);
+    return [c, cb];
+  });
+  lim.appendChild(fieldBox("授權不准使用的地區", regBox, "勾了會在清單與下載前標出來，只提醒、不擋"));
+  body.appendChild(lim);
   const err = el("div");
   body.appendChild(err);
   [fRepo, fTitle, fVendor, fLic, fTags].forEach((i) => imeGuard(i, () => {}));
@@ -4102,7 +4150,8 @@ function sdCatalogEditor(e, meta, done) {
     try {
       await api("/api/sd/catalog/save", { method: "POST", body: { repo: fRepo.value.trim(), title: fTitle.value.trim(), kind: fKind.value,
         vendor: fVendor.value.trim(), license: fLic.value.trim(), tags: fTags.value, desc: fDesc.value.trim(),
-        parts: parts.read(), defaults: defs.read() } });
+        parts: parts.read(), defaults: { ...(e?.defaults || {}), ...defs.read() }, min_build: fMin.value.trim(),
+        excluded_regions: regs.filter(([, cb]) => cb.checked).map(([c]) => c) } });
     } catch (ex) { b.textContent = "儲存"; errNote(err, ex.message); return; }
     ov.remove();
     toast("已儲存", "ok");
