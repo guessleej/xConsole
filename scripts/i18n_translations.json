@@ -41713,5 +41713,1395 @@
 "en": "The webhook URL is wrong, or the bot has been removed",
 "ja": "Webhook URL が正しくないか、ボットが削除されています",
 "ko": "웹훅 URL이 틀렸거나 봇이 제거되었습니다"
+},
+"對口型影片": {
+"en": "Lip-sync video",
+"ja": "リップシンク動画",
+"ko": "립싱크 영상"
+},
+"自由": {
+"en": "Free",
+"ja": "自由",
+"ko": "자유"
+},
+"自然說話": {
+"en": "Natural talking",
+"ja": "自然な会話",
+"ko": "자연스러운 말하기"
+},
+"唱歌": {
+"en": "Singing",
+"ja": "歌唱",
+"ko": "노래"
+},
+"主播播報": {
+"en": "News anchor",
+"ja": "ニュース読み上げ",
+"ko": "뉴스 앵커"
+},
+"微笑聊天": {
+"en": "Smiling chat",
+"ja": "笑顔でおしゃべり",
+"ko": "웃으며 대화"
+},
+"演講": {
+"en": "Speech",
+"ja": "スピーチ",
+"ko": "연설"
+},
+"開始準備": {
+"en": "Starting setup",
+"ja": "準備を開始",
+"ko": "준비 시작"
+},
+"下載執行環境管理工具（uv）": {
+"en": "Downloading the runtime manager (uv)",
+"ja": "ランタイム管理ツール（uv）をダウンロード",
+"ko": "런타임 관리 도구(uv) 다운로드"
+},
+"下載並核對InfiniteTalk程式碼": {
+"en": "Downloading and verifying the InfiniteTalk code",
+"ja": "InfiniteTalkのコードをダウンロードして照合",
+"ko": "InfiniteTalk 코드 다운로드 및 검증"
+},
+"建立Python虛擬環境": {
+"en": "Creating the Python virtual environment",
+"ja": "Python仮想環境を作成",
+"ko": "Python 가상 환경 생성"
+},
+"安裝PyTorch（CUDA版，約3 GiB）": {
+"en": "Installing PyTorch (CUDA build, about 3 GiB)",
+"ja": "PyTorch（CUDA版、約3 GiB）をインストール",
+"ko": "PyTorch(CUDA 버전, 약 3 GiB) 설치"
+},
+"安裝其他套件": {
+"en": "Installing other packages",
+"ja": "その他のパッケージをインストール",
+"ko": "기타 패키지 설치"
+},
+"安裝sage-attention加速（失敗會自動略過）": {
+"en": "Installing sage-attention (skipped automatically if it fails)",
+"ja": "sage-attentionをインストール（失敗したら自動でスキップ）",
+"ko": "sage-attention 설치(실패하면 자동으로 건너뜀)"
+},
+"確認PyTorch用得到顯示卡": {
+"en": "Checking that PyTorch can use the GPU",
+"ja": "PyTorchがGPUを使えるか確認",
+"ko": "PyTorch가 GPU를 쓸 수 있는지 확인"
+},
+"核對檔案雜湊": {
+"en": "Verifying file hashes",
+"ja": "ファイルのハッシュを照合",
+"ko": "파일 해시 검증"
+},
+"讀取聲音": {
+"en": "Reading audio",
+"ja": "音声を読み込み中",
+"ko": "오디오 읽는 중"
+},
+"分離人聲": {
+"en": "Separating vocals",
+"ja": "ボーカルを分離中",
+"ko": "보컬 분리 중"
+},
+"理解提示詞": {
+"en": "Encoding the prompt",
+"ja": "プロンプトを解析中",
+"ko": "프롬프트 처리 중"
+},
+"讀取人物畫面": {
+"en": "Reading the portrait",
+"ja": "人物の画像を読み込み中",
+"ko": "인물 화면 읽는 중"
+},
+"載入模型": {
+"en": "Loading models",
+"ja": "モデルを読み込み中",
+"ko": "모델 불러오는 중"
+},
+"解碼影片": {
+"en": "Decoding video",
+"ja": "動画をデコード中",
+"ko": "영상 디코딩 중"
+},
+"合併原聲": {
+"en": "Adding the original audio",
+"ja": "元の音声を合成中",
+"ko": "원본 오디오 합치는 중"
+},
+"這台不支援對口型影片": {
+"en": "This machine can't make lip-sync videos",
+"ja": "このマシンはリップシンク動画に対応していません",
+"ko": "이 기기는 립싱크 영상을 지원하지 않습니다"
+},
+"對口型用的是InfiniteTalk（PyTorch CUDA版），只能在NVIDIA顯示卡的Linux或Windows電腦上跑；換一台符合的機器，或在上方切到「生成影片」用內建引擎。": {
+"en": "Lip sync uses InfiniteTalk (PyTorch CUDA build) and only runs on Linux or Windows computers with an NVIDIA GPU. Switch to a machine that qualifies, or use \"Generate video\" above with the built-in engine.",
+"ja": "リップシンクはInfiniteTalk（PyTorch CUDA版）を使うため、NVIDIA GPUを搭載したLinuxまたはWindowsのコンピューターでのみ動作します。条件を満たすマシンに切り替えるか、上の「動画を生成」で内蔵エンジンを使ってください。",
+"ko": "립싱크는 InfiniteTalk(PyTorch CUDA 버전)를 사용하므로 NVIDIA GPU가 있는 Linux 또는 Windows 컴퓨터에서만 실행됩니다. 조건에 맞는 기기로 바꾸거나 위의 \"영상 생성\"에서 내장 엔진을 사용하세요."
+},
+"模型組成": {
+"en": "Model components",
+"ja": "モデル構成",
+"ko": "모델 구성"
+},
+"照實列出每一個元件的來源與授權；標「中國來源」的政府案不得使用，其他用途由使用單位自行決定": {
+"en": "The source and license of every component, as is. Components marked \"China-origin\" can't be used in government projects; for other uses, the organization decides.",
+"ja": "各コンポーネントの出所とライセンスをそのまま記載しています。「中国由来」の印があるものは政府案件では使用できません。その他の用途は利用する組織が判断してください。",
+"ko": "각 구성 요소의 출처와 라이선스를 그대로 표시합니다. \"중국 출처\" 표시가 있는 것은 정부 사업에 사용할 수 없으며, 그 밖의 용도는 사용하는 기관이 판단합니다."
+},
+"<thead><tr><th>元件</th><th>來源</th><th>授權</th><th>用途</th></tr></thead>": {
+"en": "<thead><tr><th>Component</th><th>Source</th><th>License</th><th>Used for</th></tr></thead>",
+"ja": "<thead><tr><th>コンポーネント</th><th>出所</th><th>ライセンス</th><th>用途</th></tr></thead>",
+"ko": "<thead><tr><th>구성 요소</th><th>출처</th><th>라이선스</th><th>용도</th></tr></thead>"
+},
+"準備對口型環境": {
+"en": "Set up lip sync",
+"ja": "リップシンク環境を準備",
+"ko": "립싱크 환경 준비"
+},
+"第一次用要下載執行環境與模型，全部在網頁上完成；中途取消或斷線，重按會接著下載": {
+"en": "The first time, the runtime and models need to be downloaded, all from this page. If you cancel or the connection drops, press again to resume.",
+"ja": "初回はランタイムとモデルのダウンロードが必要で、すべてこのページで完了します。途中でキャンセルしたり接続が切れたりしても、もう一度押せば続きからダウンロードします。",
+"ko": "처음에는 런타임과 모델을 내려받아야 하며 모두 이 페이지에서 끝납니다. 중간에 취소하거나 연결이 끊겨도 다시 누르면 이어서 내려받습니다."
+},
+"顯存 {0} GiB": {
+"en": "VRAM {0} GiB",
+"ja": "VRAM {0} GiB",
+"ko": "VRAM {0} GiB"
+},
+"顯存": {
+"en": "VRAM",
+"ja": "VRAM",
+"ko": "VRAM"
+},
+"系統記憶體 {0} GiB": {
+"en": "System memory {0} GiB",
+"ja": "システムメモリ {0} GiB",
+"ko": "시스템 메모리 {0} GiB"
+},
+"管理員正在準備這台的對口型環境，完成後就能用。": {
+"en": "An admin is setting up lip sync on this machine. You can use it once that finishes.",
+"ja": "管理者がこのマシンのリップシンク環境を準備しています。完了すれば使えます。",
+"ko": "관리자가 이 기기의 립싱크 환경을 준비하고 있습니다. 끝나면 사용할 수 있습니다."
+},
+"這台還沒準備好對口型影片，請管理員到這一頁按「一鍵準備」。": {
+"en": "Lip sync isn't set up on this machine yet. Ask an admin to press \"One-click setup\" on this page.",
+"ja": "このマシンはまだリップシンク動画の準備ができていません。管理者にこのページで「ワンクリック準備」を押してもらってください。",
+"ko": "이 기기는 아직 립싱크 영상 준비가 되지 않았습니다. 관리자에게 이 페이지에서 \"원클릭 준비\"를 눌러 달라고 하세요."
+},
+"自動（這台建議高品質）": {
+"en": "Automatic (High quality recommended here)",
+"ja": "自動（このマシンには高品質がおすすめ）",
+"ko": "자동(이 기기에는 고품질 권장)"
+},
+"自動（這台建議省記憶體）": {
+"en": "Automatic (Memory saver recommended here)",
+"ja": "自動（このマシンには省メモリがおすすめ）",
+"ko": "자동(이 기기에는 메모리 절약 권장)"
+},
+"高品質（fp8），共約 {0} GiB": {
+"en": "High quality (fp8), about {0} GiB in total",
+"ja": "高品質（fp8）、合計約 {0} GiB",
+"ko": "고품질(fp8), 총 약 {0} GiB"
+},
+"高品質（fp8），共約": {
+"en": "High quality (fp8), about",
+"ja": "高品質（fp8）、合計約",
+"ko": "고품질(fp8), 총 약"
+},
+"省記憶體（Q4），共約 {0} GiB": {
+"en": "Memory saver (Q4), about {0} GiB in total",
+"ja": "省メモリ（Q4）、合計約 {0} GiB",
+"ko": "메모리 절약(Q4), 총 약 {0} GiB"
+},
+"省記憶體（Q4），共約": {
+"en": "Memory saver (Q4), about",
+"ja": "省メモリ（Q4）、合計約",
+"ko": "메모리 절약(Q4), 총 약"
+},
+"還要下載與安裝約 {0} GiB，存放位置剩 {1} GiB。": {
+"en": "About {0} GiB still to download and install; {1} GiB free where it's stored.",
+"ja": "あと約 {0} GiB のダウンロードとインストールが必要です。保存先の空きは {1} GiB です。",
+"ko": "약 {0} GiB를 더 내려받아 설치해야 합니다. 저장 위치의 남은 공간은 {1} GiB입니다."
+},
+"還要下載與安裝約": {
+"en": "Still to download and install: about",
+"ja": "残りのダウンロードとインストール：約",
+"ko": "남은 다운로드 및 설치: 약"
+},
+"GiB，存放位置剩": {
+"en": "GiB; free where it's stored:",
+"ja": "GiB、保存先の空き：",
+"ko": "GiB, 저장 위치 남은 공간:"
+},
+"模型都在了，只差執行環境。": {
+"en": "The models are all here; only the runtime is missing.",
+"ja": "モデルはすべて揃っています。あとはランタイムだけです。",
+"ko": "모델은 모두 있고 런타임만 남았습니다."
+},
+"模型版本": {
+"en": "Model version",
+"ja": "モデルのバージョン",
+"ko": "모델 버전"
+},
+"高品質畫面較細、要的系統記憶體較多（建議48 GiB以上）；省記憶體在32 GiB的電腦也跑得動。之後可以再下載另一份。": {
+"en": "High quality gives finer detail but needs more system memory (48 GiB or more recommended); Memory saver runs even on a 32 GiB computer. You can download the other one later.",
+"ja": "高品質は画質が細かい分、システムメモリを多く使います（48 GiB以上推奨）。省メモリは32 GiBのコンピューターでも動きます。もう一方は後からダウンロードできます。",
+"ko": "고품질은 화면이 더 세밀하지만 시스템 메모리가 더 필요합니다(48 GiB 이상 권장). 메모리 절약은 32 GiB 컴퓨터에서도 실행됩니다. 다른 하나는 나중에 내려받을 수 있습니다."
+},
+"存放在 {0}；空間不夠時到「這台的設定」改模型存放區，對口型的資料夾會跟著換。": {
+"en": "Stored in {0}. If space runs short, change the model storage location in \"This machine's settings\" and the lip-sync folder moves with it.",
+"ja": "保存先は {0} です。容量が足りないときは「このマシンの設定」でモデルの保存先を変えると、リップシンクのフォルダーも一緒に変わります。",
+"ko": "{0}에 저장됩니다. 공간이 부족하면 \"이 기기 설정\"에서 모델 저장 위치를 바꾸세요. 립싱크 폴더도 함께 바뀝니다."
+},
+"空間不夠時到「這台的設定」改模型存放區，對口型的資料夾會跟著換": {
+"en": "If space runs short, change the model storage location in \"This machine's settings\" and the lip-sync folder moves with it",
+"ja": "容量が足りないときは「このマシンの設定」でモデルの保存先を変えると、リップシンクのフォルダーも一緒に変わります",
+"ko": "공간이 부족하면 \"이 기기 설정\"에서 모델 저장 위치를 바꾸세요. 립싱크 폴더도 함께 바뀝니다"
+},
+"一鍵準備": {
+"en": "One-click setup",
+"ja": "ワンクリック準備",
+"ko": "원클릭 준비"
+},
+"準備失敗：{0}": {
+"en": "Setup failed: {0}",
+"ja": "準備に失敗しました：{0}",
+"ko": "준비 실패: {0}"
+},
+"準備失敗": {
+"en": "Setup failed",
+"ja": "準備に失敗しました",
+"ko": "준비 실패"
+},
+"已取消；再按一次會接著下載": {
+"en": "Cancelled. Press again to resume the download",
+"ja": "キャンセルしました。もう一度押すと続きからダウンロードします",
+"ko": "취소했습니다. 다시 누르면 이어서 내려받습니다"
+},
+"下載模型：第 {0}／{1} 個（{2}）": {
+"en": "Downloading models: {0} of {1} ({2})",
+"ja": "モデルをダウンロード中：{0}／{1} 個目（{2}）",
+"ko": "모델 다운로드: {1}개 중 {0}번째({2})"
+},
+"下載模型：第": {
+"en": "Downloading models:",
+"ja": "モデルをダウンロード中：",
+"ko": "모델 다운로드:"
+},
+"已下載 {0}／{1} GiB": {
+"en": "Downloaded {0} / {1} GiB",
+"ja": "ダウンロード済み {0}／{1} GiB",
+"ko": "내려받음 {0} / {1} GiB"
+},
+"還要約 {0}": {
+"en": "About {0} left",
+"ja": "残り約 {0}",
+"ko": "약 {0} 남음"
+},
+"還要約": {
+"en": "Time left: about",
+"ja": "残り約",
+"ko": "남은 시간 약"
+},
+"sage-attention裝不起來，產生時會用一般注意力（慢一些）": {
+"en": "sage-attention couldn't be installed; generation will use regular attention (a bit slower)",
+"ja": "sage-attentionをインストールできませんでした。生成時は通常のアテンションを使います（少し遅くなります）",
+"ko": "sage-attention을 설치하지 못했습니다. 생성할 때 일반 어텐션을 사용합니다(조금 느림)"
+},
+"讀不到進度": {
+"en": "Couldn't read the progress",
+"ja": "進捗を読み込めません",
+"ko": "진행 상황을 읽을 수 없습니다"
+},
+"對口型環境準備好了": {
+"en": "Lip sync is ready",
+"ja": "リップシンク環境の準備ができました",
+"ko": "립싱크 환경이 준비되었습니다"
+},
+"選照片或影片": {
+"en": "Choose a photo or video",
+"ja": "写真または動画を選ぶ",
+"ko": "사진 또는 영상 선택"
+},
+"選聲音檔": {
+"en": "Choose an audio file",
+"ja": "音声ファイルを選ぶ",
+"ko": "오디오 파일 선택"
+},
+"上傳中…": {
+"en": "Uploading…",
+"ja": "アップロード中…",
+"ko": "업로드 중…"
+},
+"讀不到這個檔": {
+"en": "Couldn't read this file",
+"ja": "このファイルを読み込めません",
+"ko": "이 파일을 읽을 수 없습니다"
+},
+"已上傳": {
+"en": "Uploaded",
+"ja": "アップロード済み",
+"ko": "업로드됨"
+},
+"沿用上次的素材": {
+"en": "Reusing the earlier material",
+"ja": "前回の素材をそのまま使用",
+"ko": "이전 소재 그대로 사용"
+},
+"一張人物照片（或一段影片）＋一段聲音，嘴型會跟著聲音動，成品配上原本的聲音": {
+"en": "A portrait photo (or a video) plus an audio clip: the mouth moves with the audio, and the result keeps the original sound",
+"ja": "人物の写真（または動画）と音声を用意すると、口の動きが音声に合わせて動き、完成品には元の音声が付きます",
+"ko": "인물 사진(또는 영상)과 오디오를 넣으면 입 모양이 소리에 맞춰 움직이고, 결과물에는 원래 소리가 들어갑니다"
+},
+"當人物畫面或聲音": {
+"en": "as the portrait or the audio",
+"ja": "人物の画像または音声として",
+"ko": "인물 화면 또는 오디오로"
+},
+"不裁切": {
+"en": "No crop",
+"ja": "切り抜かない",
+"ko": "자르지 않음"
+},
+"人物畫面": {
+"en": "Portrait",
+"ja": "人物の画像",
+"ko": "인물 화면"
+},
+"正面、臉清楚的照片效果最好；影片會照每一段的畫面接著演。可以拖曳檔案到這頁。": {
+"en": "A front-facing photo with a clear face works best; with a video, each segment follows its own frames. You can drag files onto this page.",
+"ja": "正面を向いて顔がはっきり写った写真が最も効果的です。動画の場合は区間ごとにその場面を引き継いで演じます。このページにファイルをドラッグすることもできます。",
+"ko": "정면을 보고 얼굴이 선명한 사진이 가장 좋습니다. 영상이면 구간마다 해당 장면을 이어서 연기합니다. 이 페이지로 파일을 끌어다 놓을 수도 있습니다."
+},
+"裁切（在畫面上拖一個框）": {
+"en": "Crop (drag a box on the picture)",
+"ja": "切り抜き（画像の上で枠をドラッグ）",
+"ko": "자르기(화면 위에서 상자를 드래그)"
+},
+"自動分離人聲（歌曲、有背景音樂）": {
+"en": "Separate vocals automatically (songs, background music)",
+"ja": "ボーカルを自動で分離（歌、BGMあり）",
+"ko": "보컬 자동 분리(노래, 배경 음악 있음)"
+},
+"已經是乾淨人聲（說話錄音）": {
+"en": "Already clean vocals (speech recording)",
+"ja": "すでにクリーンな声（話し声の録音）",
+"ko": "이미 깨끗한 목소리(말하기 녹음)"
+},
+"聲音": {
+"en": "Audio",
+"ja": "音声",
+"ko": "오디오"
+},
+"MP3、WAV、FLAC、M4A，或直接用有聲音的影片": {
+"en": "MP3, WAV, FLAC, M4A, or simply a video with sound",
+"ja": "MP3、WAV、FLAC、M4A、または音声付きの動画をそのまま",
+"ko": "MP3, WAV, FLAC, M4A 또는 소리가 있는 영상을 그대로"
+},
+"人聲": {
+"en": "Vocals",
+"ja": "ボーカル",
+"ko": "보컬"
+},
+"畫面與動作的描述（英文效果較好）；留空會用「自然說話」": {
+"en": "Describe the scene and motion (English works better); leave empty to use \"Natural talking\"",
+"ja": "画面と動きの説明（英語のほうが効果的）。空欄なら「自然な会話」を使います",
+"ko": "화면과 동작 설명(영어가 더 효과적). 비워 두면 \"자연스러운 말하기\"를 사용합니다"
+},
+"不要出現的內容（選填）；開了加速時沒有作用": {
+"en": "What shouldn't appear (optional); has no effect when speed-up is on",
+"ja": "出てほしくない内容（任意）。高速化をオンにすると効きません",
+"ko": "나오지 않았으면 하는 내용(선택). 가속을 켜면 효과가 없습니다"
+},
+"畫面大小": {
+"en": "Video size",
+"ja": "画面サイズ",
+"ko": "화면 크기"
+},
+"480P、720P會照裁切後的比例挑最接近的尺寸；自訂會對齊16的倍數": {
+"en": "480P and 720P pick the closest size for the cropped aspect ratio; custom sizes are rounded to multiples of 16",
+"ja": "480P・720Pは切り抜き後の比率に最も近いサイズを選びます。カスタムは16の倍数にそろえます",
+"ko": "480P·720P는 자른 뒤 비율에 가장 가까운 크기를 고릅니다. 사용자 지정은 16의 배수로 맞춥니다"
+},
+"加速（lightx2v，4步就好，快約10倍；套不上會自動改回不加速）": {
+"en": "Speed up (lightx2v: only 4 steps, about 10× faster; falls back to no speed-up automatically if it can't be applied)",
+"ja": "高速化（lightx2v：4ステップで済み約10倍速。適用できなければ自動で高速化なしに戻します）",
+"ko": "가속(lightx2v: 4단계면 충분, 약 10배 빠름. 적용되지 않으면 자동으로 가속 없이 진행)"
+},
+"sage-attention（這張卡不能用時會自動改回一般注意力）": {
+"en": "sage-attention (falls back to regular attention automatically if this GPU can't use it)",
+"ja": "sage-attention（このGPUで使えないときは自動で通常のアテンションに戻します）",
+"ko": "sage-attention(이 GPU에서 쓸 수 없으면 자동으로 일반 어텐션으로 전환)"
+},
+"只產前幾秒（0＝整段聲音）": {
+"en": "Only the first N seconds (0 = the whole audio)",
+"ja": "最初の数秒だけ生成（0＝音声全体）",
+"ko": "앞부분 몇 초만 생성(0 = 오디오 전체)"
+},
+"種子（-1＝隨機）": {
+"en": "Seed (-1 = random)",
+"ja": "シード（-1＝ランダム）",
+"ko": "시드(-1 = 무작위)"
+},
+"高品質（fp8）": {
+"en": "High quality (fp8)",
+"ja": "高品質（fp8）",
+"ko": "고품질(fp8)"
+},
+"省記憶體（Q4）": {
+"en": "Memory saver (Q4)",
+"ja": "省メモリ（Q4）",
+"ko": "메모리 절약(Q4)"
+},
+"產生對口型影片": {
+"en": "Generate lip-sync video",
+"ja": "リップシンク動画を生成",
+"ko": "립싱크 영상 생성"
+},
+"選了聲音後會算出要分幾段產。": {
+"en": "Once you pick the audio, the number of segments is worked out.",
+"ja": "音声を選ぶと、何区間に分けて生成するかを計算します。",
+"ko": "오디오를 고르면 몇 구간으로 나눠 생성할지 계산합니다."
+},
+"聲音太短：至少要3.3秒。": {
+"en": "The audio is too short: it needs at least 3.3 seconds.",
+"ja": "音声が短すぎます：3.3秒以上必要です。",
+"ko": "오디오가 너무 짧습니다: 최소 3.3초가 필요합니다."
+},
+"約 {0} 秒，分 {1} 段產（每段約3秒，接著上一段的最後幾格）。": {
+"en": "About {0} seconds, generated in {1} segments (about 3 seconds each, continuing from the last frames of the previous one).",
+"ja": "約 {0} 秒、{1} 区間に分けて生成します（1区間約3秒、前の区間の最後の数フレームから続けます）。",
+"ko": "약 {0}초, {1}개 구간으로 나눠 생성합니다(구간당 약 3초, 앞 구간의 마지막 몇 프레임에서 이어짐)."
+},
+"秒，分": {
+"en": "seconds, in",
+"ja": "秒、",
+"ko": "초,"
+},
+"段產（每段約3秒，接著上一段的最後幾格": {
+"en": "segments (about 3 seconds each, continuing from the last frames of the previous one",
+"ja": "区間に分けて生成（1区間約3秒、前の区間の最後の数フレームから続けます",
+"ko": "개 구간으로 생성(구간당 약 3초, 앞 구간의 마지막 몇 프레임에서 이어짐"
+},
+"先選人物照片或影片": {
+"en": "Choose a portrait photo or video first",
+"ja": "先に人物の写真または動画を選んでください",
+"ko": "먼저 인물 사진 또는 영상을 고르세요"
+},
+"先選聲音": {
+"en": "Choose the audio first",
+"ja": "先に音声を選んでください",
+"ko": "먼저 오디오를 고르세요"
+},
+"已帶回這件的素材與設定": {
+"en": "Brought back this item's material and settings",
+"ja": "この作品の素材と設定を戻しました",
+"ko": "이 작품의 소재와 설정을 가져왔습니다"
+},
+"左邊選好人物畫面與聲音按「產生對口型影片」，進度與結果會出現在這裡；產過的都在下面的作品牆。": {
+"en": "Pick the portrait and audio on the left and press \"Generate lip-sync video\". Progress and results show up here; everything you've made is in the gallery below.",
+"ja": "左で人物の画像と音声を選んで「リップシンク動画を生成」を押すと、進捗と結果がここに表示されます。これまでの作品は下のギャラリーにあります。",
+"ko": "왼쪽에서 인물 화면과 오디오를 고르고 \"립싱크 영상 생성\"을 누르면 진행 상황과 결과가 여기에 표시됩니다. 만든 작품은 모두 아래 갤러리에 있습니다."
+},
+"產生中：第 {0}／{1} 段": {
+"en": "Generating: segment {0} of {1}",
+"ja": "生成中：{0}／{1} 区間目",
+"ko": "생성 중: {1}개 구간 중 {0}번째"
+},
+"產生中：第": {
+"en": "Generating: segment",
+"ja": "生成中：",
+"ko": "생성 중:"
+},
+"段": {
+"en": "segments",
+"ja": "区間",
+"ko": "구간"
+},
+"解碼第 {0}／{1} 段": {
+"en": "Decoding segment {0} of {1}",
+"ja": "{0}／{1} 区間目をデコード中",
+"ko": "{1}개 구간 중 {0}번째 디코딩"
+},
+"解碼第": {
+"en": "Decoding segment",
+"ja": "デコード中：",
+"ko": "디코딩:"
+},
+"影片 {0} 秒": {
+"en": "{0} s of video",
+"ja": "動画 {0} 秒",
+"ko": "영상 {0}초"
+},
+"共 {0} 段": {
+"en": "{0} segments",
+"ja": "全 {0} 区間",
+"ko": "총 {0}개 구간"
+},
+"已經 {0}": {
+"en": "Elapsed {0}",
+"ja": "経過 {0}",
+"ko": "경과 {0}"
+},
+"加速": {
+"en": "Speed-up",
+"ja": "高速化",
+"ko": "가속"
+},
+"{0} 步": {
+"en": "{0} steps",
+"ja": "{0} ステップ",
+"ko": "{0}단계"
+},
+"種子 {0}": {
+"en": "Seed {0}",
+"ja": "シード {0}",
+"ko": "시드 {0}"
+},
+"花了 {0}": {
+"en": "Took {0}",
+"ja": "所要 {0}",
+"ko": "소요 {0}"
+},
+"花了": {
+"en": "Took",
+"ja": "所要",
+"ko": "소요"
+},
+"到作品資料夾直接開這個檔：{0}": {
+"en": "Open this file directly in the works folder: {0}",
+"ja": "作品フォルダーでこのファイルを直接開いてください：{0}",
+"ko": "작품 폴더에서 이 파일을 직접 여세요: {0}"
+},
+"到作品資料夾直接開這個檔": {
+"en": "Open this file directly in the works folder",
+"ja": "作品フォルダーでこのファイルを直接開いてください",
+"ko": "작품 폴더에서 이 파일을 직접 여세요"
+},
+"對口型環境": {
+"en": "Lip-sync environment",
+"ja": "リップシンク環境",
+"ko": "립싱크 환경"
+},
+"PyTorch {0}（CUDA {1}）・存放位置剩 {2} GiB": {
+"en": "PyTorch {0} (CUDA {1}) · {2} GiB free where it's stored",
+"ja": "PyTorch {0}（CUDA {1}）・保存先の空き {2} GiB",
+"ko": "PyTorch {0}(CUDA {1}) · 저장 위치 남은 공간 {2} GiB"
+},
+"存放位置剩": {
+"en": "Free where it's stored:",
+"ja": "保存先の空き",
+"ko": "저장 위치 남은 공간"
+},
+"高品質與省記憶體兩份都下載了；用不到的那一份可以刪掉，省下空間。": {
+"en": "Both High quality and Memory saver are downloaded. Delete the one you don't use to free up space.",
+"ja": "高品質と省メモリの両方がダウンロード済みです。使わないほうを削除すれば容量を空けられます。",
+"ko": "고품질과 메모리 절약 둘 다 내려받았습니다. 쓰지 않는 쪽을 삭제하면 공간을 확보할 수 있습니다."
+},
+"<thead><tr><th>版本</th><th>狀態</th><th>大小</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Version</th><th>Status</th><th>Size</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>バージョン</th><th>状態</th><th>サイズ</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>버전</th><th>상태</th><th>크기</th><th></th></tr></thead>"
+},
+"刪掉高品質版？": {
+"en": "Delete the High quality version?",
+"ja": "高品質版を削除しますか？",
+"ko": "고품질 버전을 삭제할까요?"
+},
+"刪掉省記憶體版？": {
+"en": "Delete the Memory saver version?",
+"ja": "省メモリ版を削除しますか？",
+"ko": "메모리 절약 버전을 삭제할까요?"
+},
+"已下載・預設用這一份": {
+"en": "Downloaded · used by default",
+"ja": "ダウンロード済み・既定で使用",
+"ko": "내려받음 · 기본으로 사용"
+},
+"還沒下載": {
+"en": "Not downloaded",
+"ja": "未ダウンロード",
+"ko": "아직 내려받지 않음"
+},
+"預設用這一份": {
+"en": "Use this one by default",
+"ja": "既定でこれを使う",
+"ko": "기본으로 이것 사용"
+},
+"下載這一份": {
+"en": "Download this one",
+"ja": "これをダウンロード",
+"ko": "이것 내려받기"
+},
+"刪掉這一份": {
+"en": "Delete this one",
+"ja": "これを削除",
+"ko": "이것 삭제"
+},
+"會刪掉這台上約 {0} GiB 的模型檔，共用的檔案與執行環境不動；之後要用再下載。": {
+"en": "This deletes about {0} GiB of model files on this machine. Shared files and the runtime stay. Download again whenever you need it.",
+"ja": "このマシン上の約 {0} GiB のモデルファイルを削除します。共有ファイルとランタイムはそのままです。必要になったら再ダウンロードしてください。",
+"ko": "이 기기에서 약 {0} GiB의 모델 파일을 삭제합니다. 공유 파일과 런타임은 그대로입니다. 필요하면 다시 내려받으세요."
+},
+"會刪掉這台上約": {
+"en": "This deletes about",
+"ja": "このマシン上の約",
+"ko": "이 기기에서 약"
+},
+"GiB 的模型檔，共用的檔案與執行環境不動；之後要用再下載": {
+"en": "GiB of model files on this machine. Shared files and the runtime stay. Download again whenever you need it",
+"ja": "GiB のモデルファイルを削除します。共有ファイルとランタイムはそのままです。必要になったら再ダウンロードしてください",
+"ko": "GiB의 모델 파일을 삭제합니다. 공유 파일과 런타임은 그대로입니다. 필요하면 다시 내려받으세요"
+},
+"刪掉": {
+"en": "Delete",
+"ja": "削除",
+"ko": "삭제"
+},
+"已刪掉": {
+"en": "Deleted",
+"ja": "削除しました",
+"ko": "삭제했습니다"
+},
+"主控台的安裝裡找不到對口型執行端（agent/lipsync_runner.py），請重新安裝主控台": {
+"en": "The console installation is missing the lip-sync runner (agent/lipsync_runner.py). Reinstall the console",
+"ja": "コンソールのインストールにリップシンク実行部（agent/lipsync_runner.py）が見つかりません。コンソールを再インストールしてください",
+"ko": "콘솔 설치에서 립싱크 실행부(agent/lipsync_runner.py)를 찾을 수 없습니다. 콘솔을 다시 설치하세요"
+},
+"讀取聲音中": {
+"en": "Reading audio",
+"ja": "音声を読み込み中",
+"ko": "오디오 읽는 중"
+},
+"分離人聲中": {
+"en": "Separating vocals",
+"ja": "ボーカルを分離中",
+"ko": "보컬 분리 중"
+},
+"理解提示詞中": {
+"en": "Encoding the prompt",
+"ja": "プロンプトを解析中",
+"ko": "프롬프트 처리 중"
+},
+"讀取人物畫面中": {
+"en": "Reading the portrait",
+"ja": "人物の画像を読み込み中",
+"ko": "인물 화면 읽는 중"
+},
+"解碼影片中": {
+"en": "Decoding video",
+"ja": "動画をデコード中",
+"ko": "영상 디코딩 중"
+},
+"合併原聲中": {
+"en": "Adding the original audio",
+"ja": "元の音声を合成中",
+"ko": "원본 오디오 합치는 중"
+},
+"顯存不夠，產到一半停了：改用480P、省記憶體版，或先停掉這張卡上的其他模型": {
+"en": "Out of VRAM, stopped partway: switch to 480P or the Memory saver version, or stop other models on this GPU first",
+"ja": "VRAMが足りず途中で止まりました：480Pや省メモリ版に切り替えるか、先にこのGPU上の他のモデルを停止してください",
+"ko": "VRAM이 부족해 도중에 멈췄습니다: 480P나 메모리 절약 버전으로 바꾸거나 먼저 이 GPU의 다른 모델을 중지하세요"
+},
+"聲音太短：至少要3.3秒": {
+"en": "The audio is too short: it needs at least 3.3 seconds",
+"ja": "音声が短すぎます：3.3秒以上必要です",
+"ko": "오디오가 너무 짧습니다: 최소 3.3초가 필요합니다"
+},
+"MeiGen-AI（美團）": {
+"en": "MeiGen-AI (Meituan)",
+"ja": "MeiGen-AI（美団）",
+"ko": "MeiGen-AI(메이퇀)"
+},
+"對口型轉接層與推論程式": {
+"en": "Lip-sync adapter and inference code",
+"ja": "リップシンク用アダプター層と推論コード",
+"ko": "립싱크 어댑터 층과 추론 코드"
+},
+"阿里巴巴通義萬相": {
+"en": "Alibaba Tongyi Wanxiang",
+"ja": "アリババ 通義万相",
+"ko": "알리바바 퉁이완샹"
+},
+"影片主模型、文字編碼器、圖像編碼器、VAE": {
+"en": "Main video model, text encoder, image encoder, VAE",
+"ja": "動画の主モデル、テキストエンコーダー、画像エンコーダー、VAE",
+"ko": "영상 주 모델, 텍스트 인코더, 이미지 인코더, VAE"
+},
+"騰訊（TencentGameMate）": {
+"en": "Tencent (TencentGameMate)",
+"ja": "テンセント（TencentGameMate）",
+"ko": "텐센트(TencentGameMate)"
+},
+"從聲音抽出發音特徵": {
+"en": "Extracts pronunciation features from the audio",
+"ja": "音声から発音の特徴を抽出",
+"ko": "오디오에서 발음 특징 추출"
+},
+"lightx2v I2V 480P步數蒸餾LoRA": {
+"en": "lightx2v I2V 480P step-distillation LoRA",
+"ja": "lightx2v I2V 480P ステップ蒸留LoRA",
+"ko": "lightx2v I2V 480P 단계 증류 LoRA"
+},
+"ModelTC（從Wan2.1蒸餾）": {
+"en": "ModelTC (distilled from Wan2.1)",
+"ja": "ModelTC（Wan2.1から蒸留）",
+"ko": "ModelTC(Wan2.1에서 증류)"
+},
+"加速（40步→4步）": {
+"en": "Speed-up (40 steps → 4 steps)",
+"ja": "高速化（40ステップ→4ステップ）",
+"ko": "가속(40단계 → 4단계)"
+},
+"量化轉檔": {
+"en": "Quantized conversions",
+"ja": "量子化変換",
+"ko": "양자화 변환"
+},
+"Kijai（fp8與GGUF）、city96（GGUF）": {
+"en": "Kijai (fp8 and GGUF), city96 (GGUF)",
+"ja": "Kijai（fp8とGGUF）、city96（GGUF）",
+"ko": "Kijai(fp8 및 GGUF), city96(GGUF)"
+},
+"原模型Apache-2.0；Kijai的fp8 repo沒有標授權": {
+"en": "Original model Apache-2.0; Kijai's fp8 repo states no license",
+"ja": "元のモデルはApache-2.0。Kijaiのfp8リポジトリにはライセンス表記がありません",
+"ko": "원본 모델은 Apache-2.0. Kijai의 fp8 저장소에는 라이선스 표기가 없습니다"
+},
+"把主模型縮成高品質（fp8）與省記憶體（Q4）兩種版本，內容仍是Wan2.1": {
+"en": "Shrinks the main model into High quality (fp8) and Memory saver (Q4) versions; the content is still Wan2.1",
+"ja": "主モデルを高品質（fp8）と省メモリ（Q4）の2種類に縮小したもので、中身はWan2.1のままです",
+"ko": "주 모델을 고품질(fp8)과 메모리 절약(Q4) 두 가지로 줄인 것으로, 내용은 여전히 Wan2.1입니다"
+},
+"從歌曲分離出人聲": {
+"en": "Separates vocals from songs",
+"ja": "歌からボーカルを分離",
+"ko": "노래에서 보컬 분리"
+},
+"路徑不在對口型資料夾裡": {
+"en": "The path is outside the lip-sync folder",
+"ja": "パスがリップシンクのフォルダー内にありません",
+"ko": "경로가 립싱크 폴더 안에 있지 않습니다"
+},
+"對口型要用NVIDIA顯示卡跑PyTorch（CUDA），這台的作業系統不支援；要Linux或Windows": {
+"en": "Lip sync runs PyTorch (CUDA) on an NVIDIA GPU, which this machine's operating system doesn't support; it needs Linux or Windows",
+"ja": "リップシンクはNVIDIA GPUでPyTorch（CUDA）を動かす必要があり、このマシンのOSは対応していません。LinuxかWindowsが必要です",
+"ko": "립싱크는 NVIDIA GPU에서 PyTorch(CUDA)를 실행해야 하는데 이 기기의 운영체제는 지원하지 않습니다. Linux 또는 Windows가 필요합니다"
+},
+"這台沒有偵測到NVIDIA顯示卡。對口型的模型只有PyTorch CUDA版，AMD、Intel與Apple的GPU都跑不動": {
+"en": "No NVIDIA GPU was detected on this machine. The lip-sync models only come as a PyTorch CUDA build, so AMD, Intel and Apple GPUs can't run them",
+"ja": "このマシンではNVIDIA GPUが検出されませんでした。リップシンクのモデルはPyTorch CUDA版しかないため、AMD、Intel、AppleのGPUでは動きません",
+"ko": "이 기기에서 NVIDIA GPU를 찾지 못했습니다. 립싱크 모델은 PyTorch CUDA 버전만 있어서 AMD, Intel, Apple GPU에서는 실행되지 않습니다"
+},
+"這是Jetson Orin（L4T R{0}）：PyTorch官方沒有給它的CUDA版，對口型裝不起來；Jetson Thor（R38以上）可以": {
+"en": "This is a Jetson Orin (L4T R{0}): PyTorch has no official CUDA build for it, so lip sync can't be installed. Jetson Thor (R38 and later) works",
+"ja": "これはJetson Orin（L4T R{0}）です：PyTorch公式のCUDA版がないため、リップシンクをインストールできません。Jetson Thor（R38以降）なら可能です",
+"ko": "Jetson Orin(L4T R{0})입니다: PyTorch 공식 CUDA 버전이 없어 립싱크를 설치할 수 없습니다. Jetson Thor(R38 이상)는 가능합니다"
+},
+"這是Jetson Orin（L4T R": {
+"en": "This is a Jetson Orin (L4T R",
+"ja": "これはJetson Orin（L4T R",
+"ko": "Jetson Orin(L4T R"
+},
+"PyTorch官方沒有給它的CUDA版，對口型裝不起來；Jetson Thor（R38以上）可以": {
+"en": "PyTorch has no official CUDA build for it, so lip sync can't be installed. Jetson Thor (R38 and later) works",
+"ja": "PyTorch公式のCUDA版がないため、リップシンクをインストールできません。Jetson Thor（R38以降）なら可能です",
+"ko": "PyTorch 공식 CUDA 버전이 없어 립싱크를 설치할 수 없습니다. Jetson Thor(R38 이상)는 가능합니다"
+},
+"{0}的運算能力是{1}，對口型要8.0以上（RTX 30系列、A系列以後）才有bf16": {
+"en": "The {0} has compute capability {1}; lip sync needs 8.0 or higher (RTX 30 series, A series and later) for bf16",
+"ja": "{0}のCompute Capabilityは{1}です。リップシンクにはbf16が使える8.0以上（RTX 30シリーズ、Aシリーズ以降）が必要です",
+"ko": "{0}의 연산 능력은 {1}입니다. 립싱크에는 bf16을 지원하는 8.0 이상(RTX 30 시리즈, A 시리즈 이후)이 필요합니다"
+},
+"的運算能力是": {
+"en": " has compute capability",
+"ja": "のCompute Capabilityは",
+"ko": "의 연산 능력은"
+},
+"對口型要8.0以上（RTX 30系列、A系列以後）才有bf16": {
+"en": "lip sync needs 8.0 or higher (RTX 30 series, A series and later) for bf16",
+"ja": "リップシンクにはbf16が使える8.0以上（RTX 30シリーズ、Aシリーズ以降）が必要です",
+"ko": "립싱크에는 bf16을 지원하는 8.0 이상(RTX 30 시리즈, A 시리즈 이후)이 필요합니다"
+},
+"查不到NVIDIA驅動的版本，要{0}以上；請先安裝或更新驅動": {
+"en": "Couldn't find the NVIDIA driver version; {0} or later is needed. Install or update the driver first",
+"ja": "NVIDIAドライバーのバージョンがわかりません。{0}以降が必要です。先にドライバーをインストールまたは更新してください",
+"ko": "NVIDIA 드라이버 버전을 확인할 수 없습니다. {0} 이상이 필요합니다. 먼저 드라이버를 설치하거나 업데이트하세요"
+},
+"查不到NVIDIA驅動的版本，要": {
+"en": "Couldn't find the NVIDIA driver version; needed:",
+"ja": "NVIDIAドライバーのバージョンがわかりません。必要：",
+"ko": "NVIDIA 드라이버 버전을 확인할 수 없습니다. 필요:"
+},
+"以上；請先安裝或更新驅動": {
+"en": "or later. Install or update the driver first",
+"ja": "以降。先にドライバーをインストールまたは更新してください",
+"ko": "이상. 먼저 드라이버를 설치하거나 업데이트하세요"
+},
+"顯存只有{0} GiB，對口型至少要8 GiB": {
+"en": "Only {0} GiB of VRAM; lip sync needs at least 8 GiB",
+"ja": "VRAMが{0} GiBしかありません。リップシンクには8 GiB以上必要です",
+"ko": "VRAM이 {0} GiB뿐입니다. 립싱크에는 최소 8 GiB가 필요합니다"
+},
+"顯存只有": {
+"en": "VRAM is only",
+"ja": "VRAMは",
+"ko": "VRAM은"
+},
+"GiB，對口型至少要8 GiB": {
+"en": "GiB; lip sync needs at least 8 GiB",
+"ja": "GiBしかありません。リップシンクには8 GiB以上必要です",
+"ko": "GiB뿐입니다. 립싱크에는 최소 8 GiB가 필요합니다"
+},
+"系統記憶體只有{0} GiB：權重放不進顯示卡的部分要放系統記憶體，建議至少16 GiB，並選省記憶體版": {
+"en": "Only {0} GiB of system memory: weights that don't fit on the GPU go to system memory, so at least 16 GiB is recommended, with the Memory saver version",
+"ja": "システムメモリが{0} GiBしかありません：GPUに入りきらない重みはシステムメモリに置くため、16 GiB以上を推奨し、省メモリ版を選んでください",
+"ko": "시스템 메모리가 {0} GiB뿐입니다: GPU에 다 들어가지 않는 가중치는 시스템 메모리에 두므로 최소 16 GiB를 권장하며 메모리 절약 버전을 고르세요"
+},
+"系統記憶體只有": {
+"en": "System memory is only",
+"ja": "システムメモリは",
+"ko": "시스템 메모리는"
+},
+"GiB：權重放不進顯示卡的部分要放系統記憶體，建議至少16 GiB，並選省記憶體版": {
+"en": "GiB: weights that don't fit on the GPU go to system memory, so at least 16 GiB is recommended, with the Memory saver version",
+"ja": "GiBしかありません：GPUに入りきらない重みはシステムメモリに置くため、16 GiB以上を推奨し、省メモリ版を選んでください",
+"ko": "GiB뿐입니다: GPU에 다 들어가지 않는 가중치는 시스템 메모리에 두므로 최소 16 GiB를 권장하며 메모리 절약 버전을 고르세요"
+},
+"{0}下載不完整（{1}／{2}位元組），重新按準備會接著下載": {
+"en": "{0} is incomplete ({1} / {2} bytes). Press setup again to resume the download",
+"ja": "{0}のダウンロードが不完全です（{1}／{2}バイト）。もう一度準備を押すと続きからダウンロードします",
+"ko": "{0} 다운로드가 완료되지 않았습니다({1} / {2}바이트). 준비를 다시 누르면 이어서 내려받습니다"
+},
+"下載不完整": {
+"en": "download incomplete",
+"ja": "ダウンロードが不完全",
+"ko": "다운로드 미완료"
+},
+"位元組），重新按準備會接著下載": {
+"en": "bytes). Press setup again to resume the download",
+"ja": "バイト）。もう一度準備を押すと続きからダウンロードします",
+"ko": "바이트). 준비를 다시 누르면 이어서 내려받습니다"
+},
+"{0}的雜湊對不上，已刪掉；來源可能被換過或下載中途壞掉，重新按準備會重新下載": {
+"en": "The hash of {0} doesn't match, so it was deleted. The source may have been replaced or the download got corrupted; press setup again to download it again",
+"ja": "{0}のハッシュが一致しないため削除しました。配布元が差し替えられたか、ダウンロード途中で壊れた可能性があります。もう一度準備を押すと再ダウンロードします",
+"ko": "{0}의 해시가 일치하지 않아 삭제했습니다. 출처가 바뀌었거나 다운로드 중에 손상되었을 수 있습니다. 준비를 다시 누르면 다시 내려받습니다"
+},
+"的雜湊對不上，已刪掉；來源可能被換過或下載中途壞掉，重新按準備會重新下載": {
+"en": ": hash doesn't match, so it was deleted. The source may have been replaced or the download got corrupted; press setup again to download it again",
+"ja": "のハッシュが一致しないため削除しました。配布元が差し替えられたか、ダウンロード途中で壊れた可能性があります。もう一度準備を押すと再ダウンロードします",
+"ko": "의 해시가 일치하지 않아 삭제했습니다. 출처가 바뀌었거나 다운로드 중에 손상되었을 수 있습니다. 준비를 다시 누르면 다시 내려받습니다"
+},
+"尺寸只有480P、720P或自訂": {
+"en": "The size can only be 480P, 720P or custom",
+"ja": "サイズは480P、720P、カスタムのいずれかです",
+"ko": "크기는 480P, 720P 또는 사용자 지정만 가능합니다"
+},
+"步數要在1～80之間": {
+"en": "Steps must be between 1 and 80",
+"ja": "ステップ数は1～80の範囲です",
+"ko": "단계 수는 1~80 사이여야 합니다"
+},
+"種子要在0～2147483647之間（-1＝隨機）": {
+"en": "The seed must be between 0 and 2147483647 (-1 = random)",
+"ja": "シードは0～2147483647の範囲です（-1＝ランダム）",
+"ko": "시드는 0~2147483647 사이여야 합니다(-1 = 무작위)"
+},
+"只產前幾秒要在0～{0}之間（0＝整段聲音）": {
+"en": "\"Only the first N seconds\" must be between 0 and {0} (0 = the whole audio)",
+"ja": "「最初の数秒だけ」は0～{0}の範囲です（0＝音声全体）",
+"ko": "\"앞부분 몇 초만\"은 0~{0} 사이여야 합니다(0 = 오디오 전체)"
+},
+"只產前幾秒要在0～": {
+"en": "\"Only the first N seconds\" must be between 0 and",
+"ja": "「最初の数秒だけ」の範囲は0～",
+"ko": "\"앞부분 몇 초만\"의 범위: 0~"
+},
+"之間（0＝整段聲音": {
+"en": "(0 = the whole audio",
+"ja": "（0＝音声全体",
+"ko": "(0 = 오디오 전체"
+},
+"只產前幾秒至少要4秒": {
+"en": "\"Only the first N seconds\" must be at least 4 seconds",
+"ja": "「最初の数秒だけ」は4秒以上にしてください",
+"ko": "\"앞부분 몇 초만\"은 최소 4초여야 합니다"
+},
+"）：PyTorch官方沒有給它的CUDA版，對口型裝不起來；Jetson Thor（R38以上）可以": {
+"en": "): PyTorch has no official CUDA build for it, so lip sync can't be installed. Jetson Thor (R38 and later) works",
+"ja": "）：PyTorch公式のCUDA版がないため、リップシンクをインストールできません。Jetson Thor（R38以降）なら可能です",
+"ko": "): PyTorch 공식 CUDA 버전이 없어 립싱크를 설치할 수 없습니다. Jetson Thor(R38 이상)는 가능합니다"
+},
+"，對口型要8.0以上（RTX 30系列、A系列以後）才有bf16": {
+"en": "; lip sync needs 8.0 or higher (RTX 30 series, A series and later) for bf16",
+"ja": "。リップシンクにはbf16が使える8.0以上（RTX 30シリーズ、Aシリーズ以降）が必要です",
+"ko": ". 립싱크에는 bf16을 지원하는 8.0 이상(RTX 30 시리즈, A 시리즈 이후)이 필요합니다"
+},
+"NVIDIA驅動太舊（{0}），要{1}以上；請先更新驅動": {
+"en": "The NVIDIA driver is too old ({0}); {1} or later is needed. Update the driver first",
+"ja": "NVIDIAドライバーが古すぎます（{0}）。{1}以降が必要です。先にドライバーを更新してください",
+"ko": "NVIDIA 드라이버가 너무 오래되었습니다({0}). {1} 이상이 필요합니다. 먼저 드라이버를 업데이트하세요"
+},
+"NVIDIA驅動太舊": {
+"en": "The NVIDIA driver is too old",
+"ja": "NVIDIAドライバーが古すぎます",
+"ko": "NVIDIA 드라이버가 너무 오래됨"
+},
+"要": {
+"en": "needs",
+"ja": "必要",
+"ko": "필요"
+},
+"以上；請先更新驅動": {
+"en": "or later. Update the driver first",
+"ja": "以降。先にドライバーを更新してください",
+"ko": "이상. 먼저 드라이버를 업데이트하세요"
+},
+" GiB，對口型至少要8 GiB": {
+"en": " GiB; lip sync needs at least 8 GiB",
+"ja": " GiBしかありません。リップシンクには8 GiB以上必要です",
+"ko": " GiB뿐입니다. 립싱크에는 최소 8 GiB가 필요합니다"
+},
+"顯存不到12 GiB：建議用480P，720P會很慢或放不下": {
+"en": "Less than 12 GiB of VRAM: 480P is recommended; 720P will be very slow or won't fit",
+"ja": "VRAMが12 GiB未満：480Pを推奨します。720Pはとても遅いか収まりません",
+"ko": "VRAM이 12 GiB 미만: 480P를 권장합니다. 720P는 매우 느리거나 들어가지 않습니다"
+},
+" GiB：權重放不進顯示卡的部分要放系統記憶體，建議至少16 GiB，並選省記憶體版": {
+"en": " GiB: weights that don't fit on the GPU go to system memory, so at least 16 GiB is recommended, with the Memory saver version",
+"ja": " GiBしかありません：GPUに入りきらない重みはシステムメモリに置くため、16 GiB以上を推奨し、省メモリ版を選んでください",
+"ko": " GiB뿐입니다: GPU에 다 들어가지 않는 가중치는 시스템 메모리에 두므로 최소 16 GiB를 권장하며 메모리 절약 버전을 고르세요"
+},
+"版本只有fp8（高品質）、q4（省記憶體）或auto（自動）": {
+"en": "The version can only be fp8 (High quality), q4 (Memory saver) or auto (Automatic)",
+"ja": "バージョンはfp8（高品質）、q4（省メモリ）、auto（自動）のいずれかです",
+"ko": "버전은 fp8(고품질), q4(메모리 절약), auto(자동)만 가능합니다"
+},
+"要刪哪一份：fp8或q4": {
+"en": "Which one to delete: fp8 or q4",
+"ja": "どちらを削除するか：fp8またはq4",
+"ko": "삭제할 것: fp8 또는 q4"
+},
+"正在產對口型影片，等它完成或取消": {
+"en": "A lip-sync video is being generated; wait for it to finish or cancel it",
+"ja": "リップシンク動画を生成中です。完了を待つかキャンセルしてください",
+"ko": "립싱크 영상을 생성하고 있습니다. 끝날 때까지 기다리거나 취소하세요"
+},
+"下載不完整（": {
+"en": "Download incomplete (",
+"ja": "ダウンロードが不完全（",
+"ko": "다운로드 미완료("
+},
+"安裝步驟失敗（{0}結束碼{1}）：": {
+"en": "An install step failed ({0} exit code {1}): ",
+"ja": "インストール手順が失敗しました（{0} 終了コード {1}）：",
+"ko": "설치 단계 실패({0} 종료 코드 {1}): "
+},
+"安裝步驟失敗": {
+"en": "An install step failed",
+"ja": "インストール手順が失敗しました",
+"ko": "설치 단계 실패"
+},
+"這台的處理器架構沒有對應的執行環境（要x86_64，Linux另支援aarch64）": {
+"en": "There's no runtime for this machine's processor architecture (needs x86_64; Linux also supports aarch64)",
+"ja": "このマシンのプロセッサアーキテクチャに対応するランタイムがありません（x86_64が必要。Linuxはaarch64にも対応）",
+"ko": "이 기기의 프로세서 아키텍처에 맞는 런타임이 없습니다(x86_64 필요, Linux는 aarch64도 지원)"
+},
+"磁碟空間不夠：還要下載與安裝約{0} GiB，這裡只剩{1} GiB（{2}）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去": {
+"en": "Not enough disk space: about {0} GiB still needs to be downloaded and installed, but only {1} GiB is free here ({2}). Free up space, or in \"This machine's settings\" move the model storage location to a bigger disk; the lip-sync folder moves with it",
+"ja": "ディスク容量が足りません：あと約{0} GiBのダウンロードとインストールが必要ですが、ここには{1} GiBしか空きがありません（{2}）。容量を空けるか、「このマシンの設定」でモデルの保存先を容量の大きいディスクに変えてください。リップシンクのフォルダーも一緒に移ります",
+"ko": "디스크 공간이 부족합니다: 약 {0} GiB를 더 내려받아 설치해야 하는데 여기에는 {1} GiB만 남았습니다({2}). 공간을 비우거나 \"이 기기 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. 립싱크 폴더도 함께 옮겨집니다"
+},
+"磁碟空間不夠：還要下載與安裝約": {
+"en": "Not enough disk space: still to download and install: about",
+"ja": "ディスク容量が足りません：残りのダウンロードとインストール：約",
+"ko": "디스크 공간 부족: 남은 다운로드 및 설치: 약"
+},
+"GiB，這裡只剩": {
+"en": "GiB; free here:",
+"ja": "GiB、ここの空き：",
+"ko": "GiB, 여기 남은 공간:"
+},
+"請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去": {
+"en": "Free up space, or in \"This machine's settings\" move the model storage location to a bigger disk; the lip-sync folder moves with it",
+"ja": "容量を空けるか、「このマシンの設定」でモデルの保存先を容量の大きいディスクに変えてください。リップシンクのフォルダーも一緒に移ります",
+"ko": "공간을 비우거나 \"이 기기 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. 립싱크 폴더도 함께 옮겨집니다"
+},
+"上傳的種類只有人物畫面（media）與聲音（audio）": {
+"en": "Uploads can only be a portrait (media) or audio (audio)",
+"ja": "アップロードの種類は人物の画像（media）と音声（audio）だけです",
+"ko": "업로드 종류는 인물 화면(media)과 오디오(audio)뿐입니다"
+},
+"沒有這個上傳": {
+"en": "No such upload",
+"ja": "そのアップロードはありません",
+"ko": "그런 업로드가 없습니다"
+},
+"上傳的檔案不見了，請重新選檔": {
+"en": "The uploaded file is gone. Choose the file again",
+"ja": "アップロードしたファイルが見つかりません。もう一度ファイルを選んでください",
+"ko": "업로드한 파일이 없어졌습니다. 파일을 다시 고르세요"
+},
+"檔案超過20 MB，不在網頁上預覽": {
+"en": "The file is over 20 MB, so it isn't previewed on the page",
+"ja": "ファイルが20 MBを超えているため、ページ上ではプレビューしません",
+"ko": "파일이 20 MB를 넘어 페이지에서 미리 보지 않습니다"
+},
+"自訂尺寸的寬高要在256～1920之間": {
+"en": "Custom width and height must be between 256 and 1920",
+"ja": "カスタムサイズの幅と高さは256～1920の範囲です",
+"ko": "사용자 지정 크기의 너비와 높이는 256~1920 사이여야 합니다"
+},
+"記憶體不夠：產對口型要約{0} GiB，現在只剩{1} GiB，產的時候會剩{2} GiB（低於{3} GiB底線）。統一記憶體吃爆會把整台拖死；先停掉一個模型，或改用省記憶體版、480P": {
+"en": "Not enough memory: lip sync needs about {0} GiB, only {1} GiB is free now, and {2} GiB would be left while generating (below the {3} GiB floor). Running out of unified memory can freeze the whole machine; stop a model first, or switch to the Memory saver version or 480P",
+"ja": "メモリが足りません：リップシンクには約{0} GiB必要ですが、現在の空きは{1} GiBで、生成中は{2} GiBしか残りません（下限{3} GiBを下回ります）。統合メモリを使い切るとマシン全体が止まります。先にモデルを1つ停止するか、省メモリ版や480Pに切り替えてください",
+"ko": "메모리가 부족합니다: 립싱크에는 약 {0} GiB가 필요한데 지금 {1} GiB만 남아 생성 중에는 {2} GiB가 남습니다({3} GiB 하한 미만). 통합 메모리가 바닥나면 기기 전체가 멈춥니다. 먼저 모델 하나를 중지하거나 메모리 절약 버전 또는 480P로 바꾸세요"
+},
+"記憶體不夠：產對口型要約": {
+"en": "Not enough memory: lip sync needs about",
+"ja": "メモリが足りません：リップシンクに必要なのは約",
+"ko": "메모리 부족: 립싱크에 필요한 양은 약"
+},
+"GiB底線）。統一記憶體吃爆會把整台拖死；先停掉一個模型，或改用省記憶體版、480P": {
+"en": "GiB floor). Running out of unified memory can freeze the whole machine; stop a model first, or switch to the Memory saver version or 480P",
+"ja": "GiB）。統合メモリを使い切るとマシン全体が止まります。先にモデルを1つ停止するか、省メモリ版や480Pに切り替えてください",
+"ko": "GiB 하한). 통합 메모리가 바닥나면 기기 전체가 멈춥니다. 먼저 모델 하나를 중지하거나 메모리 절약 버전 또는 480P로 바꾸세요"
+},
+"之間（0＝整段聲音）": {
+"en": "(0 = the whole audio)",
+"ja": "の範囲です（0＝音声全体）",
+"ko": "사이여야 합니다(0 = 오디오 전체)"
+},
+"裁切框超出畫面": {
+"en": "The crop box goes outside the picture",
+"ja": "切り抜き枠が画像からはみ出しています",
+"ko": "자르기 상자가 화면을 벗어났습니다"
+},
+"產的時候系統記憶體只剩{0} GiB，已中止，避免整台被拖死。請改用省記憶體版、480P，或先停掉一個模型": {
+"en": "System memory dropped to {0} GiB while generating, so it was stopped to keep the whole machine from freezing. Switch to the Memory saver version or 480P, or stop a model first",
+"ja": "生成中にシステムメモリが{0} GiBまで減ったため、マシン全体が止まらないよう中止しました。省メモリ版や480Pに切り替えるか、先にモデルを1つ停止してください",
+"ko": "생성 중 시스템 메모리가 {0} GiB까지 줄어 기기 전체가 멈추지 않도록 중단했습니다. 메모리 절약 버전이나 480P로 바꾸거나 먼저 모델 하나를 중지하세요"
+},
+"GiB，已中止，避免整台被拖死。請改用省記憶體版、480P，或先停掉一個模型": {
+"en": "GiB, so it was stopped to keep the whole machine from freezing. Switch to the Memory saver version or 480P, or stop a model first",
+"ja": "GiBまで減ったため、マシン全体が止まらないよう中止しました。省メモリ版や480Pに切り替えるか、先にモデルを1つ停止してください",
+"ko": "GiB까지 줄어 기기 전체가 멈추지 않도록 중단했습니다. 메모리 절약 버전이나 480P로 바꾸거나 먼저 모델 하나를 중지하세요"
+},
+"這台還沒準備好對口型的環境，請管理者先按「一鍵準備」": {
+"en": "Lip sync isn't set up on this machine yet. Ask an admin to press \"One-click setup\" first",
+"ja": "このマシンはまだリップシンク環境の準備ができていません。管理者に先に「ワンクリック準備」を押してもらってください",
+"ko": "이 기기는 아직 립싱크 환경이 준비되지 않았습니다. 관리자에게 먼저 \"원클릭 준비\"를 눌러 달라고 하세요"
+},
+"這個版本的模型還沒下載齊，請管理者到「一鍵準備」下載": {
+"en": "This version's models aren't fully downloaded yet. Ask an admin to download them with \"One-click setup\"",
+"ja": "このバージョンのモデルはまだすべてダウンロードされていません。管理者に「ワンクリック準備」でダウンロードしてもらってください",
+"ko": "이 버전의 모델을 아직 다 내려받지 않았습니다. 관리자에게 \"원클릭 준비\"로 내려받아 달라고 하세요"
+},
+"要先上傳人物的照片或影片": {
+"en": "Upload a portrait photo or video first",
+"ja": "先に人物の写真または動画をアップロードしてください",
+"ko": "먼저 인물 사진 또는 영상을 업로드하세요"
+},
+"要先上傳聲音": {
+"en": "Upload the audio first",
+"ja": "先に音声をアップロードしてください",
+"ko": "먼저 오디오를 업로드하세요"
+},
+"主控台帶來的執行端檔案核對不過，請更新主控台": {
+"en": "The runner file sent by the console failed verification. Update the console",
+"ja": "コンソールから送られた実行部ファイルの照合に失敗しました。コンソールを更新してください",
+"ko": "콘솔이 보낸 실행부 파일 검증에 실패했습니다. 콘솔을 업데이트하세요"
+},
+"NVIDIA驅動太舊（": {
+"en": "The NVIDIA driver is too old (",
+"ja": "NVIDIAドライバーが古すぎます（",
+"ko": "NVIDIA 드라이버가 너무 오래되었습니다("
+},
+"），要": {
+"en": "); needed:",
+"ja": "）。必要：",
+"ko": "). 필요:"
+},
+"正在準備環境，等它完成或取消": {
+"en": "Setup is in progress; wait for it to finish or cancel it",
+"ja": "環境を準備中です。完了を待つかキャンセルしてください",
+"ko": "환경을 준비하고 있습니다. 끝날 때까지 기다리거나 취소하세요"
+},
+"安裝步驟失敗（": {
+"en": "An install step failed (",
+"ja": "インストール手順が失敗しました（",
+"ko": "설치 단계 실패("
+},
+" GiB，這裡只剩": {
+"en": " GiB; free here:",
+"ja": " GiB、ここの空き：",
+"ko": " GiB, 여기 남은 공간:"
+},
+"）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去": {
+"en": "). Free up space, or in \"This machine's settings\" move the model storage location to a bigger disk; the lip-sync folder moves with it",
+"ja": "）。容量を空けるか、「このマシンの設定」でモデルの保存先を容量の大きいディスクに変えてください。リップシンクのフォルダーも一緒に移ります",
+"ko": "). 공간을 비우거나 \"이 기기 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. 립싱크 폴더도 함께 옮겨집니다"
+},
+"已經在準備了": {
+"en": "Setup is already running",
+"ja": "すでに準備中です",
+"ko": "이미 준비하고 있습니다"
+},
+"沒有在準備": {
+"en": "Setup isn't running",
+"ja": "準備中ではありません",
+"ko": "준비 중이 아닙니다"
+},
+"分塊的位置、大小或內容不對": {
+"en": "The chunk's offset, size or content is wrong",
+"ja": "分割の位置、サイズ、または内容が正しくありません",
+"ko": "조각의 위치, 크기 또는 내용이 올바르지 않습니다"
+},
+" GiB，現在只剩": {
+"en": " GiB; free now:",
+"ja": " GiB、現在の空き：",
+"ko": " GiB, 지금 남은 양:"
+},
+" GiB，產的時候會剩": {
+"en": " GiB; left while generating:",
+"ja": " GiB、生成中の残り：",
+"ko": " GiB, 생성 중 남는 양:"
+},
+" GiB（低於": {
+"en": " GiB (below the",
+"ja": " GiB（下限",
+"ko": " GiB("
+},
+" GiB底線）。統一記憶體吃爆會把整台拖死；先停掉一個模型，或改用省記憶體版、480P": {
+"en": " GiB floor). Running out of unified memory can freeze the whole machine; stop a model first, or switch to the Memory saver version or 480P",
+"ja": " GiBを下回ります）。統合メモリを使い切るとマシン全体が止まります。先にモデルを1つ停止するか、省メモリ版や480Pに切り替えてください",
+"ko": " GiB 하한 미만). 통합 메모리가 바닥나면 기기 전체가 멈춥니다. 먼저 모델 하나를 중지하거나 메모리 절약 버전 또는 480P로 바꾸세요"
+},
+"顯存不夠：480P至少要約{0} GiB可用，現在只剩{1} GiB。先停掉這張卡上的模型": {
+"en": "Not enough VRAM: 480P needs about {0} GiB free, only {1} GiB is free now. Stop the models on this GPU first",
+"ja": "VRAMが足りません：480Pには約{0} GiBの空きが必要ですが、現在は{1} GiBしかありません。先にこのGPU上のモデルを停止してください",
+"ko": "VRAM이 부족합니다: 480P에는 약 {0} GiB의 여유가 필요한데 지금 {1} GiB뿐입니다. 먼저 이 GPU의 모델을 중지하세요"
+},
+"顯存不夠：480P至少要約": {
+"en": "Not enough VRAM: 480P needs about",
+"ja": "VRAMが足りません：480Pに必要なのは約",
+"ko": "VRAM 부족: 480P에 필요한 양은 약"
+},
+"GiB可用，現在只剩": {
+"en": "GiB free; free now:",
+"ja": "GiB、現在の空き：",
+"ko": "GiB, 지금 남은 양:"
+},
+"GiB。先停掉這張卡上的模型": {
+"en": "GiB. Stop the models on this GPU first",
+"ja": "GiB。先にこのGPU上のモデルを停止してください",
+"ko": "GiB. 먼저 이 GPU의 모델을 중지하세요"
+},
+"顯存不夠：這個尺寸至少要約{0} GiB可用，現在只剩{1} GiB。先停掉這張卡上的模型，或改用480P": {
+"en": "Not enough VRAM: this size needs about {0} GiB free, only {1} GiB is free now. Stop the models on this GPU first, or switch to 480P",
+"ja": "VRAMが足りません：このサイズには約{0} GiBの空きが必要ですが、現在は{1} GiBしかありません。先にこのGPU上のモデルを停止するか、480Pに切り替えてください",
+"ko": "VRAM이 부족합니다: 이 크기에는 약 {0} GiB의 여유가 필요한데 지금 {1} GiB뿐입니다. 먼저 이 GPU의 모델을 중지하거나 480P로 바꾸세요"
+},
+"顯存不夠：這個尺寸至少要約": {
+"en": "Not enough VRAM: this size needs about",
+"ja": "VRAMが足りません：このサイズに必要なのは約",
+"ko": "VRAM 부족: 이 크기에 필요한 양은 약"
+},
+"GiB。先停掉這張卡上的模型，或改用480P": {
+"en": "GiB. Stop the models on this GPU first, or switch to 480P",
+"ja": "GiB。先にこのGPU上のモデルを停止するか、480Pに切り替えてください",
+"ko": "GiB. 먼저 이 GPU의 모델을 중지하거나 480P로 바꾸세요"
+},
+"顯存放不下整個主模型，會輪流把權重搬進顯示卡，比較慢": {
+"en": "The whole main model doesn't fit in VRAM, so weights are swapped onto the GPU in turn, which is slower",
+"ja": "主モデル全体がVRAMに収まらないため、重みを順番にGPUへ移しながら動かします。少し遅くなります",
+"ko": "주 모델 전체가 VRAM에 들어가지 않아 가중치를 번갈아 GPU로 옮기므로 느립니다"
+},
+"裁切框格式不對": {
+"en": "The crop box format is wrong",
+"ja": "切り抜き枠の形式が正しくありません",
+"ko": "자르기 상자 형식이 올바르지 않습니다"
+},
+" GiB，已中止，避免整台被拖死。請改用省記憶體版、480P，或先停掉一個模型": {
+"en": " GiB, so it was stopped to keep the whole machine from freezing. Switch to the Memory saver version or 480P, or stop a model first",
+"ja": " GiBまで減ったため、マシン全体が止まらないよう中止しました。省メモリ版や480Pに切り替えるか、先にモデルを1つ停止してください",
+"ko": " GiB까지 줄어 기기 전체가 멈추지 않도록 중단했습니다. 메모리 절약 버전이나 480P로 바꾸거나 먼저 모델 하나를 중지하세요"
+},
+"正在準備對口型的環境，等它完成": {
+"en": "Lip sync is being set up; wait for it to finish",
+"ja": "リップシンク環境を準備中です。完了をお待ちください",
+"ko": "립싱크 환경을 준비하고 있습니다. 끝날 때까지 기다리세요"
+},
+"PyTorch裝好了但用不到顯示卡（torch.cuda.is_available()是False）：": {
+"en": "PyTorch is installed but can't use the GPU (torch.cuda.is_available() is False): ",
+"ja": "PyTorchはインストールされましたがGPUを使えません（torch.cuda.is_available()がFalse）：",
+"ko": "PyTorch는 설치되었지만 GPU를 쓸 수 없습니다(torch.cuda.is_available()이 False): "
+},
+"人物畫面最大{0} MB": {
+"en": "The portrait can be at most {0} MB",
+"ja": "人物の画像は最大{0} MBです",
+"ko": "인물 화면은 최대 {0} MB입니다"
+},
+"人物畫面最大": {
+"en": "Portrait maximum:",
+"ja": "人物の画像の上限：",
+"ko": "인물 화면 최대:"
+},
+"聲音最大{0} MB": {
+"en": "The audio can be at most {0} MB",
+"ja": "音声は最大{0} MBです",
+"ko": "오디오는 최대 {0} MB입니다"
+},
+"聲音最大": {
+"en": "Audio maximum:",
+"ja": "音声の上限：",
+"ko": "오디오 최대:"
+},
+"這個上傳對不上（可能過期或順序錯了），請重新選檔": {
+"en": "This upload doesn't match (it may have expired or arrived out of order). Choose the file again",
+"ja": "このアップロードが一致しません（期限切れか順序の誤りの可能性があります）。もう一度ファイルを選んでください",
+"ko": "이 업로드가 맞지 않습니다(만료되었거나 순서가 틀렸을 수 있음). 파일을 다시 고르세요"
+},
+"這件的原始素材已經不在了": {
+"en": "This item's original material is no longer there",
+"ja": "この作品の元の素材はもうありません",
+"ko": "이 작품의 원본 소재가 더 이상 없습니다"
+},
+"尺寸要是數字": {
+"en": "The size must be a number",
+"ja": "サイズは数値で指定してください",
+"ko": "크기는 숫자여야 합니다"
+},
+" GiB可用，現在只剩": {
+"en": " GiB free; free now:",
+"ja": " GiB、現在の空き：",
+"ko": " GiB, 지금 남은 양:"
+},
+" GiB。先停掉這張卡上的模型": {
+"en": " GiB. Stop the models on this GPU first",
+"ja": " GiB。先にこのGPU上のモデルを停止してください",
+"ko": " GiB. 먼저 이 GPU의 모델을 중지하세요"
+},
+" GiB。先停掉這張卡上的模型，或改用480P": {
+"en": " GiB. Stop the models on this GPU first, or switch to 480P",
+"ja": " GiB。先にこのGPU上のモデルを停止するか、480Pに切り替えてください",
+"ko": " GiB. 먼저 이 GPU의 모델을 중지하거나 480P로 바꾸세요"
+},
+"系統記憶體不夠：載入高品質版要約{0} GiB，現在只剩{1} GiB，產的時候會剩{2} GiB（低於{3} GiB底線）；改用省記憶體版（Q4）": {
+"en": "Not enough system memory: loading the High quality version needs about {0} GiB, only {1} GiB is free now, and {2} GiB would be left while generating (below the {3} GiB floor). Switch to the Memory saver version (Q4)",
+"ja": "システムメモリが足りません：高品質版の読み込みには約{0} GiB必要ですが、現在の空きは{1} GiBで、生成中は{2} GiBしか残りません（下限{3} GiBを下回ります）。省メモリ版（Q4）に切り替えてください",
+"ko": "시스템 메모리가 부족합니다: 고품질 버전을 불러오려면 약 {0} GiB가 필요한데 지금 {1} GiB만 남아 생성 중에는 {2} GiB가 남습니다({3} GiB 하한 미만). 메모리 절약 버전(Q4)으로 바꾸세요"
+},
+"系統記憶體不夠：載入高品質版要約": {
+"en": "Not enough system memory: loading the High quality version needs about",
+"ja": "システムメモリが足りません：高品質版の読み込みに必要なのは約",
+"ko": "시스템 메모리 부족: 고품질 버전에 필요한 양은 약"
+},
+"GiB底線）；改用省記憶體版（Q4": {
+"en": "GiB floor). Switch to the Memory saver version (Q4",
+"ja": "GiB）。省メモリ版（Q4",
+"ko": "GiB 하한). 메모리 절약 버전(Q4"
+},
+"系統記憶體不夠：載入省記憶體版要約{0} GiB，現在只剩{1} GiB，產的時候會剩{2} GiB（低於{3} GiB底線）": {
+"en": "Not enough system memory: loading the Memory saver version needs about {0} GiB, only {1} GiB is free now, and {2} GiB would be left while generating (below the {3} GiB floor)",
+"ja": "システムメモリが足りません：省メモリ版の読み込みには約{0} GiB必要ですが、現在の空きは{1} GiBで、生成中は{2} GiBしか残りません（下限{3} GiBを下回ります）",
+"ko": "시스템 메모리가 부족합니다: 메모리 절약 버전을 불러오려면 약 {0} GiB가 필요한데 지금 {1} GiB만 남아 생성 중에는 {2} GiB가 남습니다({3} GiB 하한 미만)"
+},
+"系統記憶體不夠：載入省記憶體版要約": {
+"en": "Not enough system memory: loading the Memory saver version needs about",
+"ja": "システムメモリが足りません：省メモリ版の読み込みに必要なのは約",
+"ko": "시스템 메모리 부족: 메모리 절약 버전에 필요한 양은 약"
+},
+"GiB底線": {
+"en": "GiB floor",
+"ja": "GiB",
+"ko": "GiB 하한"
+},
+"sage-attention在這張卡上不能用，已改用一般注意力（慢一些）": {
+"en": "sage-attention can't be used on this GPU, so regular attention is used instead (a bit slower)",
+"ja": "このGPUではsage-attentionを使えないため、通常のアテンションに切り替えました（少し遅くなります）",
+"ko": "이 GPU에서는 sage-attention을 쓸 수 없어 일반 어텐션으로 바꿨습니다(조금 느림)"
+},
+"這台沒有裝好sage-attention，已改用一般注意力（慢一些）": {
+"en": "sage-attention isn't installed on this machine, so regular attention is used instead (a bit slower)",
+"ja": "このマシンにはsage-attentionがインストールされていないため、通常のアテンションに切り替えました（少し遅くなります）",
+"ko": "이 기기에는 sage-attention이 설치되지 않아 일반 어텐션으로 바꿨습니다(조금 느림)"
+},
+"加速LoRA套用失敗，已改成不加速（40步，慢很多）": {
+"en": "The speed-up LoRA couldn't be applied, so it switched to no speed-up (40 steps, much slower)",
+"ja": "高速化LoRAを適用できなかったため、高速化なしに切り替えました（40ステップ、かなり遅くなります）",
+"ko": "가속 LoRA를 적용하지 못해 가속 없이 바꿨습니다(40단계, 훨씬 느림)"
+},
+"步數、種子與秒數要是數字": {
+"en": "Steps, seed and seconds must be numbers",
+"ja": "ステップ数、シード、秒数は数値で指定してください",
+"ko": "단계 수, 시드, 초는 숫자여야 합니다"
+},
+"素材檔名不對": {
+"en": "The material's file name is wrong",
+"ja": "素材のファイル名が正しくありません",
+"ko": "소재 파일 이름이 올바르지 않습니다"
+},
+"人物畫面只收PNG、JPEG、WebP圖片或MP4、MOV、WebM、AVI影片": {
+"en": "The portrait must be a PNG, JPEG or WebP image or an MP4, MOV, WebM or AVI video",
+"ja": "人物の画像はPNG、JPEG、WebPの画像か、MP4、MOV、WebM、AVIの動画のみ受け付けます",
+"ko": "인물 화면은 PNG, JPEG, WebP 이미지 또는 MP4, MOV, WebM, AVI 영상만 받습니다"
+},
+"聲音只收MP3、WAV、FLAC、M4A、OGG，或有聲音的影片": {
+"en": "The audio must be MP3, WAV, FLAC, M4A or OGG, or a video with sound",
+"ja": "音声はMP3、WAV、FLAC、M4A、OGG、または音声付きの動画のみ受け付けます",
+"ko": "오디오는 MP3, WAV, FLAC, M4A, OGG 또는 소리가 있는 영상만 받습니다"
+},
+" GiB底線）；改用省記憶體版（Q4）": {
+"en": " GiB floor). Switch to the Memory saver version (Q4)",
+"ja": " GiBを下回ります）。省メモリ版（Q4）に切り替えてください",
+"ko": " GiB 하한 미만). 메모리 절약 버전(Q4)으로 바꾸세요"
+},
+" GiB底線）": {
+"en": " GiB floor)",
+"ja": " GiBを下回ります）",
+"ko": " GiB 하한 미만)"
+},
+"對口型啟動失敗：{0}": {
+"en": "Lip sync failed to start: {0}",
+"ja": "リップシンクの起動に失敗しました：{0}",
+"ko": "립싱크 시작 실패: {0}"
+},
+"對口型啟動失敗": {
+"en": "Lip sync failed to start",
+"ja": "リップシンクの起動に失敗しました",
+"ko": "립싱크 시작 실패"
+},
+"對口型結束碼{0}：{1}": {
+"en": "Lip sync exit code {0}: {1}",
+"ja": "リップシンク終了コード{0}：{1}",
+"ko": "립싱크 종료 코드 {0}: {1}"
+},
+"對口型結束碼": {
+"en": "Lip sync exit code",
+"ja": "リップシンク終了コード",
+"ko": "립싱크 종료 코드"
+},
+"對口型結束碼{0}，沒有任何輸出": {
+"en": "Lip sync exit code {0}, with no output at all",
+"ja": "リップシンク終了コード{0}、出力がまったくありません",
+"ko": "립싱크 종료 코드 {0}, 출력이 전혀 없음"
+},
+"沒有任何輸出": {
+"en": "No output at all",
+"ja": "出力がまったくありません",
+"ko": "출력이 전혀 없음"
+},
+"對口型啟動失敗：": {
+"en": "Lip sync failed to start: ",
+"ja": "リップシンクの起動に失敗しました：",
+"ko": "립싱크 시작 실패: "
+},
+"，沒有任何輸出": {
+"en": ", with no output at all",
+"ja": "、出力がまったくありません",
+"ko": ", 출력이 전혀 없음"
 }
 }

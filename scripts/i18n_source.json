@@ -12016,6 +12016,10 @@
 "pattern": false
 },
 {
+"zh": "對口型影片",
+"pattern": false
+},
+{
 "zh": "內建引擎",
 "pattern": false
 },
@@ -15705,6 +15709,526 @@
 },
 {
 "zh": "讀不到參考圖：",
+"pattern": false
+},
+{
+"zh": "自由",
+"pattern": false
+},
+{
+"zh": "自然說話",
+"pattern": false
+},
+{
+"zh": "唱歌",
+"pattern": false
+},
+{
+"zh": "主播播報",
+"pattern": false
+},
+{
+"zh": "微笑聊天",
+"pattern": false
+},
+{
+"zh": "演講",
+"pattern": false
+},
+{
+"zh": "開始準備",
+"pattern": false
+},
+{
+"zh": "下載執行環境管理工具（uv）",
+"pattern": false
+},
+{
+"zh": "下載並核對InfiniteTalk程式碼",
+"pattern": false
+},
+{
+"zh": "建立Python虛擬環境",
+"pattern": false
+},
+{
+"zh": "安裝PyTorch（CUDA版，約3 GiB）",
+"pattern": false
+},
+{
+"zh": "安裝其他套件",
+"pattern": false
+},
+{
+"zh": "安裝sage-attention加速（失敗會自動略過）",
+"pattern": false
+},
+{
+"zh": "確認PyTorch用得到顯示卡",
+"pattern": false
+},
+{
+"zh": "核對檔案雜湊",
+"pattern": false
+},
+{
+"zh": "讀取聲音",
+"pattern": false
+},
+{
+"zh": "分離人聲",
+"pattern": false
+},
+{
+"zh": "理解提示詞",
+"pattern": false
+},
+{
+"zh": "讀取人物畫面",
+"pattern": false
+},
+{
+"zh": "載入模型",
+"pattern": false
+},
+{
+"zh": "解碼影片",
+"pattern": false
+},
+{
+"zh": "合併原聲",
+"pattern": false
+},
+{
+"zh": "這台不支援對口型影片",
+"pattern": false
+},
+{
+"zh": "對口型用的是InfiniteTalk（PyTorch CUDA版），只能在NVIDIA顯示卡的Linux或Windows電腦上跑；換一台符合的機器，或在上方切到「生成影片」用內建引擎。",
+"pattern": false
+},
+{
+"zh": "模型組成",
+"pattern": false
+},
+{
+"zh": "照實列出每一個元件的來源與授權；標「中國來源」的政府案不得使用，其他用途由使用單位自行決定",
+"pattern": false
+},
+{
+"zh": "<thead><tr><th>元件</th><th>來源</th><th>授權</th><th>用途</th></tr></thead>",
+"pattern": false
+},
+{
+"zh": "準備對口型環境",
+"pattern": false
+},
+{
+"zh": "第一次用要下載執行環境與模型，全部在網頁上完成；中途取消或斷線，重按會接著下載",
+"pattern": false
+},
+{
+"zh": "顯存 {0} GiB",
+"pattern": true
+},
+{
+"zh": "顯存",
+"pattern": false
+},
+{
+"zh": "系統記憶體 {0} GiB",
+"pattern": true
+},
+{
+"zh": "管理員正在準備這台的對口型環境，完成後就能用。",
+"pattern": false
+},
+{
+"zh": "這台還沒準備好對口型影片，請管理員到這一頁按「一鍵準備」。",
+"pattern": false
+},
+{
+"zh": "自動（這台建議高品質）",
+"pattern": false
+},
+{
+"zh": "自動（這台建議省記憶體）",
+"pattern": false
+},
+{
+"zh": "高品質（fp8），共約 {0} GiB",
+"pattern": true
+},
+{
+"zh": "高品質（fp8），共約",
+"pattern": false
+},
+{
+"zh": "省記憶體（Q4），共約 {0} GiB",
+"pattern": true
+},
+{
+"zh": "省記憶體（Q4），共約",
+"pattern": false
+},
+{
+"zh": "還要下載與安裝約 {0} GiB，存放位置剩 {1} GiB。",
+"pattern": true
+},
+{
+"zh": "還要下載與安裝約",
+"pattern": false
+},
+{
+"zh": "GiB，存放位置剩",
+"pattern": false
+},
+{
+"zh": "模型都在了，只差執行環境。",
+"pattern": false
+},
+{
+"zh": "模型版本",
+"pattern": false
+},
+{
+"zh": "高品質畫面較細、要的系統記憶體較多（建議48 GiB以上）；省記憶體在32 GiB的電腦也跑得動。之後可以再下載另一份。",
+"pattern": false
+},
+{
+"zh": "存放在 {0}；空間不夠時到「這台的設定」改模型存放區，對口型的資料夾會跟著換。",
+"pattern": true
+},
+{
+"zh": "空間不夠時到「這台的設定」改模型存放區，對口型的資料夾會跟著換",
+"pattern": false
+},
+{
+"zh": "一鍵準備",
+"pattern": false
+},
+{
+"zh": "準備失敗：{0}",
+"pattern": true
+},
+{
+"zh": "準備失敗",
+"pattern": false
+},
+{
+"zh": "已取消；再按一次會接著下載",
+"pattern": false
+},
+{
+"zh": "下載模型：第 {0}／{1} 個（{2}）",
+"pattern": true
+},
+{
+"zh": "下載模型：第",
+"pattern": false
+},
+{
+"zh": "已下載 {0}／{1} GiB",
+"pattern": true
+},
+{
+"zh": "每秒 {0} MB",
+"pattern": true
+},
+{
+"zh": "還要約 {0}",
+"pattern": true
+},
+{
+"zh": "還要約",
+"pattern": false
+},
+{
+"zh": "sage-attention裝不起來，產生時會用一般注意力（慢一些）",
+"pattern": false
+},
+{
+"zh": "讀不到進度",
+"pattern": false
+},
+{
+"zh": "對口型環境準備好了",
+"pattern": false
+},
+{
+"zh": "選照片或影片",
+"pattern": false
+},
+{
+"zh": "選聲音檔",
+"pattern": false
+},
+{
+"zh": "上傳中…",
+"pattern": false
+},
+{
+"zh": "讀不到這個檔",
+"pattern": false
+},
+{
+"zh": "已上傳",
+"pattern": false
+},
+{
+"zh": "沿用上次的素材",
+"pattern": false
+},
+{
+"zh": "一張人物照片（或一段影片）＋一段聲音，嘴型會跟著聲音動，成品配上原本的聲音",
+"pattern": false
+},
+{
+"zh": "當人物畫面或聲音",
+"pattern": false
+},
+{
+"zh": "不裁切",
+"pattern": false
+},
+{
+"zh": "人物畫面",
+"pattern": false
+},
+{
+"zh": "正面、臉清楚的照片效果最好；影片會照每一段的畫面接著演。可以拖曳檔案到這頁。",
+"pattern": false
+},
+{
+"zh": "裁切（在畫面上拖一個框）",
+"pattern": false
+},
+{
+"zh": "自動分離人聲（歌曲、有背景音樂）",
+"pattern": false
+},
+{
+"zh": "已經是乾淨人聲（說話錄音）",
+"pattern": false
+},
+{
+"zh": "聲音",
+"pattern": false
+},
+{
+"zh": "MP3、WAV、FLAC、M4A，或直接用有聲音的影片",
+"pattern": false
+},
+{
+"zh": "人聲",
+"pattern": false
+},
+{
+"zh": "畫面與動作的描述（英文效果較好）；留空會用「自然說話」",
+"pattern": false
+},
+{
+"zh": "不要出現的內容（選填）；開了加速時沒有作用",
+"pattern": false
+},
+{
+"zh": "畫面大小",
+"pattern": false
+},
+{
+"zh": "480P、720P會照裁切後的比例挑最接近的尺寸；自訂會對齊16的倍數",
+"pattern": false
+},
+{
+"zh": "加速（lightx2v，4步就好，快約10倍；套不上會自動改回不加速）",
+"pattern": false
+},
+{
+"zh": "sage-attention（這張卡不能用時會自動改回一般注意力）",
+"pattern": false
+},
+{
+"zh": "只產前幾秒（0＝整段聲音）",
+"pattern": false
+},
+{
+"zh": "種子（-1＝隨機）",
+"pattern": false
+},
+{
+"zh": "高品質（fp8）",
+"pattern": false
+},
+{
+"zh": "省記憶體（Q4）",
+"pattern": false
+},
+{
+"zh": "產生對口型影片",
+"pattern": false
+},
+{
+"zh": "選了聲音後會算出要分幾段產。",
+"pattern": false
+},
+{
+"zh": "聲音太短：至少要3.3秒。",
+"pattern": false
+},
+{
+"zh": "約 {0} 秒，分 {1} 段產（每段約3秒，接著上一段的最後幾格）。",
+"pattern": true
+},
+{
+"zh": "秒，分",
+"pattern": false
+},
+{
+"zh": "段產（每段約3秒，接著上一段的最後幾格",
+"pattern": false
+},
+{
+"zh": "先選人物照片或影片",
+"pattern": false
+},
+{
+"zh": "先選聲音",
+"pattern": false
+},
+{
+"zh": "已帶回這件的素材與設定",
+"pattern": false
+},
+{
+"zh": "左邊選好人物畫面與聲音按「產生對口型影片」，進度與結果會出現在這裡；產過的都在下面的作品牆。",
+"pattern": false
+},
+{
+"zh": "產生中：第 {0}／{1} 段",
+"pattern": true
+},
+{
+"zh": "產生中：第",
+"pattern": false
+},
+{
+"zh": "段",
+"pattern": false
+},
+{
+"zh": "解碼第 {0}／{1} 段",
+"pattern": true
+},
+{
+"zh": "解碼第",
+"pattern": false
+},
+{
+"zh": "影片 {0} 秒",
+"pattern": true
+},
+{
+"zh": "共 {0} 段",
+"pattern": true
+},
+{
+"zh": "已經 {0}",
+"pattern": true
+},
+{
+"zh": "加速",
+"pattern": false
+},
+{
+"zh": "{0} 步",
+"pattern": true
+},
+{
+"zh": "種子 {0}",
+"pattern": true
+},
+{
+"zh": "花了 {0}",
+"pattern": true
+},
+{
+"zh": "花了",
+"pattern": false
+},
+{
+"zh": "到作品資料夾直接開這個檔：{0}",
+"pattern": true
+},
+{
+"zh": "到作品資料夾直接開這個檔",
+"pattern": false
+},
+{
+"zh": "對口型環境",
+"pattern": false
+},
+{
+"zh": "PyTorch {0}（CUDA {1}）・存放位置剩 {2} GiB",
+"pattern": true
+},
+{
+"zh": "存放位置剩",
+"pattern": false
+},
+{
+"zh": "高品質與省記憶體兩份都下載了；用不到的那一份可以刪掉，省下空間。",
+"pattern": false
+},
+{
+"zh": "<thead><tr><th>版本</th><th>狀態</th><th>大小</th><th></th></tr></thead>",
+"pattern": false
+},
+{
+"zh": "刪掉高品質版？",
+"pattern": false
+},
+{
+"zh": "刪掉省記憶體版？",
+"pattern": false
+},
+{
+"zh": "已下載・預設用這一份",
+"pattern": false
+},
+{
+"zh": "還沒下載",
+"pattern": false
+},
+{
+"zh": "預設用這一份",
+"pattern": false
+},
+{
+"zh": "下載這一份",
+"pattern": false
+},
+{
+"zh": "刪掉這一份",
+"pattern": false
+},
+{
+"zh": "會刪掉這台上約 {0} GiB 的模型檔，共用的檔案與執行環境不動；之後要用再下載。",
+"pattern": true
+},
+{
+"zh": "會刪掉這台上約",
+"pattern": false
+},
+{
+"zh": "GiB 的模型檔，共用的檔案與執行環境不動；之後要用再下載",
+"pattern": false
+},
+{
+"zh": "刪掉",
+"pattern": false
+},
+{
+"zh": "已刪掉",
 "pattern": false
 },
 {
@@ -19525,6 +20049,10 @@
 },
 {
 "zh": "這台的代理版本較舊，還不能附檔案給Agent；請管理者先更新這台",
+"pattern": false
+},
+{
+"zh": "主控台的安裝裡找不到對口型執行端（agent/lipsync_runner.py），請重新安裝主控台",
 "pattern": false
 },
 {
@@ -26472,6 +27000,42 @@
 "pattern": false
 },
 {
+"zh": "讀取聲音中",
+"pattern": false
+},
+{
+"zh": "分離人聲中",
+"pattern": false
+},
+{
+"zh": "理解提示詞中",
+"pattern": false
+},
+{
+"zh": "讀取人物畫面中",
+"pattern": false
+},
+{
+"zh": "載入模型中",
+"pattern": false
+},
+{
+"zh": "解碼影片中",
+"pattern": false
+},
+{
+"zh": "合併原聲中",
+"pattern": false
+},
+{
+"zh": "顯存不夠，產到一半停了：改用480P、省記憶體版，或先停掉這張卡上的其他模型",
+"pattern": false
+},
+{
+"zh": "聲音太短：至少要3.3秒",
+"pattern": false
+},
+{
 "zh": "這台的這個項目被群組鎖定，請到主控台改群組設定",
 "pattern": false
 },
@@ -26716,7 +27280,59 @@
 "pattern": false
 },
 {
-"zh": "載入模型中",
+"zh": "MeiGen-AI（美團）",
+"pattern": false
+},
+{
+"zh": "對口型轉接層與推論程式",
+"pattern": false
+},
+{
+"zh": "阿里巴巴通義萬相",
+"pattern": false
+},
+{
+"zh": "影片主模型、文字編碼器、圖像編碼器、VAE",
+"pattern": false
+},
+{
+"zh": "騰訊（TencentGameMate）",
+"pattern": false
+},
+{
+"zh": "從聲音抽出發音特徵",
+"pattern": false
+},
+{
+"zh": "lightx2v I2V 480P步數蒸餾LoRA",
+"pattern": false
+},
+{
+"zh": "ModelTC（從Wan2.1蒸餾）",
+"pattern": false
+},
+{
+"zh": "加速（40步→4步）",
+"pattern": false
+},
+{
+"zh": "量化轉檔",
+"pattern": false
+},
+{
+"zh": "Kijai（fp8與GGUF）、city96（GGUF）",
+"pattern": false
+},
+{
+"zh": "原模型Apache-2.0；Kijai的fp8 repo沒有標授權",
+"pattern": false
+},
+{
+"zh": "把主模型縮成高品質（fp8）與省記憶體（Q4）兩種版本，內容仍是Wan2.1",
+"pattern": false
+},
+{
+"zh": "從歌曲分離出人聲",
 "pattern": false
 },
 {
@@ -27449,6 +28065,126 @@
 },
 {
 "zh": "EBML 被截斷",
+"pattern": false
+},
+{
+"zh": "路徑不在對口型資料夾裡",
+"pattern": false
+},
+{
+"zh": "對口型要用NVIDIA顯示卡跑PyTorch（CUDA），這台的作業系統不支援；要Linux或Windows",
+"pattern": false
+},
+{
+"zh": "這台沒有偵測到NVIDIA顯示卡。對口型的模型只有PyTorch CUDA版，AMD、Intel與Apple的GPU都跑不動",
+"pattern": false
+},
+{
+"zh": "這是Jetson Orin（L4T R{0}）：PyTorch官方沒有給它的CUDA版，對口型裝不起來；Jetson Thor（R38以上）可以",
+"pattern": true
+},
+{
+"zh": "這是Jetson Orin（L4T R",
+"pattern": false
+},
+{
+"zh": "PyTorch官方沒有給它的CUDA版，對口型裝不起來；Jetson Thor（R38以上）可以",
+"pattern": false
+},
+{
+"zh": "{0}的運算能力是{1}，對口型要8.0以上（RTX 30系列、A系列以後）才有bf16",
+"pattern": true
+},
+{
+"zh": "的運算能力是",
+"pattern": false
+},
+{
+"zh": "對口型要8.0以上（RTX 30系列、A系列以後）才有bf16",
+"pattern": false
+},
+{
+"zh": "查不到NVIDIA驅動的版本，要{0}以上；請先安裝或更新驅動",
+"pattern": true
+},
+{
+"zh": "查不到NVIDIA驅動的版本，要",
+"pattern": false
+},
+{
+"zh": "以上；請先安裝或更新驅動",
+"pattern": false
+},
+{
+"zh": "顯存只有{0} GiB，對口型至少要8 GiB",
+"pattern": true
+},
+{
+"zh": "顯存只有",
+"pattern": false
+},
+{
+"zh": "GiB，對口型至少要8 GiB",
+"pattern": false
+},
+{
+"zh": "系統記憶體只有{0} GiB：權重放不進顯示卡的部分要放系統記憶體，建議至少16 GiB，並選省記憶體版",
+"pattern": true
+},
+{
+"zh": "系統記憶體只有",
+"pattern": false
+},
+{
+"zh": "GiB：權重放不進顯示卡的部分要放系統記憶體，建議至少16 GiB，並選省記憶體版",
+"pattern": false
+},
+{
+"zh": "{0}下載不完整（{1}／{2}位元組），重新按準備會接著下載",
+"pattern": true
+},
+{
+"zh": "下載不完整",
+"pattern": false
+},
+{
+"zh": "位元組），重新按準備會接著下載",
+"pattern": false
+},
+{
+"zh": "{0}的雜湊對不上，已刪掉；來源可能被換過或下載中途壞掉，重新按準備會重新下載",
+"pattern": true
+},
+{
+"zh": "的雜湊對不上，已刪掉；來源可能被換過或下載中途壞掉，重新按準備會重新下載",
+"pattern": false
+},
+{
+"zh": "尺寸只有480P、720P或自訂",
+"pattern": false
+},
+{
+"zh": "步數要在1～80之間",
+"pattern": false
+},
+{
+"zh": "種子要在0～2147483647之間（-1＝隨機）",
+"pattern": false
+},
+{
+"zh": "只產前幾秒要在0～{0}之間（0＝整段聲音）",
+"pattern": true
+},
+{
+"zh": "只產前幾秒要在0～",
+"pattern": false
+},
+{
+"zh": "之間（0＝整段聲音",
+"pattern": false
+},
+{
+"zh": "只產前幾秒至少要4秒",
 "pattern": false
 },
 {
@@ -29012,6 +29748,166 @@
 "pattern": false
 },
 {
+"zh": "）：PyTorch官方沒有給它的CUDA版，對口型裝不起來；Jetson Thor（R38以上）可以",
+"pattern": false
+},
+{
+"zh": "，對口型要8.0以上（RTX 30系列、A系列以後）才有bf16",
+"pattern": false
+},
+{
+"zh": "NVIDIA驅動太舊（{0}），要{1}以上；請先更新驅動",
+"pattern": true
+},
+{
+"zh": "NVIDIA驅動太舊",
+"pattern": false
+},
+{
+"zh": "要",
+"pattern": false
+},
+{
+"zh": "以上；請先更新驅動",
+"pattern": false
+},
+{
+"zh": " GiB，對口型至少要8 GiB",
+"pattern": false
+},
+{
+"zh": "顯存不到12 GiB：建議用480P，720P會很慢或放不下",
+"pattern": false
+},
+{
+"zh": " GiB：權重放不進顯示卡的部分要放系統記憶體，建議至少16 GiB，並選省記憶體版",
+"pattern": false
+},
+{
+"zh": "版本只有fp8（高品質）、q4（省記憶體）或auto（自動）",
+"pattern": false
+},
+{
+"zh": "要刪哪一份：fp8或q4",
+"pattern": false
+},
+{
+"zh": "正在產對口型影片，等它完成或取消",
+"pattern": false
+},
+{
+"zh": "下載不完整（",
+"pattern": false
+},
+{
+"zh": "安裝步驟失敗（{0}結束碼{1}）：",
+"pattern": true
+},
+{
+"zh": "安裝步驟失敗",
+"pattern": false
+},
+{
+"zh": "這台的處理器架構沒有對應的執行環境（要x86_64，Linux另支援aarch64）",
+"pattern": false
+},
+{
+"zh": "磁碟空間不夠：還要下載與安裝約{0} GiB，這裡只剩{1} GiB（{2}）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去",
+"pattern": true
+},
+{
+"zh": "磁碟空間不夠：還要下載與安裝約",
+"pattern": false
+},
+{
+"zh": "GiB，這裡只剩",
+"pattern": false
+},
+{
+"zh": "請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去",
+"pattern": false
+},
+{
+"zh": "上傳的種類只有人物畫面（media）與聲音（audio）",
+"pattern": false
+},
+{
+"zh": "沒有這個上傳",
+"pattern": false
+},
+{
+"zh": "上傳的檔案不見了，請重新選檔",
+"pattern": false
+},
+{
+"zh": "檔案超過20 MB，不在網頁上預覽",
+"pattern": false
+},
+{
+"zh": "自訂尺寸的寬高要在256～1920之間",
+"pattern": false
+},
+{
+"zh": "記憶體不夠：產對口型要約{0} GiB，現在只剩{1} GiB，產的時候會剩{2} GiB（低於{3} GiB底線）。統一記憶體吃爆會把整台拖死；先停掉一個模型，或改用省記憶體版、480P",
+"pattern": true
+},
+{
+"zh": "記憶體不夠：產對口型要約",
+"pattern": false
+},
+{
+"zh": "GiB，現在只剩",
+"pattern": false
+},
+{
+"zh": "GiB，產的時候會剩",
+"pattern": false
+},
+{
+"zh": "GiB（低於",
+"pattern": false
+},
+{
+"zh": "GiB底線）。統一記憶體吃爆會把整台拖死；先停掉一個模型，或改用省記憶體版、480P",
+"pattern": false
+},
+{
+"zh": "之間（0＝整段聲音）",
+"pattern": false
+},
+{
+"zh": "裁切框超出畫面",
+"pattern": false
+},
+{
+"zh": "產的時候系統記憶體只剩{0} GiB，已中止，避免整台被拖死。請改用省記憶體版、480P，或先停掉一個模型",
+"pattern": true
+},
+{
+"zh": "GiB，已中止，避免整台被拖死。請改用省記憶體版、480P，或先停掉一個模型",
+"pattern": false
+},
+{
+"zh": "這台還沒準備好對口型的環境，請管理者先按「一鍵準備」",
+"pattern": false
+},
+{
+"zh": "這個版本的模型還沒下載齊，請管理者到「一鍵準備」下載",
+"pattern": false
+},
+{
+"zh": "要先上傳人物的照片或影片",
+"pattern": false
+},
+{
+"zh": "要先上傳聲音",
+"pattern": false
+},
+{
+"zh": "主控台帶來的執行端檔案核對不過，請更新主控台",
+"pattern": false
+},
+{
 "zh": "需要 Bearer 權杖",
 "pattern": false
 },
@@ -29684,15 +30580,7 @@
 "pattern": false
 },
 {
-"zh": "GiB，現在只剩",
-"pattern": false
-},
-{
 "zh": "GiB，載下去會剩",
-"pattern": false
-},
-{
-"zh": "GiB（低於",
 "pattern": false
 },
 {
@@ -30264,10 +31152,6 @@
 "pattern": false
 },
 {
-"zh": "GiB，產的時候會剩",
-"pattern": false
-},
-{
 "zh": "系統記憶體不足：要約 {0} GiB，現在只剩 {1} GiB，產的時候會剩 {2} GiB（低於 {3} GiB 底線{4}）",
 "pattern": true
 },
@@ -30333,6 +31217,102 @@
 },
 {
 "zh": "參考圖不見了",
+"pattern": false
+},
+{
+"zh": "NVIDIA驅動太舊（",
+"pattern": false
+},
+{
+"zh": "），要",
+"pattern": false
+},
+{
+"zh": "正在準備環境，等它完成或取消",
+"pattern": false
+},
+{
+"zh": "安裝步驟失敗（",
+"pattern": false
+},
+{
+"zh": " GiB，這裡只剩",
+"pattern": false
+},
+{
+"zh": "）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去",
+"pattern": false
+},
+{
+"zh": "已經在準備了",
+"pattern": false
+},
+{
+"zh": "沒有在準備",
+"pattern": false
+},
+{
+"zh": "分塊的位置、大小或內容不對",
+"pattern": false
+},
+{
+"zh": " GiB，現在只剩",
+"pattern": false
+},
+{
+"zh": " GiB，產的時候會剩",
+"pattern": false
+},
+{
+"zh": " GiB（低於",
+"pattern": false
+},
+{
+"zh": " GiB底線）。統一記憶體吃爆會把整台拖死；先停掉一個模型，或改用省記憶體版、480P",
+"pattern": false
+},
+{
+"zh": "顯存不夠：480P至少要約{0} GiB可用，現在只剩{1} GiB。先停掉這張卡上的模型",
+"pattern": true
+},
+{
+"zh": "顯存不夠：480P至少要約",
+"pattern": false
+},
+{
+"zh": "GiB可用，現在只剩",
+"pattern": false
+},
+{
+"zh": "GiB。先停掉這張卡上的模型",
+"pattern": false
+},
+{
+"zh": "顯存不夠：這個尺寸至少要約{0} GiB可用，現在只剩{1} GiB。先停掉這張卡上的模型，或改用480P",
+"pattern": true
+},
+{
+"zh": "顯存不夠：這個尺寸至少要約",
+"pattern": false
+},
+{
+"zh": "GiB。先停掉這張卡上的模型，或改用480P",
+"pattern": false
+},
+{
+"zh": "顯存放不下整個主模型，會輪流把權重搬進顯示卡，比較慢",
+"pattern": false
+},
+{
+"zh": "裁切框格式不對",
+"pattern": false
+},
+{
+"zh": " GiB，已中止，避免整台被拖死。請改用省記憶體版、480P，或先停掉一個模型",
+"pattern": false
+},
+{
+"zh": "正在準備對口型的環境，等它完成",
 "pattern": false
 },
 {
@@ -31164,6 +32144,94 @@
 "pattern": false
 },
 {
+"zh": "PyTorch裝好了但用不到顯示卡（torch.cuda.is_available()是False）：",
+"pattern": false
+},
+{
+"zh": "人物畫面最大{0} MB",
+"pattern": true
+},
+{
+"zh": "人物畫面最大",
+"pattern": false
+},
+{
+"zh": "聲音最大{0} MB",
+"pattern": true
+},
+{
+"zh": "聲音最大",
+"pattern": false
+},
+{
+"zh": "這個上傳對不上（可能過期或順序錯了），請重新選檔",
+"pattern": false
+},
+{
+"zh": "這件的原始素材已經不在了",
+"pattern": false
+},
+{
+"zh": "尺寸要是數字",
+"pattern": false
+},
+{
+"zh": " GiB可用，現在只剩",
+"pattern": false
+},
+{
+"zh": " GiB。先停掉這張卡上的模型",
+"pattern": false
+},
+{
+"zh": " GiB。先停掉這張卡上的模型，或改用480P",
+"pattern": false
+},
+{
+"zh": "系統記憶體不夠：載入高品質版要約{0} GiB，現在只剩{1} GiB，產的時候會剩{2} GiB（低於{3} GiB底線）；改用省記憶體版（Q4）",
+"pattern": true
+},
+{
+"zh": "系統記憶體不夠：載入高品質版要約",
+"pattern": false
+},
+{
+"zh": "GiB底線）；改用省記憶體版（Q4",
+"pattern": false
+},
+{
+"zh": "系統記憶體不夠：載入省記憶體版要約{0} GiB，現在只剩{1} GiB，產的時候會剩{2} GiB（低於{3} GiB底線）",
+"pattern": true
+},
+{
+"zh": "系統記憶體不夠：載入省記憶體版要約",
+"pattern": false
+},
+{
+"zh": "GiB底線",
+"pattern": false
+},
+{
+"zh": "sage-attention在這張卡上不能用，已改用一般注意力（慢一些）",
+"pattern": false
+},
+{
+"zh": "這台沒有裝好sage-attention，已改用一般注意力（慢一些）",
+"pattern": false
+},
+{
+"zh": "加速LoRA套用失敗，已改成不加速（40步，慢很多）",
+"pattern": false
+},
+{
+"zh": "步數、種子與秒數要是數字",
+"pattern": false
+},
+{
+"zh": "素材檔名不對",
+"pattern": false
+},
+{
 "zh": "連不到模型服務：{0}",
 "pattern": true
 },
@@ -31568,6 +32636,46 @@
 "pattern": false
 },
 {
+"zh": "人物畫面只收PNG、JPEG、WebP圖片或MP4、MOV、WebM、AVI影片",
+"pattern": false
+},
+{
+"zh": "聲音只收MP3、WAV、FLAC、M4A、OGG，或有聲音的影片",
+"pattern": false
+},
+{
+"zh": " GiB底線）；改用省記憶體版（Q4）",
+"pattern": false
+},
+{
+"zh": " GiB底線）",
+"pattern": false
+},
+{
+"zh": "對口型啟動失敗：{0}",
+"pattern": true
+},
+{
+"zh": "對口型啟動失敗",
+"pattern": false
+},
+{
+"zh": "對口型結束碼{0}：{1}",
+"pattern": true
+},
+{
+"zh": "對口型結束碼",
+"pattern": false
+},
+{
+"zh": "對口型結束碼{0}，沒有任何輸出",
+"pattern": true
+},
+{
+"zh": "沒有任何輸出",
+"pattern": false
+},
+{
 "zh": "連不到模型服務：",
 "pattern": false
 },
@@ -31717,6 +32825,14 @@
 },
 {
 "zh": "聲音整段推到滿格（平均 ",
+"pattern": false
+},
+{
+"zh": "對口型啟動失敗：",
+"pattern": false
+},
+{
+"zh": "，沒有任何輸出",
 "pattern": false
 },
 {

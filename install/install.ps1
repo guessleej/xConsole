@@ -213,6 +213,7 @@ foreach ($f in 'xconsole_server.py', 'tls.py', 'agentlink.py', 'userchan.py', 'm
 }
 Copy-Item -Force (Join-Path $SRC 'console\static\*') (Join-Path $dir 'static')
 Copy-Item -Force (Join-Path $SRC 'agent\xconsole_agent.py') (Join-Path $dir 'agent\xconsole_agent.py')
+Copy-Item -Force (Join-Path $SRC 'agent\lipsync_runner.py') (Join-Path $dir 'agent\lipsync_runner.py')
 Copy-Item -Force (Join-Path $SRC 'agent\xconsole_agent.py') (Join-Path $dir 'xconsole_agent.py')
 Copy-Item -Force (Join-Path $SRC 'requirements.txt') (Join-Path $dir 'requirements.txt')
 Copy-Item -Force (Join-Path $SRC 'VERSION') (Join-Path $dir 'VERSION')
