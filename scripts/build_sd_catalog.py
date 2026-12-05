@@ -2,7 +2,7 @@
 """產生隨附的畫圖與影片推薦清單 console/sd_catalog_default.json。
 
 每個元件的檔案與大小用代理的 hf_tree 從 Hugging Face 的檔案清單讀（不下載），跟網頁上「從 Hugging Face 重新讀取」
-走同一段程式。這裡只寫人看的欄位與元件組成。照 LocModel 放入所有模型；中國來源（含文字編碼器、VAE，
+走同一段程式。這裡只寫人看的欄位與元件組成。放入所有熱門模型；中國來源（含文字編碼器、VAE，
 例 FLUX.2 klein 的 Qwen3）照列，畫面標「中國來源・政府案不可用」。
 
 用法（要能連 Hugging Face）：python3 -I scripts/build_sd_catalog.py
@@ -28,7 +28,7 @@ QWEN_VL = {"role": "llm", "repo": "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF", "p
 H3_PARTS = [{"role": "llm", "repo": "unsloth/MiniMax-H3-GGUF", "path": "qwen3vl_32b_minimax_h3-Q4_K_M.gguf"},
             {"role": "vae", "repo": "unsloth/MiniMax-H3-GGUF", "path": "vae/minimax_h3_video_vae_fp16.safetensors"},
             {"role": "audio_vae", "repo": "unsloth/MiniMax-H3-GGUF", "path": "vae/minimax_h3_audio_vae_fp32.safetensors"}]
-# 順序、說法照 LocModel 的「畫圖 / 影片模型」頁（畫圖 5 顆＋影片 6 顆），再加原本就有的三顆
+# 畫圖 5 顆＋影片 6 顆，再加原本就有的三顆
 # 參數照 stable-diffusion.cpp 的 docs/（z_image、qwen_image、qwen_image_edit、flux2、wan、minimax_h3、ltx2）
 SEED = [
     {"repo": "leejet/Z-Image-Turbo-GGUF", "title": "Z-Image Turbo", "kind": "image", "vendor": "阿里通義",

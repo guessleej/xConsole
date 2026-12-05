@@ -1,4 +1,4 @@
-# 桌面版安裝檔（照 LocModel：點兩下就裝好，不用系統管理員、不用先裝 Python）
+# 桌面版安裝檔（點兩下就裝好，不用系統管理員、不用先裝 Python）
 # - Windows：xConsole_<版本>_x64-setup.exe（NSIS，裝在使用者自己的 AppData，開始功能表與桌面捷徑、可從「應用程式」解除安裝）
 # - macOS：xConsole_<版本>_aarch64.dmg
 # - Linux：.AppImage 與 .deb

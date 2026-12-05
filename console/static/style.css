@@ -889,7 +889,7 @@ td.nowrap, .nowrap { white-space: nowrap; }
 .check-row.disabled { opacity: .55; cursor: not-allowed; }
 pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size: 14px; white-space: pre-wrap; }
 
-/* ---- 推薦模型（參考 LocModel：先讀懂這台 → 推薦 → 一鍵下載 → 換上）
+/* ---- 推薦模型（先讀懂這台 → 推薦 → 一鍵下載 → 換上）
    分層只靠底色，不加框線、不加色條。 */
 .chip.ok { background: rgba(46, 125, 50, .13); color: var(--ok); }
 .chip.idle { background: rgba(22, 32, 42, .06); color: var(--ink-3); }
@@ -940,7 +940,7 @@ pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size:
 }
 
 .rec-for { align-items: center; margin-bottom: 12px; }
-/* 推薦清單照 LocModel：上面一排圓角篩選，下面一個圓角容器、一列一顆、列間細分隔。
+/* 推薦清單：上面一排圓角篩選，下面一個圓角容器、一列一顆、列間細分隔。
    清單在容器內捲（全域規則：頁面不准無限往下長），容器高度撐到視窗底，看起來跟整頁捲一樣 */
 .rec-wrap > p { margin-top: 10px; }
 .chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
@@ -1500,7 +1500,7 @@ input.switch:checked::after { transform: translateX(18px); }
 .modal .small, .modal .note, .modal label.field { overflow-wrap: anywhere; }
 .modal .form-row > * { min-width: 0; }
 
-/* 畫圖／影片模型分頁（照 LocModel）：說明列、「先安裝引擎」橫幅、畫圖與影片兩區，各一個圓角清單 */
+/* 畫圖／影片模型分頁：說明列、「先安裝引擎」橫幅、畫圖與影片兩區，各一個圓角清單 */
 .sd-intro { display: flex; align-items: center; gap: 12px; }
 .sd-intro > .small { line-height: 1.7; }
 .sd-engine {

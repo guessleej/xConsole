@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""監測與執行頁的即時數字（LocModel 3.6.2比對5.2每天#1～#3、#18、#19）。驗：
+"""監測與執行頁的即時數字。驗：
 - CPU使用率：Linux讀/proc/stat兩次相減、Windows的GetSystemTimes同一套算法、讀不到回None、本機真的讀得到
 - 記憶體種類：dmidecode、Windows的SMBIOS代碼、macOS的system_profiler、焊在板上的統一記憶體照型號表
 - /live只讀、每個欄位帶狀態與記憶體；主控台的檢視帳號看得到、使用者看不到
