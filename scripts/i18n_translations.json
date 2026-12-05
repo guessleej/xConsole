@@ -5524,6 +5524,11 @@
 "ja": "リンクを解除（フォルダ自体はそのまま）",
 "ko": "연결 해제(폴더 자체는 그대로)"
 },
+"受限地區需另行採購授權": {
+"en": "A separate license must be purchased in restricted regions.",
+"ja": "対象外の地域では別途ライセンスの購入が必要です。",
+"ko": "제한 지역에서는 라이선스를 별도로 구매해야 합니다."
+},
 "只刪掉這個情境，服務目前的設定不會變。": {
 "en": "Only this profile is deleted; the service's current settings won't change.",
 "ja": "このプロファイルだけを削除します。サービスの現在の設定は変わりません。",

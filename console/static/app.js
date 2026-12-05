@@ -2351,7 +2351,12 @@ function sdRow(n, rec, it, redraw, toGen) {
       b.disabled = !p.fits_disk;
       b.title = !p.fits_disk ? "存放區空間不夠（另需保留 10 GiB）" : lv === "no" ? "這台記憶體不夠，下載了也跑不動" : "";
       b.onclick = () => sdModelDownload(n, rec, it, p);
-      act.appendChild(b);
+      if (it.excluded_regions?.length) {
+        const group = el("div");
+        group.appendChild(b);
+        group.appendChild(el("div", "small muted", "受限地區需另行採購授權"));
+        act.appendChild(group);
+      } else act.appendChild(b);
     }
     row.appendChild(act);
   };
@@ -2370,7 +2375,7 @@ function sdModelDownload(n, rec, it, p) {
   d.appendChild(el("p", "small muted", `${p.place}，產圖時要約 ${fmt(p.need_gib, 0)} GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列按「去畫圖」或「去產影片」。`));
   if (it.excluded_regions?.length) {
     const w = sdRegionNote(it.excluded_regions, "note warn sd-region");
-    w.appendChild(el("span", null, "所在地區或用途在這些範圍內的，請先確認授權再下載。"));
+    w.appendChild(el("span", null, "受限地區需另行採購授權"));
     d.appendChild(w);
   }
   if (it.engine_old) d.appendChild(el("p", "note warn", `這台的畫圖引擎是master-${rec.sd_build}，這顆要master-${it.min_build}以上：可以先下載，產生前要先更新畫圖引擎。`));
