@@ -221,7 +221,7 @@ def main():
     case("  DGX Spark：專家全部留映射記憶體，只有共用部分常駐", (p2.get("tiered"), p2["cpu_moe"]), (True, MOE["expert_layers"]))
     tiny_vram = state("discrete", 400, floors={"ram": 8, "vram": 2}, ram={"total_gib": 64}, gpus=[{"id": "0", "total_gib": 6}])
     pt = R.plan_quant(R.capacity(tiny_vram), DENSE, big)
-    case("32K 的 KV 放不進顯示卡：先把上下文縮到 8K，再用硬碟跑（跟 LocModel 一樣，不直接說不行）", (pt["level"], pt["ctx"]), ("disk", 8192))
+    case("32K 的 KV 放不進顯示卡：先把上下文縮到 8K，再用硬碟跑（不直接說不行）", (pt["level"], pt["ctx"]), ("disk", 8192))
     no_vram = state("discrete", 400, floors={"ram": 8, "vram": 2}, ram={"total_gib": 64}, gpus=[{"id": "0", "total_gib": 2.5}])
     case("  連 8K 的 KV 與計算緩衝都放不進顯示卡：才說放不下", R.plan_quant(R.capacity(no_vram), DENSE, big)["level"], "no")
     case("只能用硬碟跑時，建議下載最快的那個量化（一般人的電腦也要跑得起來）", R.pick([slow_disk, fast_disk])["stem"], fast_disk["stem"])
@@ -269,7 +269,7 @@ def main():
     case("標籤可用頓號分隔", (err, f["tags"]), (None, ["繁中", "看圖"]))
     with open(os.path.join(HERE, "catalog_default.json"), encoding="utf-8") as fh:
         default = json.load(fh)
-    # 這是給一般人用的軟體，推薦清單放進所有熱門模型（含中國來源，只標示不遮蔽）；但非中國來源的選擇要比 LocModel 多
+    # 這是給一般人用的軟體，推薦清單放進所有熱門模型（含中國來源，只標示不遮蔽）；非中國來源的選擇也要夠多
     cn = [e["repo"] for e in default if R.is_cn(e)]
     case("隨附的推薦清單含中國來源，且檔頭或名稱都判得出來",
          bool(cn) and all((e.get("profile") or {}).get("cn_origin") for e in default if e["repo"] in cn), True)

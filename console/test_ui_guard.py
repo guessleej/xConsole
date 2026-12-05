@@ -4,8 +4,9 @@
 1. 含輸入欄位的彈窗不准點背景關閉（欄位內拖曳選字、滑鼠在窗外放開，整張表單就蒸發）。
 2. Enter 送出要擋中文輸入法組字（注音選字的 Enter 不能被當成送出）。
 3. 自動更新不准讓畫面抖：定時重畫不播進場動畫、不整頁清空重建（2026-10-22 模型庫每 3 秒、總覽每 15 秒閃一次）。
-4. 頂層導覽照使用者動線排（docs/WORKFLOW.md，2026-11-06 參考 LocModel 改版）：概覽 → 模型 → 執行 → 對話…，設定最後，
+4. 頂層導覽照使用者動線排（docs/WORKFLOW.md）：概覽 → 模型 → 執行 → 對話…，設定最後，
    最多八格；模型是頂層的一區，不准再藏到某台機器的第二列（2026-10-25 踩過）。
+5. 公開儲存庫不提別家產品的名稱。
 跑法：python3 test_ui_guard.py（不需要任何套件）
 """
 import os
@@ -128,5 +129,21 @@ check("中國來源標籤一律走 cnChip()，不在各頁自己寫", not chips,
 check("cnChip() 是紅底 .chip.cn", "function cnChip()" in JS and bool(re.search(r"\.chip\.cn\s*\{[^}]*background:\s*#b01010", CSS)))
 check("群組總覽與群組設定都標中國來源", "g.cn_models" in JS and JS.count("modelChips(") >= 3)
 
+# ---- 公開儲存庫不提別家產品的名稱（程式、註解、文件、翻譯都算）
+import subprocess  # noqa: E402
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_NAME = re.compile("loc[ _-]?" + "model", re.I)
+_files = [f for f in subprocess.run(["git", "ls-files"], cwd=_ROOT, capture_output=True, text=True).stdout.splitlines()
+          if os.path.isfile(os.path.join(_ROOT, f))]
+hits = [f for f in _files if _NAME.search(f)]
+for f in _files:
+    try:
+        if _NAME.search(open(os.path.join(_ROOT, f), encoding="utf-8").read()):
+            hits.append(f)
+    except (OSError, UnicodeDecodeError):
+        pass
+check("儲存庫裡沒有別家產品的名稱", _files and not hits, hits[:5])
+
 print("\n全部通過" if OK else "\n有項目失敗")
+
 sys.exit(0 if OK else 1)

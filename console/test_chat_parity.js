@@ -1,4 +1,4 @@
-// 對話頁對齊LocModel 3.6.2（比對5.2每天#4、#5、#15～#17）：跑法 node console/test_chat_parity.js
+// 對話頁每天會碰到的幾項：跑法 node console/test_chat_parity.js
 // 實際執行 chat.js 的產圖判斷與 highlight.js，不是只掃字串
 const fs = require("fs");
 const path = require("path");
@@ -93,7 +93,7 @@ check("生成中顯示即時速度，答完換成正式統計；最近一次速�
   chat.includes("reply.live = `${n} tokens・") && chat.includes("else if (!final && m.live)") && chat.includes("S.lastTps = { ...(S.lastTps || {})"));
 check("對話頁的模型選單列出已下載的模型，選了就載入（只給維運與管理員）",
   chat.includes("if (canOperate() && ln?.online)") && chat.includes("o.value = `load:${m.id}`") && chat.includes('sel.value.startsWith("load:")'));
-check("畫圖／影片模式送出後不自動關掉（每句都產圖，跟LocModel一樣）", !chat.includes('if (cur.mode !== "chat") { cur.mode = "chat"; syncMode(); }'));
+check("畫圖／影片模式送出後不自動關掉（每句都產圖）", !chat.includes('if (cur.mode !== "chat") { cur.mode = "chat"; syncMode(); }'));
 check("改上一張圖要存來源，重新產生時拿得到原圖", chat.includes("base: { node: base.node, job: base.job }") && chat.includes("else if (m.gen.edit && m.gen.base)"));
 
 console.log(ok ? "\n全部通過" : "\n有項目失敗");

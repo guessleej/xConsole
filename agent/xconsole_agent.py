@@ -419,7 +419,7 @@ def floors(machine):
     base = dict(DEFAULT_FLOORS.get(machine.get("memory_model"), DEFAULT_FLOORS["discrete"]))
     if machine.get("memory_model") in ("unified_single", "discrete"):
         # 預設底線是照大機器定的（DGX Spark 120 GB 留 12 GB）。記憶體小的機器（32 GB 筆電）照比例留，
-        # 至少 4 GB（LocModel 也是保留 4 GB 給系統）；AI 395 切兩塊的那條是實測出來的，不縮
+        # 至少 4 GB（一般桌面軟體也是保留 4 GB 給系統）；AI 395 切兩塊的那條是實測出來的，不縮
         try:
             total = float(ram_pool().get("total_gib") or 0)
         except Exception:  # noqa: BLE001
@@ -5078,7 +5078,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
             verdict = admit(slot_id, extra_free=(ov, orr), reclaim_cards=card_split(old_v, old.get("gpu_ids"), cards))
     auto_ctx = None
     if not verdict["allow"] and not force and ctx is None:
-        # 使用者沒指定上下文：跟 LocModel 一樣先把上下文縮短再試（一般對話 8K 夠用），不要直接說放不下
+        # 使用者沒指定上下文：先把上下文縮短再試（一般對話 8K 夠用），不要直接說放不下
         for c in (16384, 8192):
             if c >= want_ctx:
                 continue
@@ -6782,7 +6782,7 @@ def _build_run(st, pre, log, kind="llama"):
 
 # ---- Windows：推理引擎要的系統元件與看得懂的錯誤
 # llama.cpp／stable-diffusion.cpp的Windows版要Visual C++執行階段（CPU版另外要OpenMP的vcomp140.dll）。
-# 新裝的Windows常常沒有，引擎直接起不來（結束碼0xC0000135，沒有任何訊息）。LocModel這類一鍵安裝的軟體都自己帶著：
+# 新裝的Windows常常沒有，引擎直接起不來（結束碼0xC0000135，沒有任何訊息）。一鍵安裝的軟體都自己帶著：
 # 桌面版把這幾個檔放在payload/runtime/（建置時從建置機的System32抄，微軟允許隨程式散布），這裡在系統沒有時補進引擎資料夾。
 WIN_CRT = ("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll",
            "msvcp140_atomic_wait.dll", "msvcp140_codecvt_ids.dll", "concrt140.dll", "vcomp140.dll")
@@ -7623,7 +7623,7 @@ def data_bases():
     if OS == "darwin":
         return [HOME, *(m for m, _ in _mounts() if m.startswith("/Volumes/"))]
     if OS == "windows":
-        # 系統碟也可以（C:\AI-Models 這種常見放法，LocModel 的預設就是它），但系統資料夾、整個使用者資料夾、AppData 由 check_root 擋；
+        # 系統碟也可以（C:\AI-Models 這種常見放法），但系統資料夾、整個使用者資料夾、AppData 由 check_root 擋；
         # 其他固定磁碟整顆都可以（D:\models）
         sysd = os.environ.get("SystemDrive", "C:").upper().rstrip("\\") + "\\"
         return [HOME, sysd, *(m for m, _ in _mounts() if not m.upper().startswith(sysd[:2]))]
@@ -7697,7 +7697,7 @@ def check_root(raw):
 
 
 def known_model_dirs():
-    """別的程式常把 GGUF 放的地方：LM Studio、自己建的 models 資料夾、LocModel 的預設 C:\\AI-Models。"""
+    """別的程式常把 GGUF 放的地方：LM Studio、自己建的 models 資料夾、常見的 C:\\AI-Models。"""
     c = [os.path.join(HOME, ".lmstudio", "models"), os.path.join(HOME, ".cache", "lm-studio", "models"),
          os.path.join(HOME, "models"), os.path.join(HOME, "AI-Models")]
     if OS == "windows":

@@ -106,7 +106,7 @@ jobs:
         run: cd console && python test_sd.py
       - name: 畫圖影片作品（作品資料夾不跳脫、能力標記、表單記憶、作品牆分批取代、全螢幕檢視器）
         run: cd console && python test_gallery.py
-      - name: 補齊 LocModel 差距（Intel、SSD、引擎續傳與匯入、參考圖與多張）
+      - name: 補齊功能差距（Intel、SSD、引擎續傳與匯入、參考圖與多張）
         run: cd agent && python test_gaps.py
       - name: 對話附件抽文字（獨立行程、壓縮炸彈、逾時）
         run: cd console && python test_extract.py
@@ -150,7 +150,7 @@ jobs:
         run: python test/test_gateway.py
       - name: 操作電腦與 Hugging Face 令牌（每步允許、拒絕、這次都允許、打危險指令仍逐次問、步數上限、令牌加密與自動帶上）
         run: cd console && python test_computer.py
-      - name: 對齊 LocModel（自訂啟動引數白名單、MoE 依張量分層、內顯、手動指定顯示卡、鏡像不送令牌、連結資料夾、實測校正）
+      - name: 功能補齊（自訂啟動引數白名單、MoE 依張量分層、內顯、手動指定顯示卡、鏡像不送令牌、連結資料夾、實測校正）
         run: cd agent && python test_parity.py
       - name: 用硬碟執行（分層、准入、看門狗、擋關映射的引數、實際換模型）
         run: cd agent && python test_load_disk.py
@@ -170,7 +170,7 @@ jobs:
         run: cd console && python test_desktop.py
       - name: 對話回答的 Markdown 排版（標題、清單、表格、連結只收 http／https、不用 innerHTML）
         run: node console/test_markdown.js
-      - name: 對話頁對齊LocModel 3.6.2（明講才產圖、接著改上一張、尺寸與秒數、語法高亮、已下載的模型直接載入）
+      - name: 對話頁功能補齊（明講才產圖、接著改上一張、尺寸與秒數、語法高亮、已下載的模型直接載入）
         run: node console/test_chat_parity.js
       - name: 對話頁多張附圖、工具步驟、中斷原因與全域（拖檔、欄寬、外觀、簡體中文）
         run: node console/test_chat_batch6.js
