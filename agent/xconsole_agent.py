@@ -9225,6 +9225,17 @@ def sd_candidates():
     return out
 
 
+def sd_cli_build(exe):
+    """sd-cli 是哪一版（master-<編號>）：從安裝資料夾的名稱讀；手動匯入或自己指定的路徑讀不出來回 None。"""
+    m = re.search(r"master-(\d+)", exe or "")
+    return int(m.group(1)) if m else None
+
+
+def sd_engine_old(min_build, build):
+    """與主控台 recommend.sd_engine_old 相同：讀不出版本就不擋。"""
+    return bool(min_build and build and build < min_build)
+
+
 def sd_cli_exe(reg=None):
     """用哪支 sd-cli：管理者在「這台的設定」指定的優先，否則挑版本最新的那支。"""
     reg = reg or registry()
@@ -9268,6 +9279,110 @@ def _sd_have(root, p):
     return os.path.isfile(f) and os.path.getsize(f) == p["size"]
 
 
+# ComfyUI-GGUF 的轉檔工具把第一維不是 256 倍數的張量攤平成一維，原本的形狀另存在 comfy.gguf.orig_shape.<名稱>；
+# sd.cpp 不認這個欄位，照攤平的形狀載入就對不上（例：Abiray/Sulphur-3-GGUF 有 57 個這樣的 F32 張量）。
+# F32／F16／BF16 攤平前後的位元組完全一樣，只要把檔頭的形狀改回去：拿掉那幾個欄位、空出來的長度用一個字串欄位補滿，
+# 檔頭長度不變，權重起點與每個張量的 offset 都不動，只改寫檔案開頭幾 KB，不必多一份幾十 GiB 的磁碟空間。
+SD_COMFY_SHAPE = "comfy.gguf.orig_shape."
+SD_GGUF_PLAIN = (0, 1, 30)                 # F32、F16、BF16：沒有分塊，改形狀不動資料
+SD_GGUF_PAD = "xconsole.comfy_unfolded"
+_GGUF_SCALAR = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+_GGUF_INT = {0: "B", 1: "b", 2: "H", 3: "h", 4: "I", 5: "i", 10: "Q", 11: "q"}
+
+
+def _gguf_skip(f, t):
+    if t in _GGUF_SCALAR:
+        f.seek(_GGUF_SCALAR[t], 1)
+    elif t == 8:
+        n, = struct.unpack("<Q", f.read(8))
+        f.seek(n, 1)
+    elif t == 9:
+        et, cnt = struct.unpack("<IQ", f.read(12))
+        if et in _GGUF_SCALAR:
+            f.seek(_GGUF_SCALAR[et] * cnt, 1)
+        else:
+            for _ in range(cnt):
+                _gguf_skip(f, et)
+    else:
+        raise ValueError(f"檔頭有不認得的欄位型別 {t}")
+
+
+def _gguf_header(f):
+    """檔頭：回 (版本, [(key, 起點, 終點, 原本的形狀或 None)], [(名稱, 形狀, 型別, offset)], 檔頭結尾)。
+    形狀照 GGUF 的寫法（最快變動的維度在前），ComfyUI 存的是 PyTorch 的順序，這裡已經反過來。"""
+    if f.read(4) != b"GGUF":
+        raise ValueError("不是 GGUF 檔")
+    ver, n_t, n_kv = struct.unpack("<IQQ", f.read(20))
+    if ver < 2 or n_t > 200000 or n_kv > 100000:
+        raise ValueError("GGUF 檔頭的版本或筆數不對")
+    kvs = []
+    for _ in range(n_kv):
+        start = f.tell()
+        n, = struct.unpack("<Q", f.read(8))
+        key = f.read(n).decode("utf-8", "replace")
+        t, = struct.unpack("<I", f.read(4))
+        shape = None
+        if key.startswith(SD_COMFY_SHAPE) and t == 9:
+            et, cnt = struct.unpack("<IQ", f.read(12))
+            if et not in _GGUF_INT or not 1 <= cnt <= 4:
+                raise ValueError(f"{key} 的格式不對")
+            shape = list(reversed(struct.unpack("<" + _GGUF_INT[et] * cnt, f.read(_GGUF_SCALAR[et] * cnt))))
+        else:
+            _gguf_skip(f, t)
+        kvs.append((key, start, f.tell(), shape))
+    tensors = []
+    for _ in range(n_t):
+        n, = struct.unpack("<Q", f.read(8))
+        name = f.read(n).decode("utf-8", "replace")
+        nd, = struct.unpack("<I", f.read(4))
+        dims = list(struct.unpack(f"<{nd}Q", f.read(8 * nd)))
+        t, off = struct.unpack("<IQ", f.read(12))
+        tensors.append((name, dims, t, off))
+    return ver, kvs, tensors, f.tell()
+
+
+def sd_gguf_unfold(path):
+    """把 ComfyUI 攤平的張量形狀改回去，讓 sd.cpp 讀得懂。回 True＝這次改了；不需要改回 False。"""
+    with open(path, "rb") as f:
+        ver, kvs, tensors, end = _gguf_header(f)
+        shapes = {k[len(SD_COMFY_SHAPE):]: shape for k, _, _, shape in kvs if shape is not None}
+        if not shapes:
+            return False
+        keep = []
+        for key, a, b, shape in kvs:
+            if shape is None and key != SD_GGUF_PAD:
+                f.seek(a)
+                keep.append(f.read(b - a))
+    infos = []
+    for name, dims, t, off in tensors:
+        shape = shapes.pop(name, None)
+        if shape is not None:
+            if t not in SD_GGUF_PLAIN:
+                raise ValueError(f"張量 {name} 是量化過的攤平格式，畫圖引擎讀不了，請改用其他人轉的 GGUF")
+            if math.prod(shape) != math.prod(dims):
+                raise ValueError(f"張量 {name} 記錄的原本形狀跟資料大小對不上，檔案可能壞了")
+            dims = shape
+        raw = name.encode()
+        infos.append(struct.pack("<Q", len(raw)) + raw + struct.pack(f"<I{len(dims)}Q", len(dims), *dims)
+                     + struct.pack("<IQ", t, off))
+    if shapes:
+        raise ValueError("檔頭記了不存在的張量形狀，檔案可能壞了")
+    key = SD_GGUF_PAD.encode()
+    head = b"GGUF" + struct.pack("<IQQ", ver, len(tensors), len(keep) + 1)
+    pad = end - len(head) - sum(map(len, keep)) - sum(map(len, infos)) - (8 + len(key) + 4 + 8)
+    if pad < 0:
+        raise ValueError("檔頭空間不夠改寫，請改用其他人轉的 GGUF")
+    new = head + b"".join(keep) + struct.pack("<Q", len(key)) + key + struct.pack("<IQ", 8, pad) + b" " * pad + b"".join(infos)
+    _, kvs2, tensors2, end2 = _gguf_header(io.BytesIO(new))
+    if end2 != end or any(s is not None for *_, s in kvs2) or [(n, t, o) for n, _, t, o in tensors2] != [(n, t, o) for n, _, t, o in tensors]:
+        raise ValueError("改寫後的檔頭驗證不過，沒有寫入")
+    with open(path, "r+b") as f:
+        f.write(new)
+        f.flush()
+        os.fsync(f.fileno())
+    return True
+
+
 def sd_models(reg=None):
     reg = reg or registry()
     root = sd_root(reg)
@@ -9286,8 +9401,9 @@ def sd_library():
     reg = registry()
     root = sd_root(reg)
     os.makedirs(root, mode=0o700, exist_ok=True)
+    exe = sd_cli_exe(reg)
     return {"root": root, "free_gib": disk_free(root)[0], "models": sd_models(reg),
-            "sd_cli": sd_cli_exe(reg), "building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "sd",
+            "sd_cli": exe, "sd_build": sd_cli_build(exe), "building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "sd",
             "memory_model": reg["machine"].get("memory_model", "discrete"),
             "downloads": [j for j in downloads_list() if j.get("sd_model")]}
 
@@ -9547,12 +9663,15 @@ def sd_check_spec(spec):
             raise ValueError("要有、而且只能有一個主體（完整模型或擴散模型），最多 8 個檔")
         defaults = sd_check_defaults(spec.get("defaults"), kind)
         desc = _clean_text(spec.get("desc"), 160, "說明")
+        mb = spec.get("min_build")
+        if mb is not None and (isinstance(mb, bool) or not isinstance(mb, int) or not 1 <= mb <= 1_000_000):
+            raise ValueError("最低畫圖引擎版本要是 master- 後面的編號")
     except ValueError as ex:
         return None, str(ex)
     return {"id": mid, "title": title, "kind": kind, "parts": parts, "defaults": defaults, "desc": desc,
             "quant": _clean_text(spec.get("quant"), 24, "量化") if spec.get("quant") else "",
             "catalog": spec.get("catalog") if HF_REPO_RX.fullmatch(str(spec.get("catalog") or "")) else None,
-            "internal": bool(spec.get("internal"))}, None
+            "internal": bool(spec.get("internal")), "min_build": mb}, None
 
 
 def hf_tree(repo, token=""):
@@ -9612,7 +9731,7 @@ def sd_download(spec, token=""):
     with _SD_LOCK:
         rows = sd_manifest(reg)
         old = rows.get(spec["id"])
-        rows[spec["id"]] = {k: spec[k] for k in ("title", "kind", "parts", "defaults", "desc", "quant", "catalog", "internal")} | {
+        rows[spec["id"]] = {k: spec[k] for k in ("title", "kind", "parts", "defaults", "desc", "quant", "catalog", "internal", "min_build")} | {
             "cn_origin": bool(cn), "created": (old or {}).get("created") or int(time.time()),
             "measured": (old or {}).get("measured") if old and old.get("parts") == spec["parts"] else None}
         _sd_save(rows, reg)
@@ -10214,6 +10333,16 @@ def sd_generate(body):
     exe = sd_cli_exe(reg)
     if not exe:
         return 409, {"error": "這台還沒安裝 stable-diffusion.cpp，先按「安裝畫圖引擎」"}
+    build = sd_cli_build(exe)
+    if sd_engine_old(m.get("min_build"), build):
+        return 409, {"error": f"這顆要畫圖引擎master-{m['min_build']}以上才讀得懂，這台裝的是master-{build}；"
+                              "請管理員到「設定 › 推理引擎」按「更新畫圖引擎」"}
+    for p in m["parts"]:
+        if p["role"] in ("model", "diffusion", "high_noise") and p["file"].lower().endswith(".gguf"):
+            try:
+                sd_gguf_unfold(_sd_path(root, p))
+            except (OSError, ValueError, struct.error) as ex:
+                return 409, {"error": f"{p['file']}：{ex}"}
     try:
         prm = sd_check_defaults({**m["defaults"], **{k: body[k] for k in ("width", "height", "steps", "cfg", "sampler", "frames", "fps")
                                                     if body.get(k) not in (None, "")}}, m["kind"])
@@ -10232,7 +10361,7 @@ def sd_generate(body):
     except (TypeError, ValueError) as ex:
         return 400, {"error": str(ex) if str(ex) else "種子、張數、重繪強度要是數字"}
     if refs and prm.get("image") != "ref":
-        return 400, {"error": "這顆模型只用一張參考圖；能同時參考多張的是改圖模型（Qwen-Image-Edit、FLUX.2 klein）與多圖參考影片"}
+        return 400, {"error": "這顆模型只用一張參考圖；能同時參考多張的是標「能改圖」「只能改圖」的畫圖模型與多圖參考影片"}
     if init is None and refs:
         (init, init_ext), refs = refs[0], refs[1:]
     if len(refs) + (init is not None) > SD_REFS_MAX:

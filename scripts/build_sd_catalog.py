@@ -5,11 +5,13 @@
 走同一段程式。這裡只寫人看的欄位與元件組成。放入所有熱門模型；中國來源（含文字編碼器、VAE，
 例 FLUX.2 klein 的 Qwen3）照列，畫面標「中國來源・政府案不可用」。
 
-用法（要能連 Hugging Face）：python3 -I scripts/build_sd_catalog.py
+用法（要能連 Hugging Face）：python3 -I scripts/build_sd_catalog.py [repo …]
+後面接 repo 時只重新讀那幾顆的檔案清單，其他顆沿用上次讀到的檔案，只更新人寫的欄位。
 """
 import json
 import os
 import sys
+import time
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,9 +30,32 @@ QWEN_VL = {"role": "llm", "repo": "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF", "p
 H3_PARTS = [{"role": "llm", "repo": "unsloth/MiniMax-H3-GGUF", "path": "qwen3vl_32b_minimax_h3-Q4_K_M.gguf"},
             {"role": "vae", "repo": "unsloth/MiniMax-H3-GGUF", "path": "vae/minimax_h3_video_vae_fp16.safetensors"},
             {"role": "audio_vae", "repo": "unsloth/MiniMax-H3-GGUF", "path": "vae/minimax_h3_audio_vae_fp32.safetensors"}]
-# 畫圖 5 顆＋影片 6 顆，再加原本就有的三顆
-# 參數照 stable-diffusion.cpp 的 docs/（z_image、qwen_image、qwen_image_edit、flux2、wan、minimax_h3、ltx2）
+# MiniMax-H3 系列（含 H3-Image 與社群微調的 Sulphur-3）授權不准在美國、歐盟、英國、韓國使用
+MINIMAX_REGIONS = ["US", "EU", "GB", "KR"]
+# 清單順序：畫圖 7 顆＋影片 7 顆，再加原本就有的三顆
+# 參數照 stable-diffusion.cpp 的 docs/models/（qwen_image_2.1、minimax_h3_image、z_image、qwen_image、qwen_image_edit、
+# flux2、wan、minimax_h3、ltx2）。min_build＝第一個讀得懂這個架構、而且修好已知畫面錯誤的正式版編號；
+# added＝隨附清單之後才加的，管理者改過清單的主控台也會補上
 SEED = [
+    {"repo": "leejet/Qwen-Image-2.1-GGUF", "title": "Qwen-Image 2.1", "kind": "image", "vendor": "阿里 Qwen",
+     "license": "apache-2.0", "released": "2026-09", "tags": ["畫圖", "透明背景"], "added": "2026-12",
+     "desc": "Qwen-Image 新一代：畫質和圖裡的中英文字都比上一代好，主體小一半，還能一句話改圖；提示詞照官方寫法可以產透明背景的 PNG",
+     "parts": [{"role": "diffusion", "repo": "leejet/Qwen-Image-2.1-GGUF", "match": "qwen_image_2.1-"},
+               {"role": "llm", "repo": "Qwen/Qwen3-VL-8B-Instruct-GGUF", "match": "Qwen3VL-8B-Instruct-"},
+               {"role": "llm_vision", "repo": "Qwen/Qwen3-VL-8B-Instruct-GGUF", "path": "mmproj-Qwen3VL-8B-Instruct-F16.gguf"},
+               {"role": "vae", "repo": "Comfy-Org/Qwen-Image-2.1", "path": "vae/qwen_image_2.1_vae_bf16.safetensors"}],
+     # 914 起 VAE 卷積縮放與官方的 flow 排程都修好了（883 初版的圖會偏），解析度相依的排程由引擎自己選，不給 flow shift
+     "min_build": 914,
+     "defaults": {"width": 1024, "height": 1024, "steps": 20, "cfg": 6.0, "sampler": "euler", "image": "ref"}},
+    {"repo": "Hearthscale/MiniMax-H3-Image-GGUF", "title": "MiniMax-H3-Image", "kind": "image", "vendor": "MiniMax 海螺",
+     "license": "minimax-h3-image", "released": "2026-11", "tags": ["畫圖", "多圖參考"], "added": "2026-12",
+     "desc": "33B 大模型、6 步出圖，畫質和細節很強，看得懂長描述、會寫字，還能參考多張圖改圖；建議 16 GB 視訊記憶體＋32 GB 記憶體",
+     "parts": [{"role": "diffusion", "repo": "Hearthscale/MiniMax-H3-Image-GGUF", "match": "minimax_h3_image_pruned-"},
+               {"role": "llm", "repo": "unsloth/MiniMax-H3-GGUF", "path": "qwen3vl_32b_minimax_h3-Q4_K_M.gguf"},
+               {"role": "vae", "repo": "Comfy-Org/MiniMax-H3-Image", "path": "vae/minimax_h3_image_vae_fp16.safetensors"}],
+     # 1088 是第一個讀得懂 H3-Image 的正式版，這份 GGUF 就是用它轉的；預設排程給 6 步就是模型的六步排程
+     "min_build": 1088, "excluded_regions": MINIMAX_REGIONS,
+     "defaults": {"width": 1024, "height": 1024, "steps": 6, "cfg": 1.0, "sampler": "euler", "image": "ref"}},
     {"repo": "leejet/Z-Image-Turbo-GGUF", "title": "Z-Image Turbo", "kind": "image", "vendor": "阿里通義",
      "license": "apache-2.0", "released": "2025-11", "tags": ["畫圖"],
      "desc": "速度快，8 步出圖，中文提示詞友好，4 GB 視訊記憶體也能跑",
@@ -106,16 +131,23 @@ SEED = [
                {"role": "audio_vae", "repo": "unsloth/LTX-2.3-GGUF", "path": "vae/ltx-2.3-22b-distilled_audio_vae.safetensors"}],
      "defaults": {"width": 768, "height": 512, "steps": 8, "cfg": 1.0, "sampler": "euler", "frames": 33, "fps": 24}},
     {"repo": "unsloth/MiniMax-H3-GGUF", "title": "MiniMax-H3 有聲影片", "kind": "video", "vendor": "MiniMax 海螺",
-     "license": "other", "released": "2026", "tags": ["影片", "圖生影片", "首尾幀", "帶聲音"],
+     "license": "other", "released": "2026", "tags": ["影片", "圖生影片", "首尾幀", "帶聲音"], "excluded_regions": MINIMAX_REGIONS,
      "desc": "畫面＋立體聲一起生成，人物動作和鏡頭運動自然，可以上傳圖片當第一幀；模型很大，建議 24 GB 視訊記憶體＋64 GB 記憶體",
      "parts": [{"role": "diffusion", "repo": "unsloth/MiniMax-H3-GGUF", "match": "minimax_h3_fl2va_pruned-"}] + H3_PARTS,
      "defaults": {"width": 864, "height": 480, "steps": 20, "cfg": 1.0, "sampler": "euler", "frames": 56, "fps": 24, "frame_step": 1}},
     {"repo": "leejet/MiniMax-H3-GGUF", "title": "MiniMax-H3 多圖參考影片", "kind": "video", "vendor": "MiniMax 海螺",
-     "license": "other", "released": "2026", "tags": ["影片", "多圖參考", "帶聲音", "需要上傳圖片"],
+     "license": "other", "released": "2026", "tags": ["影片", "多圖參考", "帶聲音", "需要上傳圖片"], "excluded_regions": MINIMAX_REGIONS,
      "desc": "上傳參考圖（人物、商品、場景），生成的影片裡會出現它們，同時生成聲音；和「MiniMax-H3 有聲影片」共用文字編碼器和 VAE，已經下過只需再下主體",
      "parts": [{"role": "diffusion", "repo": "leejet/MiniMax-H3-GGUF", "match": "minimax_h3_ref2va_pruned-"}] + H3_PARTS,
      "defaults": {"width": 864, "height": 480, "steps": 20, "cfg": 1.0, "sampler": "euler", "frames": 56, "fps": 24, "frame_step": 1,
                   "image": "ref", "needs_image": True}},
+    {"repo": "Abiray/Sulphur-3-GGUF", "title": "Sulphur-3 有聲影片", "kind": "video", "vendor": "SulphurAI（社群微調）",
+     "license": "minimax-h3", "released": "2026-11", "tags": ["影片", "圖生影片", "首尾幀", "帶聲音"], "added": "2026-12",
+     "desc": "社群在 MiniMax-H3 上微調的版本，畫面＋立體聲一起生成，可以上傳圖片當第一幀；和 MiniMax-H3 共用文字編碼器和 VAE，下過 H3 只需再下主體；建議 24 GB 視訊記憶體＋64 GB 記憶體",
+     # 架構與張量名稱跟 H3 FL2VA 一模一樣；這份 GGUF 是 ComfyUI 格式（57 個張量攤平），代理產片前會先把形狀改回去
+     "parts": [{"role": "diffusion", "repo": "Abiray/Sulphur-3-GGUF", "match": "Sulphur-3-"}] + H3_PARTS,
+     "min_build": 812, "excluded_regions": MINIMAX_REGIONS,
+     "defaults": {"width": 864, "height": 480, "steps": 20, "cfg": 1.0, "sampler": "euler", "frames": 56, "fps": 24, "frame_step": 1}},
     {"repo": "QuantStack/Wan2.2-I2V-A14B-GGUF", "title": "Wan2.2 圖生影片 A14B", "kind": "video", "vendor": "阿里通義萬相",
      "license": "apache-2.0", "released": "2025-07", "tags": ["影片", "需要上傳圖片"],
      "desc": "開源圖生影片畫質天花板：上傳一張圖讓它動起來，動作幅度大、細節穩定；兩個 14B 專家輪流工作，較慢",
@@ -127,11 +159,20 @@ SEED = [
 ]
 
 
-def main():
+def main(only):
+    out = os.path.join(ROOT, "console", "sd_catalog_default.json")
+    with open(out, encoding="utf-8") as fh:
+        before = {r["repo"]: r for r in json.load(fh)}
     rows = []
     for e in SEED:
         fields, err = recommend.check_sd_fields(e)
         assert not err, f"{e['repo']}：{err}"
+        if e.get("added"):
+            fields["added"] = e["added"]
+        old = before.get(e["repo"])
+        if only and e["repo"] not in only and old and recommend.sd_resolve({**fields, "files": old["files"]}):
+            rows.append({**fields, "files": old["files"], "refreshed": old["refreshed"]})
+            continue
         trees = {}
         for repo in {p["repo"] for p in fields["parts"]}:
             code, t = agent.hf_tree(repo)
@@ -142,13 +183,12 @@ def main():
         assert combos, f"{e['repo']}：一組完整的檔都湊不出來"
         print(f"{fields['title']}：{len(combos)} 種量化，" + "、".join(
             f"{c['main']['quant'] or '原始'} {sum(p['size_gib'] for p in c['parts']):.1f} GiB" for c in combos))
-        fields["refreshed"] = int(__import__("time").time())
+        fields["refreshed"] = int(time.time())
         rows.append(fields)
-    out = os.path.join(ROOT, "console", "sd_catalog_default.json")
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(rows, fh, ensure_ascii=False, indent=1)
     print("寫入", out)
 
 
 if __name__ == "__main__":
-    main()
+    main(set(sys.argv[1:]))
