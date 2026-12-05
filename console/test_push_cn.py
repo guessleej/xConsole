@@ -119,7 +119,7 @@ p3, s3 = cc({"kind": "onebot", "target": "10001", "clear_token": True}, sec)
 check("  改設定沒重填就沿用舊的位址與Token；勾清除就拿掉", s2 == sec and p2["group"] is True and s3 == {"url": "https://bot.example.net"} and p3["auth"] is False)
 check("釘釘：網址或只貼access_token都收；加簽密鑰要SEC開頭", cc({"kind": "dingtalk", "url": DING_URL})[1] == {"token": DING_TOKEN}
       and cc({"kind": "dingtalk", "url": DING_TOKEN, "secret": DING_SECRET})[1] == {"token": DING_TOKEN, "secret": DING_SECRET}
-      and "SEC開頭" in (bad(cc, {"kind": "dingtalk", "url": DING_URL, "secret": "abc12345678901234567"}) or ""))
+      and "SEC開頭" in (bad(cc, {"kind": "dingtalk", "url": DING_URL, "secret": "x" * 20}) or ""))
 FORGED_DING = [DING_URL.replace("oapi.dingtalk.com", "oapi.dingtalk.com.evil.example"), DING_URL.replace("https://", "http://"),
                DING_URL.replace("/robot/send", "/robot/send2"), DING_URL + "&timestamp=1&sign=x", DING_URL.replace("oapi.dingtalk.com", "evil.example")]
 check("  偽造的釘釘網址擋下", all(bad(cc, {"kind": "dingtalk", "url": u}) for u in FORGED_DING))
