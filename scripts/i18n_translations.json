@@ -42124,15 +42124,15 @@
 "ja": "480P・720Pは切り抜き後の比率に最も近いサイズを選びます。カスタムは16の倍数にそろえます",
 "ko": "480P·720P는 자른 뒤 비율에 가장 가까운 크기를 고릅니다. 사용자 지정은 16의 배수로 맞춥니다"
 },
-" 加速（lightx2v，4步就好，快約10倍；套不上會自動改回不加速）": {
-"en": " Speed up (lightx2v: only 4 steps, about 10× faster; falls back to no speed-up automatically if it can't be applied)",
-"ja": " 高速化（lightx2v：4ステップで済み約10倍速。適用できなければ自動で高速化なしに戻します）",
-"ko": " 가속(lightx2v: 4단계면 충분, 약 10배 빠름. 적용되지 않으면 자동으로 가속 없이 진행)"
+"加速（lightx2v，4步就好，快約10倍；套不上會自動改回不加速）": {
+"en": "Speed up (lightx2v: only 4 steps, about 10× faster; falls back to no speed-up automatically if it can't be applied)",
+"ja": "高速化（lightx2v：4ステップで済み約10倍速。適用できなければ自動で高速化なしに戻します）",
+"ko": "가속(lightx2v: 4단계면 충분, 약 10배 빠름. 적용되지 않으면 자동으로 가속 없이 진행)"
 },
-" sage-attention（這張卡不能用時會自動改回一般注意力）": {
-"en": " sage-attention (falls back to regular attention automatically if this GPU can't use it)",
-"ja": " sage-attention（このGPUで使えないときは自動で通常のアテンションに戻します）",
-"ko": " sage-attention(이 GPU에서 쓸 수 없으면 자동으로 일반 어텐션으로 전환)"
+"sage-attention（這張卡不能用時會自動改回一般注意力）": {
+"en": "sage-attention (falls back to regular attention automatically if this GPU can't use it)",
+"ja": "sage-attention（このGPUで使えないときは自動で通常のアテンションに戻します）",
+"ko": "sage-attention(이 GPU에서 쓸 수 없으면 자동으로 일반 어텐션으로 전환)"
 },
 "只產前幾秒（0＝整段聲音）": {
 "en": "Only the first N seconds (0 = the whole audio)",

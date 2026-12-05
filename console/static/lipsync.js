@@ -415,9 +415,9 @@ function lipForm(n, st, redraw) {
   fSage.type = "checkbox";
   fSage.checked = Boolean(st.env?.sage);
   const accelRow = el("label", "check-row");
-  accelRow.append(fAccel, document.createTextNode(" 加速（lightx2v，4步就好，快約10倍；套不上會自動改回不加速）"));
+  accelRow.append(fAccel, document.createTextNode("加速（lightx2v，4步就好，快約10倍；套不上會自動改回不加速）"));
   const sageRow = el("label", "check-row");
-  sageRow.append(fSage, document.createTextNode(" sage-attention（這張卡不能用時會自動改回一般注意力）"));
+  sageRow.append(fSage, document.createTextNode("sage-attention（這張卡不能用時會自動改回一般注意力）"));
   const fSteps = numInput(4);
   fSteps.min = "1"; fSteps.max = "80"; fSteps.step = "1";
   const fSeed = numInput(-1);
