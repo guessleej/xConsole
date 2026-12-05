@@ -30,6 +30,16 @@ EVAL_MS = 30000        # 等頁面裡的非同步函式（refresh、開設定窗
 ROUTE_ERRS = []
 
 
+# 撐寬整頁的是哪個元素：最裡層、自己比視窗寬的那個（頂列的分頁本來就在列內捲動，不算）
+WIDEST = """(w) => {
+  const wide = [...document.querySelectorAll('#app *')].filter(e => e.scrollWidth > w && !e.closest('.topbar'));
+  const e = wide.find(x => ![...x.children].some(c => wide.includes(c)));
+  if (!e) return '找不到';
+  const cls = typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).join('.') : '';
+  return e.tagName.toLowerCase() + cls + ' ' + (e.textContent || '').trim().slice(0, 60);
+}"""
+
+
 def check(name, cond, detail=""):
     global OK
     print(f"[{'通過' if cond else '失敗'}] {name}" + (f"（{detail}）" if detail != "" and not cond else ""))
@@ -209,7 +219,7 @@ def test_mobile_width(ctx, base):
             pg.wait_for_timeout(1200)
             sw = pg.evaluate("document.documentElement.scrollWidth")
             if sw > w:
-                bad.append(f"{v}={sw}")
+                bad.append(f"{v}={sw}（{pg.evaluate(WIDEST, w)}）")
         check(f"手機 {w} 寬：每一頁都不比視窗寬", not bad, "、".join(bad))
         pg.close()
 

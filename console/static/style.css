@@ -254,6 +254,7 @@ main { min-height: calc(100vh - 98px - 60px); }   /* 扣掉頁尾，短頁面不
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 18px 20px;
+  overflow-wrap: break-word;       /* 路徑、網址這類沒有斷點的長字串在手機上換行，不撐寬整頁 */
 }
 /* 頁面區塊之間的間距只用這一條規則，所有區塊一樣寬。
    以前用 .card + .card：並排時後面那張卡被多推 16px（頂邊對不齊），
