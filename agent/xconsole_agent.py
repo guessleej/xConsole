@@ -10326,7 +10326,7 @@ def _sd_thumb_name(jid, i):
 
 
 def _sd_files_rm(j):
-    files = (sd_outs(j) + [j[k] for k in ("init", "end") if j.get(k)] + list(j.get("refs") or [])
+    files = (sd_outs(j) + [j[k] for k in ("init", "end", "media", "audio") if j.get(k)] + list(j.get("refs") or [])
              + [_sd_thumb_name(j["id"], i) for i in range(4)])
     for f in [os.path.join(GEN_DIR, x) for x in files] + [_sd_log(j["id"])]:
         if os.path.isfile(f):
@@ -10345,7 +10345,7 @@ def sd_job(jid):
         return 404, {"error": "沒有這件"}
     out = {k: v for k, v in j.items() if not k.startswith("_")}
     log = _sd_log(jid)
-    out["log_tail"] = [x for x in re.split(r"[\r\n]+", tail_text(log, 4096)) if x.strip()][-12:]
+    out["log_tail"] = [x for x in re.split(r"[\r\n]+", tail_text(log, 4096)) if x.strip() and not x.startswith("@@XC ")][-12:]
     return 200, out
 
 
@@ -10381,7 +10381,8 @@ def sd_output(jid, i=0, init=False):
         return 413, {"error": "檔案超過 20 MB，請到這台的 ~/.xconsole/gen/ 取"}
     with open(f, "rb") as fh:
         data = base64.b64encode(fh.read()).decode()
-    return 200, {"mime": "video/webm" if f.endswith(".webm") else "image/png", "name": outs[i], "b64": data, "count": len(outs)}
+    mime = "video/webm" if f.endswith(".webm") else "video/mp4" if f.endswith(".mp4") else "image/png"
+    return 200, {"mime": mime, "name": outs[i], "b64": data, "count": len(outs)}
 
 
 def sd_thumb(jid, i=0):
@@ -10429,6 +10430,1008 @@ def sd_job_delete(jid):
     _sd_files_rm(j)
     _sd_jobs_save()
     return 200, {"ok": True}
+
+
+# ---------------------------------------------------------------- 對口型影片（InfiniteTalk）
+# 這是唯一一個要在這台下載並執行第三方程式碼的功能：程式碼、執行環境（uv）、模型全部固定版本並核對雜湊，
+# 對不上就刪掉不用；執行端（lipsync_runner.py）由主控台從自己的安裝帶過來，代理核對雜湊後才寫入。
+# 只支援Linux與Windows的NVIDIA卡（PyTorch CUDA），統一記憶體的DGX Spark、Jetson Thor也算。
+
+LIP_COMMIT = "50aa0a94184315407a991ae804d9b58d6d311ba8"
+LIP_CODE = {"url": f"https://codeload.github.com/MeiGen-AI/InfiniteTalk/tar.gz/{LIP_COMMIT}", "size": 21992189,
+            "sha256": "3d7de6d372a46bcac82f13232809844b82721d373e56edfa38c5652a48a8df19"}
+LIP_UV_VER = "0.13.13"
+LIP_UV = {
+    "linux-x86_64": ("uv-x86_64-unknown-linux-gnu.tar.gz", 17316400, "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"),
+    "linux-aarch64": ("uv-aarch64-unknown-linux-gnu.tar.gz", 16264870, "0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e"),
+    "windows-x86_64": ("uv-x86_64-pc-windows-msvc.zip", 15732878, "b656d0fee47bfac6d2656743c74131b248aaadcfa7359fa0b0c05b07d8ed576a"),
+}
+LIP_UV_BASE = f"https://github.com/astral-sh/uv/releases/download/{LIP_UV_VER}/"
+_WAN = ("Wan-AI/Wan2.1-I2V-14B-480P", "6b73f84e66371cdfe870c72acd6826e1d61cf279")
+_IT = ("MeiGen-AI/InfiniteTalk", "d59847ebdacf19245bfca3fb23311c0cada8378a")
+_KJ = ("Kijai/WanVideo_comfy", "8260d429d19fd7a72304cad059160b95d843913f")
+_W2V = ("TencentGameMate/chinese-wav2vec2-base", "5f7a6cfdfc5440ec78748f79a9dd66f077c2b463")
+# (存放位置, 來源repo與revision或完整網址, 檔內路徑, 大小, 雜湊)；雜湊開頭 git: 的是Hugging Face小檔的git blob sha1
+LIP_SHARED = [
+    ("wan/Wan2.1_VAE.pth", _WAN, "Wan2.1_VAE.pth", 507609880, "38071ab59bd94681c686fa51d75a1968f64e470262043be31f7a094e442fd981"),
+    ("wan/models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth", _WAN, "models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth",
+     4772359047, "628c9998b613391f193eb67ff68da9667d75f492911e4eb3decf23460a158c38"),
+    ("wan/google/umt5-xxl/special_tokens_map.json", _WAN, "google/umt5-xxl/special_tokens_map.json", 6623,
+     "git:14855e7052ffbb595057dfd791d293c1c940db2c"),
+    ("wan/google/umt5-xxl/spiece.model", _WAN, "google/umt5-xxl/spiece.model", 4548313,
+     "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458"),
+    ("wan/google/umt5-xxl/tokenizer.json", _WAN, "google/umt5-xxl/tokenizer.json", 16837417,
+     "6e197b4d3dbd71da14b4eb255f4fa91c9c1f2068b20a2de2472967ca3d22602b"),
+    ("wan/google/umt5-xxl/tokenizer_config.json", _WAN, "google/umt5-xxl/tokenizer_config.json", 61728,
+     "git:4e1cc1cd85599ce0b47fd0a746af188fe4043ff2"),
+    ("wan/xlm-roberta-large/sentencepiece.bpe.model", _WAN, "xlm-roberta-large/sentencepiece.bpe.model", 5069051,
+     "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"),
+    ("wan/xlm-roberta-large/special_tokens_map.json", _WAN, "xlm-roberta-large/special_tokens_map.json", 280,
+     "git:d5698132694f4f1bcff08fa7d937b1701812598e"),
+    ("wan/xlm-roberta-large/tokenizer.json", _WAN, "xlm-roberta-large/tokenizer.json", 17082660,
+     "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"),
+    ("wan/xlm-roberta-large/tokenizer_config.json", _WAN, "xlm-roberta-large/tokenizer_config.json", 418,
+     "git:6de1940d16d38be9877bf7cc228c9377841b311f"),
+    ("infinitetalk/quant_models/t5_fp8.safetensors", _IT, "quant_models/t5_fp8.safetensors", 6733349304,
+     "585a6f8cd13432f79e18695b58a4312c1782528a6f3cfc58121dbc2c018a7467"),
+    ("infinitetalk/quant_models/t5_map_fp8.json", _IT, "quant_models/t5_map_fp8.json", 12506,
+     "git:ea81101bf0ca06535ae38b65e82d3e664de419e2"),
+    ("wav2vec2/config.json", _W2V, "config.json", 1951, "git:74fe6760e497a3ce7647338c725395d7b2f7e63a"),
+    ("wav2vec2/preprocessor_config.json", _W2V, "preprocessor_config.json", 160, "git:7d03dfc4ecba260febb718eb2ed6bb0d2da4f0f9"),
+    ("wav2vec2/model.safetensors", _W2V, "model.safetensors", 380204696,
+     "b86f5be7b752fc655c27387a75712f733315a30f976e5875491599615399e773"),
+    ("demucs/htdemucs.th", "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th", "", 84141911,
+     "8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4"),
+    ("lightx2v/lightx2v.safetensors", _KJ, "Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors", 738005744,
+     "85c4a61c30e0497aa44b91d93a893b624708461a56fe5485183b28fa07e2dfb3"),
+]
+LIP_VARIANTS = {
+    "fp8": [("dit/fp8.safetensors", _KJ, "Wan2_1-I2V-14B-480P_fp8_e4m3fn.safetensors", 16993877896,
+             "996dbad030df09b0b3c8e764f0fb5a81b98b220ab89524d6a9369e9ed882791f"),
+            ("infinitetalk/single.safetensors", _IT, "single/infinitetalk.safetensors", 9948708152,
+             "ff1d43f9df885f9c80f25df292050fe753440d890033270a90e1f99f75dd3721")],
+    "q4": [("dit/q4.gguf", ("city96/Wan2.1-I2V-14B-480P-gguf", "b4b6b3b3f0f64975fb33b1d5d1a46ca24e065f03"),
+            "wan2.1-i2v-14b-480p-Q4_K_M.gguf", 11341184384, "d91f7139acadb42ea05cdf97b311e5099f714f11fbe4d90916500e2f53cbba82"),
+           ("infinitetalk/single-q4.gguf", ("Kijai/WanVideo_comfy_GGUF", "8418a4ed00314a49f44b73a0d43d40aa539264da"),
+            "InfiniteTalk/Wan2_1-InfiniteTalk_Single_Q4_K_M.gguf", 1403374240,
+            "1cf24985c792e1876513aa7916193efaff7e5de92decd0f5ddb4e1c405571e53")],
+}
+LIP_ENV_GIB = 8.0              # PyTorch CUDA版與其他套件裝好約6～7 GiB，留一點給下載快取
+LIP_DIT_GIB = {"fp8": 19.5, "q4": 12.7}      # 主模型（含InfiniteTalk轉接層）載入後的大小
+LIP_PY = "3.12"
+# PyTorch CUDA版照驅動挑：驅動支援的CUDA要不低於這一版的
+LIP_TORCH = [(580, "cu130", "2.9.1", "0.24.1"), (570, "cu128", "2.7.1", "0.22.1"), (560, "cu126", "2.7.1", "0.22.1")]
+LIP_PIP = ["numpy==1.26.4", "opencv-python-headless==4.10.0.84", "diffusers==0.33.1", "transformers==4.51.3",
+           "accelerate==1.6.0", "safetensors==0.5.3", "optimum-quanto==0.2.6", "einops==0.8.1", "easydict==1.13",
+           "ftfy==6.3.1", "regex==2024.11.6", "sentencepiece==0.2.0", "imageio==2.37.0", "imageio-ffmpeg==0.6.0",
+           "scikit-image==0.24.0", "soundfile==0.13.1", "pyloudnorm==0.1.1", "pillow==11.2.1", "tqdm==4.67.1",
+           "loguru==0.7.3", "julius==0.2.7", "omegaconf==2.3.0", "pyyaml==6.0.2", "psutil==7.0.0"]
+LIP_PIP_NODEPS = ["demucs==4.0.1", "openunmix==1.3.0"]
+LIP_RUNNER_MARK = "xconsole-lipsync-runner"
+LIP_UP_MAX = {"media": 300 << 20, "audio": 200 << 20}
+LIP_UP_CHUNK = 8 << 20
+LIP_UP_TTL = 24 * 3600
+LIP_UP_PER_USER = 6
+LIP_MAX_SECS = 600
+LIP_UP_DIR = os.path.join(STATE_DIR, "lipsync-up")
+# 檔頭判斷：圖片、影片、聲音。mp4／mov的ftyp聲音與影片都可能（m4a也是），種類交給用途決定
+LIP_MAGIC = [("png", "image", lambda d: d.startswith(b"\x89PNG\r\n\x1a\n")),
+             ("jpg", "image", lambda d: d.startswith(b"\xff\xd8\xff")),
+             ("webp", "image", lambda d: d[:4] == b"RIFF" and d[8:12] == b"WEBP"),
+             ("wav", "audio", lambda d: d[:4] == b"RIFF" and d[8:12] == b"WAVE"),
+             ("flac", "audio", lambda d: d.startswith(b"fLaC")),
+             ("mp3", "audio", lambda d: d.startswith(b"ID3") or (len(d) > 1 and d[0] == 0xFF and d[1] & 0xE0 == 0xE0)),
+             ("ogg", "audio", lambda d: d.startswith(b"OggS")),
+             ("mp4", "video", lambda d: d[4:8] == b"ftyp"),
+             ("webm", "video", lambda d: d.startswith(b"\x1a\x45\xdf\xa3")),
+             ("avi", "video", lambda d: d[:4] == b"RIFF" and d[8:11] == b"AVI")]
+LIP_EXT = {e: e for e, _, _ in LIP_MAGIC}
+# 模型組成：畫面上照實列出來源與授權，中國來源的標紅底標籤（不遮蔽、不擋，使用者自己決定）
+LIP_PARTS = [
+    {"part": "InfiniteTalk", "by": "MeiGen-AI（美團）", "license": "Apache-2.0", "use": "對口型轉接層與推論程式", "cn": True},
+    {"part": "Wan2.1-I2V-14B-480P", "by": "阿里巴巴通義萬相", "license": "Apache-2.0", "use": "影片主模型、文字編碼器、圖像編碼器、VAE", "cn": True},
+    {"part": "chinese-wav2vec2-base", "by": "騰訊（TencentGameMate）", "license": "MIT", "use": "從聲音抽出發音特徵", "cn": True},
+    {"part": "lightx2v I2V 480P步數蒸餾LoRA", "by": "ModelTC（從Wan2.1蒸餾）", "license": "Apache-2.0", "use": "加速（40步→4步）", "cn": True},
+    {"part": "量化轉檔", "by": "Kijai（fp8與GGUF）、city96（GGUF）", "license": "原模型Apache-2.0；Kijai的fp8 repo沒有標授權",
+     "use": "把主模型縮成高品質（fp8）與省記憶體（Q4）兩種版本，內容仍是Wan2.1", "cn": True},
+    {"part": "Demucs htdemucs", "by": "Meta", "license": "MIT", "use": "從歌曲分離出人聲", "cn": False},
+]
+_LIP = {"setup": None, "proc": None}
+_LIP_LOCK = threading.Lock()
+_LIP_UP_LOCK = threading.Lock()
+
+
+def lip_root(reg=None):
+    """跟文字模型（GGUF存放區）同一層的lipsync資料夾：換存放區時跟著換，模型約40 GiB，放系統碟常放不下。"""
+    g = gguf_root(reg).rstrip("/")
+    return os.path.join(os.path.dirname(g) or HOME, "lipsync")
+
+
+def _lip_path(root, rel):
+    base = os.path.realpath(root)
+    full = os.path.realpath(os.path.join(base, rel))
+    if not full.startswith(base + os.sep):
+        raise ValueError("路徑不在對口型資料夾裡")
+    return full
+
+
+def _lip_url(src, path):
+    if isinstance(src, str):
+        return src
+    repo, rev = src
+    q = urllib.parse.quote
+    return f"{hf_base()}/{q(repo, safe='/')}/resolve/{rev}/{q(path, safe='/')}"
+
+
+def lip_files(variant):
+    return LIP_SHARED + LIP_VARIANTS[variant]
+
+
+def _lip_have(root, f):
+    try:
+        p = _lip_path(root, f[0])
+    except ValueError:
+        return False
+    return os.path.isfile(p) and os.path.getsize(p) == f[3]
+
+
+def _lip_missing(root, variant):
+    return [f for f in lip_files(variant) if not _lip_have(root, f)]
+
+
+def _lip_hash_ok(path, want):
+    if want.startswith("git:"):
+        h = hashlib.sha1()
+        h.update(b"blob %d\0" % os.path.getsize(path))
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(8 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest() == want[4:]
+    return _sha256_file(path) == want
+
+
+def lip_gpus():
+    """NVIDIA卡：編號、名稱、顯存（GiB，統一記憶體回None）、運算能力、驅動版本。"""
+    rc, out, _ = sh(["nvidia-smi", "--query-gpu=index,name,memory.total,compute_cap,driver_version",
+                     "--format=csv,noheader,nounits"], timeout=15)
+    rows = []
+    for line in (out or "").splitlines() if rc == 0 else []:
+        c = [x.strip() for x in line.split(",")]
+        if len(c) < 5:
+            continue
+        try:
+            vram = round(float(c[2]) / 1024, 1)
+        except ValueError:
+            vram = None                          # 統一記憶體機（DGX Spark、Jetson Thor）回 [N/A]
+        try:
+            cc = float(c[3])
+        except ValueError:
+            cc = None
+        m = re.match(r"(\d+)", c[4])
+        rows.append({"id": c[0], "name": c[1], "vram_gib": vram, "cc": cc, "driver": int(m.group(1)) if m else None})
+    return rows
+
+
+def _lip_tegra():
+    """Jetson的L4T版本（R36＝Orin、R38以上＝Thor）；不是Jetson回None。"""
+    try:
+        with open("/etc/nv_tegra_release", encoding="utf-8") as fh:
+            m = re.search(r"R(\d+)", fh.read(200))
+        return int(m.group(1)) if m else None
+    except OSError:
+        return None
+
+
+def lip_hw(reg=None):
+    """這台能不能做對口型：回 (原因清單, 提醒清單, 硬體摘要)。原因不是空的就不能做。"""
+    reg = reg or registry()
+    reasons, warnings = [], []
+    if OS not in ("linux", "windows"):
+        reasons.append("對口型要用NVIDIA顯示卡跑PyTorch（CUDA），這台的作業系統不支援；要Linux或Windows")
+        return reasons, warnings, {}
+    gpus = lip_gpus()
+    if not gpus:
+        reasons.append("這台沒有偵測到NVIDIA顯示卡。對口型的模型只有PyTorch CUDA版，AMD、Intel與Apple的GPU都跑不動")
+        return reasons, warnings, {}
+    unified = reg["machine"].get("memory_model") == "unified_single"
+    ram = ram_pool()
+    for g in gpus:
+        g["vram_gib"] = g["vram_gib"] if g["vram_gib"] is not None else ram["total_gib"]
+    best = max(gpus, key=lambda g: g["vram_gib"] or 0)
+    hw = {"gpu": best["name"], "vram_gib": best["vram_gib"], "cc": best["cc"], "driver": best["driver"],
+          "ram_gib": ram["total_gib"], "unified": unified}
+    tegra = _lip_tegra()
+    if tegra is not None and tegra <= 36:
+        reasons.append(f"這是Jetson Orin（L4T R{tegra}）：PyTorch官方沒有給它的CUDA版，對口型裝不起來；Jetson Thor（R38以上）可以")
+    if best["cc"] is not None and best["cc"] < 8.0:
+        reasons.append(f"{best['name']}的運算能力是{best['cc']:g}，對口型要8.0以上（RTX 30系列、A系列以後）才有bf16")
+    if best["driver"] is None:
+        reasons.append(f"查不到NVIDIA驅動的版本，要{LIP_TORCH[-1][0]}以上；請先安裝或更新驅動")
+    elif best["driver"] < LIP_TORCH[-1][0]:
+        reasons.append(f"NVIDIA驅動太舊（{best['driver']}），要{LIP_TORCH[-1][0]}以上；請先更新驅動")
+    if (best["vram_gib"] or 0) < 8:
+        reasons.append(f"顯存只有{best['vram_gib']:g} GiB，對口型至少要8 GiB")
+    elif best["vram_gib"] < 12 and not unified:
+        warnings.append("顯存不到12 GiB：建議用480P，720P會很慢或放不下")
+    if ram["total_gib"] < 16:
+        warnings.append(f"系統記憶體只有{ram['total_gib']:g} GiB：權重放不進顯示卡的部分要放系統記憶體，建議至少16 GiB，並選省記憶體版")
+    return reasons, warnings, hw
+
+
+def lip_variant_auto(hw):
+    """記憶體夠（48 GiB以上或統一記憶體）用高品質fp8，否則用省記憶體Q4。"""
+    return "fp8" if hw.get("unified") or (hw.get("ram_gib") or 0) >= 48 else "q4"
+
+
+def _lip_prefs(root):
+    d = load_json(os.path.join(root, "prefs.json"), {})
+    return d if isinstance(d, dict) else {}
+
+
+def lip_torch_pick(driver):
+    return next((t for t in LIP_TORCH if (driver or 0) >= t[0]), None)
+
+
+def _lip_ready(root):
+    env = load_json(os.path.join(root, "env", "ready.json"), {})
+    return env if isinstance(env, dict) and env.get("cuda") and os.path.isfile(_lip_python(root)) else None
+
+
+def _lip_python(root):
+    return os.path.join(root, "env", "venv", "Scripts", "python.exe") if OS == "windows" else os.path.join(root, "env", "venv", "bin", "python")
+
+
+def _lip_code_dir(root):
+    return os.path.join(root, "code", f"InfiniteTalk-{LIP_COMMIT}")
+
+
+def lip_status():
+    reg = registry()
+    root = lip_root(reg)
+    reasons, warnings, hw = lip_hw(reg)
+    auto = lip_variant_auto(hw) if hw else "q4"
+    pref = _lip_prefs(root).get("variant")
+    have = {}
+    for v in LIP_VARIANTS:
+        miss = _lip_missing(root, v)
+        have[v] = {"ready": not miss, "missing_gib": round(sum(f[3] for f in miss) / GIB, 1),
+                   "total_gib": round(sum(f[3] for f in lip_files(v)) / GIB, 1),
+                   "own_gib": round(sum(f[3] for f in LIP_VARIANTS[v]) / GIB, 1)}
+    both = all(_lip_have(root, f) for v in LIP_VARIANTS for f in LIP_VARIANTS[v])
+    with _LIP_LOCK:
+        job = {k: v for k, v in (_LIP["setup"] or {}).items() if not k.startswith("_")} or None
+    env = _lip_ready(root)
+    try:
+        free = round(disk_free(root if os.path.isdir(root) else os.path.dirname(root))[0] / GIB, 1)
+    except OSError:
+        free = None
+    return 200, {"supported": not reasons, "reasons": reasons, "warnings": warnings, "hw": hw, "root": root,
+                 "disk_free_gib": free, "env": env, "env_gib": LIP_ENV_GIB, "code": os.path.isfile(os.path.join(_lip_code_dir(root), ".xc-ok")),
+                 "variants": have, "variant_auto": auto, "variant_pref": pref if pref in LIP_VARIANTS else None,
+                 "variant": pref if pref in LIP_VARIANTS and have[pref]["ready"] else auto,
+                 "both": both, "setup": job, "parts": LIP_PARTS,
+                 "ready": bool(env) and not reasons and any(h["ready"] for h in have.values())}
+
+
+def lip_set_variant(body):
+    v = str(body.get("variant") or "")
+    if v not in LIP_VARIANTS and v != "auto":
+        return 400, {"error": "版本只有fp8（高品質）、q4（省記憶體）或auto（自動）"}
+    root = lip_root()
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    save_json(os.path.join(root, "prefs.json"), {**_lip_prefs(root), "variant": None if v == "auto" else v})
+    return 200, {"ok": True}
+
+
+def lip_delete_variant(body):
+    """兩份都下載了可以刪掉一份；共用的檔案不動。"""
+    v = str(body.get("variant") or "")
+    if v not in LIP_VARIANTS:
+        return 400, {"error": "要刪哪一份：fp8或q4"}
+    with _LIP_LOCK:
+        if _LIP["setup"] and _LIP["setup"]["state"] == "running":
+            return 409, {"error": "正在準備環境，等它完成或取消"}
+    if any(j.get("kind") == "lipsync" and j["state"] == "running" for j in sd_jobs_list()):
+        return 409, {"error": "正在產對口型影片，等它完成或取消"}
+    root = lip_root()
+    freed = 0
+    for f in LIP_VARIANTS[v]:
+        p = _lip_path(root, f[0])
+        for x in (p, p + ".part"):
+            if os.path.isfile(x):
+                freed += os.path.getsize(x)
+                os.remove(x)
+    if _lip_prefs(root).get("variant") == v:
+        save_json(os.path.join(root, "prefs.json"), {**_lip_prefs(root), "variant": None})
+    return 200, {"ok": True, "freed_gib": round(freed / GIB, 1)}
+
+
+class _LipCancel(Exception):
+    pass
+
+
+def _lip_fetch(job, url, dest, size, want, hf):
+    """下載一個檔：.part接續（Range）、每塊看一次取消、完成後核對雜湊才改名；對不上就刪掉，不留半個壞檔。"""
+    part = dest + ".part"
+    os.makedirs(os.path.dirname(dest), mode=0o700, exist_ok=True)
+    have = os.path.getsize(part) if os.path.isfile(part) else 0
+    if have > size:
+        os.remove(part)
+        have = 0
+    if have < size:
+        if hf:
+            resp = _hf_get(url, "", have or None, 60)
+        else:
+            hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={have}-"} if have else {})}
+            resp = urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=60)
+        with resp:
+            if have and getattr(resp, "status", 200) != 206:
+                have = 0                                   # 伺服器不支援接續：從頭來
+            with open(part, "ab" if have else "wb") as fh:
+                while True:
+                    if job["_cancel"]:
+                        raise _LipCancel()
+                    chunk = resp.read(1 << 20)
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+                    job["done_bytes"] += len(chunk)
+                    _lip_tick(job)
+    if os.path.getsize(part) != size:
+        raise RuntimeError(f"{os.path.basename(dest)}下載不完整（{os.path.getsize(part)}／{size}位元組），重新按準備會接著下載")
+    phase, job["phase"] = job["phase"], "verify"
+    if not _lip_hash_ok(part, want):
+        os.remove(part)
+        raise RuntimeError(f"{os.path.basename(dest)}的雜湊對不上，已刪掉；來源可能被換過或下載中途壞掉，重新按準備會重新下載")
+    os.replace(part, dest)
+    job["phase"] = phase
+
+
+def _lip_tick(job):
+    now = time.time()
+    s = job["_speed"]
+    s.append((now, job["done_bytes"]))
+    while len(s) > 2 and now - s[0][0] > 10:
+        s.pop(0)
+    if len(s) >= 2 and s[-1][0] > s[0][0]:
+        job["speed"] = round((s[-1][1] - s[0][1]) / (s[-1][0] - s[0][0]))
+        left = job["total_bytes"] - job["done_bytes"]
+        job["eta"] = round(left / job["speed"]) if job["speed"] else None
+
+
+def _lip_extract_tar(archive, dest, only=None):
+    """解壓：只收一般檔與資料夾，路徑要留在dest裡（擋絕對路徑、..、連結）。only＝只取這個成員。"""
+    import tarfile
+    base = os.path.realpath(dest)
+    with tarfile.open(archive, "r:gz") as tf:
+        for mem in tf.getmembers():
+            if only and mem.name != only:
+                continue
+            target = os.path.realpath(os.path.join(base, mem.name))
+            if not (target == base or target.startswith(base + os.sep)) or not (mem.isfile() or mem.isdir()):
+                continue
+            if mem.isdir():
+                os.makedirs(target, mode=0o700, exist_ok=True)
+                continue
+            os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+            src = tf.extractfile(mem)
+            with open(target, "wb") as fh:
+                shutil.copyfileobj(src, fh)
+            if mem.mode & 0o100:
+                os.chmod(target, 0o700)
+
+
+def _lip_run_step(job, argv, env, log):
+    """執行環境的安裝步驟：參數是list不經shell；取消就整個行程樹砍掉。"""
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write("$ " + " ".join(os.path.basename(str(argv[0])) if i == 0 else str(a) for i, a in enumerate(argv)) + "\n")
+        fh.flush()
+        kw = {"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True}
+        proc = subprocess.Popen([str(a) for a in argv], stdout=fh, stderr=subprocess.STDOUT, env={**os.environ, **env}, **kw)
+        with _LIP_LOCK:
+            _LIP["proc"] = proc
+        while proc.poll() is None:
+            if job["_cancel"]:
+                kill_tree(proc.pid)
+                proc.wait()
+                raise _LipCancel()
+            time.sleep(0.5)
+        with _LIP_LOCK:
+            _LIP["proc"] = None
+    if proc.returncode:
+        tail = [x for x in tail_lines(log, 6) if x.strip()]
+        raise RuntimeError(f"安裝步驟失敗（{os.path.basename(str(argv[0]))}結束碼{proc.returncode}）：" + (tail[-1][-240:] if tail else ""))
+
+
+def _lip_plat():
+    arch = {"amd64": "x86_64", "x86_64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}.get(platform_machine().lower())
+    return f"{OS}-{arch}" if arch else None
+
+
+def _lip_setup(job, root, variant, torch_pick):
+    env_dir = os.path.join(root, "env")
+    log = os.path.join(root, "setup.log")
+    try:
+        os.makedirs(env_dir, mode=0o700, exist_ok=True)
+        with open(log, "w", encoding="utf-8"):
+            pass
+        uv = os.path.join(env_dir, "uv", "uv.exe" if OS == "windows" else "uv")
+        if not os.path.isfile(uv):
+            job["phase"] = "uv"
+            name, size, sha = LIP_UV[_lip_plat()]
+            arc = os.path.join(env_dir, name)
+            _lip_fetch(job, LIP_UV_BASE + name, arc, size, sha, False)
+            os.makedirs(os.path.dirname(uv), mode=0o700, exist_ok=True)
+            if name.endswith(".zip"):
+                import zipfile
+                with zipfile.ZipFile(arc) as zf, zf.open("uv.exe") as src, open(uv, "wb") as fh:
+                    shutil.copyfileobj(src, fh)
+            else:
+                inner = name[:-len(".tar.gz")]
+                _lip_extract_tar(arc, os.path.dirname(uv), only=inner + "/uv")
+                os.replace(os.path.join(os.path.dirname(uv), inner, "uv"), uv)
+                os.rmdir(os.path.join(os.path.dirname(uv), inner))
+            os.chmod(uv, 0o700)
+            os.remove(arc)
+        code = _lip_code_dir(root)
+        if not os.path.isfile(os.path.join(code, ".xc-ok")):
+            job["phase"] = "code"
+            arc = os.path.join(root, "code.tar.gz")
+            _lip_fetch(job, LIP_CODE["url"], arc, LIP_CODE["size"], LIP_CODE["sha256"], False)
+            shutil.rmtree(code, ignore_errors=True)
+            _lip_extract_tar(arc, os.path.join(root, "code"))
+            os.remove(arc)
+            with open(os.path.join(code, ".xc-ok"), "w", encoding="utf-8") as fh:
+                fh.write(LIP_COMMIT)
+        if not _lip_ready(root):
+            py = _lip_python(root)
+            uenv = {"UV_PYTHON_INSTALL_DIR": os.path.join(env_dir, "python"), "UV_CACHE_DIR": os.path.join(env_dir, "cache"),
+                    "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed"}
+            job["phase"] = "venv"
+            if not os.path.isfile(py):
+                _lip_run_step(job, [uv, "venv", "--python", LIP_PY, os.path.join(env_dir, "venv")], uenv, log)
+            job["phase"] = "torch"
+            _, cu, tv, tvv = torch_pick
+            _lip_run_step(job, [uv, "pip", "install", "--python", py, "--index-url", f"https://download.pytorch.org/whl/{cu}",
+                                f"torch=={tv}", f"torchvision=={tvv}", f"torchaudio=={tv}"], uenv, log)
+            job["phase"] = "pip"
+            _lip_run_step(job, [uv, "pip", "install", "--python", py] + LIP_PIP, uenv, log)
+            _lip_run_step(job, [uv, "pip", "install", "--python", py, "--no-deps"] + LIP_PIP_NODEPS, uenv, log)
+            job["phase"] = "sage"
+            sage = True
+            try:
+                _lip_run_step(job, [uv, "pip", "install", "--python", py, "sageattention==1.0.6"]
+                              + (["triton-windows<3.4"] if OS == "windows" else []), uenv, log)
+            except RuntimeError:
+                sage = False
+                job["warnings"].append("sage_install")
+            job["phase"] = "check"
+            rc, out, err = sh([py, "-I", "-c", "import torch;print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"],
+                              timeout=180)
+            parts = (out or "").split()
+            if rc or len(parts) < 3 or parts[2] != "True":
+                raise RuntimeError("PyTorch裝好了但用不到顯示卡（torch.cuda.is_available()是False）：" + ((err or out or "").strip()[-200:]))
+            save_json(os.path.join(env_dir, "ready.json"), {"torch": parts[0], "cuda": parts[1], "sage": sage, "at": int(time.time())})
+        job["phase"] = "models"
+        for f in _lip_missing(root, variant):
+            job["file"] = os.path.basename(f[0])
+            _lip_fetch(job, _lip_url(f[1], f[2]), _lip_path(root, f[0]), f[3], f[4], not isinstance(f[1], str))
+            job["files_done"] += 1
+        job.update(state="done", phase="done", file=None, ended=int(time.time()))
+    except _LipCancel:
+        job.update(state="cancelled", error=None, ended=int(time.time()))
+    except Exception as ex:  # noqa: BLE001
+        msg = explain_oserror(ex) if isinstance(ex, OSError) else str(ex)
+        job.update(state="failed", error=msg[:400], ended=int(time.time()))
+    with _LIP_LOCK:
+        _LIP["proc"] = None
+
+
+def lip_setup(body):
+    """一鍵準備：執行環境（uv、Python、PyTorch CUDA版與套件）＋上游程式碼＋選定版本的模型。可以取消、重按會接續。"""
+    reg = registry()
+    reasons, _warnings, hw = lip_hw(reg)
+    if reasons:
+        return 409, {"error": reasons[0], "reasons": reasons}
+    v = str(body.get("variant") or "auto")
+    variant = lip_variant_auto(hw) if v == "auto" else v
+    if variant not in LIP_VARIANTS:
+        return 400, {"error": "版本只有fp8（高品質）、q4（省記憶體）或auto（自動）"}
+    plat = _lip_plat()
+    if plat not in LIP_UV:
+        return 409, {"error": "這台的處理器架構沒有對應的執行環境（要x86_64，Linux另支援aarch64）"}
+    pick = lip_torch_pick(hw.get("driver"))
+    root = lip_root(reg)
+    if any(j.get("kind") == "lipsync" and j["state"] == "running" for j in sd_jobs_list()):
+        return 409, {"error": "正在產對口型影片，等它完成或取消"}
+    missing = _lip_missing(root, variant)
+    part = sum(os.path.getsize(_lip_path(root, f[0]) + ".part") for f in missing if os.path.isfile(_lip_path(root, f[0]) + ".part"))
+    need = sum(f[3] for f in missing) - part + (0 if _lip_ready(root) else LIP_ENV_GIB * GIB) \
+        + (0 if os.path.isfile(os.path.join(_lip_code_dir(root), ".xc-ok")) else LIP_CODE["size"] * 3)
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    free = disk_free(root)[0]
+    if need + 2 * GIB > free:
+        return 409, {"error": f"磁碟空間不夠：還要下載與安裝約{need / GIB:.1f} GiB，這裡只剩{free / GIB:.1f} GiB（{root}）。"
+                              "請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去",
+                     "need_gib": round(need / GIB, 1), "free_gib": round(free / GIB, 1)}
+    with _LIP_LOCK:
+        if _LIP["setup"] and _LIP["setup"]["state"] == "running":
+            return 409, {"error": "已經在準備了"}
+        job = {"id": secrets.token_hex(4), "state": "running", "phase": "start", "variant": variant, "started": int(time.time()),
+               "total_bytes": sum(f[3] for f in missing) - part
+               + (0 if os.path.isfile(os.path.join(root, "env", "uv", "uv.exe" if OS == "windows" else "uv")) else LIP_UV[plat][1])
+               + (0 if os.path.isfile(os.path.join(_lip_code_dir(root), ".xc-ok")) else LIP_CODE["size"]),
+               "done_bytes": 0, "speed": None, "eta": None, "files": len(missing), "files_done": 0, "file": None,
+               "need_gib": round(need / GIB, 1), "warnings": [], "error": None, "_cancel": False, "_speed": []}
+        _LIP["setup"] = job
+    save_json(os.path.join(root, "prefs.json"), {**_lip_prefs(root), "variant": variant})
+    threading.Thread(target=_lip_setup, args=(job, root, variant, pick), daemon=True).start()
+    return 200, {"ok": True, "id": job["id"], "variant": variant, "need_gib": job["need_gib"]}
+
+
+def lip_setup_cancel():
+    with _LIP_LOCK:
+        job = _LIP["setup"]
+        if not job or job["state"] != "running":
+            return 409, {"error": "沒有在準備"}
+        job["_cancel"] = True
+    return 200, {"ok": True}
+
+
+# ---- 上傳的人物畫面與聲音：先分塊傳到這台，產生時才拿來用。看檔頭判斷格式、限大小，存成隨機檔名
+
+def _lip_ups():
+    d = load_json(os.path.join(LIP_UP_DIR, "uploads.json"), {})
+    return d if isinstance(d, dict) else {}
+
+
+def _lip_ups_save(rows):
+    os.makedirs(LIP_UP_DIR, mode=0o700, exist_ok=True)
+    save_json(os.path.join(LIP_UP_DIR, "uploads.json"), rows)
+
+
+def _lip_up_file(up, ext):
+    os.makedirs(LIP_UP_DIR, mode=0o700, exist_ok=True)
+    return _lip_path(LIP_UP_DIR, f"{up}.{ext}")
+
+
+def _lip_up_prune(rows):
+    now = time.time()
+    for up, r in list(rows.items()):
+        if now - r.get("at", 0) > LIP_UP_TTL:
+            for x in (r.get("ext"), "part"):
+                try:
+                    os.remove(_lip_up_file(up, x))
+                except (OSError, ValueError, TypeError):
+                    pass
+            rows.pop(up)
+
+
+def lip_sniff(head, kind):
+    """回 (副檔名, 種類)：kind＝media收圖片與影片、audio收聲音與有聲音的影片。認不得回 (None, None)。"""
+    for ext, k, test in LIP_MAGIC:
+        if test(head):
+            if (kind == "media" and k in ("image", "video")) or (kind == "audio" and k in ("audio", "video")):
+                return ext, k
+            return None, None
+    return None, None
+
+
+def lip_upload(body):
+    kind = str(body.get("kind") or "")
+    if kind not in LIP_UP_MAX:
+        return 400, {"error": "上傳的種類只有人物畫面（media）與聲音（audio）"}
+    try:
+        offset, total = int(body.get("offset")), int(body.get("total"))
+        data = base64.b64decode(str(body.get("b64") or ""), validate=True)
+    except (TypeError, ValueError):
+        return 400, {"error": "分塊的位置、大小或內容不對"}
+    if not data or len(data) > LIP_UP_CHUNK or not 0 < total <= LIP_UP_MAX[kind] or offset < 0 or offset + len(data) > total:
+        return 413 if total > LIP_UP_MAX[kind] else 400, {
+            "error": (f"人物畫面最大{LIP_UP_MAX[kind] >> 20} MB" if kind == "media" else f"聲音最大{LIP_UP_MAX[kind] >> 20} MB")
+            if total > LIP_UP_MAX[kind] else "分塊的位置或大小不對"}
+    by = str(body.get("by") or "")[:64]
+    name = re.sub(r"[\x00-\x1f\x7f/\\]", "", str(body.get("name") or ""))[:120]
+    with _LIP_UP_LOCK:
+        rows = _lip_ups()
+        if offset == 0:
+            ext, mk = lip_sniff(data[:64], kind)
+            if not ext:
+                return 415, {"error": "人物畫面只收PNG、JPEG、WebP圖片或MP4、MOV、WebM、AVI影片" if kind == "media"
+                             else "聲音只收MP3、WAV、FLAC、M4A、OGG，或有聲音的影片"}
+            _lip_up_prune(rows)
+            mine = sorted((u for u, x in rows.items() if x["by"] == by), key=lambda u: rows[u]["at"])
+            for old in mine[:max(0, len(mine) - LIP_UP_PER_USER + 1)]:      # 每人最多留幾份，舊的先刪
+                rows[old]["at"] = 0
+            _lip_up_prune(rows)
+            up = secrets.token_hex(8)
+            rows[up] = {"by": by, "kind": kind, "ext": ext, "media_kind": mk, "name": name, "size": total, "got": 0,
+                        "done": False, "at": int(time.time())}
+        else:
+            up = str(body.get("up") or "")
+            r = rows.get(up) if re.fullmatch(r"[0-9a-f]{16}", up) else None
+            if not r or r["by"] != by or r["kind"] != kind or r["size"] != total or r["got"] != offset or r["done"]:
+                return 409, {"error": "這個上傳對不上（可能過期或順序錯了），請重新選檔"}
+        part = _lip_up_file(up, "part")
+        fd = os.open(part, os.O_WRONLY | os.O_CREAT | (os.O_TRUNC if offset == 0 else os.O_APPEND), 0o600)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        r = rows[up]
+        r["got"] = offset + len(data)
+        if r["got"] == total:
+            os.replace(part, _lip_up_file(up, r["ext"]))
+            r["done"] = True
+        _lip_ups_save(rows)
+    return 200, {"ok": True, "up": up, "done": r["done"], "media_kind": r["media_kind"], "got": r["got"]}
+
+
+def _lip_up_get(up, by, admin):
+    """自己的上傳（管理員看得到全部）。回紀錄或None。"""
+    if not re.fullmatch(r"[0-9a-f]{16}", str(up or "")):
+        return None
+    r = _lip_ups().get(up)
+    if not r or not r.get("done") or not (admin or r["by"] == by):
+        return None
+    return r
+
+
+def lip_upload_preview(up, by, admin):
+    r = _lip_up_get(up, by, admin)
+    if not r:
+        return 404, {"error": "沒有這個上傳"}
+    f = _lip_up_file(up, r["ext"])
+    if not os.path.isfile(f):
+        return 404, {"error": "上傳的檔案不見了，請重新選檔"}
+    if os.path.getsize(f) > 20 << 20:
+        return 413, {"error": "檔案超過20 MB，不在網頁上預覽"}
+    with open(f, "rb") as fh:
+        data = base64.b64encode(fh.read()).decode()
+    mime = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "mp4": "video/mp4", "webm": "video/webm",
+            "avi": "video/x-msvideo", "mp3": "audio/mpeg", "wav": "audio/wav", "flac": "audio/flac", "ogg": "audio/ogg"}[r["ext"]]
+    return 200, {"mime": mime, "b64": data, "name": r["name"], "media_kind": r["media_kind"]}
+
+
+def lip_reuse(body):
+    """「複用」：把那件用過的人物畫面與聲音重新放進上傳區，設定照舊帶回去。"""
+    jid = str(body.get("job") or "")
+    by, admin = str(body.get("by") or "")[:64], bool(body.get("admin"))
+    j = _sd_job(jid) if re.fullmatch(r"[0-9a-f]{8}", jid) else None
+    if not j or j.get("kind") != "lipsync" or not (admin or j.get("by") == by):
+        return 404, {"error": "沒有這件"}
+    out = {}
+    with _LIP_UP_LOCK:
+        rows = _lip_ups()
+        _lip_up_prune(rows)
+        for k in ("media", "audio"):
+            src = os.path.join(GEN_DIR, j.get(k) or "")
+            if not j.get(k) or not os.path.isfile(src):
+                return 404, {"error": "這件的原始素材已經不在了"}
+            up, ext = secrets.token_hex(8), j[k].rsplit(".", 1)[1]
+            shutil.copyfile(src, _lip_up_file(up, ext))
+            rows[up] = {"by": by, "kind": k, "ext": ext, "media_kind": j.get("media_kind") if k == "media" else "audio",
+                        "name": j.get(f"{k}_name") or j[k], "size": os.path.getsize(src), "got": os.path.getsize(src),
+                        "done": True, "at": int(time.time())}
+            out[k] = {"up": up, "media_kind": rows[up]["media_kind"], "name": rows[up]["name"]}
+        _lip_ups_save(rows)
+    keep = ("prompt", "negative", "size", "width", "height", "crop", "steps", "seed", "max_secs", "accel", "sage", "vocals", "variant")
+    return 200, {"ok": True, **out, "settings": {k: j.get(k) for k in keep}}
+
+
+# ---- 准入與產生
+
+def lip_reserve_gib(h, w):
+    """跟執行端compute_reserve_gib同一條公式（test_lipsync.py核對兩邊一致）。"""
+    return 2.0 + 21 * (h // 16) * (w // 16) * 5120 * 2 * 12 / GIB
+
+
+def lip_dims(body):
+    """畫面尺寸：480P／720P用該檔位最大的一格估（素材比例在執行端才知道），自訂照填的。"""
+    size = str(body.get("size") or "480")
+    if size == "custom":
+        w, h = int(body.get("width") or 0), int(body.get("height") or 0)
+        if not (256 <= w <= 1920 and 256 <= h <= 1920):
+            raise ValueError("自訂尺寸的寬高要在256～1920之間")
+        return size, w - w % 16, h - h % 16
+    if size not in ("480", "720"):
+        raise ValueError("尺寸只有480P、720P或自訂")
+    return size, *((896, 448) if size == "480" else (1280, 704))
+
+
+def lip_admit(body, reg=None, hw_pools=None):
+    reg = reg or registry()
+    try:
+        size, w, h = lip_dims(body)
+    except (TypeError, ValueError) as ex:
+        return {"allow": False, "reasons": [str(ex) or "尺寸要是數字"], "warnings": [], "plan": {}}
+    reasons, warnings, hw = lip_hw(reg)
+    root = lip_root(reg)
+    variant = str(body.get("variant") or "") or (_lip_prefs(root).get("variant") or (lip_variant_auto(hw) if hw else "q4"))
+    if variant not in LIP_VARIANTS:
+        variant = "q4"
+    plan = {"variant": variant, "gpu": None, "vram_cap_gib": None, "unified": bool(hw.get("unified"))}
+    if reasons:
+        return {"allow": False, "reasons": reasons, "warnings": warnings, "plan": plan}
+    p = hw_pools or pools(reg, hardware())
+    mm, fl = p["memory_model"], p["floors"]
+    reserve = lip_reserve_gib(h, w)
+    dit = LIP_DIT_GIB[variant]
+    self_gib = 4.0                     # Python、PyTorch、CUDA執行階段與解碼中的影片
+    detail = {}
+    if mm == "unified_single":
+        free = p["unified"]["free_gib"]
+        need = dit + reserve + self_gib
+        worst = round(free - need, 1)
+        detail["unified"] = {"free": free, "need": round(need, 1), "worst": worst, "floor": fl["ram"]}
+        if worst < fl["ram"]:
+            reasons.append(f"記憶體不夠：產對口型要約{need:.0f} GiB，現在只剩{free:.0f} GiB，產的時候會剩{worst} GiB"
+                           f"（低於{fl['ram']} GiB底線）。統一記憶體吃爆會把整台拖死；先停掉一個模型，或改用省記憶體版、480P")
+    else:
+        cards = p.get("gpus") or []
+        card = max(cards, key=lambda c: c["free_gib"]) if cards else None
+        vfree = card["free_gib"] if card else p.get("vram", {}).get("free_gib", 0)
+        plan["gpu"] = str(card["id"]) if card and p.get("bindable", True) else None
+        vneed = 1.5 + reserve                      # 區塊以外的權重＋推論的空間；區塊放不下的會輪流搬
+        wv = round(vfree - vneed, 1)
+        detail["vram"] = {"free": vfree, "need": round(vneed, 1), "worst": wv, "floor": fl["vram"]}
+        plan["vram_cap_gib"] = max(1.0, round(vfree - fl["vram"], 1))
+        if wv < fl["vram"]:
+            reasons.append(f"顯存不夠：480P至少要約{vneed:.0f} GiB可用，現在只剩{vfree:.0f} GiB。先停掉這張卡上的模型" if size == "480"
+                           else f"顯存不夠：這個尺寸至少要約{vneed:.0f} GiB可用，現在只剩{vfree:.0f} GiB。先停掉這張卡上的模型，或改用480P")
+        elif vfree - vneed < dit and size != "480" and vfree < 24:
+            warnings.append("顯存放不下整個主模型，會輪流把權重搬進顯示卡，比較慢")
+        rfree = p["ram"]["free_gib"]
+        rneed = max(dit, 8.0) + self_gib
+        wr = round(rfree - rneed, 1)
+        detail["ram"] = {"free": rfree, "need": round(rneed, 1), "worst": wr, "floor": fl["ram"]}
+        if wr < fl["ram"] and SOFT_FLOOR and wr >= HARD_MIN_GIB:
+            warnings.append(soft_note(wr, fl["ram"]))
+        elif wr < fl["ram"]:
+            reasons.append(f"系統記憶體不夠：載入高品質版要約{rneed:.0f} GiB，現在只剩{rfree:.0f} GiB，產的時候會剩{wr} GiB"
+                           f"（低於{fl['ram']} GiB底線）；改用省記憶體版（Q4）" if variant == "fp8" else
+                           f"系統記憶體不夠：載入省記憶體版要約{rneed:.0f} GiB，現在只剩{rfree:.0f} GiB，產的時候會剩{wr} GiB"
+                           f"（低於{fl['ram']} GiB底線）")
+    return {"allow": not reasons, "reasons": reasons, "warnings": warnings, "plan": plan, "pools": detail,
+            "memory_model": mm, "need_gib": round(dit + reserve, 1)}
+
+
+def _lip_install_runner(root, b64, sha):
+    """執行端由主控台從自己的安裝帶過來（不是從瀏覽器）：核對雜湊、檔頭標記、能編譯，才寫進對口型資料夾。"""
+    try:
+        data = base64.b64decode(str(b64 or ""), validate=True)
+    except (TypeError, ValueError):
+        return None
+    if not data or len(data) > 1 << 20 or hashlib.sha256(data).hexdigest() != str(sha or ""):
+        return None
+    text = data.decode("utf-8", "replace")
+    lines = text.split("\n", 2)
+    if len(lines) < 3 or LIP_RUNNER_MARK not in lines[1]:
+        return None
+    try:
+        compile(text, "lipsync_runner.py", "exec")
+    except SyntaxError:
+        return None
+    path = _lip_path(root, "runner/lipsync_runner.py")
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(data)
+    os.replace(tmp, path)
+    return path
+
+
+def lip_check(body):
+    """表單欄位：回整理好的參數；不合法丟ValueError（訊息直接給畫面）。"""
+    size, w, h = lip_dims(body)
+    prm = {"size": size, "width": w if size == "custom" else None, "height": h if size == "custom" else None}
+    prm["prompt"] = _clean_text(body.get("prompt"), 2000, "提示詞", multiline=True) or "A person is talking naturally."
+    prm["negative"] = _clean_text(body.get("negative"), 1000, "不要出現的內容", multiline=True)
+    prm["accel"] = bool(body.get("accel", True))
+    prm["sage"] = bool(body.get("sage", True))
+    prm["vocals"] = "dry" if body.get("vocals") == "dry" else "separate"
+    steps = int(body.get("steps") if body.get("steps") not in (None, "") else (4 if prm["accel"] else 40))
+    if not 1 <= steps <= 80:
+        raise ValueError("步數要在1～80之間")
+    prm["steps"] = steps
+    seed = int(body.get("seed") if body.get("seed") not in (None, "") else -1)
+    if not -1 <= seed < 2 ** 31:
+        raise ValueError("種子要在0～2147483647之間（-1＝隨機）")
+    prm["seed"] = seed if seed >= 0 else secrets.randbelow(2 ** 31)
+    secs = float(body.get("max_secs") or 0)
+    if not 0 <= secs <= LIP_MAX_SECS:
+        raise ValueError(f"只產前幾秒要在0～{LIP_MAX_SECS}之間（0＝整段聲音）")
+    if 0 < secs < 4:
+        raise ValueError("只產前幾秒至少要4秒")
+    prm["max_secs"] = secs
+    crop = body.get("crop")
+    if crop:
+        try:
+            crop = {k: round(float(crop[k]), 4) for k in ("x", "y", "w", "h")}
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("裁切框格式不對") from None
+        if not (0 <= crop["x"] < 1 and 0 <= crop["y"] < 1 and 0.05 <= crop["w"] <= 1 and 0.05 <= crop["h"] <= 1
+                and crop["x"] + crop["w"] <= 1.0001 and crop["y"] + crop["h"] <= 1.0001):
+            raise ValueError("裁切框超出畫面")
+    prm["crop"] = crop or None
+    return prm
+
+
+LIP_STAGE_PHASE = {"audio": "讀取聲音中", "vocals": "分離人聲中", "plan": "讀取聲音中", "text": "理解提示詞中", "clip": "讀取人物畫面中",
+                   "load": "載入模型中", "ready": "載入模型中", "gen": "產生中", "decode": "解碼影片中", "mux": "合併原聲中",
+                   "done": "完成"}
+LIP_ERRORS = {"oom": "顯存不夠，產到一半停了：改用480P、省記憶體版，或先停掉這張卡上的其他模型",
+              "audio_short": "聲音太短：至少要3.3秒",
+              "cancelled": "已取消"}
+
+
+def lip_apply_event(j, ev):
+    """執行端的一筆進度套到工作上：階段、第幾段、步數、百分比、剩餘時間、提醒。"""
+    st = ev.get("stage")
+    if st:
+        j["stage"] = st
+        j["phase"] = LIP_STAGE_PHASE.get(st, j.get("phase"))
+    if st == "plan":
+        j.update(clips=ev.get("clips"), frames=ev.get("frames"), secs_out=ev.get("secs"))
+    elif st == "text":
+        j.update(width=ev.get("width"), height=ev.get("height"))
+    elif st == "ready":
+        j.update(total=(j.get("clips") or 1) * int(ev.get("steps") or j["steps"]), steps=int(ev.get("steps") or j["steps"]),
+                 resident=ev.get("resident"), blocks=ev.get("blocks"))
+    elif st == "gen":
+        k, n, s, ss = int(ev["clip"]), int(ev["clips"]), int(ev["step"]), int(ev["steps"])
+        j.update(clip=k, clips=n, step=(k - 1) * ss + s, total=n * ss, eta=ev.get("eta"),
+                 pct=round(5 + 90 * ((k - 1) * ss + s) / (n * ss), 1))
+    elif st == "decode":
+        j["clip"] = ev.get("clip")
+    elif st == "mux":
+        j["pct"] = 97.0
+    elif st == "done":
+        j.update(pct=100.0, secs_out=ev.get("secs"), width=ev.get("width"), height=ev.get("height"))
+        if not ev.get("accel") and j.get("accel"):
+            j["accel"] = False
+    if ev.get("warn"):
+        j.setdefault("warnings", []).append({"sage_off": "sage-attention在這張卡上不能用，已改用一般注意力（慢一些）",
+                                            "sage_missing": "這台沒有裝好sage-attention，已改用一般注意力（慢一些）",
+                                            "accel_off": "加速LoRA套用失敗，已改成不加速（40步，慢很多）"}.get(ev["warn"], ev["warn"]))
+    if ev.get("error"):
+        j["_error"] = LIP_ERRORS.get(ev["error"]) or ("產生失敗：" + str(ev.get("detail") or "")[-300:])
+
+
+def _lip_run(j, argv, env, mm, fl, work):
+    log = _sd_log(j["id"])
+    started = time.time()
+    killed = None
+    with open(log, "w", encoding="utf-8") as fh:
+        try:
+            kw = {"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True}
+            proc = subprocess.Popen(own_scope(argv), stdout=fh, stderr=subprocess.STDOUT, env={**os.environ, **env}, **kw)
+        except OSError as ex:
+            j.update(state="failed", error=f"對口型啟動失敗：{explain_oserror(ex)}"[:400], ended=int(time.time()))
+            _sd_jobs_save()
+            return
+        with _GEN_LOCK:
+            _GEN["proc"] = proc
+        pos, last_save = 0, 0
+        while True:
+            alive = proc.poll() is None
+            with open(log, "rb") as rf:
+                rf.seek(pos)
+                chunk = rf.read()
+            cut = chunk.rfind(b"\n") + 1
+            pos += cut
+            for line in chunk[:cut].decode("utf-8", "replace").splitlines():
+                if line.startswith("@@XC "):
+                    try:
+                        lip_apply_event(j, json.loads(line[5:]))
+                    except (ValueError, KeyError, TypeError):
+                        pass
+            if not alive:
+                break
+            rf_ = ram_pool()["free_gib"]
+            if rf_ < (HARD_MIN_GIB if SOFT_FLOOR else fl["ram"]) and not killed:
+                killed = (f"產的時候系統記憶體只剩{rf_:.1f} GiB，已中止，避免整台被拖死。"
+                          "請改用省記憶體版、480P，或先停掉一個模型")
+            if j["_cancel"] and not killed:
+                killed = "已取消"
+            if killed:
+                kill_tree(proc.pid)
+            if time.time() - last_save > 5:
+                _sd_jobs_save()
+                last_save = time.time()
+            time.sleep(1)
+        rc = proc.returncode
+    with _GEN_LOCK:
+        _GEN["proc"] = None
+    j["secs"] = round(time.time() - started, 1)
+    j["ended"] = int(time.time())
+    out = os.path.join(GEN_DIR, j["out"])
+    if killed:
+        j.update(state="cancelled" if killed == "已取消" else "failed", error=killed)
+    elif rc != 0 or not os.path.isfile(out) or not os.path.getsize(out):
+        tail = [x for x in tail_lines(log, 12) if x.strip() and not x.startswith("@@XC ")]
+        j.update(state="failed", error=j.pop("_error", None)
+                 or (f"對口型結束碼{rc}：{tail[-1][-240:]}" if tail else f"對口型結束碼{rc}，沒有任何輸出"))
+    else:
+        j.update(state="done", phase="完成", pct=100.0, bytes=os.path.getsize(out))
+    j.pop("_error", None)
+    shutil.rmtree(work, ignore_errors=True)
+    _sd_jobs_save()
+
+
+def lip_generate(body):
+    reg = registry()
+    root = lip_root(reg)
+    st = lip_status()[1]
+    if not st["supported"]:
+        return 409, {"error": st["reasons"][0]}
+    if not st["env"] or not st["code"]:
+        return 409, {"error": "這台還沒準備好對口型的環境，請管理者先按「一鍵準備」"}
+    try:
+        prm = lip_check(body)
+    except (TypeError, ValueError) as ex:
+        return 400, {"error": str(ex) or "步數、種子與秒數要是數字"}
+    variant = str(body.get("variant") or st["variant"])
+    if variant not in LIP_VARIANTS or not st["variants"][variant]["ready"]:
+        return 409, {"error": "這個版本的模型還沒下載齊，請管理者到「一鍵準備」下載"}
+    by, admin = str(body.get("by") or "")[:64], bool(body.get("admin"))
+    media, audio = _lip_up_get(body.get("media"), by, admin), _lip_up_get(body.get("audio"), by, admin)
+    if not media or media["kind"] != "media":
+        return 400, {"error": "要先上傳人物的照片或影片"}
+    if not audio or audio["kind"] != "audio":
+        return 400, {"error": "要先上傳聲音"}
+    runner = _lip_install_runner(root, body.get("runner_b64"), body.get("runner_sha256"))
+    if not runner:
+        return 400, {"error": "主控台帶來的執行端檔案核對不過，請更新主控台"}
+    sd_jobs_list()
+    with _GEN_LOCK:
+        if _GEN["proc"] is not None or any(j["state"] == "running" for j in _GEN["jobs"]):
+            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消"}
+    with _LIP_LOCK:
+        if _LIP["setup"] and _LIP["setup"]["state"] == "running":
+            return 409, {"error": "正在準備對口型的環境，等它完成"}
+    verdict = lip_admit({**prm, "variant": variant}, reg)
+    if not verdict["allow"]:
+        return 409, {"error": "擋下來了", "admit": verdict}
+    os.makedirs(GEN_DIR, mode=0o700, exist_ok=True)
+    jid = secrets.token_hex(4)
+    gen = os.path.realpath(GEN_DIR)
+    kept = {}
+    with _LIP_UP_LOCK:
+        rows = _lip_ups()
+        for k, r, up in (("media", media, body.get("media")), ("audio", audio, body.get("audio"))):
+            name = f"{jid}-{k}.{LIP_EXT[r['ext']]}"       # 副檔名查固定表換成常數，檔名不受請求內容左右
+            dst = os.path.realpath(os.path.join(gen, name))
+            if not dst.startswith(gen + os.sep):
+                return 400, {"error": "素材檔名不對"}
+            os.replace(_lip_up_file(up, r["ext"]), dst)
+            rows.pop(up, None)
+            kept[k] = name
+        _lip_ups_save(rows)
+    work = _lip_path(root, f"work/{jid}")
+    os.makedirs(work, mode=0o700, exist_ok=True)
+    job_file = os.path.join(work, "job.json")
+    out = f"{jid}.mp4"
+    save_json(job_file, {"code_dir": _lip_code_dir(root), "models_dir": root, "variant": variant, "work": work,
+                         "media": os.path.join(gen, kept["media"]), "media_kind": media["media_kind"],
+                         "audio": os.path.join(gen, kept["audio"]), "out": os.path.join(gen, out),
+                         "vram_cap_gib": verdict["plan"].get("vram_cap_gib"), "unified": verdict["plan"].get("unified"), **prm})
+    argv = [_lip_python(root), "-u", runner, job_file]
+    env = {**(visible_env([verdict["plan"]["gpu"]], nvidia=True) if verdict["plan"].get("gpu") is not None else {}),
+           "PYTHONNOUSERSITE": "1", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}
+    j = {"id": jid, "model": "infinitetalk", "title": "對口型影片", "kind": "lipsync", **prm, "variant": variant, "out": out,
+         "media": kept["media"], "audio": kept["audio"], "media_kind": media["media_kind"],
+         "media_name": media["name"], "audio_name": audio["name"], "state": "running", "phase": "讀取聲音中", "stage": "audio",
+         "step": 0, "total": 0, "pct": 0.0, "eta": None, "clip": 0, "clips": None, "created": int(time.time()),
+         "warnings": list(verdict["warnings"]), "error": None, "_cancel": False, "by": by}
+    with _GEN_LOCK:
+        if _GEN["proc"] is not None or any(x["state"] == "running" for x in _GEN["jobs"]):
+            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消"}
+        _GEN["jobs"].insert(0, j)
+        _sd_trim_locked()
+    _sd_jobs_save()
+    p = pools(reg, hardware())
+    threading.Thread(target=_lip_run, args=(j, argv, env, p["memory_model"], p["floors"], work), daemon=True).start()
+    return 200, {"ok": True, "id": jid, "admit": verdict}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -10653,6 +11656,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*sd_job(m.group(1)))
         if path == "/sd/loras":
             return self._send(200, sd_lora_list())
+        if path == "/lipsync/status":
+            return self._send(*lip_status())
         m = re.fullmatch(r"/apiinfo/([\w.-]+)(/brief)?", path)
         if m:
             code, out = api_info(m.group(1), brief=bool(m.group(2)))
@@ -10958,6 +11963,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*fn(str(body.get("kind") or ""), str(body.get("name") or "")))
         if path == "/sd/generate":
             return self._send(*sd_generate(body))
+        m = re.fullmatch(r"/lipsync/(setup|setup/cancel|variant|delete|upload|upload/preview|reuse|admit|generate)", path)
+        if m:
+            act = m.group(1)
+            if act == "upload/preview":
+                return self._send(*lip_upload_preview(body.get("up"), str(body.get("by") or ""), bool(body.get("admin"))))
+            if act == "admit":
+                return self._send(200, lip_admit(body))
+            fn = {"setup": lip_setup, "variant": lip_set_variant, "delete": lip_delete_variant, "upload": lip_upload,
+                  "reuse": lip_reuse, "generate": lip_generate}.get(act)
+            return self._send(*(fn(body) if fn else lip_setup_cancel()))
         m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/(cancel|delete)", path)
         if m:
             return self._send(*(sd_cancel if m.group(2) == "cancel" else sd_job_delete)(m.group(1)))
@@ -12756,7 +13771,7 @@ DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admi
 DISABLED_OK = re.compile(r"/safety|/chats/clear/[0-9a-f]{24}|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/(update|rollback|app)|/machine"
                          r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs)|/comfy/scan"
                          r"|/library/download/[0-9a-f]{8}/(cancel|remove)|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
-                         r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/sd/upload/(status|cancel)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
+                         r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/lipsync/(setup/cancel|delete)|/sd/upload/(status|cancel)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
 
 
 def safety_state():

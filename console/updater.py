@@ -249,7 +249,9 @@ def _plan(root):
         p = os.path.join(root, "console", "static", f)
         if os.path.isfile(p) and re.fullmatch(r"[\w.-]+", f):
             pairs.append((p, os.path.join(HERE, "static", f)))
-    pairs.append((os.path.join(root, "agent", "xconsole_agent.py"), os.path.join(HERE, "agent", "xconsole_agent.py")))
+    for f in ("xconsole_agent.py", "lipsync_runner.py"):
+        if os.path.isfile(os.path.join(root, "agent", f)):
+            pairs.append((os.path.join(root, "agent", f), os.path.join(HERE, "agent", f)))
     for f in ("requirements.txt", "VERSION"):
         if os.path.isfile(os.path.join(root, f)):
             pairs.append((os.path.join(root, f), os.path.join(HERE, f)))

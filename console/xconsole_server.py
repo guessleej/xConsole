@@ -138,6 +138,8 @@ USER_ROUTES = [
     ("POST", r"/api/node/[\w.-]+/agent/memory(/save)?"),  # 專案記憶AGENTS.md：自己的工作資料夾才看得到、改得到
     ("POST", r"/api/node/[\w.-]+/sd/(generate|admit|folder/open)"),
     ("POST", r"/api/node/[\w.-]+/sd/jobs/[0-9a-f]{8}/(cancel|delete)"),
+    ("GET", r"/api/node/[\w.-]+/lipsync/status"),          # 對口型：準備環境、刪模型只有管理員；產生與上傳每個人都能
+    ("POST", r"/api/node/[\w.-]+/lipsync/(upload|upload/preview|reuse|admit|generate)"),
     ("POST", r"/api/comfy/(generate|jobs/[0-9a-f]{12}/(cancel|delete))"),
     ("POST", r"/api/sdremote/(generate|jobs/[0-9a-f]{12}/(cancel|delete))"),
     ("POST", r"/api/keys/[0-9a-f]{8}/(update|revoke)"),
@@ -167,6 +169,7 @@ _ROLE_ROUTES = {r: [(m, re.compile(rx)) for m, rx in routes] for r, routes in {
     "operator": USER_ROUTES + VIEWER_ROUTES + OPERATOR_ROUTES}.items()}
 AGENT_UPLOAD_RX = re.compile(r"/api/node/[\w.-]+/agent/upload")
 UPLOAD_RX = re.compile(r"/api/node/[\w.-]+/(library/upload|(llama|sd)/import|sd/upload)|/api/update/upload|/api/modules/upload|/api/winrt/upload")
+LIP_UP_BODY = 12 * 1024 * 1024    # 對口型素材一塊8 MB，base64後約11 MB
 SD_GEN_BODY = 40 * 1024 * 1024    # 產圖：參考圖、最後一格、多圖參考各最大4 MB，base64後約多三分之一
 USER_KEYS_MAX = 3                  # 使用者自己能產生的有效金鑰上限（管理員發的不算）
 _KEY_LOCK = threading.Lock()
@@ -2820,6 +2823,13 @@ def agent_source():
         if os.path.isfile(p):
             return p
     return None
+
+
+def lipsync_runner_source():
+    """對口型執行端：跟代理放在同一個agent/資料夾，由主控台在產生時帶給代理（代理是單檔發佈，沒有這支）。"""
+    p = agent_source()
+    p = p and os.path.join(os.path.dirname(p), "lipsync_runner.py")
+    return p if p and os.path.isfile(p) else None
 
 
 def console_pin():
@@ -7148,6 +7158,34 @@ class Handler(BaseHTTPRequestHandler):
         return bool(DESKTOP and node and node_on_this_machine(node.get("host"))
                     and (getattr(self, "loopback", False) or is_local_address(self.ip)))
 
+    def _lipsync(self, node_id, act, body):
+        """對口型轉給代理：帳號與是否管理員由主控台依登入身分填（不收瀏覽器送的）；產生時附上執行端檔案。"""
+        keys = {"setup": ("variant",), "variant": ("variant",), "delete": ("variant",), "setup/cancel": (),
+                "upload": ("kind", "name", "offset", "total", "up", "b64"), "upload/preview": ("up",), "reuse": ("job",),
+                "admit": ("size", "width", "height", "variant"),
+                "generate": ("media", "audio", "vocals", "prompt", "negative", "size", "width", "height", "crop", "steps", "seed",
+                             "max_secs", "accel", "sage", "variant")}[act]
+        want = {k: body.get(k) for k in keys}
+        if act in ("upload", "upload/preview", "reuse", "generate"):
+            want.update(by=self.user, admin=bool(self.is_admin))
+        if act == "generate":
+            src = lipsync_runner_source()
+            if not src:
+                return self._json(500, {"error": "主控台的安裝裡找不到對口型執行端（agent/lipsync_runner.py），請重新安裝主控台"})
+            with open(src, "rb") as fh:
+                data = fh.read()
+            want.update(runner_b64=base64.b64encode(data).decode(), runner_sha256=hashlib.sha256(data).hexdigest())
+        code, out = call_node(node_id, f"/lipsync/{act}", "POST", want, timeout=120)
+        if act in ("setup", "setup/cancel", "variant", "delete", "generate", "reuse"):
+            self._audit(f"lipsync.{act.replace('/', '.')}", f"{node_id}/{out.get('id') or body.get('variant') or body.get('job') or ''}",
+                        code == 200, {"message": out.get("error")} | ({"size": body.get("size"), "variant": body.get("variant"),
+                                                                       "accel": bool(body.get("accel")), "max_secs": body.get("max_secs")}
+                                                                      if act == "generate" else {}))
+        elif act == "upload" and (str(body.get("offset")) == "0" or out.get("done")):
+            self._audit("lipsync.upload", f"{node_id}/{body.get('kind')}", code == 200,
+                        {"total": body.get("total"), "done": bool(out.get("done")), "message": out.get("error")})
+        return self._json(code, out)
+
     def _sd_job_mine(self, node_id, jid):
         if self.is_admin:
             return True
@@ -8374,6 +8412,12 @@ class Handler(BaseHTTPRequestHandler):
             if code == 200 and not m.group(2) and not self.is_admin and isinstance(out, dict):
                 out = {**out, "jobs": [j for j in out.get("jobs") or [] if isinstance(j, dict) and j.get("by") == self.user]}
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/lipsync/status", path)
+        if m:
+            code, out = call_node(m.group(1), "/lipsync/status", timeout=60)
+            if code == 200 and not self.is_admin and isinstance(out, dict):
+                out = {k: v for k, v in out.items() if k not in ("root", "setup")}
+            return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/signal", path)
         if m:
             return self._json(*call_node(m.group(1), "/signal", timeout=10))
@@ -8539,7 +8583,8 @@ class Handler(BaseHTTPRequestHandler):
             return None
         body = self._body(MAX_ANON_BODY if anon else EXTRACT_BODY if path == "/api/extract"
                           else CHAT_BODY if path in ("/api/chats/save", "/api/assistant") else AGENT_UPLOAD_BODY if AGENT_UPLOAD_RX.fullmatch(path)
-                          else SD_GEN_BODY if re.fullmatch(r"/api/(node/[\w.-]+/sd|sdremote)/generate", path) else MAX_BODY)
+                          else SD_GEN_BODY if re.fullmatch(r"/api/(node/[\w.-]+/sd|sdremote)/generate", path)
+                          else LIP_UP_BODY if re.fullmatch(r"/api/node/[\w.-]+/lipsync/upload", path) else MAX_BODY)
         self._headers_done()             # 本文讀完才停計時：後面像換模型這種要等好幾分鐘的處理不受影響
         if body is None:
             return self._json(413, {"error": "請求內容太大"})
@@ -9352,6 +9397,9 @@ class Handler(BaseHTTPRequestHandler):
                                                              if isinstance(body.get("loras"), list) else []}
                                                             if act == "generate" else {"freed_gib": out.get("freed_gib")}))
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/lipsync/(setup|setup/cancel|variant|delete|upload|upload/preview|reuse|admit|generate)", path)
+        if m:
+            return self._lipsync(m.group(1), m.group(2), body)
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/folder/open", path)
         if m:
             which = "lora" if body.get("which") == "lora" else "gen"

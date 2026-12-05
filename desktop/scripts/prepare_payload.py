@@ -89,6 +89,7 @@ def copy_app(dst):
     # 主控台的線上更新會把代理推給各機，從 console/agent/ 拿
     os.makedirs(os.path.join(dst, "console", "agent"), exist_ok=True)
     shutil.copy2(os.path.join(ROOT, "agent", "xconsole_agent.py"), os.path.join(dst, "console", "agent", "xconsole_agent.py"))
+    shutil.copy2(os.path.join(ROOT, "agent", "lipsync_runner.py"), os.path.join(dst, "console", "agent", "lipsync_runner.py"))
     shutil.copy2(os.path.join(ROOT, "install", "setup_local.py"), os.path.join(dst, "install", "setup_local.py"))
     for f in ("VERSION", "requirements.txt"):
         shutil.copy2(os.path.join(ROOT, f), os.path.join(dst, f))

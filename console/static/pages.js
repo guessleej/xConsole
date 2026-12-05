@@ -2259,8 +2259,28 @@ async function viewCreate(kind) {
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
   const head = el("div", "page-head");
-  head.appendChild(el("h1", null, kind === "image" ? "畫圖" : "生成影片"));
+  head.appendChild(el("h1", null, kind === "image" ? "畫圖" : "影片"));
+  // 影片頁兩種：照提示詞生成影片、讓照片裡的人跟著聲音對嘴；記住上次用哪一種
+  const lip = kind === "video" && (S.vidTab = S.vidTab || lsGet("xc.vidTab") || "gen") === "lipsync";
+  if (kind === "video") {
+    const vt = el("div", "tabbar src-switch");
+    [["gen", "生成影片"], ["lipsync", "對口型影片"]].forEach(([k, label]) => {
+      const b = el("button", null, label);
+      if (k === S.vidTab) b.setAttribute("aria-current", "true");
+      b.onclick = () => { S.vidTab = k; lsSet("xc.vidTab", k); viewCreate(kind); };
+      vt.appendChild(b);
+    });
+    head.appendChild(vt);
+  }
   head.appendChild(el("span", "spacer"));
+  if (lip) {
+    wrap.appendChild(head);
+    const holder = el("div");
+    wrap.appendChild(holder);
+    if (!n || !n.online) { holder.appendChild(el("p", "note warn", n ? `${n.name} 連不上。` : "還沒有機器。")); return; }
+    lipsyncPane(holder, n);
+    return;
+  }
   // 兩種跑法：這台內建的引擎（stable-diffusion.cpp），或串接ComfyUI跑匯入的工作流
   S.createSrc = S.createSrc || lsGet("xc.createSrc") || "engine";
   const src = el("div", "tabbar src-switch");

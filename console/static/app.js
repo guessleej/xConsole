@@ -3018,7 +3018,8 @@ function sdGen(n, rec, redraw, toRec, kind) {
     checkAdmit();
   }
 
-  const ctl = { busy: setBusy, reload: () => wall.reload(), reuse: (j) => (!kind || j.kind === kind) && choices.some((m) => m.id === j.model) ? reuse : null };
+  const ctl = { busy: setBusy, reload: () => wall.reload(),
+    reuse: (j) => (j.kind === "lipsync" ? lipReuseFrom(j) : (!kind || j.kind === kind) && choices.some((m) => m.id === j.model) ? reuse : null) };
   const wall = sdWall(n, kind, { reuse: ctl.reuse,
     onDeleted: (jid) => { if (out.dataset.job === jid) sdOutIdle(out); },
     onLoaded: (jobs) => {
@@ -3217,7 +3218,7 @@ function sdCacheDrop(nid, jid) {
   }
 }
 async function sdDownload(nid, j, only) {
-  const count = j.kind === "video" ? 1 : (j.outs || []).length || 1;
+  const count = sdIsVideo(j) ? 1 : (j.outs || []).length || 1;
   for (const i of only === undefined ? [...Array(count).keys()] : [only]) {
     let sh;
     try { sh = await sdShot(nid, j.id, i, false); } catch (ex) { toast(ex.message, "bad"); return; }
@@ -3269,11 +3270,15 @@ async function sdFolderOpen(nid, info) {
 const SD_WALL_PAGE = 12;
 const SD_WALL_RANGE = [["all", "全部"], ["1", "今天"], ["7", "近7天"], ["30", "近30天"]];
 
+// 對口型影片跟一般影片排在作品牆的同一個分頁
+const sdTabOf = (j) => (j.kind === "lipsync" ? "video" : j.kind);
+const sdIsVideo = (j) => sdTabOf(j) === "video";
+
 // 純計算：照分頁、時間範圍、關鍵字篩出這一批（測試直接呼叫這一支）
 function sdWallSlice(jobs, f, now) {
   const q = String(f.q || "").trim().toLowerCase();
   const since = f.range && f.range !== "all" ? now / 1000 - Number(f.range) * 86400 : 0;
-  const hits = jobs.filter((j) => j.kind === f.tab && (!since || j.created >= since)
+  const hits = jobs.filter((j) => sdTabOf(j) === f.tab && (!since || j.created >= since)
     && (!q || String(j.prompt || "").toLowerCase().includes(q)));
   const pages = Math.max(1, Math.ceil(hits.length / SD_WALL_PAGE));
   const page = Math.min(Math.max(0, f.page | 0), pages - 1);
@@ -3325,7 +3330,7 @@ function sdWall(n, kind, opts) {
   });
   const paintTabs = () => {
     Object.entries(tabBtn).forEach(([k, b]) => {
-      b.textContent = `${b.dataset.label}（${jobs.filter((j) => j.kind === k).length}）`;
+      b.textContent = `${b.dataset.label}（${jobs.filter((j) => sdTabOf(j) === k).length}）`;
       if (k === f.tab) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
     });
   };
@@ -3340,7 +3345,7 @@ function sdWall(n, kind, opts) {
       shot.disabled = true;
       shot.appendChild(el("span", "sd-tile-state " + (j.state === "running" ? "muted" : "bad-t"), status));
     } else {
-      const isVideo = j.kind === "video";
+      const isVideo = sdIsVideo(j);
       const m = el(isVideo ? "video" : "img");
       if (isVideo) { m.muted = true; m.preload = "metadata"; m.playsInline = true; } else m.alt = "";
       shot.appendChild(m);
@@ -3380,14 +3385,14 @@ function sdWall(n, kind, opts) {
     const s = sdWallSlice(jobs, f, Date.now());
     f.page = s.page;
     viewItems = s.hits.filter((j) => j.state === "done")
-      .flatMap((j) => (j.kind === "video" ? [0] : [...Array((j.outs || []).length || 1).keys()]).map((i) => ({ job: j, i })));
+      .flatMap((j) => (sdIsVideo(j) ? [0] : [...Array((j.outs || []).length || 1).keys()]).map((i) => ({ job: j, i })));
     if (!s.items.length) {
       tiles.clear();
       const empty = el("div", "sd-wall-empty");
-      empty.appendChild(el("p", null, jobs.some((j) => j.kind === f.tab)
+      empty.appendChild(el("p", null, jobs.some((j) => sdTabOf(j) === f.tab)
         ? "沒有符合條件的作品，換個關鍵字或時間範圍。"
         : `還沒有${f.tab === "video" ? "影片" : "圖片"}作品。產出的檔案同時存在產生它的那台電腦上：`));
-      if (dir && !jobs.some((j) => j.kind === f.tab)) {
+      if (dir && !jobs.some((j) => sdTabOf(j) === f.tab)) {
         const pre = el("pre", "code-pre mono small", dir);
         empty.append(pre, sdFolderButton(n.id));
       }
@@ -3536,7 +3541,7 @@ function sdViewer(n, items, start, opts = {}) {
     next.disabled = at === items.length - 1;
     cap.textContent = job.prompt || "";
     cap.hidden = !job.prompt;
-    one.hidden = job.kind === "video";
+    one.hidden = sdIsVideo(job);
     again.hidden = !opts.reuseOf?.(job);
     stage.replaceChildren(el("p", "sd-viewer-wait", "讀取中…"));
     view.k = 1;
