@@ -804,7 +804,7 @@ textarea {
 .modal.wide { width: min(760px, 100%); }
 .chip.warn { background: rgba(217, 119, 6, .14); color: var(--warn-t); }
 .chip.bad { background: rgba(198, 40, 40, .12); color: var(--bad); }
-.chip.cn { background: #b01010; color: #fff; font-weight: 700; }   /* 紅底白字 7.2:1，開燈關燈同一個 */
+.chip.cn, :root[data-theme="dark"] .chip.cn { background: #b01010; color: #fff; font-weight: 700; }   /* 紅底白字 7.2:1，開燈關燈同一個（關燈的 .chip 規則比較具體，要一起寫才蓋得過） */
 .pick-h { font-size: 15px; margin: 14px 0 2px; }
 .pick-list { display: grid; gap: 6px; margin-top: 8px; }
 label.pick {
@@ -1584,6 +1584,12 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .sched-days { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .sched-checks, .sched-chans { display: flex; flex-direction: column; gap: 6px; }
 .sched-chan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
+.sched-chan-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 240px; }
+.sched-chan-acts { display: flex; gap: 8px; margin-left: auto; }
+.sched-chan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sched-kinds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.sched-kind { cursor: pointer; }
+.note .chip.cn { margin-right: 4px; }
 .sched-chk { margin: 0; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* ---- ComfyUI串接（comfy.js） */
 .note.ok { background: rgba(46, 125, 50, .11); }

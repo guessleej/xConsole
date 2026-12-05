@@ -298,7 +298,8 @@ check("編輯與推送管道的視窗不能點背景關（有輸入欄位），E
       "addEventListener(\"click\"" not in dlg and "e.target === overlay" not in dlg and '"Escape"' in dlg
       and "lastElementChild === overlay" in dlg)
 check("令牌與網址欄位用密碼框、存好只顯示已設定", js.count('type = "password"') >= 3 and "已設定" in js)
-check("範本用台灣在地（台北、新台幣），不用中國城市與人民幣", "台北" in js and "新台幣" in js and not re.search(r"北京|上海|人民幣|微信|釘釘|飛書", js))
+tpl = js[js.index("const SCHED_TEMPLATES"):js.index("const WEEK")]
+check("範本用台灣在地（台北、新台幣），不用中國城市與人民幣", "台北" in tpl and "新台幣" in tpl and not re.search(r"北京|上海|人民幣|微信|釘釘|飛書", tpl))
 check("自動更新只在有任務在跑時輪詢，內容沒變不重畫", "s2 === sig" in js and "t.running || t.queued" in js)
 app = read_text(os.path.join(ST, "app.js"))
 check("定時任務在Agent的第二列（頂層維持八格）", 'subBtn("定時任務", "schedule"' in app and 'else if (v === "schedule") viewSchedule();' in app)
