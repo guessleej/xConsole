@@ -981,6 +981,9 @@ pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size:
 .stack > * + * { margin-top: 16px; }
 .hw-main .note.warn { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 14px; }
 .cat-box { max-height: 46vh; overflow: auto; }
+.cat-online { background: var(--panel); border-radius: 12px; padding: 10px 14px; margin: 10px 0 12px; }
+.cat-online p { margin: 4px 0; }
+.cat-online .slot-actions { margin-top: 6px; }
 .cat-box td.cat-name { min-width: 150px; font-weight: 600; }
 .cat-box td.mono { overflow-wrap: anywhere; }
 

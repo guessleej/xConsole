@@ -75,6 +75,21 @@ def check(timeout=20):
                  "installer": _asset_info(inst)}
 
 
+CATALOG_FILES = {"text": "console/catalog_default.json", "sd": "console/sd_catalog_default.json"}
+CATALOG_REF = os.environ.get("XCONSOLE_CATALOG_REF", "main")
+
+
+def fetch_catalog(kind, timeout=30, limit=4 * 1024 * 1024):
+    """推薦清單的最新版：GitHub 上這個 repo 的 main（每次改動都經過 PR 與 CI）。回 JSON 解析後的內容；連不上或太大丟例外。"""
+    url = f"{GH_API}/repos/{REPO}/contents/{CATALOG_FILES[kind]}?ref={urllib.parse.quote(CATALOG_REF, safe='')}"
+    req = urllib.request.Request(url, headers={"User-Agent": "xconsole-updater", "Accept": "application/vnd.github.raw"})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as r:
+        data = r.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("清單檔太大")
+    return json.loads(data)
+
+
 def _asset_info(a):
     if not a:
         return None

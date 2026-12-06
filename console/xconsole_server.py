@@ -208,12 +208,13 @@ SKILLS = agentskills.Skills(os.path.join(STATE_DIR, "skills"))
 RING = linkcert.Ring(STATE_DIR)       # 通道憑證：換管理網頁的憑證不影響它
 LINK_LISTEN = {"ok": False, "error": "還沒啟動"}
 CATALOG = recommend.Catalog(os.path.join(STATE_DIR, "catalog.json"),
-                            os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog_default.json"))
+                            os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog_default.json"),
+                            version=updater.current_version())
 SD_CATALOG = recommend.Catalog(os.path.join(STATE_DIR, "sd_catalog.json"),
                                os.path.join(os.path.dirname(os.path.abspath(__file__)), "sd_catalog_default.json"),
                                keys=("title", "kind", "desc", "tags", "vendor", "license", "parts", "defaults", "released",
                                      "cn_origin", "min_build", "excluded_regions"),
-                               fill=("min_build", "excluded_regions"))
+                               fill=("min_build", "excluded_regions"), version=updater.current_version())
 
 
 def load_json(path, default=None):
@@ -3807,6 +3808,73 @@ def update_watch():
             update_poll()
         except Exception as exc:  # noqa: BLE001
             print(f"檢查新版失敗：{exc}", flush=True)
+        time.sleep(UPDATE_EVERY)
+
+
+# ---- 推薦清單的線上更新：每天從GitHub的main取回最新的推薦清單，只會多出新模型，管理者改過、移除過的照舊
+CATALOG_SYNC = {"checked": None}
+CATALOG_SYNC_LOCK = threading.Lock()
+CATALOG_KINDS = {"text": ("對話模型", False), "sd": ("畫圖與影片", True)}
+
+
+def catalog_of(kind):
+    return SD_CATALOG if kind == "sd" else CATALOG
+
+
+def catalog_apply(kind, raw, source):
+    rows, err = recommend.check_catalog_rows(raw, sd=CATALOG_KINDS[kind][1])
+    if err:
+        return None, err
+    return catalog_of(kind).apply_online(rows, source), None
+
+
+def catalog_sync(by=""):
+    """兩份清單都取回、檢查、換上。有一份失敗不影響另一份。"""
+    if not CATALOG_SYNC_LOCK.acquire(blocking=False):
+        return 409, {"error": "已經在檢查了"}
+    try:
+        out, errors = {}, []
+        for kind, (name, _) in CATALOG_KINDS.items():
+            try:
+                raw = updater.fetch_catalog(kind)
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"{name}：連不上 GitHub（{type(exc).__name__}）")
+                continue
+            added, err = catalog_apply(kind, raw, "github")
+            if err:
+                errors.append(f"{name}：線上清單沒通過檢查（{err}）")
+                continue
+            out[kind] = added
+        CATALOG_SYNC.clear()
+        CATALOG_SYNC.update(checked=int(time.time()), ok=not errors, error="；".join(errors) or None)
+        STORE.audit(by or "系統", "", "catalog.online.check", not errors,
+                    {"added": [a["repo"] for v in out.values() for a in v], "message": CATALOG_SYNC["error"]})
+        if not out:
+            return 502, {"error": CATALOG_SYNC["error"] + "。這台不能連外的話，請用「匯入清單檔」"}
+        return 200, {"added": out, "errors": errors}
+    finally:
+        CATALOG_SYNC_LOCK.release()
+
+
+def catalog_status():
+    kinds = {}
+    for kind in CATALOG_KINDS:
+        on = catalog_of(kind).online() or {}
+        kinds[kind] = {"fetched": on.get("fetched"), "source": on.get("source"), "count": len(on.get("rows") or []),
+                       "added": on.get("added") or [], "active": bool(on) and on.get("version") == updater.current_version()}
+    return {"auto": fleet().get("catalog_auto", True) is not False, "every_hours": UPDATE_EVERY // 3600,
+            "checked": CATALOG_SYNC.get("checked"), "ok": CATALOG_SYNC.get("ok"), "error": CATALOG_SYNC.get("error"),
+            "source": f"https://github.com/{updater.REPO}/tree/{updater.CATALOG_REF}/console", **kinds}
+
+
+def catalog_watch():
+    time.sleep(60)
+    while True:
+        if fleet().get("catalog_auto", True) is not False:
+            try:
+                catalog_sync()
+            except Exception as exc:  # noqa: BLE001
+                print(f"推薦清單線上更新失敗：{exc}", flush=True)
         time.sleep(UPDATE_EVERY)
 
 
@@ -8346,6 +8414,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, out)
         if path == "/api/catalog":
             return self._json(200, {"items": CATALOG.load(), "uses": recommend.USES})
+        if path == "/api/catalog/online":
+            return self._json(200, catalog_status())
         # ---- ComfyUI：狀態與工作流（使用者也看得到，網址只給管理員）、自動尋找、資料夾裡的模型、產出
         if path == "/api/comfy":
             return self._json(200, {**comfy_status(admin=self.is_admin), "workflows": comfy_wf_list(self.is_admin)})
@@ -9487,6 +9557,23 @@ class Handler(BaseHTTPRequestHandler):
         # ---- 推薦清單：管理者增改刪；大小與架構一律由代理從 Hugging Face 檔頭讀，不手填
         if path in ("/api/catalog/save", "/api/catalog/refresh-all"):
             return self._catalog_save(body, path.endswith("refresh-all"))
+        if path == "/api/catalog/online/check":
+            code, out = catalog_sync(self.user)
+            return self._json(code, {**out, "status": catalog_status()})
+        if path == "/api/catalog/online/auto":
+            on = body.get("on") is True
+            update_fleet(lambda c: c.__setitem__("catalog_auto", on))
+            self._audit("catalog.online.auto", "on" if on else "off", True)
+            return self._json(200, catalog_status())
+        if path == "/api/catalog/online/import":
+            kind = body.get("kind")
+            if kind not in CATALOG_KINDS:
+                return self._json(400, {"error": "清單種類只能是對話模型或畫圖與影片"})
+            added, err = catalog_apply(kind, body.get("rows"), "import")
+            self._audit("catalog.online.import", kind, not err, {"added": [a["repo"] for a in added or []], "message": err})
+            if err:
+                return self._json(400, {"error": err})
+            return self._json(200, {"added": {kind: added}, "status": catalog_status()})
         if path in ("/api/catalog/delete", "/api/catalog/move"):
             repo = str(body.get("repo") or "")
             ok = CATALOG.delete(repo) if path.endswith("delete") else CATALOG.move(repo, -1 if body.get("step") == -1 else 1)
@@ -10153,6 +10240,7 @@ def main():
             print(f"企業版模組沒有載入，以開源核心啟動：{st['reason']}", flush=True)
     threading.Thread(target=sampler, daemon=True).start()
     threading.Thread(target=update_watch, daemon=True).start()
+    threading.Thread(target=catalog_watch, daemon=True, name="catalog").start()
     threading.Thread(target=aligner, daemon=True).start()
     threading.Thread(target=safety_worker, daemon=True).start()
     if DESKTOP:

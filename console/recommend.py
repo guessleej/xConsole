@@ -581,8 +581,10 @@ def is_cn(e):
 class Catalog:
     """推薦清單：存在主控台（~/.xconsole/catalog.json），第一次用時從隨附的預設清單複製。"""
 
-    def __init__(self, path, default_path, keys=("title", "use", "desc", "tags", "vendor", "match"), fill=()):
+    def __init__(self, path, default_path, keys=("title", "use", "desc", "tags", "vendor", "match"), fill=(), version=""):
         self.path, self.default_path, self.keys, self.fill = path, default_path, keys, fill
+        self.online_path = path[:-5] + ".online.json" if path.endswith(".json") else path + ".online"
+        self.version = version
         self.lock = threading.Lock()
 
     @staticmethod
@@ -594,12 +596,36 @@ class Catalog:
         except (OSError, ValueError):
             return None
 
+    def online(self):
+        """線上更新取回的那份：{version, fetched, source, rows, added}。主控台換版後就不用舊版取回的，等下一次檢查。"""
+        try:
+            with open(self.online_path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) and isinstance(data.get("rows"), list) else None
+
+    def defaults(self):
+        on = self.online()
+        if on and on.get("version") == self.version:
+            return on["rows"]
+        return self._read(self.default_path) or []
+
+    def _seen(self):
+        """管理者第一次改清單時，隨附清單已經有哪些。之後才出現在預設清單（線上更新或主控台換版）的就是新模型，補在後面。
+        沒有這個檔＝舊版升上來：以現在隨附的那份為準，免得管理者以前移除過的又跑回來。"""
+        seen = self._read(self.path + ".seen.json")
+        if seen is None:
+            seen = sorted({r.get("repo") for r in self._read(self.default_path) or []} - {None})
+            self._save(seen, self.path + ".seen.json")
+        return set(seen)
+
     def load(self):
-        """管理者改過就讀這台存的那份。隨附清單之後新加、帶 added 的項目補在後面：
-        改過清單的主控台才看得到新模型；管理者移除過的（記在 .removed.json）不再補回來。
-        fill 的欄位是之後才有的（例：授權限制地區），存的那份沒有這個鍵就用隨附清單的值，管理者存過的照他的。"""
+        """管理者改過就讀這台存的那份。預設清單（線上更新或隨附）之後新加的模型補在後面；
+        管理者移除過的（記在 .removed.json）不再補回來。隨附清單帶 added 的也算新加。
+        fill 的欄位是之後才有的（例：授權限制地區），存的那份沒有這個鍵就用預設清單的值，管理者存過的照他的。"""
         saved = self._read(self.path)
-        default = self._read(self.default_path) or []
+        default = self.defaults()
         if saved is None:
             return default
         by_repo = {r.get("repo"): r for r in default}
@@ -608,13 +634,31 @@ class Catalog:
             r.update({k: d[k] for k in self.fill if k not in r and k in d})
         have = {r.get("repo") for r in saved}
         gone = set(self._read(self.path + ".removed.json") or [])
-        return saved + [r for r in default if r.get("added") and r.get("repo") not in have and r.get("repo") not in gone]
+        seen = self._seen()
+        return saved + [r for r in default if r.get("repo") not in have and r.get("repo") not in gone
+                        and (r.get("added") or r.get("repo") not in seen)]
+
+    def apply_online(self, rows, source, now=None):
+        """換上線上（或匯入）的清單。只會多出模型：管理者改過的、移除過的都照舊。回這次新出現的項目。"""
+        with self.lock:
+            before = {r.get("repo") for r in self.load()}
+            gone = set(self._read(self.path + ".removed.json") or [])
+            if self._read(self.path) is not None:
+                self._seen()
+            added = [{"repo": r["repo"], "title": r.get("title") or r["repo"]} for r in rows
+                     if r["repo"] not in before and r["repo"] not in gone]
+            self._save_obj({"version": self.version, "fetched": int(now or time.time()), "source": source,
+                            "rows": rows, "added": added}, self.online_path)
+            return added
 
     def _save(self, rows, path=None):
-        path = path or self.path
+        self._save_obj(rows, path or self.path)
+
+    @staticmethod
+    def _save_obj(data, path):
         tmp = path + ".tmp"
         with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as fh:
-            json.dump(rows, fh, ensure_ascii=False, indent=1)
+            json.dump(data, fh, ensure_ascii=False, indent=1)
         os.replace(tmp, path)
 
     def upsert(self, fields, hf=None, extra=None):
@@ -644,7 +688,7 @@ class Catalog:
             if len(left) == len(rows):
                 return False
             self._save(left)
-            if any(r.get("repo") == repo and r.get("added") for r in self._read(self.default_path) or []):
+            if any(r.get("repo") == repo for r in self.defaults() + (self._read(self.default_path) or [])):
                 gone = self._read(self.path + ".removed.json") or []
                 self._save(sorted(set(gone) | {repo}), self.path + ".removed.json")
             return True
@@ -1113,4 +1157,112 @@ def check_sd_fields(body):
     if not isinstance(regions, list) or any(r not in SD_REGIONS for r in regions):
         return None, "授權限制地區只能選：" + "、".join(SD_REGIONS)
     out["excluded_regions"] = [r for r in SD_REGIONS if r in regions]
+    return out, None
+
+
+# ---------------------------------------------------------------- 推薦清單的線上更新與匯入
+# 預設清單從 GitHub 的 main 取回（或管理者匯入檔案），每一列都要過這裡：名稱、用途照網頁上新增的規則檢查，
+# 檔名只准英數與 . _ - / +、不准 ..，數字要是數字；認不得的欄位丟掉。清單被竄改頂多多出幾個推薦，下載照樣只從 Hugging Face 拿。
+CATALOG_MAX_ROWS = 400
+_REL_RX = re.compile(r"20\d\d(?:-(?:0[1-9]|1[0-2]))?")
+
+
+def _safe_path(v):
+    return isinstance(v, str) and 0 < len(v) <= 200 and ".." not in v and bool(SAFE_PATH_RX.fullmatch(v))
+
+
+def _num(v, hi):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= hi
+
+
+def _common_extra(row, out):
+    for k, lim in (("license", 40), ("added", 10)):
+        v = row.get(k)
+        if v not in (None, "") and (not isinstance(v, str) or len(v) > lim or re.search(r"[\x00-\x1f]", v)):
+            return f"{k} 格式不對"
+        if k in row:
+            out[k] = v
+    rel = row.get("released")
+    if rel not in (None, ""):
+        if not isinstance(rel, str) or not _REL_RX.fullmatch(rel):
+            return "released 要寫成 2025 或 2025-08"
+        out["released"] = rel
+    ref = row.get("refreshed")
+    if ref is not None:
+        if not isinstance(ref, int) or isinstance(ref, bool) or ref < 0:
+            return "refreshed 要是整數"
+        out["refreshed"] = ref
+    return None
+
+
+def _text_row(row):
+    out, err = check_fields(row)
+    if err:
+        return None, err
+    prof = row.get("profile")
+    if prof is not None:
+        if not isinstance(prof, dict) or len(prof) > 40 or any(
+                not isinstance(k, str) or not (v is None or isinstance(v, (str, int, float, bool))) or (isinstance(v, str) and len(v) > 120)
+                for k, v in prof.items()):
+            return None, "profile 格式不對"
+        out["profile"] = prof
+    if row.get("profiled") is not None:
+        if not _safe_path(row["profiled"]):
+            return None, "profiled 格式不對"
+        out["profiled"] = row["profiled"]
+    quants = row.get("quants")
+    if quants is not None:
+        if not isinstance(quants, list) or len(quants) > 80 or any(
+                not isinstance(q, dict) or not _safe_path(q.get("stem")) or not _num(q.get("size_gib"), 4096)
+                or not (q.get("quant") is None or isinstance(q["quant"], str) and re.fullmatch(r"[\w.+-]{1,30}", q["quant"]))
+                for q in quants):
+            return None, "quants 格式不對"
+        out["quants"] = [{"stem": q["stem"], "quant": q.get("quant"), "size_gib": q["size_gib"]} for q in quants]
+    mm = row.get("mmproj")
+    if mm is not None:
+        if not isinstance(mm, list) or len(mm) > 10 or any(
+                not isinstance(m, dict) or not _safe_path(m.get("path")) or not _num(m.get("gib"), 256) for m in mm):
+            return None, "mmproj 格式不對"
+        out["mmproj"] = [{"path": m["path"], "gib": m["gib"]} for m in mm]
+    err = _common_extra(row, out)
+    return (None, err) if err else (out, None)
+
+
+def _sd_row(row):
+    try:
+        out, err = check_sd_fields(row)
+    except (AttributeError, TypeError):
+        return None, "parts 格式不對"
+    if err:
+        return None, err
+    files = row.get("files")
+    if files is not None:
+        repos = {p["repo"] for p in out["parts"]}
+        if not isinstance(files, dict) or any(
+                r not in repos or not isinstance(fs, dict) or len(fs) > 200
+                or any(not _safe_path(f) or not isinstance(n, int) or isinstance(n, bool) or n < 0 for f, n in fs.items())
+                for r, fs in files.items()):
+            return None, "files 格式不對"
+        out["files"] = files
+    err = _common_extra(row, out)
+    return (None, err) if err else (out, None)
+
+
+def check_catalog_rows(rows, sd=False):
+    """線上取回或匯入的整份清單。回 (乾淨的列, 錯誤)；有一列不合格就整份不收，免得只換一半。"""
+    if not isinstance(rows, list) or not rows:
+        return None, "清單要是一個 JSON 陣列，而且不能是空的"
+    if len(rows) > CATALOG_MAX_ROWS:
+        return None, f"清單最多 {CATALOG_MAX_ROWS} 顆"
+    out, seen = [], set()
+    for i, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            return None, f"第 {i} 項不是物件"
+        r, err = (_sd_row if sd else _text_row)(row)
+        if err:
+            return None, f"第 {i} 項（{str(row.get('repo') or '')[:80]}）：{err}"
+        if r["repo"] in seen:
+            return None, f"第 {i} 項（{r['repo']}）重複"
+        seen.add(r["repo"])
+        out.append(r)
     return out, None

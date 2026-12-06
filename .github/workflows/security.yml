@@ -170,6 +170,8 @@ jobs:
         run: cd agent && python test_mmproj.py
       - name: 線上更新（sha256 核對、擋惡意壓縮檔、備份與退回、代理自我更新）
         run: cd console && python test_updater.py
+      - name: 推薦清單線上更新（只多不少、移除過的不回來、竄改整份不收、匯入檔、只有管理員）
+        run: cd console && python test_catalog_online.py
       - name: 桌面版（本機通道擋 DNS rebinding、鑰匙進入、第一次設密碼、區網存取開關）
         run: cd console && python test_desktop.py
       - name: 對話回答的 Markdown 排版（標題、清單、表格、連結只收 http／https、不用 innerHTML）

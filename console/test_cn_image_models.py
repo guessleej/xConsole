@@ -154,8 +154,9 @@ check("管理者自己存過的授權地區（空的也算）照他的", next(r 
 check("移除新加的那顆：存的那份拿掉，也記下來", cat.delete(H3I) and H3I not in {r["repo"] for r in cat.load()})
 check("移除過的不會再補回來，另外兩顆還在", {QI21, SUL} <= {r["repo"] for r in cat.load()}
       and H3I not in {r["repo"] for r in cat.load()})
-check("移除原本就有的不記（沒有 added 的本來就不會補）", cat.delete("leejet/Z-Image-Turbo-GGUF")
-      and json.load(open(saved + ".removed.json")) == [H3I])
+check("移除原本就有的也記下來（線上更新的清單裡還有它，不能補回來）", cat.delete("leejet/Z-Image-Turbo-GGUF")
+      and json.load(open(saved + ".removed.json")) == sorted([H3I, "leejet/Z-Image-Turbo-GGUF"])
+      and "leejet/Z-Image-Turbo-GGUF" not in {r["repo"] for r in cat.load()})
 fresh = R.Catalog(os.path.join(tmp, "none.json"), os.path.join(HERE, "sd_catalog_default.json"))
 check("沒改過清單的主控台直接用隨附清單", [r["repo"] for r in fresh.load()] == [r["repo"] for r in ROWS])
 
