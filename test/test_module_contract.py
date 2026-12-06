@@ -7,6 +7,7 @@
     沒宣告scope、掛在/api/ent/以外、呼叫還沒開放的擴充點，註冊就失敗；個人版不載入。
 二、路由：登入、角色、群組範圍由核心在進handler之前檢查（網址、本文、模組資料三種範圍與全域）；範圍外一律404；
     handler出錯回500且不洩漏堆疊；POST寫稽核。
+三之一、席次：api.seats(n)後依加入先後，第n台之後的機器不送群組設定、狀態標「超過授權」；撤銷的不佔席次；None、重新載入、移除都回到不限。
 三、資料：整筆加密落地；在請求裡自動套目前帳號的群組範圍，讀不到也寫不進範圍外；全域資料只有不限群組的帳號碰得到。
 四、網頁上傳：驗過才換上並熱載入；壞的套件不動原本那一份；只有管理員能上傳；移除後回到一般版。
 跑法：python3 test/test_module_contract.py（隔離HOME，不連外）
@@ -127,9 +128,58 @@ def loading():
 
     api = modules.API(x.MODULES, x.MODULES.dir)
     public = {k for k in dir(api) if not k.startswith("_")}
-    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "routes", "static_dir", "namespaces"},
+    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "routes", "static_dir", "namespaces"},
           sorted(public))
     check("  第五節其他擴充點這一版明確回「還沒開放」", all(callable(getattr(api, n)) for n in modules.NOT_YET))
+
+
+def seats():
+    """席次的強制在核心的群組對齊：只假造代理那一端（call_node），對齊與狀態走真的程式。"""
+    import groups
+    cfg = {"groups": [groups.new("電腦教室")], "nodes": [{"id": f"n{i}", "name": f"pc{i}", "group": "電腦教室"} for i in range(4)]}
+    cfg["nodes"][1]["revoked"] = {"at": 1}
+    sent = []
+    saved = (x.fleet, x.call_node, x.node_models)
+    x.fleet = lambda: cfg
+    x.call_node = lambda nid, path, *a, **k: (sent.append(nid), (200, {"group_id": cfg["groups"][0]["id"]}))[1]
+    x.node_models = lambda g, n: ([], None)
+    try:
+        def run():
+            sent.clear()
+            x.ALIGN_STATE.clear()
+            x.align_once()
+            return sorted(sent)
+        api = modules.API(x.MODULES, x.MODULES.dir)
+        check("沒有設席次：每台都送群組設定", run() == ["n0", "n2", "n3"], sent)
+        api.seats(2)
+        check("席次2：依加入先後，第2台之後的不送（撤銷的n1不佔席次）", run() == ["n0", "n2"], sent)
+        g = cfg["groups"][0]
+        ms = groups.member_status(g, True, x.ALIGN_STATE.get("n3"))
+        check("  超過的那台：狀態標「超過授權」，離線也一樣", ms["code"] == "over_seat" and "超過授權" == ms["label"]
+              and groups.member_status(g, False, x.ALIGN_STATE.get("n3"))["code"] == "over_seat", ms)
+        check("  主控台的模組狀態看得到席次", x.MODULES.status()["seats"] == 2)
+        check("  api.seat_usage()：佔用3台（撤銷的不算）、超過1台", api.seat_usage() == {"limit": 2, "used": 3, "over": 1}, api.seat_usage())
+        api.seats(0)
+        check("席次0：全部不送", run() == [])
+        api.seats(None)
+        check("None：回到不限", run() == ["n0", "n2", "n3"], sent)
+        check("  不限時沒有超過", api.seat_usage() == {"limit": None, "used": 3, "over": 0}, api.seat_usage())
+        bad = [v for v in (-1, 1.5, "3", True) if not _raises(api.seats, v)]
+        check("席次只收0以上的整數或None", not bad, bad)
+        api.seats(1)
+        x.MODULES.load()
+        check("重新載入模組：回到不限（新的模組自己再設）", x.MODULES.seat_limit is None)
+    finally:
+        x.fleet, x.call_node, x.node_models = saved
+        x.ALIGN_STATE.clear()
+
+
+def _raises(fn, v):
+    try:
+        fn(v)
+    except modules.ModuleError:
+        return True
+    return False
 
 
 class Client:
@@ -271,6 +321,7 @@ def http():
 
 if __name__ == "__main__":
     loading()
+    seats()
     http()
     print("全部通過" if OK else "有失敗")
     sys.exit(0 if OK else 1)

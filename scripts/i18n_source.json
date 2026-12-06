@@ -18084,6 +18084,18 @@
 "pattern": false
 },
 {
+"zh": "超過企業版授權的{0}個席次，不套用群組設定",
+"pattern": true
+},
+{
+"zh": "超過企業版授權的",
+"pattern": false
+},
+{
+"zh": "個席次，不套用群組設定",
+"pattern": false
+},
+{
 "zh": "失敗次數過多，請 15 分鐘後再試",
 "pattern": false
 },
@@ -25472,6 +25484,14 @@
 "pattern": false
 },
 {
+"zh": "超過授權",
+"pattern": false
+},
+{
+"zh": "席次已滿，這台不套用群組設定；請向云碩增加席次，或移除不用的機器",
+"pattern": false
+},
+{
 "zh": "設定送不過去",
 "pattern": false
 },
@@ -26068,6 +26088,14 @@
 "pattern": false
 },
 {
+"zh": "席次要是0以上的整數或None：{0}",
+"pattern": true
+},
+{
+"zh": "席次要是0以上的整數或None",
+"pattern": false
+},
+{
 "zh": "主控台識別碼檔內容不正確，已改名為 ",
 "pattern": false
 },
@@ -26209,6 +26237,10 @@
 },
 {
 "zh": "namespace不合法：",
+"pattern": false
+},
+{
+"zh": "席次要是0以上的整數或None：",
 "pattern": false
 },
 {
