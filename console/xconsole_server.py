@@ -3847,7 +3847,7 @@ def catalog_sync(by=""):
             out[kind] = added
         CATALOG_SYNC.clear()
         CATALOG_SYNC.update(checked=int(time.time()), ok=not errors, error="；".join(errors) or None)
-        STORE.audit(by or "系統", "", "catalog.online.check", not errors,
+        STORE.audit(by or "系統", "", "catalog.online.check", "", not errors,
                     {"added": [a["repo"] for v in out.values() for a in v], "message": CATALOG_SYNC["error"]})
         if not out:
             return 502, {"error": CATALOG_SYNC["error"] + "。這台不能連外的話，請用「匯入清單檔」"}

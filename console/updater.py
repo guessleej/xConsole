@@ -26,6 +26,8 @@ import urllib.request
 
 REPO = os.environ.get("XCONSOLE_UPDATE_REPO", "guessleej/xConsole")
 GH_API = os.environ.get("XCONSOLE_GH_API", "https://api.github.com")
+# 推薦清單走原始檔網址：API 未登入每小時只給同一個對外 IP 60 次，整間公司共用一個出口很快就用完
+GH_RAW = os.environ.get("XCONSOLE_GH_RAW", "https://raw.githubusercontent.com")
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_PKG = 64 * 1024 * 1024
 MAX_INSTALLER = 400 * 1024 * 1024
@@ -81,8 +83,8 @@ CATALOG_REF = os.environ.get("XCONSOLE_CATALOG_REF", "main")
 
 def fetch_catalog(kind, timeout=30, limit=4 * 1024 * 1024):
     """推薦清單的最新版：GitHub 上這個 repo 的 main（每次改動都經過 PR 與 CI）。回 JSON 解析後的內容；連不上或太大丟例外。"""
-    url = f"{GH_API}/repos/{REPO}/contents/{CATALOG_FILES[kind]}?ref={urllib.parse.quote(CATALOG_REF, safe='')}"
-    req = urllib.request.Request(url, headers={"User-Agent": "xconsole-updater", "Accept": "application/vnd.github.raw"})
+    url = f"{GH_RAW}/{REPO}/{urllib.parse.quote(CATALOG_REF, safe='')}/{CATALOG_FILES[kind]}"
+    req = urllib.request.Request(url, headers={"User-Agent": "xconsole-updater"})
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as r:
         data = r.read(limit + 1)
     if len(data) > limit:

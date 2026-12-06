@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""推薦清單的線上更新與匯入（不連 GitHub：用本機假伺服器頂替 api.github.com）：
+"""推薦清單的線上更新與匯入（不連 GitHub：用本機假伺服器頂替 raw.githubusercontent.com）：
 - 隨附的兩份清單本身要過得了檢查（不然線上更新會一直失敗）
 - 不合格的清單整份不收：檔名有 ..、數字不是數字、用途亂寫、重複、不是陣列
 - 管理者沒改過清單：直接換成線上那份
@@ -38,7 +38,7 @@ NEW = {"repo": "xCloudinfo/New-Model-GGUF", "title": "新模型", "use": "chat",
        "match": "", "quants": [{"stem": "model-Q4_K_M", "quant": "Q4_K_M", "size_gib": 4.2}], "added": "2026-12"}
 NEW2 = {**NEW, "repo": "xCloudinfo/Another-GGUF", "title": "另一顆"}
 
-# ---- 假的 GitHub：/repos/<repo>/contents/<path>?ref=main
+# ---- 假的 GitHub 原始檔：/<repo>/<ref>/<path>
 SERVE = {"console/catalog_default.json": BUNDLED + [NEW], "console/sd_catalog_default.json": SD_BUNDLED}
 HITS = []
 
@@ -46,7 +46,7 @@ HITS = []
 class FakeGH(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         HITS.append((self.path, self.headers.get("Accept")))
-        path = self.path.split("/contents/", 1)[-1].split("?", 1)[0]
+        path = self.path.split("/main/", 1)[-1] if self.path.startswith("/guessleej/xConsole/main/") else ""
         if path not in SERVE:
             self.send_response(404)
             self.end_headers()
@@ -63,7 +63,7 @@ class FakeGH(http.server.BaseHTTPRequestHandler):
 
 gh = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeGH)
 threading.Thread(target=gh.serve_forever, daemon=True).start()
-os.environ["XCONSOLE_GH_API"] = f"http://127.0.0.1:{gh.server_address[1]}"
+os.environ["XCONSOLE_GH_RAW"] = f"http://127.0.0.1:{gh.server_address[1]}"
 
 import recommend as R  # noqa: E402
 
@@ -153,7 +153,7 @@ def main():
     check("狀態：預設每天自動更新、還沒更新過", code == 200 and st["auto"] is True and not st["text"]["fetched"], st)
     code, out, _ = call("POST", "/api/catalog/online/check", {}, cookie)
     check("立即檢查：新的那顆列出來", code == 200 and [a["repo"] for a in out["added"]["text"]] == [NEW["repo"]], out)
-    check("向 GitHub 要的是 main 的原始檔", any("ref=main" in p and acc == "application/vnd.github.raw" for p, acc in HITS), HITS[:2])
+    check("向 GitHub 要的是 main 的原始檔", any(p == "/guessleej/xConsole/main/console/catalog_default.json" for p, _ in HITS), HITS[:2])
     code, cat_now, _ = call("GET", "/api/catalog", cookie=cookie)
     check("推薦清單裡有新的那顆", NEW["repo"] in [r["repo"] for r in cat_now["items"]])
 
@@ -178,6 +178,8 @@ def main():
     code, out, _ = call("POST", "/api/catalog/online/check", {}, cookie)
     check("連不上 GitHub：回 502、提示改用匯入", code == 502 and "匯入清單檔" in out.get("error", ""), out)
 
+    fail = next(r for r in x.STORE.audit_list(200) if r["action"] == "catalog.online.check")
+    check("檢查失敗的稽核記成失敗，並寫出原因", not fail["ok"] and "連不上" in json.dumps(fail["detail"], ensure_ascii=False), fail)
     acts = [r["action"] for r in x.STORE.audit_list(200)]
     check("立即檢查、匯入、自動開關都寫稽核",
           {"catalog.online.check", "catalog.online.import", "catalog.online.auto"} <= set(acts), sorted(set(acts))[:20])
