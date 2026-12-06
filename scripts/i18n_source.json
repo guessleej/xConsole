@@ -2188,6 +2188,122 @@
 "pattern": false
 },
 {
+"zh": "已開啟每天自動更新",
+"pattern": false
+},
+{
+"zh": "已關閉自動更新",
+"pattern": false
+},
+{
+"zh": " 每天自動從網路更新推薦清單（只會多出新模型，改過、移除過的照舊）",
+"pattern": false
+},
+{
+"zh": "還沒從網路更新過，目前用的是這一版隨附的清單。",
+"pattern": false
+},
+{
+"zh": "主控台換過版本，先用新版隨附的清單，下一次檢查會再取回最新的。",
+"pattern": false
+},
+{
+"zh": "{0}匯入，新增 {1} 顆：{2}",
+"pattern": true
+},
+{
+"zh": "匯入，新增",
+"pattern": false
+},
+{
+"zh": "{0}匯入，沒有新模型。",
+"pattern": true
+},
+{
+"zh": "匯入，沒有新模型",
+"pattern": false
+},
+{
+"zh": "{0}更新，新增 {1} 顆：{2}",
+"pattern": true
+},
+{
+"zh": "更新，新增",
+"pattern": false
+},
+{
+"zh": "{0}更新，沒有新模型。",
+"pattern": true
+},
+{
+"zh": "更新，沒有新模型",
+"pattern": false
+},
+{
+"zh": "上次檢查沒有成功：{0}",
+"pattern": true
+},
+{
+"zh": "上次檢查沒有成功",
+"pattern": false
+},
+{
+"zh": "立即檢查",
+"pattern": false
+},
+{
+"zh": "檢查中…",
+"pattern": false
+},
+{
+"zh": "新增 {0} 顆：{1}",
+"pattern": true
+},
+{
+"zh": "新增",
+"pattern": false
+},
+{
+"zh": "已經是最新的推薦清單",
+"pattern": false
+},
+{
+"zh": "清單檔太大（最多 4 MB）",
+"pattern": false
+},
+{
+"zh": "這個檔不是 JSON",
+"pattern": false
+},
+{
+"zh": "已匯入，新增 {0} 顆：{1}",
+"pattern": true
+},
+{
+"zh": "已匯入，新增",
+"pattern": false
+},
+{
+"zh": "已匯入，沒有新模型",
+"pattern": false
+},
+{
+"zh": "匯入清單檔",
+"pattern": false
+},
+{
+"zh": "線上清單在哪",
+"pattern": false
+},
+{
+"zh": "不能連外的機器：在別台下載 sd_catalog_default.json，再按「匯入清單檔」",
+"pattern": false
+},
+{
+"zh": "不能連外的機器：在別台下載 catalog_default.json，再按「匯入清單檔」",
+"pattern": false
+},
+{
 "zh": "這份清單決定每台機器的「推薦模型」列出哪些；順序就是同等級時的排列先後。",
 "pattern": false
 },
@@ -8518,10 +8634,6 @@
 {
 "zh": "修改 {0}",
 "pattern": true
-},
-{
-"zh": "新增",
-"pattern": false
 },
 {
 "zh": "已儲存；角色或負責群組改了，他要重新登入",
@@ -16592,6 +16704,14 @@
 "pattern": false
 },
 {
+"zh": "對話模型",
+"pattern": false
+},
+{
+"zh": "畫圖與影片",
+"pattern": false
+},
+{
 "zh": "送到遠端服務",
 "pattern": false
 },
@@ -18076,6 +18196,10 @@
 "pattern": false
 },
 {
+"zh": "已經在檢查了",
+"pattern": false
+},
+{
 "zh": "最多 {0} 筆",
 "pattern": true
 },
@@ -19060,6 +19184,14 @@
 "pattern": false
 },
 {
+"zh": "{0}：線上清單沒通過檢查（{1}）",
+"pattern": true
+},
+{
+"zh": "線上清單沒通過檢查",
+"pattern": false
+},
+{
 "zh": "最多 ",
 "pattern": false
 },
@@ -19756,6 +19888,30 @@
 "pattern": false
 },
 {
+"zh": "{0}：連不上 GitHub（{1}）",
+"pattern": true
+},
+{
+"zh": "連不上 GitHub",
+"pattern": false
+},
+{
+"zh": "：線上清單沒通過檢查（",
+"pattern": false
+},
+{
+"zh": "。這台不能連外的話，請用「匯入清單檔」",
+"pattern": false
+},
+{
+"zh": "推薦清單線上更新失敗：{0}",
+"pattern": true
+},
+{
+"zh": "推薦清單線上更新失敗",
+"pattern": false
+},
+{
 "zh": "要先連上ComfyUI才能匯入（讀節點定義）：",
 "pattern": false
 },
@@ -20268,6 +20424,10 @@
 "pattern": false
 },
 {
+"zh": "清單種類只能是對話模型或畫圖與影片",
+"pattern": false
+},
+{
 "zh": "推薦清單裡沒有這個模型",
 "pattern": false
 },
@@ -20429,6 +20589,14 @@
 },
 {
 "zh": "版本號格式不對（例 2026.12.1）",
+"pattern": false
+},
+{
+"zh": "：連不上 GitHub（",
+"pattern": false
+},
+{
+"zh": "推薦清單線上更新失敗：",
 "pattern": false
 },
 {
@@ -23584,6 +23752,30 @@
 "pattern": false
 },
 {
+"zh": "{0} 格式不對",
+"pattern": true
+},
+{
+"zh": "released 要寫成 2025 或 2025-08",
+"pattern": false
+},
+{
+"zh": "refreshed 要是整數",
+"pattern": false
+},
+{
+"zh": "清單要是一個 JSON 陣列，而且不能是空的",
+"pattern": false
+},
+{
+"zh": "清單最多 {0} 顆",
+"pattern": true
+},
+{
+"zh": "清單最多",
+"pattern": false
+},
+{
 "zh": "GPU 與系統共用同一塊記憶體；載入前會先試算，不夠就擋下，不會把整台拖死",
 "pattern": false
 },
@@ -23744,6 +23936,62 @@
 "pattern": false
 },
 {
+"zh": " 格式不對",
+"pattern": false
+},
+{
+"zh": "profile 格式不對",
+"pattern": false
+},
+{
+"zh": "profiled 格式不對",
+"pattern": false
+},
+{
+"zh": "quants 格式不對",
+"pattern": false
+},
+{
+"zh": "mmproj 格式不對",
+"pattern": false
+},
+{
+"zh": "parts 格式不對",
+"pattern": false
+},
+{
+"zh": "files 格式不對",
+"pattern": false
+},
+{
+"zh": "清單最多 ",
+"pattern": false
+},
+{
+"zh": " 顆",
+"pattern": false
+},
+{
+"zh": "第 {0} 項不是物件",
+"pattern": true
+},
+{
+"zh": "項不是物件",
+"pattern": false
+},
+{
+"zh": "第 {0} 項（{1}）：{2}",
+"pattern": true
+},
+{
+"zh": "第 {0} 項（{1}）重複",
+"pattern": true
+},
+{
+"zh": "重複",
+"pattern": false
+},
+{
 "zh": "BIOS 把記憶體切成兩塊：模型放 GPU 那塊；系統那塊只給引擎，放不下時當頁快取、從 SSD 補，跑的時候有看門狗盯著",
 "pattern": false
 },
@@ -23841,6 +24089,22 @@
 },
 {
 "zh": "要填「檔名」或「檔名開頭」其中一個（只能有英數與 . _ - / +）",
+"pattern": false
+},
+{
+"zh": "第 ",
+"pattern": false
+},
+{
+"zh": " 項不是物件",
+"pattern": false
+},
+{
+"zh": " 項（",
+"pattern": false
+},
+{
+"zh": "）重複",
 "pattern": false
 },
 {
@@ -24768,6 +25032,10 @@
 "pattern": false
 },
 {
+"zh": "清單檔太大",
+"pattern": false
+},
+{
 "zh": "下載的檔 sha256 對不上 GitHub 公布的（{0}… ≠ {1}…），不更新",
 "pattern": true
 },
@@ -24834,10 +25102,6 @@
 {
 "zh": "連不上 GitHub（{0}）。這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」",
 "pattern": true
-},
-{
-"zh": "連不上 GitHub",
-"pattern": false
 },
 {
 "zh": "這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」",
@@ -32613,10 +32877,6 @@
 },
 {
 "zh": "sd-cli 結束碼 ",
-"pattern": false
-},
-{
-"zh": "第 ",
 "pattern": false
 },
 {

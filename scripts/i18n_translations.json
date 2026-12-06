@@ -43108,5 +43108,325 @@
 "en": ", with no output at all",
 "ja": "、出力がまったくありません",
 "ko": ", 출력이 전혀 없음"
+},
+"已開啟每天自動更新": {
+"en": "Daily automatic updates turned on",
+"ja": "毎日の自動更新をオンにしました",
+"ko": "매일 자동 업데이트를 켰습니다"
+},
+"已關閉自動更新": {
+"en": "Automatic updates turned off",
+"ja": "自動更新をオフにしました",
+"ko": "자동 업데이트를 껐습니다"
+},
+" 每天自動從網路更新推薦清單（只會多出新模型，改過、移除過的照舊）": {
+"en": " Update the recommended list from the internet every day (only adds new models; your edits and removals stay)",
+"ja": " 推奨リストを毎日インターネットから自動更新（新しいモデルが増えるだけで、編集・削除した内容はそのまま）",
+"ko": " 매일 인터넷에서 추천 목록 자동 업데이트(새 모델만 추가되며, 수정·삭제한 내용은 그대로 유지)"
+},
+"還沒從網路更新過，目前用的是這一版隨附的清單。": {
+"en": "Not updated from the internet yet; using the list bundled with this version.",
+"ja": "まだインターネットから更新していません。このバージョンに同梱のリストを使っています。",
+"ko": "아직 인터넷에서 업데이트하지 않았습니다. 이 버전에 포함된 목록을 사용 중입니다."
+},
+"主控台換過版本，先用新版隨附的清單，下一次檢查會再取回最新的。": {
+"en": "The console was upgraded, so the list bundled with the new version is used until the next check fetches the latest one.",
+"ja": "コンソールのバージョンが変わったため、次回のチェックで最新版を取得するまで新バージョン同梱のリストを使います。",
+"ko": "콘솔 버전이 바뀌어 다음 확인에서 최신 목록을 가져올 때까지 새 버전에 포함된 목록을 사용합니다."
+},
+"{0}匯入，新增 {1} 顆：{2}": {
+"en": "Imported {0}, {1} new: {2}",
+"ja": "{0}にインポート、{1}件追加：{2}",
+"ko": "{0} 가져옴, {1}개 추가: {2}"
+},
+"匯入，新增": {
+"en": "imported, added",
+"ja": "インポート、追加",
+"ko": "가져옴, 추가"
+},
+"{0}匯入，沒有新模型。": {
+"en": "Imported {0}, no new models.",
+"ja": "{0}にインポート、新しいモデルはありません。",
+"ko": "{0} 가져옴, 새 모델 없음."
+},
+"匯入，沒有新模型": {
+"en": "imported, no new models",
+"ja": "インポート、新しいモデルなし",
+"ko": "가져옴, 새 모델 없음"
+},
+"{0}更新，新增 {1} 顆：{2}": {
+"en": "Updated {0}, {1} new: {2}",
+"ja": "{0}に更新、{1}件追加：{2}",
+"ko": "{0} 업데이트, {1}개 추가: {2}"
+},
+"更新，新增": {
+"en": "updated, added",
+"ja": "更新、追加",
+"ko": "업데이트, 추가"
+},
+"{0}更新，沒有新模型。": {
+"en": "Updated {0}, no new models.",
+"ja": "{0}に更新、新しいモデルはありません。",
+"ko": "{0} 업데이트, 새 모델 없음."
+},
+"更新，沒有新模型": {
+"en": "updated, no new models",
+"ja": "更新、新しいモデルなし",
+"ko": "업데이트, 새 모델 없음"
+},
+"上次檢查沒有成功：{0}": {
+"en": "The last check failed: {0}",
+"ja": "前回のチェックは失敗しました：{0}",
+"ko": "마지막 확인이 실패했습니다: {0}"
+},
+"上次檢查沒有成功": {
+"en": "The last check failed",
+"ja": "前回のチェックは失敗しました",
+"ko": "마지막 확인이 실패했습니다"
+},
+"立即檢查": {
+"en": "Check now",
+"ja": "今すぐチェック",
+"ko": "지금 확인"
+},
+"檢查中…": {
+"en": "Checking…",
+"ja": "チェック中…",
+"ko": "확인 중…"
+},
+"新增 {0} 顆：{1}": {
+"en": "{0} new: {1}",
+"ja": "{0}件追加：{1}",
+"ko": "{0}개 추가: {1}"
+},
+"已經是最新的推薦清單": {
+"en": "The recommended list is already up to date",
+"ja": "推奨リストは最新です",
+"ko": "추천 목록이 이미 최신입니다"
+},
+"清單檔太大（最多 4 MB）": {
+"en": "The list file is too large (4 MB max)",
+"ja": "リストファイルが大きすぎます（最大4 MB）",
+"ko": "목록 파일이 너무 큽니다(최대 4 MB)"
+},
+"這個檔不是 JSON": {
+"en": "This file is not JSON",
+"ja": "このファイルはJSONではありません",
+"ko": "이 파일은 JSON이 아닙니다"
+},
+"已匯入，新增 {0} 顆：{1}": {
+"en": "Imported, {0} new: {1}",
+"ja": "インポートしました。{0}件追加：{1}",
+"ko": "가져왔습니다. {0}개 추가: {1}"
+},
+"已匯入，新增": {
+"en": "Imported, added",
+"ja": "インポートしました。追加",
+"ko": "가져왔습니다. 추가"
+},
+"已匯入，沒有新模型": {
+"en": "Imported, no new models",
+"ja": "インポートしました。新しいモデルはありません",
+"ko": "가져왔습니다. 새 모델 없음"
+},
+"匯入清單檔": {
+"en": "Import list file",
+"ja": "リストファイルをインポート",
+"ko": "목록 파일 가져오기"
+},
+"線上清單在哪": {
+"en": "Where the online list lives",
+"ja": "オンラインリストの場所",
+"ko": "온라인 목록 위치"
+},
+"不能連外的機器：在別台下載 sd_catalog_default.json，再按「匯入清單檔」": {
+"en": "No internet on this machine: download sd_catalog_default.json on another computer, then click \"Import list file\"",
+"ja": "インターネットに接続できない場合：別のPCで sd_catalog_default.json をダウンロードし、「リストファイルをインポート」を押します",
+"ko": "인터넷 연결이 안 되는 경우: 다른 컴퓨터에서 sd_catalog_default.json을 내려받은 뒤 「목록 파일 가져오기」를 누르세요"
+},
+"不能連外的機器：在別台下載 catalog_default.json，再按「匯入清單檔」": {
+"en": "No internet on this machine: download catalog_default.json on another computer, then click \"Import list file\"",
+"ja": "インターネットに接続できない場合：別のPCで catalog_default.json をダウンロードし、「リストファイルをインポート」を押します",
+"ko": "인터넷 연결이 안 되는 경우: 다른 컴퓨터에서 catalog_default.json을 내려받은 뒤 「목록 파일 가져오기」를 누르세요"
+},
+"對話模型": {
+"en": "Chat models",
+"ja": "チャットモデル",
+"ko": "대화 모델"
+},
+"已經在檢查了": {
+"en": "A check is already running",
+"ja": "すでにチェック中です",
+"ko": "이미 확인 중입니다"
+},
+"{0}：線上清單沒通過檢查（{1}）": {
+"en": "{0}: the online list failed validation ({1})",
+"ja": "{0}：オンラインリストが検証に通りませんでした（{1}）",
+"ko": "{0}: 온라인 목록이 검증을 통과하지 못했습니다({1})"
+},
+"線上清單沒通過檢查": {
+"en": "the online list failed validation",
+"ja": "オンラインリストが検証に通りませんでした",
+"ko": "온라인 목록이 검증을 통과하지 못했습니다"
+},
+"{0}：連不上 GitHub（{1}）": {
+"en": "{0}: cannot reach GitHub ({1})",
+"ja": "{0}：GitHubに接続できません（{1}）",
+"ko": "{0}: GitHub에 연결할 수 없습니다({1})"
+},
+"：線上清單沒通過檢查（": {
+"en": ": the online list failed validation (",
+"ja": "：オンラインリストが検証に通りませんでした（",
+"ko": ": 온라인 목록이 검증을 통과하지 못했습니다("
+},
+"。這台不能連外的話，請用「匯入清單檔」": {
+"en": ". If this machine has no internet, use \"Import list file\"",
+"ja": "。このマシンがインターネットに接続できない場合は「リストファイルをインポート」を使ってください",
+"ko": ". 이 컴퓨터가 인터넷에 연결되지 않으면 「목록 파일 가져오기」를 사용하세요"
+},
+"推薦清單線上更新失敗：{0}": {
+"en": "Online update of the recommended list failed: {0}",
+"ja": "推奨リストのオンライン更新に失敗しました：{0}",
+"ko": "추천 목록 온라인 업데이트 실패: {0}"
+},
+"推薦清單線上更新失敗": {
+"en": "Online update of the recommended list failed",
+"ja": "推奨リストのオンライン更新に失敗しました",
+"ko": "추천 목록 온라인 업데이트 실패"
+},
+"清單種類只能是對話模型或畫圖與影片": {
+"en": "The list type must be chat models or images and video",
+"ja": "リストの種類はチャットモデルか画像・動画のみです",
+"ko": "목록 종류는 대화 모델 또는 이미지·동영상만 가능합니다"
+},
+"：連不上 GitHub（": {
+"en": ": cannot reach GitHub (",
+"ja": "：GitHubに接続できません（",
+"ko": ": GitHub에 연결할 수 없습니다("
+},
+"推薦清單線上更新失敗：": {
+"en": "Online update of the recommended list failed: ",
+"ja": "推奨リストのオンライン更新に失敗しました：",
+"ko": "추천 목록 온라인 업데이트 실패: "
+},
+"{0} 格式不對": {
+"en": "{0} has an invalid format",
+"ja": "{0} の形式が正しくありません",
+"ko": "{0} 형식이 올바르지 않습니다"
+},
+"released 要寫成 2025 或 2025-08": {
+"en": "released must look like 2025 or 2025-08",
+"ja": "released は 2025 または 2025-08 の形式で書きます",
+"ko": "released는 2025 또는 2025-08 형식이어야 합니다"
+},
+"refreshed 要是整數": {
+"en": "refreshed must be an integer",
+"ja": "refreshed は整数でなければなりません",
+"ko": "refreshed는 정수여야 합니다"
+},
+"清單要是一個 JSON 陣列，而且不能是空的": {
+"en": "The list must be a non-empty JSON array",
+"ja": "リストは空でないJSON配列でなければなりません",
+"ko": "목록은 비어 있지 않은 JSON 배열이어야 합니다"
+},
+"清單最多 {0} 顆": {
+"en": "The list can have at most {0} models",
+"ja": "リストは最大{0}件です",
+"ko": "목록은 최대 {0}개입니다"
+},
+"清單最多": {
+"en": "The list can have at most",
+"ja": "リストは最大",
+"ko": "목록은 최대"
+},
+" 格式不對": {
+"en": " has an invalid format",
+"ja": " の形式が正しくありません",
+"ko": " 형식이 올바르지 않습니다"
+},
+"profile 格式不對": {
+"en": "profile has an invalid format",
+"ja": "profile の形式が正しくありません",
+"ko": "profile 형식이 올바르지 않습니다"
+},
+"profiled 格式不對": {
+"en": "profiled has an invalid format",
+"ja": "profiled の形式が正しくありません",
+"ko": "profiled 형식이 올바르지 않습니다"
+},
+"quants 格式不對": {
+"en": "quants has an invalid format",
+"ja": "quants の形式が正しくありません",
+"ko": "quants 형식이 올바르지 않습니다"
+},
+"mmproj 格式不對": {
+"en": "mmproj has an invalid format",
+"ja": "mmproj の形式が正しくありません",
+"ko": "mmproj 형식이 올바르지 않습니다"
+},
+"parts 格式不對": {
+"en": "parts has an invalid format",
+"ja": "parts の形式が正しくありません",
+"ko": "parts 형식이 올바르지 않습니다"
+},
+"files 格式不對": {
+"en": "files has an invalid format",
+"ja": "files の形式が正しくありません",
+"ko": "files 형식이 올바르지 않습니다"
+},
+"清單最多 ": {
+"en": "The list can have at most ",
+"ja": "リストは最大",
+"ko": "목록은 최대 "
+},
+" 顆": {
+"en": " models",
+"ja": "件",
+"ko": "개"
+},
+"第 {0} 項不是物件": {
+"en": "Item {0} is not an object",
+"ja": "{0}番目の項目がオブジェクトではありません",
+"ko": "{0}번째 항목이 객체가 아닙니다"
+},
+"項不是物件": {
+"en": "item is not an object",
+"ja": "番目の項目がオブジェクトではありません",
+"ko": "번째 항목이 객체가 아닙니다"
+},
+"第 {0} 項（{1}）：{2}": {
+"en": "Item {0} ({1}): {2}",
+"ja": "{0}番目の項目（{1}）：{2}",
+"ko": "{0}번째 항목({1}): {2}"
+},
+"第 {0} 項（{1}）重複": {
+"en": "Item {0} ({1}) is a duplicate",
+"ja": "{0}番目の項目（{1}）が重複しています",
+"ko": "{0}번째 항목({1})이 중복됩니다"
+},
+"重複": {
+"en": "duplicate",
+"ja": "重複",
+"ko": "중복"
+},
+" 項不是物件": {
+"en": " is not an object",
+"ja": "番目の項目がオブジェクトではありません",
+"ko": "번째 항목이 객체가 아닙니다"
+},
+" 項（": {
+"en": " (",
+"ja": "番目の項目（",
+"ko": "번째 항목("
+},
+"）重複": {
+"en": ") is a duplicate",
+"ja": "）が重複しています",
+"ko": ")이 중복됩니다"
+},
+"清單檔太大": {
+"en": "The list file is too large",
+"ja": "リストファイルが大きすぎます",
+"ko": "목록 파일이 너무 큽니다"
 }
 }

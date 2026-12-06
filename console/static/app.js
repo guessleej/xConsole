@@ -2052,6 +2052,80 @@ function recTop(n, rec, lib, ctx) {
   return c;
 }
 
+// 推薦清單的線上更新：每天從 GitHub 取回最新清單，只會多出新模型；不能連外的機器改用匯入清單檔
+function catalogOnline(kind, changed) {
+  const box = el("div", "cat-online");
+  const draw = (st) => {
+    box.textContent = "";
+    const k = st[kind] || {};
+    const auto = el("label", "check-row");
+    const cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = st.auto;
+    cb.onchange = async () => {
+      cb.disabled = true;
+      try { draw(await api("/api/catalog/online/auto", { method: "POST", body: { on: cb.checked } })); toast(cb.checked ? "已開啟每天自動更新" : "已關閉自動更新", "ok"); }
+      catch (ex) { toast(ex.message, "bad"); cb.checked = !cb.checked; cb.disabled = false; }
+    };
+    auto.append(cb, document.createTextNode(" 每天自動從網路更新推薦清單（只會多出新模型，改過、移除過的照舊）"));
+    box.appendChild(auto);
+    const when = (t) => new Date(t * 1000).toLocaleString(uiLocale(), { dateStyle: "short", timeStyle: "short" });
+    let line;
+    if (!k.fetched) line = "還沒從網路更新過，目前用的是這一版隨附的清單。";
+    else if (!k.active) line = "主控台換過版本，先用新版隨附的清單，下一次檢查會再取回最新的。";
+    else {
+      const t = when(k.fetched), names = k.added.map((a) => a.title).join("、");
+      if (k.source === "import") line = k.added.length ? `${t}匯入，新增 ${k.added.length} 顆：${names}` : `${t}匯入，沒有新模型。`;
+      else line = k.added.length ? `${t}更新，新增 ${k.added.length} 顆：${names}` : `${t}更新，沒有新模型。`;
+    }
+    box.appendChild(el("p", "small muted", line));
+    if (st.ok === false && st.error) box.appendChild(el("p", "note warn", `上次檢查沒有成功：${st.error}`));
+    const row = el("div", "slot-actions");
+    const now = el("button", "btn sm", "立即檢查");
+    now.onclick = async () => {
+      now.disabled = true;
+      now.textContent = "檢查中…";
+      try {
+        const r = await api("/api/catalog/online/check", { method: "POST", body: {} });
+        const got = r.added[kind] || [];
+        toast(got.length ? `新增 ${got.length} 顆：${got.map((a) => a.title).join("、")}` : "已經是最新的推薦清單", "ok");
+        if (r.errors?.length) toast(r.errors.join("；"), "bad");
+      } catch (ex) { toast(ex.message, "bad"); }
+      changed();
+    };
+    const file = el("input");
+    file.type = "file";
+    file.accept = ".json,application/json";
+    file.hidden = true;
+    file.onchange = async () => {
+      const f = file.files[0];
+      file.value = "";
+      if (!f) return;
+      if (f.size > 4 * 1024 * 1024) { toast("清單檔太大（最多 4 MB）", "bad"); return; }
+      let rows;
+      try { rows = JSON.parse(await f.text()); } catch (_) { toast("這個檔不是 JSON", "bad"); return; }
+      try {
+        const r = await api("/api/catalog/online/import", { method: "POST", body: { kind, rows } });
+        const got = r.added[kind] || [];
+        toast(got.length ? `已匯入，新增 ${got.length} 顆：${got.map((a) => a.title).join("、")}` : "已匯入，沒有新模型", "ok");
+      } catch (ex) { toast(ex.message, "bad"); }
+      changed();
+    };
+    const imp = el("button", "btn sm", "匯入清單檔");
+    imp.onclick = () => file.click();
+    const src = el("a", "linkbtn small", "線上清單在哪");
+    src.href = st.source;
+    src.target = "_blank";
+    src.rel = "noopener noreferrer";
+    src.title = kind === "sd" ? "不能連外的機器：在別台下載 sd_catalog_default.json，再按「匯入清單檔」" : "不能連外的機器：在別台下載 catalog_default.json，再按「匯入清單檔」";
+    row.append(now, imp, file, el("span", "spacer"), src);
+    box.appendChild(row);
+  };
+  loading(box);
+  api("/api/catalog/online").then(draw, (ex) => errNote(box, ex.message));
+  return box;
+}
+
 // 推薦清單的管理（管理者在網頁上增改刪；大小與架構由代理讀 Hugging Face 檔頭）
 async function openCatalog() {
   const body = el("div");
@@ -2065,6 +2139,7 @@ async function openCatalog() {
     body.textContent = "";
     body.appendChild(el("p", "small muted", "這份清單決定每台機器的「推薦模型」列出哪些；順序就是同等級時的排列先後。"
       + "大小、量化、架構與 MoE 比例都由機器從 Hugging Face 的檔頭讀，不必手填。中國來源的模型會自動標出來（政府案不得使用）。"));
+    body.appendChild(catalogOnline("text", () => { after(); draw(); }));
     const sb = el("div", "scrollbox cat-box");
     const tb = el("table", "api-table");
     tb.innerHTML = "<thead><tr><th>名稱</th><th>Hugging Face</th><th>用途</th><th>量化</th><th>更新於</th><th></th></tr></thead>";
@@ -4012,6 +4087,7 @@ async function openSdCatalog(after) {
     body.textContent = "";
     body.appendChild(el("p", "small muted", "這份清單決定每台機器「畫圖與影片」列出哪些模型；順序就是同等級時的排列先後。每顆寫明主體、文字編碼器、VAE 各是哪個 repo 的哪個檔，"
       + "大小由機器從 Hugging Face 讀。中國來源的模型照樣可以加入，畫面上會標出來——文字編碼器、VAE 是中國來源也算。"));
+    body.appendChild(catalogOnline("sd", () => { changed(); draw(); }));
     const sb = el("div", "scrollbox cat-box");
     const tb = el("table", "api-table");
     tb.innerHTML = "<thead><tr><th>名稱</th><th>主體</th><th>種類</th><th>元件</th><th>更新於</th><th></th></tr></thead>";
