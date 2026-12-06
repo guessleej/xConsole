@@ -20,6 +20,7 @@
   - api.audit(action, target, ok, detail)：寫稽核，寫入前遮罩
   - api.seats(n)：授權的席次。依加入先後，第n台之後的機器標「超過授權」、不送群組設定；None＝不限。
     強制在核心的群組對齊；隨時可以呼叫（換授權時），模組重新載入或移除就回到不限
+  - api.seat_usage()：{"limit", "used", "over"}，佔用席次的機器（撤銷身分的不算）與超過的台數
 其餘第五節列的擴充點（單一登入、角色對應、群組欄位、排列方式、套用排程、事件、報告章節）這一版還沒開放，
 模組呼叫會明確失敗，不會默默沒作用。
 """
@@ -232,6 +233,10 @@ class API:
             raise ModuleError(f"席次要是0以上的整數或None：{n!r}")
         self._loader.seat_limit = n
 
+    def seat_usage(self):
+        used, limit = self._loader.core.seats_used(), self._loader.seat_limit
+        return {"limit": limit, "used": used, "over": 0 if limit is None else max(0, used - limit)}
+
 
 # ---------------------------------------------------------------- 主控台識別碼
 CONSOLE_ID_RX = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
@@ -442,7 +447,7 @@ def safe_extract(data, dest):
 # ---------------------------------------------------------------- 載入器
 class Modules:
     """core：主控台交給載入器的東西——db、lock、seal(bytes)->str、unseal(str)->bytes、audit(action, target, ok, detail)、
-    group_ids()->set、desktop（個人版不載入）、console_id（主控台識別碼）。"""
+    group_ids()->set、seats_used()->int、desktop（個人版不載入）、console_id（主控台識別碼）。"""
 
     def __init__(self, core, root, keys=None):
         self.core, self.root = core, root

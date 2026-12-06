@@ -128,7 +128,7 @@ def loading():
 
     api = modules.API(x.MODULES, x.MODULES.dir)
     public = {k for k in dir(api) if not k.startswith("_")}
-    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "routes", "static_dir", "namespaces"},
+    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "routes", "static_dir", "namespaces"},
           sorted(public))
     check("  第五節其他擴充點這一版明確回「還沒開放」", all(callable(getattr(api, n)) for n in modules.NOT_YET))
 
@@ -158,10 +158,12 @@ def seats():
         check("  超過的那台：狀態標「超過授權」，離線也一樣", ms["code"] == "over_seat" and "超過授權" == ms["label"]
               and groups.member_status(g, False, x.ALIGN_STATE.get("n3"))["code"] == "over_seat", ms)
         check("  主控台的模組狀態看得到席次", x.MODULES.status()["seats"] == 2)
+        check("  api.seat_usage()：佔用3台（撤銷的不算）、超過1台", api.seat_usage() == {"limit": 2, "used": 3, "over": 1}, api.seat_usage())
         api.seats(0)
         check("席次0：全部不送", run() == [])
         api.seats(None)
         check("None：回到不限", run() == ["n0", "n2", "n3"], sent)
+        check("  不限時沒有超過", api.seat_usage() == {"limit": None, "used": 3, "over": 0}, api.seat_usage())
         bad = [v for v in (-1, 1.5, "3", True) if not _raises(api.seats, v)]
         check("席次只收0以上的整數或None", not bad, bad)
         api.seats(1)

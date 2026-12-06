@@ -3950,6 +3950,10 @@ class _ModCore:
     def group_ids():
         return {g["id"] for g in fleet().get("groups", [])}
 
+    @staticmethod
+    def seats_used():
+        return sum(1 for n in fleet()["nodes"] if not n.get("revoked"))
+
 
 # 企業版模組放在主控台程式的資料夾底下（<安裝目錄>/enterprise/）；載入在main() 裡做
 MODULES = modules.Modules(_ModCore, os.path.dirname(os.path.abspath(__file__)))
