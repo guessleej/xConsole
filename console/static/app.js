@@ -5134,7 +5134,7 @@ function viewOverview() {
   reveal(main);
 }
 
-const READY_CHIP = { ready: "ok", preparing: "brand", differs: "warn", nofit: "bad", failed: "bad", offline: "bad", rejoin: "bad", clone: "bad", disabled: "warn", revoked: "bad" };
+const READY_CHIP = { ready: "ok", preparing: "brand", differs: "warn", nofit: "bad", failed: "bad", offline: "bad", rejoin: "bad", clone: "bad", disabled: "warn", revoked: "bad", over_seat: "warn" };
 
 // 群組裡一台的小卡：名稱、狀態、原因；準備中有下載進度條。點進去就是「這台」的概覽
 function readyCard(n) {

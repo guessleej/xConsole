@@ -18,6 +18,8 @@
     在請求裡查詢時，核心自動套目前帳號的群組範圍，範圍外的讀不到、寫不進去。
   - api.static(資料夾)：前端檔案掛在/ent/static/
   - api.audit(action, target, ok, detail)：寫稽核，寫入前遮罩
+  - api.seats(n)：授權的席次。依加入先後，第n台之後的機器標「超過授權」、不送群組設定；None＝不限。
+    強制在核心的群組對齊；隨時可以呼叫（換授權時），模組重新載入或移除就回到不限
 其餘第五節列的擴充點（單一登入、角色對應、群組欄位、排列方式、套用排程、事件、報告章節）這一版還沒開放，
 模組呼叫會明確失敗，不會默默沒作用。
 """
@@ -224,6 +226,11 @@ class API:
 
     def console_id(self):
         return self._loader.core.console_id
+
+    def seats(self, n):
+        if n is not None and (isinstance(n, bool) or not isinstance(n, int) or n < 0):
+            raise ModuleError(f"席次要是0以上的整數或None：{n!r}")
+        self._loader.seat_limit = n
 
 
 # ---------------------------------------------------------------- 主控台識別碼
@@ -442,6 +449,7 @@ class Modules:
         self.keys = TRUSTED_KEYS if keys is None else keys
         self.lock = threading.RLock()
         self.routes, self.static_dir, self.namespaces = [], None, set()
+        self.seat_limit = None
         self.state = {"loaded": False, "reason": None, "fix": None}
         with core.lock:
             core.db.execute("CREATE TABLE IF NOT EXISTS ent_rows(ns TEXT, tbl TEXT, id TEXT, group_id TEXT, data TEXT, updated REAL,"
@@ -453,7 +461,7 @@ class Modules:
 
     def status(self):
         with self.lock:
-            return {**self.state, "core_api": CORE_API, "dir": self.dir, "keys": len(self.keys),
+            return {**self.state, "core_api": CORE_API, "dir": self.dir, "keys": len(self.keys), "seats": self.seat_limit,
                     "console_id": getattr(self.core, "console_id", "")}
 
     def _fail(self, reason, fix):
@@ -464,6 +472,7 @@ class Modules:
         """載入或重新載入。失敗時以開源核心繼續（不留任何模組路由），原因寫在狀態裡。"""
         with self.lock:
             self.routes, self.static_dir, self.namespaces = [], None, set()
+            self.seat_limit = None
             if self.core.desktop:
                 return self._fail("個人版（桌面版）不載入企業版模組", None)
             if not os.path.isdir(self.dir):
@@ -535,6 +544,7 @@ class Modules:
         with self.lock:
             shutil.rmtree(self.dir, ignore_errors=True)
             self.routes, self.static_dir, self.namespaces = [], None, set()
+            self.seat_limit = None
             self.state = {"loaded": False, "reason": None, "fix": None}
             return True
 

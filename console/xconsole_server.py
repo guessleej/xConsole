@@ -2678,12 +2678,27 @@ def _peer_load(sender_id):
     return load
 
 
+def over_seat(cfg):
+    """企業版授權的席次（api.seats）：依加入先後，第N台之後的機器。撤銷身分的不佔席次。
+    已經在用的機器排在前面，換授權或少了席次也不會被拿掉群組設定，被擋的永遠是後來加入的。"""
+    limit = MODULES.seat_limit
+    if limit is None:
+        return set()
+    held = [n["id"] for n in cfg["nodes"] if not n.get("revoked")]
+    return set(held[limit:])
+
+
 def align_once():
     cfg = fleet()
     gmap = {g["name"]: g for g in cfg.get("groups", [])}
+    over = over_seat(cfg)
     for n in cfg["nodes"]:
         g = gmap.get(n.get("group") or groups.DEFAULT)
         if not g:
+            continue
+        if n["id"] in over:
+            ALIGN_STATE[n["id"]] = {"at": int(time.time()), "over_seat": True,
+                                    "error": f"超過企業版授權的{MODULES.seat_limit}個席次，不套用群組設定"}
             continue
         if n.get("link") == "push" and not LINK.online(n["id"]):
             continue

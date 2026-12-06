@@ -43428,5 +43428,45 @@
 "en": "The list file is too large",
 "ja": "リストファイルが大きすぎます",
 "ko": "목록 파일이 너무 큽니다"
+},
+"超過企業版授權的{0}個席次，不套用群組設定": {
+"en": "Exceeds the {0} seats in the Enterprise license; group settings are not applied",
+"ja": "エンタープライズ版ライセンスの {0} シートを超えているため、グループ設定は適用されません",
+"ko": "엔터프라이즈 라이선스의 {0}석을 초과하여 그룹 설정이 적용되지 않습니다"
+},
+"超過企業版授權的": {
+"en": "Exceeds the ",
+"ja": "エンタープライズ版ライセンスの",
+"ko": "엔터프라이즈 라이선스의 "
+},
+"個席次，不套用群組設定": {
+"en": " seats in the Enterprise license; group settings are not applied",
+"ja": "シートを超えているため、グループ設定は適用されません",
+"ko": "석을 초과하여 그룹 설정이 적용되지 않습니다"
+},
+"超過授權": {
+"en": "Over license",
+"ja": "ライセンス超過",
+"ko": "라이선스 초과"
+},
+"席次已滿，這台不套用群組設定；請向云碩增加席次，或移除不用的機器": {
+"en": "All seats are in use, so group settings are not applied to this machine. Ask xCloudinfo for more seats, or remove machines you no longer use",
+"ja": "シートがすべて使用中のため、このマシンにはグループ設定が適用されません。xCloudinfo にシートの追加を依頼するか、使っていないマシンを削除してください",
+"ko": "좌석이 모두 사용 중이어서 이 기기에는 그룹 설정이 적용되지 않습니다. xCloudinfo에 좌석 추가를 요청하거나 사용하지 않는 기기를 제거하세요"
+},
+"席次要是0以上的整數或None：{0}": {
+"en": "Seats must be an integer of 0 or more, or None: {0}",
+"ja": "シート数は 0 以上の整数か None にしてください：{0}",
+"ko": "좌석 수는 0 이상의 정수 또는 None이어야 합니다: {0}"
+},
+"席次要是0以上的整數或None": {
+"en": "Seats must be an integer of 0 or more, or None",
+"ja": "シート数は 0 以上の整数か None にしてください",
+"ko": "좌석 수는 0 이상의 정수 또는 None이어야 합니다"
+},
+"席次要是0以上的整數或None：": {
+"en": "Seats must be an integer of 0 or more, or None: ",
+"ja": "シート数は 0 以上の整数か None にしてください：",
+"ko": "좌석 수는 0 이상의 정수 또는 None이어야 합니다: "
 }
 }
