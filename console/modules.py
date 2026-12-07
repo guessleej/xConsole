@@ -26,6 +26,8 @@
     檢查、版本紀錄、稽核、送到各台都跟群組頁同一套。兩個都套目前帳號的群組範圍
   - api.node_command(機器清單, "chats"|"poweroff", by)：清除對話排進安全指令（離線的下次連上再做）；
     關機只送在線的、當下送，不排隊。回每台的結果。同樣套群組範圍
+  - api.every(秒, fn)：定時工作（例如依課表上課），10到3600秒一次，最多8個。由核心的計時執行緒呼叫，
+    不在任何請求裡，所以碰得到全部群組；模組重新載入或移除時一起停掉，不會留下沒人管的執行緒
   群組的排列方式（例如座位圖）在前端註冊：XC.registerLayout({key, label, applies(group), render(wrap, ctx)})，
   成員資料與定時更新由核心給；排列本身要存的資料放在模組自己的api.store。
 其餘第五節列的擴充點（單一登入、角色對應、群組欄位、排列方式、套用排程、事件、報告章節）這一版還沒開放，
@@ -62,6 +64,8 @@ NAME_RX = re.compile(r"[a-z][a-z0-9_]{0,31}")
 ID_RX = re.compile(r"[\w.-]{1,64}")
 MAX_ZIP = 32 * 1024 * 1024
 MAX_FILES = 2000
+MAX_TIMERS = 8
+TIMER_RANGE = (10, 3600)
 MAX_UNPACKED = 128 * 1024 * 1024
 NODE_CMDS = ("chats", "poweroff")
 NOT_YET = ("auth_provider", "role_mapper", "group_fields", "apply_plan", "on", "report_section")
@@ -175,13 +179,18 @@ class Store:
 
 
 # ---------------------------------------------------------------- 給模組的api
+class Timer:
+    def __init__(self, every, fn):
+        self.every, self.fn, self.due = every, fn, 0.0
+
+
 class API:
     CORE_API = CORE_API
     scope = _ScopeNS
 
     def __init__(self, loader, root):
         self._loader, self._root, self._frozen = loader, root, False
-        self.routes, self.static_dir, self.namespaces = [], None, set()
+        self.routes, self.static_dir, self.namespaces, self.timers = [], None, set(), []
 
     def __getattr__(self, name):
         if name in NOT_YET:
@@ -223,6 +232,17 @@ class API:
         if not d.startswith(os.path.realpath(self._root) + os.sep) or not os.path.isdir(d):
             raise ModuleError(f"找不到前端資料夾：{sub}")
         self.static_dir = d
+
+    def every(self, seconds, fn):
+        self._check_open()
+        lo, hi = TIMER_RANGE
+        if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not lo <= seconds <= hi:
+            raise ModuleError(f"定時工作的間隔要是{lo}到{hi}秒：{seconds!r}")
+        if not callable(fn):
+            raise ModuleError("定時工作要給函式")
+        if len(self.timers) >= MAX_TIMERS:
+            raise ModuleError(f"定時工作最多{MAX_TIMERS}個")
+        self.timers.append(Timer(float(seconds), fn))
 
     def store(self, namespace):
         if not NAME_RX.fullmatch(str(namespace)):
@@ -493,7 +513,7 @@ class Modules:
         self.core, self.root = core, root
         self.keys = TRUSTED_KEYS if keys is None else keys
         self.lock = threading.RLock()
-        self.routes, self.static_dir, self.namespaces = [], None, set()
+        self.routes, self.static_dir, self.namespaces, self.timers = [], None, set(), []
         self.seat_limit = None
         self.state = {"loaded": False, "reason": None, "fix": None}
         with core.lock:
@@ -516,7 +536,7 @@ class Modules:
     def load(self):
         """載入或重新載入。失敗時以開源核心繼續（不留任何模組路由），原因寫在狀態裡。"""
         with self.lock:
-            self.routes, self.static_dir, self.namespaces = [], None, set()
+            self.routes, self.static_dir, self.namespaces, self.timers = [], None, set(), []
             self.seat_limit = None
             if self.core.desktop:
                 return self._fail("個人版（桌面版）不載入企業版模組", None)
@@ -547,7 +567,7 @@ class Modules:
             finally:
                 sys.dont_write_bytecode = old
             api._frozen = True
-            self.routes, self.static_dir, self.namespaces = api.routes, api.static_dir, api.namespaces
+            self.routes, self.static_dir, self.namespaces, self.timers = api.routes, api.static_dir, api.namespaces, api.timers
             self.state = {"loaded": True, "reason": None, "fix": None, "name": str(man.get("name") or "")[:80],
                           "version": str(man.get("version") or "")[:40], "signer": man["_signer"], "files": len(man["files"]),
                           "routes": len(self.routes), "static": bool(self.static_dir), "at": int(time.time())}
@@ -588,10 +608,37 @@ class Modules:
     def remove(self):
         with self.lock:
             shutil.rmtree(self.dir, ignore_errors=True)
-            self.routes, self.static_dir, self.namespaces = [], None, set()
+            self.routes, self.static_dir, self.namespaces, self.timers = [], None, set(), []
             self.seat_limit = None
             self.state = {"loaded": False, "reason": None, "fix": None}
             return True
+
+    # ---- 定時工作
+    def run_timers(self, now=None):
+        """跑到期的定時工作。清單在鎖裡取，工作在鎖外跑（才不會擋住上傳與重新載入）；
+        跑之前再確認這個工作還屬於目前載入的模組，換掉或移除後就不再呼叫。"""
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            due = [t for t in self.timers if now >= t.due]
+            for t in due:
+                t.due = now + t.every
+        for t in due:
+            with self.lock:
+                if t not in self.timers:
+                    continue
+            try:
+                t.fn()
+            except Exception:  # noqa: BLE001
+                print("企業版模組的定時工作出錯：\n" + traceback.format_exc(), flush=True)
+        return len(due)
+
+    def start(self):
+        """主控台啟動時呼叫一次：計時執行緒一直在，模組有沒有定時工作由run_timers看當下載入的那一份。"""
+        def loop():
+            while True:
+                time.sleep(2)
+                self.run_timers()
+        threading.Thread(target=loop, name="ent-timers", daemon=True).start()
 
     # ---- 路由
     def match(self, method, path):

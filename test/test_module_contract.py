@@ -117,6 +117,7 @@ def loading():
               src_patch=[('    api.static("static")', '    api.static("static")\n    api.on("online", lambda e: None)')])
     load_case("scope要的名稱不在網址裡：註冊就失敗", "命名群組",
               src_patch=[('scope=api.scope.path("room_id"))\n    api.route("POST", "/api/ent/notes"', 'scope=api.scope.path("nope"))\n    api.route("POST", "/api/ent/notes"')])
+    load_case("定時工作太密（少於10秒）：註冊就失敗", "定時工作的間隔", src_patch=[("api.every(60, tick)", "api.every(5, tick)")])
     x._ModCore.desktop = True
     build(x.MODULES.dir)
     x.MODULES.load()
@@ -128,7 +129,7 @@ def loading():
 
     api = modules.API(x.MODULES, x.MODULES.dir)
     public = {k for k in dir(api) if not k.startswith("_")}
-    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "is_cn", "group", "update_group", "node_command", "routes", "static_dir", "namespaces"},
+    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "is_cn", "group", "update_group", "node_command", "every", "routes", "static_dir", "namespaces", "timers"},
           sorted(public))
     check("  api.is_cn：跟核心各頁同一套判定", api.is_cn("Qwen/Qwen3-8B-GGUF") is True and api.is_cn("google/gemma-3-12b-it-GGUF") is False)
     check("  第五節其他擴充點這一版明確回「還沒開放」", all(callable(getattr(api, n)) for n in modules.NOT_YET))
@@ -350,9 +351,31 @@ def http():
     srv.shutdown()
 
 
+def timers():
+    """定時工作：由核心的執行緒呼叫，不在請求裡；模組換掉或移除後舊的不再被呼叫。"""
+    build(x.MODULES.dir)
+    x.MODULES.load()
+    old = sys.modules[modules.PKG]
+    with x.MODULES.core.lock:
+        total = x.MODULES.core.db.execute("SELECT COUNT(*) FROM ent_rows WHERE ns='ent' AND tbl='notes'").fetchone()[0]
+    t0 = 1e12
+    n = x.MODULES.run_timers(now=t0)
+    check("定時工作：到期就跑，不在請求裡、讀得到全部群組", n == 1 and old.TICKS[-1:] == [total] and total >= 2, (n, old.TICKS, total))
+    check("  還沒到下一次：不跑", x.MODULES.run_timers(now=t0 + 30) == 0)
+    check("  間隔到了：再跑一次", x.MODULES.run_timers(now=t0 + 61) == 1 and len(old.TICKS) >= 2)
+    before = len(old.TICKS)
+    x.MODULES.load()
+    new = sys.modules[modules.PKG]
+    x.MODULES.run_timers(now=t0 + 200)
+    check("重新載入：只跑新模組的定時工作，舊的不再被呼叫", new is not old and len(new.TICKS) == 1 and len(old.TICKS) == before)
+    x.MODULES.remove()
+    check("移除模組：定時工作跟著停", x.MODULES.run_timers(now=t0 + 999) == 0 and len(new.TICKS) == 1)
+
+
 if __name__ == "__main__":
     loading()
     seats()
     http()
+    timers()
     print("全部通過" if OK else "有失敗")
     sys.exit(0 if OK else 1)
