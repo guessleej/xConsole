@@ -128,8 +128,9 @@ def loading():
 
     api = modules.API(x.MODULES, x.MODULES.dir)
     public = {k for k in dir(api) if not k.startswith("_")}
-    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "routes", "static_dir", "namespaces"},
+    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "is_cn", "routes", "static_dir", "namespaces"},
           sorted(public))
+    check("  api.is_cn：跟核心各頁同一套判定", api.is_cn("Qwen/Qwen3-8B-GGUF") is True and api.is_cn("google/gemma-3-12b-it-GGUF") is False)
     check("  第五節其他擴充點這一版明確回「還沒開放」", all(callable(getattr(api, n)) for n in modules.NOT_YET))
 
 

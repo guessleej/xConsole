@@ -21,6 +21,7 @@
   - api.seats(n)：授權的席次。依加入先後，第n台之後的機器標「超過授權」、不送群組設定；None＝不限。
     強制在核心的群組對齊；隨時可以呼叫（換授權時），模組重新載入或移除就回到不限
   - api.seat_usage()：{"limit", "used", "over"}，佔用席次的機器（撤銷身分的不算）與超過的台數
+  - api.is_cn(模型名稱)：是不是中國來源，跟核心各頁的紅底標籤同一套判定（前端用XC.cnChip()畫標籤）
   群組的排列方式（例如座位圖）在前端註冊：XC.registerLayout({key, label, applies(group), render(wrap, ctx)})，
   成員資料與定時更新由核心給；排列本身要存的資料放在模組自己的api.store。
 其餘第五節列的擴充點（單一登入、角色對應、群組欄位、排列方式、套用排程、事件、報告章節）這一版還沒開放，
@@ -238,6 +239,9 @@ class API:
     def seat_usage(self):
         used, limit = self._loader.core.seats_used(), self._loader.seat_limit
         return {"limit": limit, "used": used, "over": 0 if limit is None else max(0, used - limit)}
+
+    def is_cn(self, name):
+        return bool(self._loader.core.is_cn(str(name)))
 
 
 # ---------------------------------------------------------------- 主控台識別碼

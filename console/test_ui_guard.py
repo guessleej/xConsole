@@ -137,6 +137,8 @@ lc = re.search(r"function groupLayoutCard\(g, members\) \{.*?\n\}", JS, re.S)
 check("群組排列方式：模組的render包在try裡、出錯顯示原因並可切回清單",
       lc is not None and "try {\n    pick.render(box, ctx)" in lc.group(0) and "先改用「清單」" in lc.group(0))
 check("  key照模組頁同一條規則驗、同名只收一次", "registerLayout(l) {" in JS and "ENT_LAYOUTS.some((x) => x.key === l.key)" in JS)
+check("  自動更新換畫面前新舊兩邊都拿掉進場動畫（被整塊換上的卡片不重新淡入）",
+      "noMotion(old[0], wrap);" in JS and "noMotion(old[0], old[1], hero, wrap);" in JS)
 sw = re.search(r"const SWAP_HANDLERS = \[(.*?)\];", JS)
 check("  自動更新時連拖放的處理函式一起換新", sw is not None and all(f'"{h}"' in sw.group(1) for h in ("ondragstart", "ondragover", "ondrop")))
 
