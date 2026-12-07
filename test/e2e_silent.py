@@ -272,14 +272,23 @@ def main():
                   st.st_mode & 0o777 == 0o666 and not os.stat(os.path.dirname(userchan.DEFAULT)).st_mode & 0o022, oct(st.st_mode))
 
         if not WIN:
-            # 只問sudo「准不准」（-l），不真的關機
             exe = next(p for p in ("/sbin/shutdown", "/usr/sbin/shutdown") if os.path.exists(p))
-            asu = ["sudo", "-u", "_xconsole" if MAC else "xconsole", "sudo", "-n", "-l"]
-            check("  下課關機：專用帳號只被放行 shutdown -h +1 這一條，其他指令照樣要密碼",
-                  sh(asu + [exe, "-h", "+1"]).returncode == 0 and sh(asu + [exe, "-r", "now"]).returncode != 0
-                  and sh(asu + ["/bin/sh"]).returncode != 0,
-                  [sh(asu + [exe, "-h", "+1"]), sh(["sudo", "-l", "-U", asu[2]]), sh(asu[:5]),
-                   sh(["sudo", "grep", "-n", "includedir", "/etc/sudoers"]), sh(["sudo", "cat", "/etc/sudoers.d/xconsole-poweroff"])])
+            acct = "_xconsole" if MAC else "xconsole"
+            name = "  下課關機：專用帳號只被放行 shutdown -h +1 這一條，其他指令照樣要密碼"
+            if MAC:
+                # macOS內建的sudo在「-l 指令」模式把執行身分當成被查的帳號本身，(root)的規則永遠比不中，只能看完整規則。
+                # 不能真的排關機再取消：macOS的shutdown不會退到背景，會一直等到時間到把機器關掉
+                ll = sh(["sudo", "-n", "-ll", "-U", acct]).stdout
+                entries = ll.split("Sudoers entry:")[1:]
+                rule_ok = len(entries) == 1 and "RunAsUsers: root" in entries[0] and "!authenticate" in entries[0] \
+                    and [x.strip() for x in entries[0].split("Commands:")[-1].strip().splitlines()] == [exe + " -h +1"]
+                other = sh(["sudo", "-u", acct, "sudo", "-n", "/usr/bin/true"], cwd="/")
+                check(name, rule_ok and other.returncode != 0, [ll[-400:], other.returncode, other.stderr.strip()])
+            else:
+                # 只問sudo「准不准」（-l），不真的關機
+                runs = [sh(["sudo", "-n", "-l", "-U", acct] + c) for c in ([exe, "-h", "+1"], [exe, "-r", "now"], ["/bin/sh"])]
+                check(name, [r.returncode == 0 for r in runs] == [True, False, False],
+                      [(r.args[5:], r.returncode, r.stdout.strip(), r.stderr.strip()) for r in runs])
             ls = sh(["sudo", "ls", "-ln", "/etc/sudoers.d/xconsole-poweroff"]).stdout.split()      # sudoers.d 不一定讀得到
             check("  關機權限的設定檔由 root 擁有、只能讀（0440）", ls[:1] and ls[0].startswith("-r--r-----") and ls[2:3] == ["0"], ls)
 

@@ -113,6 +113,24 @@ out["model_gone"] = not os.path.exists(os.path.join(root, "m"))
 out["e1"] = A.safety_run({"id": cid(4), "kind": "enable"})[1]
 out["p1"] = A.safety_run({"id": cid(5), "kind": "poweroff", "by": "teacher"})[1]
 out["enabled"] = A.safety_disabled() is None
+if A.OS != "windows":
+    import subprocess, time
+    real, kids = subprocess.Popen, []
+    def fake(script):
+        def popen(cmd, **kw):
+            kids.append(real(["sh", "-c", script], **kw))
+            return kids[-1]
+        return popen
+    os.environ.pop("XCONSOLE_POWEROFF_DRYRUN")
+    A.SHUTDOWN_EXE, res = (sys.executable,), {}
+    for k, script in (("denied", "exit 1"), ("done", "exit 0"), ("waits", "sleep 30")):
+        A.subprocess.Popen = fake(script)
+        t = time.time()
+        res[k] = [A._poweroff().get("poweroff"), round(time.time() - t)]
+    res["still_running"] = kids[-1].poll() is None
+    kids[-1].kill()
+    A.subprocess.Popen = real
+    out["real"] = res
 old = A.TOKEN
 open(A.LINK_FILE, "w").write("{}")
 A._revoke()
@@ -145,6 +163,10 @@ print(json.dumps(out, ensure_ascii=False))
         check("關機（下課）：一分鐘後關機；Linux、macOS只用sudoers放行的那一條（sudo -n shutdown -h +1）",
               p1.get("poweroff") is True and p1["dry_run"][:len(want)] == want
               and (os.name == "nt" or p1["dry_run"][2:] in ([e, "-h", "+1"] for e in ("/sbin/shutdown", "/usr/sbin/shutdown"))), p1)
+        if os.name != "nt":
+            check("  sudo沒權限立刻回錯就算失敗；關機指令還在等時間到（macOS）不能等它、也不能殺掉，算排定成功",
+                  out.get("real") == {"denied": [False, 0], "done": [True, 0], "waits": [True, 3], "still_running": True},
+                  out.get("real"))
         check("撤銷身分：換掉記憶體與檔案裡的權杖、刪連回設定、顯示需要重新加入", out.get("revoke") == [True, True, True, True],
               out.get("revoke"))
     finally:

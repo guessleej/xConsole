@@ -14104,6 +14104,7 @@ def _revoke():
 
 SHUTDOWN_EXE = ("/sbin/shutdown", "/usr/sbin/shutdown")    # 大量部署安裝在sudoers只放行這兩個路徑加「-h +1」
 POWEROFF_NOTE = "xConsole：管理者排定一分鐘後關機，請儲存手邊的工作"
+POWEROFF_WAIT = 3
 
 
 def _poweroff():
@@ -14118,12 +14119,24 @@ def _poweroff():
         cmd = ["sudo", "-n", exe, "-h", "+1"]
     if os.environ.get("XCONSOLE_POWEROFF_DRYRUN") == "1":       # 測試用：只回要跑的指令，不真的關機
         return {"poweroff": True, "dry_run": cmd}
-    rc, out, err = sh(cmd, timeout=20)
+    if OS == "windows":
+        rc, out, err = sh(cmd, timeout=20)
+        if rc == 0:
+            return {"poweroff": True, "at": int(time.time()) + 60}
+        return {"poweroff": False, "reason": f"關機指令失敗：{(err or out)[:160]}"}
+    # macOS的shutdown排定之後不會退到背景，會一直等到時間到；不能等它結束，也不能逾時殺掉（那會取消關機）。
+    # 沒權限時sudo會立刻回錯，所以幾秒內結束才看結束碼，還在跑就是已經排定了
+    try:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        rc = p.wait(timeout=POWEROFF_WAIT)
+    except subprocess.TimeoutExpired:
+        rc = 0
+    except OSError:
+        rc = 1
     if rc == 0:
         return {"poweroff": True, "at": int(time.time()) + 60}
-    if OS != "windows":
-        return {"poweroff": False, "reason": "這台沒有關機的權限：要用大量部署的方式安裝（專用帳號），主控台才關得了"}
-    return {"poweroff": False, "reason": f"關機指令失敗：{(err or out)[:160]}"}
+    return {"poweroff": False, "reason": "這台沒有關機的權限：要用大量部署的方式安裝（專用帳號），主控台才關得了"}
 
 
 def safety_run(body):
