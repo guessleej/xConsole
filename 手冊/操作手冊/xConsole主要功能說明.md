@@ -1,7 +1,7 @@
 ---
 eyebrow: 產品功能說明
 title: xConsole模型主控台
-subtitle: 統一記憶體AI機的模型編組與記憶體准入控制
+subtitle: AI主機與工作站的模型編組與記憶體准入控制
 version: 1.3
 date: 2026/11/06
 unit: 云碩科技股份有限公司（xCloudinfo）
@@ -21,13 +21,14 @@ xConsole把這件事收進一個網頁。它以「角色」而不是以「模型
 
 ## 1.2　適用機型
 
-xConsole專為三個系列的統一記憶體機器設計。這三個系列的共同點是CPU與GPU共用同一塊記憶體，也正是傳統「只看顯示記憶體」的監控工具最容易判斷錯誤的地方。
+xConsole管得了兩類機器：三個系列的統一記憶體機，以及裝獨立顯示卡的工作站。統一記憶體機的CPU與GPU共用同一塊記憶體，正是傳統「只看顯示記憶體」的監控工具最容易判斷錯誤的地方；工作站則把顯示記憶體與系統記憶體分開計算。
 
 | 系列 | 代表機型 | 記憶體配置 | 在xConsole中的架構代號 |
 |---|---|---|---|
 | AMD Ryzen AI 395 | HP Z2 Mini G1a | BIOS切96 GiB給GPU，系統只剩31 GiB | unified_split |
 | NVIDIA Jetson／研華MIC-743 | Jetson AGX Thor、AGX Orin、Orin NX | 統一記憶體單一池（Thor為122 GiB） | unified_single |
 | NVIDIA DGX Spark | GB10 | 統一記憶體單一池（約121 GiB） | unified_single |
+| 工作站（獨立顯示卡） | 裝RTX、Radeon等顯示卡的桌機與伺服器 | 顯示記憶體與系統記憶體分開，多卡逐張計算 | discrete |
 
 : 表1-1　適用機型與記憶體架構
 

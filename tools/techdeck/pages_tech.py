@@ -28,7 +28,7 @@ def build_pages(d, G):
     d.rect(s, 4.48, 4.85, 0.18, 1.65, WHITE)
     T(s, 4.62, 4.42, 8.2, 0.36, "技術簡報 Technical Overview", size=13, color=RED, bold=True)
     T(s, 4.62, 4.80, 8.2, 1.10, "xConsole\n模型主控台", size=32, color=CHAR, bold=True, sp=1.0)
-    T(s, 4.62, 6.00, 7.9, 0.62, "統一記憶體AI機的模型主控台：准入演算法、雙引擎換模型、安全架構、維運與已知限制", size=13, color=SLATE, sp=1.15)
+    T(s, 4.62, 6.00, 7.9, 0.62, "AI主機與工作站的模型主控台：准入演算法、雙引擎換模型、安全架構、維運與已知限制", size=13, color=SLATE, sp=1.15)
     T(s, 4.62, 6.78, 8.2, 0.3, f"云碩科技股份有限公司　{DATE}　main分支（2026年10月22日）", size=12, color=GREY)
     d.notes(s, "開場說明這份簡報的立場：不是銷售簡報，是讓技術長判斷主控台在技術上站不站得住、怎麼接進現有環境、風險在哪。每個模組都標出做到哪裡。",
             "版本以GitHub公開倉庫guessleej/xConsole的main分支為準，2026年10月22日合併PR #5。")
