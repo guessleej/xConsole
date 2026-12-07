@@ -313,7 +313,8 @@ def member_status(g, online, align, clone=None, rejoin=None, last_seen=None, adm
 
     def out(code, label, detail="", pct=None):
         return {"code": code, "label": label, "detail": detail, "pct": pct,
-                "prepared": bool(same and st.get("prepared", 0) >= v)}       # 套用中、套用失敗也已經準備好了
+                "prepared": bool(same and st.get("prepared", 0) >= v),       # 套用中、套用失敗也已經準備好了
+                "power": power_brief(st.get("power")) if same else None}
     if clone:
         return out("clone", "疑似複製", "同一個身分同時從兩個地方連回，已停止下指令")
     if admin:
@@ -349,17 +350,32 @@ def member_status(g, online, align, clone=None, rejoin=None, last_seen=None, adm
 
 def power_note(p):
     """代理回報的顯卡功耗上限（清單 #29），接在就緒的說明後面；不支援就照實寫，不假裝有效。"""
-    if not p or p.get("want") is None and p.get("state") in ("ok", "unsupported", None):
+    if not isinstance(p, dict) or p.get("want") is None and p.get("state") in ("ok", "unsupported", None):
         return ""
     if p.get("state") == "pending":
         return "；顯卡功耗上限設定中"
     if p.get("state") == "unsupported":
         return f"；顯卡功耗上限不支援：{p.get('why') or '這台沒有可設定的顯示卡'}"
-    bad = [c for c in p.get("cards") or [] if c.get("why")]
+    bad = [c for c in p.get("cards") or [] if isinstance(c, dict) and c.get("why")]
     if p.get("state") == "ok" and not bad:
         return f"；顯卡功耗上限 {p['want']} 瓦"
     why = bad[0]["why"] if bad else (p.get("why") or "")
     return f"；顯卡功耗上限沒有全部設好：{why}"
+
+
+def power_brief(p):
+    """代理回報的顯卡功耗上限整理成數字，給企業版模組算整間教室的狀況與用電：
+    要的瓦數、狀態、幾張卡、幾張沒設好、這台顯示卡原廠上限合計（瓦，沒回報就是None）。"""
+    if not isinstance(p, dict):
+        return None
+    cards = [c for c in p.get("cards") or [] if isinstance(c, dict)]
+    want = p.get("want") if isinstance(p.get("want"), int) and not isinstance(p.get("want"), bool) else None
+    dflt = [c["default"] for c in cards if isinstance(c.get("default"), (int, float)) and not isinstance(c["default"], bool)]
+    return {"want": want, "state": p.get("state") if p.get("state") in POWER_STATES else None, "cards": len(cards),
+            "bad": sum(1 for c in cards if c.get("why")), "default_w": round(sum(dflt)) if dflt else None}
+
+
+POWER_STATES = ("pending", "ok", "partial", "failed", "unsupported")
 
 
 def setup_steps(g, statuses):

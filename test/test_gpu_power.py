@@ -301,5 +301,19 @@ check("  設定中", note({"want": 250, "state": "pending"}).endswith("設定中
 check("  還原原廠預設", note({"want": None, "state": "ok", "cards": [{"limit": 300}]}) == "已套用 v3")
 check("  沒設：不多寫", note(None) == "已套用 v3")
 
+
+def brief(power, gid="a" * 8):
+    return groups.member_status(g, True, {"state": {**base, "group_id": gid, "power": power}})["power"]
+
+
+check("給企業版的數字：瓦數、狀態、張數、沒設好幾張、原廠上限合計",
+      brief({"want": 250, "state": "partial", "cards": [{"default": 450, "limit": 250}, {"default": 575.0, "why": "超出"}]})
+      == {"want": 250, "state": "partial", "cards": 2, "bad": 1, "default_w": 1025})
+check("  不支援：沒有卡、沒有原廠值", brief({"want": 250, "state": "unsupported", "why": "統一記憶體"})
+      == {"want": 250, "state": "unsupported", "cards": 0, "bad": 0, "default_w": None})
+check("  代理回的格式不對：不照抄", brief({"want": "250", "state": "<x>", "cards": ["x", {"default": True}]})
+      == {"want": None, "state": None, "cards": 1, "bad": 0, "default_w": None})
+check("  沒設過、或還在別的群組：None", brief(None) is None and brief({"want": 250, "state": "ok"}, gid="b" * 8) is None)
+
 print("\n全部通過" if not FAILS else f"\n有 {len(FAILS)} 項失敗")
 sys.exit(1 if FAILS else 0)
