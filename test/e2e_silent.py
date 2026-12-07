@@ -276,17 +276,14 @@ def main():
             acct = "_xconsole" if MAC else "xconsole"
             name = "  下課關機：專用帳號只被放行 shutdown -h +1 這一條，其他指令照樣要密碼"
             if MAC:
-                # macOS內建的sudo在「-l 指令」模式把執行身分當成被查的帳號本身，(root)的規則永遠比不中；
-                # 改成看完整規則，再讓專用帳號真的排一次關機、立刻取消
+                # macOS內建的sudo在「-l 指令」模式把執行身分當成被查的帳號本身，(root)的規則永遠比不中，只能看完整規則。
+                # 不能真的排關機再取消：macOS的shutdown不會退到背景，會一直等到時間到把機器關掉
                 ll = sh(["sudo", "-n", "-ll", "-U", acct]).stdout
                 entries = ll.split("Sudoers entry:")[1:]
                 rule_ok = len(entries) == 1 and "RunAsUsers: root" in entries[0] and "!authenticate" in entries[0] \
                     and [x.strip() for x in entries[0].split("Commands:")[-1].strip().splitlines()] == [exe + " -h +1"]
-                run = sh(["sudo", "-u", acct, "sudo", "-n", exe, "-h", "+1"], cwd="/")
-                cancel = sh(["sudo", "pkill", "-x", "shutdown"])
                 other = sh(["sudo", "-u", acct, "sudo", "-n", "/usr/bin/true"], cwd="/")
-                check(name, rule_ok and run.returncode == 0 and cancel.returncode == 0 and other.returncode != 0,
-                      [ll[-400:], run.returncode, run.stderr.strip(), cancel.returncode, other.returncode, other.stderr.strip()])
+                check(name, rule_ok and other.returncode != 0, [ll[-400:], other.returncode, other.stderr.strip()])
             else:
                 # 只問sudo「准不准」（-l），不真的關機
                 runs = [sh(["sudo", "-n", "-l", "-U", acct] + c) for c in ([exe, "-h", "+1"], [exe, "-r", "now"], ["/bin/sh"])]
