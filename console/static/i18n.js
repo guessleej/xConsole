@@ -221,6 +221,6 @@ function i18nPicker() {
     s.appendChild(o);
   });
   s.value = i18nPref();
-  s.onchange = () => i18nSet(s.value);
+  s.onchange = (e) => i18nSet(e.target.value);
   return s;
 }

@@ -264,7 +264,7 @@ function lipPicker(n, kind, onChange) {
       if (my === token) { pick.busy = false; bar.hidden = true; onChange(pick); }
     }
   };
-  input.onchange = () => { if (input.files[0]) send(input.files[0]); input.value = ""; };
+  input.onchange = (e) => { const t = e.currentTarget; if (t.files[0]) send(t.files[0]); t.value = ""; };
   pick.put = (file) => send(file);
   // 「用同樣的設定」帶回來的素材：已經在那台了，不用再傳
   pick.restore = (r, url) => {
@@ -366,7 +366,7 @@ function lipForm(n, st, redraw) {
     files.forEach((f) => { if (f.type.startsWith("audio/")) audio.put(f); else if (/^(image|video)\//.test(f.type)) media.put(f); });
   });
   const fAspect = selectInput(LIP_ASPECTS, "free");
-  fAspect.onchange = () => crop.ratio(fAspect.value);
+  fAspect.onchange = (e) => crop.ratio(e.target.value);
   const clearCrop = el("button", "link-btn", "不裁切");
   clearCrop.type = "button";
   clearCrop.onclick = () => { fAspect.value = "free"; crop.ratio("free"); crop.set(null); };
@@ -429,7 +429,7 @@ function lipForm(n, st, redraw) {
   secsBox.appendChild(secsNote);
   const row1 = el("div", "form-row");
   row1.append(fieldBox("步數", fSteps), fieldBox("種子（-1＝隨機）", fSeed));
-  fAccel.onchange = () => { fSteps.value = fAccel.checked ? 4 : 40; remember(); };
+  fAccel.onchange = (e) => { fSteps.value = e.target.checked ? 4 : 40; remember(); };
 
   const ready = Object.entries(st.variants).filter(([, x]) => x.ready).map(([k]) => k);
   const fVar = selectInput(ready.map((k) => [k, k === "fp8" ? "高品質（fp8）" : "省記憶體（Q4）"]), st.variant);
@@ -459,7 +459,7 @@ function lipForm(n, st, redraw) {
     secsNote.textContent = audioSecs && audioSecs < 3.3 ? "聲音太短：至少要3.3秒。"
       : `約 ${fmt(secs, 1)} 秒，分 ${clips} 段產（每段約3秒，接著上一段的最後幾格）。`;
   }
-  fSecs.oninput = () => { syncSecs(); remember(); };
+  fSecs.oninput = (_e) => { syncSecs(); remember(); };
   const syncSize = () => { custom.hidden = fSize.value !== "custom"; };
   let busy = false;
   let admitOk = true;

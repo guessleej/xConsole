@@ -712,7 +712,7 @@ async function viewChat() {
         cb.className = "chat-pick";
         cb.checked = CHAT2.picked.has(it.id);
         cb.setAttribute("aria-label", "選取這則對話");
-        cb.onchange = () => { if (cb.checked) CHAT2.picked.add(it.id); else CHAT2.picked.delete(it.id); drawBulk(rows); };
+        cb.onchange = (e) => { if (e.target.checked) CHAT2.picked.add(it.id); else CHAT2.picked.delete(it.id); drawBulk(rows); };
         row.appendChild(cb);
       }
       const star = el("button", "icon-btn chat-star" + (it.fav ? " on" : ""));
@@ -777,11 +777,11 @@ async function viewChat() {
   pickB.onclick = () => { CHAT2.picking = !CHAT2.picking; CHAT2.picked = new Set(); drawSide(); };
   fAll.onclick = () => { CHAT2.filter = "all"; drawSide(); };
   fFav.onclick = () => { CHAT2.filter = "fav"; drawSide(); };
-  catSel.onchange = () => { CHAT2.cat = catSel.value; drawSide(); };
+  catSel.onchange = (e) => { CHAT2.cat = e.target.value; drawSide(); };
   CHAT2.drawSide = drawSide;
   drawSide();
   let qT;
-  search.oninput = () => { clearTimeout(qT); qT = setTimeout(async () => { CHAT2.q = search.value.trim(); await loadChatList(); drawSide(); }, 250); };
+  search.oninput = (e) => { const q = e.target.value.trim(); clearTimeout(qT); qT = setTimeout(async () => { CHAT2.q = q; await loadChatList(); drawSide(); }, 250); };
   newB.onclick = () => {
     if (cur.busy) return;
     CHAT2.cur = newChat(sel.value || targets[0]?.key || "");
@@ -908,7 +908,7 @@ async function viewChat() {
   const ta = el("textarea");
   ta.rows = 2;
   ta.value = cur.draft || "";
-  ta.oninput = () => { cur.draft = ta.value; };
+  ta.oninput = (e) => { cur.draft = e.target.value; };
   const tools = el("div", "chat-tools");
   const attach = el("input");
   attach.type = "file";
@@ -990,7 +990,7 @@ async function viewChat() {
   attBtn.onclick = () => attach.click();
   attach.accept = ".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log,.html,.xml,.yaml,.yml,.py,.js,.ts,.sh,.sql,image/png,image/jpeg,image/webp";
   attBtn.title = `附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）；一則最多${CHAT_IMG_MAX}張圖、5個檔案，也可以把檔案拖進視窗任何地方`;
-  attach.onchange = () => { const files = [...attach.files]; attach.value = ""; addFiles(files); };
+  attach.onchange = (e) => { const files = [...e.currentTarget.files]; e.currentTarget.value = ""; addFiles(files); };
   // 拖檔進輸入區、在輸入框貼上截圖：跟按「附件」走同一條路（同樣的大小與數量上限）
   inputRow.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); inputRow.classList.add("drop"); } });
   inputRow.addEventListener("dragleave", (e) => { if (!inputRow.contains(e.relatedTarget)) inputRow.classList.remove("drop"); });
@@ -1041,9 +1041,10 @@ async function viewChat() {
   inputRow.append(docsRow, ta, tools);
   drawDocs();
   mainCol.append(noteRow, inputRow);
-  sel.onchange = () => {
-    if (sel.value.startsWith("load:")) { loadFromChat(sel.value.slice(5)); return; }
-    cur.target = sel.value; syncMode(); syncStatus(); syncThink(); if (cur.id) saveChat(cur);
+  sel.onchange = (e) => {
+    const v = e.target.value;
+    if (v.startsWith("load:")) { loadFromChat(v.slice(5)); return; }
+    cur.target = v; syncMode(); syncStatus(); syncThink(); if (cur.id) saveChat(cur);
   };
   // 已下載、還沒在跑的模型也列進來，選了就載入：不必先跑去執行頁（維運與管理員才能換模型）
   const ln = curNode();
@@ -1747,7 +1748,7 @@ function msgActs(m, acts, media) {
     rw.setAttribute("aria-label", "調整回答");
     rw.disabled = acts.busy();
     [["", "調整回答…"], ...REWRITE.map(([k, l]) => [k, l])].forEach(([k, l]) => { const o = el("option", null, l); o.value = k; rw.appendChild(o); });
-    rw.onchange = () => { const k = rw.value; rw.value = ""; if (k) acts.rewrite(i(), k); };
+    rw.onchange = (e) => { const k = e.target.value; e.target.value = ""; if (k) acts.rewrite(i(), k); };
     row.appendChild(rw);
   }
   btn("編輯", () => acts.edit(i()));

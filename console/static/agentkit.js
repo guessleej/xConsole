@@ -22,7 +22,7 @@ function agentKit(n, ctx) {
   kit.modeSel = selectInput(AGENT_MODES, S.agentMode || "workspace");
   const modeTip = () => { kit.modeSel.title = AGENT_MODE_NOTE[kit.modeSel.value] || ""; };
   modeTip();
-  kit.modeSel.onchange = () => { S.agentMode = kit.modeSel.value; modeTip(); ctx.onMode?.(); };
+  kit.modeSel.onchange = (e) => { S.agentMode = e.target.value; modeTip(); ctx.onMode?.(); };
   // 選了一件任務：權限顯示那件任務的（追問時可以換）
   kit.showMode = (m) => {
     if (!m || kit.modeSel.value === m) return;
@@ -243,7 +243,7 @@ function openSkills(kit) {
         cb.type = "checkbox";
         cb.checked = !!s.enabled;
         cb.title = s.enabled ? "啟用中：Agent看得到這個技能" : "停用中：Agent看不到";
-        cb.onchange = () => act(s, cb.checked ? "enable" : "disable");
+        cb.onchange = (e) => act(s, e.target.checked ? "enable" : "disable");
         top.appendChild(cb);
       }
       top.appendChild(el("span", "mono skill-name", s.name));

@@ -55,7 +55,7 @@ function drawToolMenu(pop, d) {
     const cb = el("input");
     cb.type = "checkbox";
     cb.checked = on;
-    cb.onchange = () => onChange(cb.checked);
+    cb.onchange = (e) => onChange(e.target.checked);
     l.append(cb, el("span", null, label));
     return [l, cb];
   };
@@ -147,7 +147,7 @@ async function settingsMcp(wrap) {
   ta.spellcheck = false;
   ta.setAttribute("aria-label", "MCP設定（JSON）");
   ta.value = d.export;
-  ta.oninput = () => { st.dirty = true; };
+  ta.oninput = (_e) => { st.dirty = true; };
   jc.appendChild(ta);
   jc.appendChild(el("p", "small muted", `機密（env的值、headers的值）顯示成「${d.secret_mark}」，原樣留著就沿用原本的值。`
     + "另外可以加四個鍵：disabled（停用）、autoApprove（呼叫前不詢問）、shared（開放給一般使用者）、timeout（每次呼叫最多幾秒，5～600）。"));
@@ -243,7 +243,7 @@ function mcpRow(s, st, apply) {
     const cb = el("input");
     cb.type = "checkbox";
     cb.checked = on;
-    cb.onchange = () => post("flags", { [key]: cb.checked });
+    cb.onchange = (e) => post("flags", { [key]: e.target.checked });
     l.append(cb, document.createTextNode(" " + label));
     l.title = hint;
     flags.appendChild(l);

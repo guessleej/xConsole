@@ -143,8 +143,8 @@ function schedCard(t, d, open, reload) {
   sw.checked = t.enabled;
   sw.title = t.enabled ? "暫停這個任務" : "重新啟用（從現在開始算，不補暫停期間）";
   sw.setAttribute("aria-label", "啟用這個任務");
-  sw.onchange = async () => {
-    try { await api(`/api/schedules/${t.id}/toggle`, { method: "POST", body: { enabled: sw.checked } }); } catch (ex) { toast(ex.message, "bad"); }
+  sw.onchange = async (e) => {
+    try { await api(`/api/schedules/${t.id}/toggle`, { method: "POST", body: { enabled: e.target.checked } }); } catch (ex) { toast(ex.message, "bad"); }
     reload();
   };
   top.append(title, sw);
