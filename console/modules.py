@@ -21,6 +21,8 @@
   - api.seats(n)：授權的席次。依加入先後，第n台之後的機器標「超過授權」、不送群組設定；None＝不限。
     強制在核心的群組對齊；隨時可以呼叫（換授權時），模組重新載入或移除就回到不限
   - api.seat_usage()：{"limit", "used", "over"}，佔用席次的機器（撤銷身分的不算）與超過的台數
+  群組的排列方式（例如座位圖）在前端註冊：XC.registerLayout({key, label, applies(group), render(wrap, ctx)})，
+  成員資料與定時更新由核心給；排列本身要存的資料放在模組自己的api.store。
 其餘第五節列的擴充點（單一登入、角色對應、群組欄位、排列方式、套用排程、事件、報告章節）這一版還沒開放，
 模組呼叫會明確失敗，不會默默沒作用。
 """
@@ -56,7 +58,7 @@ ID_RX = re.compile(r"[\w.-]{1,64}")
 MAX_ZIP = 32 * 1024 * 1024
 MAX_FILES = 2000
 MAX_UNPACKED = 128 * 1024 * 1024
-NOT_YET = ("auth_provider", "role_mapper", "group_fields", "group_layout", "apply_plan", "on", "report_section")
+NOT_YET = ("auth_provider", "role_mapper", "group_fields", "apply_plan", "on", "report_section")
 # 目前請求的群組範圍：UNSCOPED＝不在請求裡（背景工作），None＝不限，frozenset＝只能這些群組
 UNSCOPED = object()
 CURRENT = contextvars.ContextVar("xc_ent_scope", default=UNSCOPED)

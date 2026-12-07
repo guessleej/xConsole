@@ -43468,5 +43468,25 @@
 "en": "Seats must be an integer of 0 or more, or None: ",
 "ja": "シート数は 0 以上の整数か None にしてください：",
 "ko": "좌석 수는 0 이상의 정수 또는 None이어야 합니다: "
+},
+"清單": {
+"en": "List",
+"ja": "一覧",
+"ko": "목록"
+},
+"「{0}」畫不出來：{1}；先改用「清單」，並請向云碩回報": {
+"en": "Could not draw \"{0}\": {1}. Switch to \"List\" for now and report this to xCloudinfo",
+"ja": "「{0}」を表示できません：{1}。いったん「一覧」に切り替え、xCloudinfo にご報告ください",
+"ko": "\"{0}\"을(를) 표시할 수 없습니다: {1}. 우선 \"목록\"으로 전환하고 xCloudinfo에 알려 주세요"
+},
+"」畫不出來": {
+"en": "\" could not be drawn",
+"ja": "」を表示できません",
+"ko": "\"을(를) 표시할 수 없습니다"
+},
+"先改用「清單」，並請向云碩回報": {
+"en": "Switch to \"List\" for now and report this to xCloudinfo",
+"ja": "いったん「一覧」に切り替え、xCloudinfo にご報告ください",
+"ko": "우선 \"목록\"으로 전환하고 xCloudinfo에 알려 주세요"
 }
 }

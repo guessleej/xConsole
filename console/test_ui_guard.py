@@ -132,6 +132,14 @@ check("群組總覽與群組設定都標中國來源", "g.cn_models" in JS and J
 # ---- 公開儲存庫不提別家產品的名稱（程式、註解、文件、翻譯都算）
 import subprocess  # noqa: E402
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 企業版模組的排列方式（座位圖）：render出錯不能弄壞群組頁；拖曳的處理函式要跟著自動更新換新，否則拖放用到舊資料
+lc = re.search(r"function groupLayoutCard\(g, members\) \{.*?\n\}", JS, re.S)
+check("群組排列方式：模組的render包在try裡、出錯顯示原因並可切回清單",
+      lc is not None and "try {\n    pick.render(box, ctx)" in lc.group(0) and "先改用「清單」" in lc.group(0))
+check("  key照模組頁同一條規則驗、同名只收一次", "registerLayout(l) {" in JS and "ENT_LAYOUTS.some((x) => x.key === l.key)" in JS)
+sw = re.search(r"const SWAP_HANDLERS = \[(.*?)\];", JS)
+check("  自動更新時連拖放的處理函式一起換新", sw is not None and all(f'"{h}"' in sw.group(1) for h in ("ondragstart", "ondragover", "ondrop")))
+
 _NAME = re.compile("loc[ _-]?" + "model", re.I)
 _files = [f for f in subprocess.run(["git", "ls-files"], cwd=_ROOT, capture_output=True, text=True).stdout.splitlines()
           if os.path.isfile(os.path.join(_ROOT, f))]

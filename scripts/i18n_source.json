@@ -5204,6 +5204,22 @@
 "pattern": false
 },
 {
+"zh": "清單",
+"pattern": false
+},
+{
+"zh": "「{0}」畫不出來：{1}；先改用「清單」，並請向云碩回報",
+"pattern": true
+},
+{
+"zh": "」畫不出來",
+"pattern": false
+},
+{
+"zh": "先改用「清單」，並請向云碩回報",
+"pattern": false
+},
+{
 "zh": "檢測硬體",
 "pattern": false
 },
