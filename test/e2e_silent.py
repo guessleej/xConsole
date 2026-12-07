@@ -280,6 +280,13 @@ def main():
             check("  下課關機：專用帳號只被放行 shutdown -h +1 這一條，其他指令照樣要密碼",
                   [r.returncode == 0 for r in runs] == [True, False, False],
                   [(r.args[5:], r.returncode, r.stdout.strip(), r.stderr.strip()) for r in runs])
+            if MAC and runs[0].returncode:
+                # 診斷：開sudoers的比對除錯紀錄，看它為什麼不認這一條
+                sh(["sudo", "sh", "-c", "cp /etc/sudo.conf /tmp/sudo.conf.bak 2>/dev/null; "
+                    "echo 'Debug sudoers.so /tmp/sudoers.dbg match@debug,parser@info' >> /etc/sudo.conf"])
+                sh(["sudo", "-n", "-l", "-U", acct, exe, "-h", "+1"])
+                print(sh(["sudo", "sh", "-c", "tail -n 60 /tmp/sudoers.dbg; sudo -ll -U " + acct + "; "
+                          "cat /etc/sudoers.d/xconsole-poweroff | od -c | head -20"]).stdout, flush=True)
             ls = sh(["sudo", "ls", "-ln", "/etc/sudoers.d/xconsole-poweroff"]).stdout.split()      # sudoers.d 不一定讀得到
             check("  關機權限的設定檔由 root 擁有、只能讀（0440）", ls[:1] and ls[0].startswith("-r--r-----") and ls[2:3] == ["0"], ls)
 
