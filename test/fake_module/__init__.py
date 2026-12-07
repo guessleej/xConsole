@@ -42,6 +42,8 @@ def register(api):
         b = req.body or {}
         if b.get("op") == "peek":                   # 模組故意讀別的群組：核心要擋（範圍外回404）
             return api.group(b.get("other"))
+        if b.get("op") == "list":
+            return {"groups": api.groups()}
         if b.get("op") == "cmd":
             return api.node_command(b.get("nodes") or [], b.get("kind"), req.user)
         g = api.group(req.group_id)

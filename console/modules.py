@@ -22,6 +22,7 @@
     強制在核心的群組對齊；隨時可以呼叫（換授權時），模組重新載入或移除就回到不限
   - api.seat_usage()：{"limit", "used", "over"}，佔用席次的機器（撤銷身分的不算）與超過的台數
   - api.is_cn(模型名稱)：是不是中國來源，跟核心各頁的紅底標籤同一套判定（前端用XC.cnChip()畫標籤）
+  - api.groups()：目前帳號看得到的群組（id、名稱、種類），例如照名稱匯入課表；
   - api.group(gid)：群組的設定、版本與成員；api.update_group(gid, settings, by, note)：換掉整份設定，
     檢查、版本紀錄、稽核、送到各台都跟群組頁同一套。兩個都套目前帳號的群組範圍
   - api.node_command(機器清單, "chats"|"poweroff", by)：清除對話排進安全指令（離線的下次連上再做）；
@@ -273,6 +274,10 @@ class API:
         sc = CURRENT.get()
         if gid is None or (sc is not UNSCOPED and sc is not None and gid not in sc):
             raise PermissionError("範圍外的群組")              # 核心轉成404
+
+    def groups(self):
+        sc = CURRENT.get()
+        return [g for g in self._loader.core.groups() if sc is UNSCOPED or sc is None or g["id"] in sc]
 
     def group(self, gid):
         g = self._loader.core.group(str(gid))

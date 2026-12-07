@@ -129,7 +129,7 @@ def loading():
 
     api = modules.API(x.MODULES, x.MODULES.dir)
     public = {k for k in dir(api) if not k.startswith("_")}
-    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "is_cn", "group", "update_group", "node_command", "every", "routes", "static_dir", "namespaces", "timers"},
+    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "is_cn", "groups", "group", "update_group", "node_command", "every", "routes", "static_dir", "namespaces", "timers"},
           sorted(public))
     check("  api.is_cn：跟核心各頁同一套判定", api.is_cn("Qwen/Qwen3-8B-GGUF") is True and api.is_cn("google/gemma-3-12b-it-GGUF") is False)
     check("  第五節其他擴充點這一版明確回「還沒開放」", all(callable(getattr(api, n)) for n in modules.NOT_YET))
@@ -296,6 +296,10 @@ def http():
     st, o2 = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"ctx": 16384})
     check("  設定沒變：版本不加", st == 200 and not o2["changed"] and o2["version"] == o["version"], o2)
     check("api.group：讀範圍外的群組 → 404", op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "peek", "other": gb})[0] == 404)
+    mine = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "list"})[1]["groups"]
+    alls = admin.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "list"})[1]["groups"]
+    check("api.groups：只列目前帳號範圍內的群組；管全部的看得到全部", [g["id"] for g in mine] == [ga]
+          and {ga, gb} <= {g["id"] for g in alls} and all(set(g) == {"id", "name", "kind"} for g in alls), (mine, alls))
     st, o = admin.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "peek", "other": gb})
     check("  管理員讀得到", st == 200 and o["id"] == gb and "history" not in o, o)
     st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1"], "kind": "chats"})

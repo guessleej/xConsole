@@ -3959,6 +3959,10 @@ class _ModCore:
         return recommend.is_cn({"repo": name})
 
     @staticmethod
+    def groups():
+        return [{"id": g["id"], "name": g["name"], "kind": g.get("kind") or ""} for g in fleet().get("groups", [])]
+
+    @staticmethod
     def group(gid):
         cfg = fleet()
         g = next((x for x in cfg.get("groups", []) if x["id"] == gid), None)
