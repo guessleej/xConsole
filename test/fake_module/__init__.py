@@ -1,6 +1,7 @@
 """合約測試用的假企業版模組（test/test_module_contract.py在執行時用臨時金鑰簽章後載入）。
 
-擴充點各用一次：網址裡的群組、本文裡的群組、模組自己的資料、只限管理全部群組的全域設定、前端檔、稽核。
+擴充點各用一次：網址裡的群組、本文裡的群組、模組自己的資料、只限管理全部群組的全域設定、前端檔、稽核、
+群組設定與機器指令（上課、下課）。
 """
 G = r"(?P<room_id>[0-9a-f]{8})"
 
@@ -36,6 +37,17 @@ def register(api):
     def license_info(req):
         return {"license": "ok", "console_id": api.console_id()}
 
+    def lesson(req):
+        b = req.body or {}
+        if b.get("op") == "peek":                   # 模組故意讀別的群組：核心要擋（範圍外回404）
+            return api.group(b.get("other"))
+        if b.get("op") == "cmd":
+            return api.node_command(b.get("nodes") or [], b.get("kind"), req.user)
+        g = api.group(req.group_id)
+        s = dict(g["settings"], profile=dict(g["settings"]["profile"], ctx=b.get("ctx", 8192)))
+        s["locked"] = sorted(set(s.get("locked") or []) | {"profile"})
+        return dict(api.update_group(req.group_id, s, req.user, "開始上課"), members=[m["id"] for m in g["members"]])
+
     def boom(req):
         raise RuntimeError("模組裡的錯誤：內部路徑 /secret/path")
 
@@ -46,5 +58,6 @@ def register(api):
     api.route("GET", r"/api/ent/templates/(?P<tid>[\w-]{1,40})", template, role="viewer", scope=api.scope.obj("templates", "tid"))
     api.route("POST", "/api/ent/seed", seed, role="admin", scope=api.scope.GLOBAL)
     api.route("GET", "/api/ent/license", license_info, role="admin", scope=api.scope.GLOBAL)
+    api.route("POST", f"/api/ent/rooms/{G}/lesson", lesson, role="operator", scope=api.scope.path("room_id"))
     api.route("GET", "/api/ent/boom", boom, role="viewer", scope=api.scope.GLOBAL)
     api.static("static")

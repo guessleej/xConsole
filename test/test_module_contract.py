@@ -123,12 +123,12 @@ def loading():
     check("個人版（桌面版）：不載入企業版模組", not x.MODULES.state["loaded"] and "個人版" in x.MODULES.state["reason"])
     x._ModCore.desktop = False
     build(x.MODULES.dir)
-    check("正確簽章的模組：載入，路由與前端都掛上", x.MODULES.load() and x.MODULES.state["routes"] == 8 and x.MODULES.state["static"],
+    check("正確簽章的模組：載入，路由與前端都掛上", x.MODULES.load() and x.MODULES.state["routes"] == 9 and x.MODULES.state["static"],
           x.MODULES.status())
 
     api = modules.API(x.MODULES, x.MODULES.dir)
     public = {k for k in dir(api) if not k.startswith("_")}
-    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "is_cn", "routes", "static_dir", "namespaces"},
+    check("合約：api開放的就是這幾個", public == {"CORE_API", "scope", "route", "static", "store", "audit", "console_id", "seats", "seat_usage", "is_cn", "group", "update_group", "node_command", "routes", "static_dir", "namespaces"},
           sorted(public))
     check("  api.is_cn：跟核心各頁同一套判定", api.is_cn("Qwen/Qwen3-8B-GGUF") is True and api.is_cn("google/gemma-3-12b-it-GGUF") is False)
     check("  第五節其他擴充點這一版明確回「還沒開放」", all(callable(getattr(api, n)) for n in modules.NOT_YET))
@@ -281,7 +281,37 @@ def http():
     st, o = admin.req("GET", "/api/ent/boom")
     check("handler出錯：500，不洩漏堆疊與內部路徑", st == 500 and o == {"error": "模組發生錯誤，已記錄"}, (st, o))
 
+    # ---- 群組設定與機器指令（企業版的上課、下課）
+    x.update_fleet(lambda c: c["nodes"].extend([
+        {"id": "pc-a1", "name": "A-01", "group": "電腦教室A", "host": "127.0.0.1", "agent_port": 9},
+        {"id": "pc-a2", "name": "A-02", "group": "電腦教室A", "host": "127.0.0.1", "agent_port": 9},
+        {"id": "pc-b1", "name": "B-01", "group": "電腦教室B", "host": "127.0.0.1", "agent_port": 9}]))
+    st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"ctx": 16384})
+    g = next(g for g in x.fleet()["groups"] if g["id"] == ga)
+    check("api.update_group：老師（範圍內）改得了自己教室的設定，跟群組頁同一套檢查與版本紀錄",
+          st == 200 and o["changed"] and o["members"] == ["pc-a1", "pc-a2"] and g["settings"]["profile"]["ctx"] == 16384
+          and "profile" in g["settings"]["locked"] and g["version"] == o["version"]
+          and (g.get("history") or [{}])[-1].get("by") == "teacher-a@cloudinfo.com.tw", (st, o, g.get("history", [])[-1:]))
+    st, o2 = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"ctx": 16384})
+    check("  設定沒變：版本不加", st == 200 and not o2["changed"] and o2["version"] == o["version"], o2)
+    check("api.group：讀範圍外的群組 → 404", op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "peek", "other": gb})[0] == 404)
+    st, o = admin.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "peek", "other": gb})
+    check("  管理員讀得到", st == 200 and o["id"] == gb and "history" not in o, o)
+    st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1"], "kind": "chats"})
+    pend = x.STORE.safety_pending("pc-a1")
+    check("api.node_command清除對話：排進安全指令，記下是誰下的", st == 200 and o["pc-a1"]["ok"]
+          and [(c["kind"], c["by"]) for c in pend] == [("chats", "teacher-a@cloudinfo.com.tw")], (st, o, pend))
+    st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1", "pc-b1"], "kind": "chats"})
+    check("  清單裡有範圍外的機器：整批不做（404）", st == 404 and not x.STORE.safety_pending("pc-b1"), (st, o))
+    st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1", "pc-a2"], "kind": "poweroff"})
+    check("  關機：好幾台並行送；連不上的機器回失敗與原因，不排隊（不然下次開機又被關掉）",
+          st == 200 and all(o[n]["ok"] is False and o[n]["error"] for n in ("pc-a1", "pc-a2"))
+          and all(c["kind"] != "poweroff" for c in x.STORE.safety_list("pc-a1")), (st, o))
+    st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1"], "kind": "wipe"})
+    check("  只開放清除對話與關機：清除整台不給模組用", st == 500 and all(c["kind"] != "wipe" for c in x.STORE.safety_list("pc-a1")), (st, o))
+
     aud = json.dumps(x.STORE.audit_list(200), ensure_ascii=False)
+    check("  群組變更、清除對話、關機都寫進稽核", '"node.poweroff"' in aud and '"via": "module"' in aud, aud[:300])
     check("POST寫稽核（核心記一筆，模組自己也能記）", "ent.notes" in aud and "ent.note.add" in aud)
     check("  模組寫的稽核先過遮罩", "不該進稽核" not in aud)
 

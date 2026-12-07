@@ -22,6 +22,10 @@
     強制在核心的群組對齊；隨時可以呼叫（換授權時），模組重新載入或移除就回到不限
   - api.seat_usage()：{"limit", "used", "over"}，佔用席次的機器（撤銷身分的不算）與超過的台數
   - api.is_cn(模型名稱)：是不是中國來源，跟核心各頁的紅底標籤同一套判定（前端用XC.cnChip()畫標籤）
+  - api.group(gid)：群組的設定、版本與成員；api.update_group(gid, settings, by, note)：換掉整份設定，
+    檢查、版本紀錄、稽核、送到各台都跟群組頁同一套。兩個都套目前帳號的群組範圍
+  - api.node_command(機器清單, "chats"|"poweroff", by)：清除對話排進安全指令（離線的下次連上再做）；
+    關機只送在線的、當下送，不排隊。回每台的結果。同樣套群組範圍
   群組的排列方式（例如座位圖）在前端註冊：XC.registerLayout({key, label, applies(group), render(wrap, ctx)})，
   成員資料與定時更新由核心給；排列本身要存的資料放在模組自己的api.store。
 其餘第五節列的擴充點（單一登入、角色對應、群組欄位、排列方式、套用排程、事件、報告章節）這一版還沒開放，
@@ -59,6 +63,7 @@ ID_RX = re.compile(r"[\w.-]{1,64}")
 MAX_ZIP = 32 * 1024 * 1024
 MAX_FILES = 2000
 MAX_UNPACKED = 128 * 1024 * 1024
+NODE_CMDS = ("chats", "poweroff")
 NOT_YET = ("auth_provider", "role_mapper", "group_fields", "apply_plan", "on", "report_section")
 # 目前請求的群組範圍：UNSCOPED＝不在請求裡（背景工作），None＝不限，frozenset＝只能這些群組
 UNSCOPED = object()
@@ -242,6 +247,35 @@ class API:
 
     def is_cn(self, name):
         return bool(self._loader.core.is_cn(str(name)))
+
+    @staticmethod
+    def _in_scope(gid):
+        sc = CURRENT.get()
+        if gid is None or (sc is not UNSCOPED and sc is not None and gid not in sc):
+            raise PermissionError("範圍外的群組")              # 核心轉成404
+
+    def group(self, gid):
+        g = self._loader.core.group(str(gid))
+        if g is None:
+            raise LookupError("沒有這個群組")
+        self._in_scope(g["id"])
+        return g
+
+    def update_group(self, gid, settings, by, note=""):
+        if not isinstance(settings, dict):
+            raise ModuleError("settings要是完整的群組設定（dict）")
+        self.group(gid)
+        return self._loader.core.update_group(str(gid), settings, str(by)[:64], str(note)[:80])
+
+    def node_command(self, node_ids, kind, by):
+        if kind not in NODE_CMDS:
+            raise ModuleError(f"指令只能是：{'、'.join(NODE_CMDS)}")
+        ids = [str(x) for x in node_ids]
+        if not ids or len(ids) > 500:
+            raise ModuleError("一次1～500台")
+        for nid in ids:
+            self._in_scope(self._loader.core.node_group(nid))
+        return self._loader.core.node_command(ids, kind, str(by)[:64])
 
 
 # ---------------------------------------------------------------- 主控台識別碼
