@@ -92,7 +92,7 @@ check("index.html 先載入 highlight.js 再載入 pages.js", (() => { const h =
 check("生成中顯示即時速度，答完換成正式統計；最近一次速度留給執行頁",
   chat.includes("reply.live = `${n} tokens・") && chat.includes("else if (!final && m.live)") && chat.includes("S.lastTps = { ...(S.lastTps || {})"));
 check("對話頁的模型選單列出已下載的模型，選了就載入（只給維運與管理員）",
-  chat.includes("if (canOperate() && ln?.online)") && chat.includes("o.value = `load:${m.id}`") && chat.includes('sel.value.startsWith("load:")'));
+  chat.includes("if (canOperate() && ln?.online)") && chat.includes("o.value = `load:${m.id}`") && chat.includes('v.startsWith("load:")'));
 check("畫圖／影片模式送出後不自動關掉（每句都產圖）", !chat.includes('if (cur.mode !== "chat") { cur.mode = "chat"; syncMode(); }'));
 check("改上一張圖要存來源，重新產生時拿得到原圖", chat.includes("base: { node: base.node, job: base.job }") && chat.includes("else if (m.gen.edit && m.gen.base)"));
 

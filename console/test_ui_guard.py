@@ -141,6 +141,14 @@ check("  自動更新換畫面前新舊兩邊都拿掉進場動畫（被整塊�
       "noMotion(old[0], wrap);" in JS and "noMotion(old[0], old[1], hero, wrap);" in JS)
 sw = re.search(r"const SWAP_HANDLERS = \[(.*?)\];", JS)
 check("  自動更新時連拖放的處理函式一起換新", sw is not None and all(f'"{h}"' in sw.group(1) for h in ("ondragstart", "ondragover", "ondrop")))
+# swapChanged 留下畫面上的舊元素、只換上新的處理函式：閉包裡抓的是沒掛上畫面的新元素，讀到的永遠是初始值。
+# 輸入與變更的處理一律從事件拿值（e.target／e.currentTarget）
+closure = []
+for f in sorted(os.listdir(_ST)):
+    if f.endswith(".js"):
+        src = open(os.path.join(_ST, f), encoding="utf-8").read()
+        closure += [f"{f}:{src.count(chr(10), 0, m.start()) + 1}" for m in re.finditer(r"\.on(input|change)\s*=\s*(async\s*)?\(\)\s*=>", src)]
+check("oninput／onchange 從事件拿值，不讀閉包裡的元素", not closure, f"{len(closure)} 處：{closure[:10]}")
 
 _NAME = re.compile("loc[ _-]?" + "model", re.I)
 _files = [f for f in subprocess.run(["git", "ls-files"], cwd=_ROOT, capture_output=True, text=True).stdout.splitlines()

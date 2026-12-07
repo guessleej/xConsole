@@ -62,8 +62,8 @@ function renderNodePick() {
     sel.appendChild(og);
   }
   sel.value = n.id;
-  sel.onchange = () => {
-    setNode(sel.value);
+  sel.onchange = (e) => {
+    setNode(e.target.value);
     // 停在某台的子頁時，換機器就回到同一區的第一頁
     const top = topOf(S.view);
     go({ home: "home", models: "models", run: "run", chat: "chat", agent: "agent", image: "image", video: "video" }[top] || S.view);
@@ -495,8 +495,8 @@ async function viewRun() {
     b.classList.remove("rv");
     statusHolder.replaceChildren(b);
   };
-  sel.onchange = () => { st.ctx = null; st.touched.ctx = false; st.disk = false; draw(); };
-  if (slotSel) slotSel.onchange = () => { S.runSlot = slotSel.value; st.base = null; st.touched = {}; st.thinking = S.appWindow ? "off" : "auto"; st.lan = !S.appWindow; draw(); };
+  sel.onchange = (_e) => { st.ctx = null; st.touched.ctx = false; st.disk = false; draw(); };
+  if (slotSel) slotSel.onchange = (e) => { S.runSlot = e.target.value; st.base = null; st.touched = {}; st.thinking = S.appWindow ? "off" : "auto"; st.lan = !S.appWindow; draw(); };
   draw();
   reveal(holder);
 }
@@ -629,7 +629,7 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
     cb.className = "switch";
     cb.checked = on;
     cb.disabled = !!disabled;
-    cb.onchange = () => set(cb.checked, cb);
+    cb.onchange = (e) => set(e.target.checked, e.target);
     r.append(t, cb);
     parent.appendChild(r);
     return cb;
@@ -1580,15 +1580,15 @@ async function viewAgent() {
   });
   bar.append(mSel, fSel, newF, ...(isAdmin() ? [linkF] : []), el("span", "spacer"), taskSel, delT);
   mainC.appendChild(bar);
-  mSel.onchange = () => { S.agentModel = mSel.value; };
-  fSel.onchange = () => {
-    S.agentFolder = fSel.value;
+  mSel.onchange = (e) => { S.agentModel = e.target.value; };
+  fSel.onchange = (e) => {
+    S.agentFolder = e.target.value;
     if (!cur) seen.treeData = [];
     drawSide(cur);
     controls();
     if (!cur) refreshTree();
   };
-  taskSel.onchange = () => { S.agentTask = taskSel.value; viewAgent(); };
+  taskSel.onchange = (e) => { S.agentTask = e.target.value; viewAgent(); };
   newF.onclick = () => {
     const d = el("div");
     const inp = textInput("");
@@ -1649,7 +1649,7 @@ async function viewAgent() {
   const attBtn = el("button", "btn sm", "附件");
   attBtn.title = "附圖片或文件給Agent（也可以拖進來、在輸入框貼上截圖）；送出時放進工作資料夾的uploads/，Agent會知道檔案在哪";
   attBtn.onclick = () => attach.click();
-  attach.onchange = () => { const files = [...attach.files]; attach.value = ""; addFiles(files); };
+  attach.onchange = (e) => { const files = [...e.currentTarget.files]; e.currentTarget.value = ""; addFiles(files); };
   if (cur) S.agentMedia = !!cur.media;
   const mediaB = el("button", "btn sm toggle", "畫圖／影片");
   mediaB.title = "打開後，Agent可以用這台的畫圖與影片模型產生配圖、短影片，放進工作資料夾（同樣要過記憶體檢查）";
@@ -2430,7 +2430,7 @@ function openProvider(presets, p) {
     fModel.value = x.default_model || "";
     hint.textContent = x.note || "";
   };
-  fPre.onchange = () => { applyPreset(); };
+  fPre.onchange = (_e) => { applyPreset(); };
   if (!p) applyPreset();
   const mRow = el("div", "prov-model-row");
   const mBox = fieldBox("預設模型", fModel);
@@ -2443,7 +2443,7 @@ function openProvider(presets, p) {
   caFile.type = "file";
   caFile.accept = ".pem,.crt,.cer";
   caFile.hidden = true;
-  caFile.onchange = async () => { const f = caFile.files[0]; if (f) fCa.value = await f.text(); caFile.value = ""; };
+  caFile.onchange = async (e) => { const input = e.currentTarget; const f = input.files[0]; input.value = ""; if (f) fCa.value = await f.text(); };
   const caPick = el("button", "btn sm", "從檔案讀取");
   caPick.type = "button";
   caPick.onclick = () => caFile.click();

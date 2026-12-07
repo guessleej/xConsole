@@ -708,7 +708,7 @@ async function openSwap(node, s, pre) {
       cb.type = "checkbox";
       cb.value = String(c.id);
       cb.checked = selfIds.includes(cb.value);
-      cb.onchange = () => { touched = true; updGpu(); };
+      cb.onchange = (_e) => { touched = true; updGpu(); };
       l.appendChild(cb);
       l.appendChild(document.createTextNode(` 卡 ${c.id}　可用 ${fmt(avail(c))} / ${fmt(c.total_gib)} GiB`));
       g.appendChild(l);
@@ -727,7 +727,7 @@ async function openSwap(node, s, pre) {
     // llama.cpp 的現役模型可以再選一次：用來改上下文或改綁卡
     const blocked = (m.current && engine !== "llama") || (engine === "strata" ? !m.has_tokenizer || !m.ready : false);
     radio.disabled = blocked;
-    radio.onchange = () => {
+    radio.onchange = (_e) => {
       chosen = { ...m, engine };
       okBtn.disabled = false;
       ctxRow.hidden = engine !== "llama";
@@ -1235,7 +1235,7 @@ function libDownloadCard(ok, only) {
   dc.appendChild(la);
   const choices = el("div");
   dc.appendChild(choices);
-  fNode.onchange = () => { choices.textContent = ""; };
+  fNode.onchange = (_e) => { choices.textContent = ""; };
   [fRepo, fTok].forEach((i) => imeGuard(i, () => listBtn.click()));
   listBtn.onclick = async () => {
     const nodeId = fNode.value;
@@ -1350,7 +1350,7 @@ function libManualCard(ok) {
   if (ok.length > 1) {
     const sel = el("select");
     ok.forEach((x, i) => { const o = el("option", null, x.n.name); o.value = String(i); sel.appendChild(o); });
-    sel.onchange = () => { cur = ok[Number(sel.value)]; draw(); };
+    sel.onchange = (e) => { cur = ok[Number(e.target.value)]; draw(); };
     const w = el("div", "form-row");
     const d = el("div"); d.appendChild(el("label", null, "放到哪台")); d.appendChild(sel);
     w.appendChild(d);
@@ -1670,7 +1670,7 @@ async function openRunSettings(node, s) {
   const cb = el("input");
   cb.type = "checkbox";
   cb.checked = lan;
-  cb.onchange = () => { lan = cb.checked; };
+  cb.onchange = (e) => { lan = e.target.checked; };
   lanBox.append(cb, document.createTextNode(" 讓區網裡的其他電腦（IDE、手機）連得到這個模型"));
   body.append(lanBox, el("p", "small muted", "關掉就只有這台自己連得到（127.0.0.1）；主控台的網頁對話照樣能用。"));
   const err = el("div");
@@ -1895,7 +1895,7 @@ function recRow(n, it, lib, ctx) {
         sel.appendChild(o);
       });
       sel.value = stem;
-      sel.onchange = () => draw(sel.value);
+      sel.onchange = (e) => draw(e.target.value);
       q.appendChild(sel);
       // 看圖模型連投影檔（mmproj）一起下載，這裡算的是兩個合計；概覽只算主檔，所以要寫明
       const mmGib = it.vision ? recMmproj(it)?.gib || 0 : 0;
@@ -2067,10 +2067,11 @@ function catalogOnline(kind, changed) {
     const cb = el("input");
     cb.type = "checkbox";
     cb.checked = st.auto;
-    cb.onchange = async () => {
-      cb.disabled = true;
-      try { draw(await api("/api/catalog/online/auto", { method: "POST", body: { on: cb.checked } })); toast(cb.checked ? "已開啟每天自動更新" : "已關閉自動更新", "ok"); }
-      catch (ex) { toast(ex.message, "bad"); cb.checked = !cb.checked; cb.disabled = false; }
+    cb.onchange = async (e) => {
+      const toggle = e.target;
+      toggle.disabled = true;
+      try { draw(await api("/api/catalog/online/auto", { method: "POST", body: { on: toggle.checked } })); toast(toggle.checked ? "已開啟每天自動更新" : "已關閉自動更新", "ok"); }
+      catch (ex) { toast(ex.message, "bad"); toggle.checked = !toggle.checked; toggle.disabled = false; }
     };
     auto.append(cb, document.createTextNode(" 每天自動從網路更新推薦清單（只會多出新模型，改過、移除過的照舊）"));
     box.appendChild(auto);
@@ -2102,9 +2103,10 @@ function catalogOnline(kind, changed) {
     file.type = "file";
     file.accept = ".json,application/json";
     file.hidden = true;
-    file.onchange = async () => {
-      const f = file.files[0];
-      file.value = "";
+    file.onchange = async (e) => {
+      const input = e.currentTarget;
+      const f = input.files[0];
+      input.value = "";
       if (!f) return;
       if (f.size > 4 * 1024 * 1024) { toast("清單檔太大（最多 4 MB）", "bad"); return; }
       let rows;
@@ -2400,7 +2402,7 @@ function sdRow(n, rec, it, redraw, toGen) {
         sel.appendChild(o);
       });
       sel.value = path;
-      sel.onchange = () => draw(sel.value);
+      sel.onchange = (e) => draw(e.target.value);
       q.appendChild(sel);
       if (p) q.appendChild(el("span", "small muted", `共 ${fmt(p.size_gib)} GiB`));
     }
@@ -2601,7 +2603,7 @@ function sdPicks(max, onChange) {
     onChange?.();
   };
   add.onclick = () => input.click();
-  input.onchange = () => { const fs = [...input.files]; input.value = ""; put(fs); };
+  input.onchange = (e) => { const fs = [...e.currentTarget.files]; e.currentTarget.value = ""; put(fs); };
   node.addEventListener("dragover", (e) => e.preventDefault());
   node.addEventListener("drop", (e) => { e.preventDefault(); put(e.dataTransfer.files); });
   const drop = (from) => from.forEach((p) => URL.revokeObjectURL(p.url));
@@ -2665,7 +2667,7 @@ function sdLoraBox(n, onChange) {
       w.value = String(p.weight);
       w.setAttribute("aria-label", `${p.name} 的強度`);
       const v = el("span", "mono small sd-lora-w", Number(p.weight).toFixed(2));
-      w.oninput = () => { p.weight = Number(w.value); v.textContent = p.weight.toFixed(2); onChange?.(); };
+      w.oninput = (e) => { p.weight = Number(e.target.value); v.textContent = p.weight.toFixed(2); onChange?.(); };
       const x = el("button", "link-btn", "拿掉");
       x.type = "button";
       x.onclick = () => { picked.splice(i, 1); paint(); onChange?.(); };
@@ -2694,9 +2696,10 @@ function sdLoraBox(n, onChange) {
       up.type = "button";
       const prog = el("span", "small muted");
       up.onclick = () => pick.click();
-      pick.onchange = async () => {
-        const f = pick.files[0];
-        pick.value = "";
+      pick.onchange = async (e) => {
+        const input = e.currentTarget;
+        const f = input.files[0];
+        input.value = "";
         if (!f) return;
         up.disabled = true;
         try {
@@ -3045,7 +3048,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     syncGo();
   };
   const sizeChanged = () => { syncSize(); checkAdmit(); };
-  fModel.onchange = () => { S.sdModel = fModel.value; applyDefaults(model()); checkAdmit(); };
+  fModel.onchange = (e) => { S.sdModel = e.target.value; applyDefaults(model()); checkAdmit(); };
   [fRatio, fRes, fAspect, fVres].forEach((x) => { x.onchange = sizeChanged; });
   [fW, fH, fSecs, fFps].forEach((x) => { x.onchange = sizeChanged; });
   go.onclick = async () => {
@@ -3540,8 +3543,8 @@ function sdWall(n, kind, opts) {
     }
   };
   let qTimer;
-  q.oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => { f.q = q.value; f.page = 0; paint(); }, 250); };
-  range.onchange = () => { f.range = range.value; f.page = 0; paint(); };
+  q.oninput = (e) => { const v = e.target.value; clearTimeout(qTimer); qTimer = setTimeout(() => { f.q = v; f.page = 0; paint(); }, 250); };
+  range.onchange = (e) => { f.range = e.target.value; f.page = 0; paint(); };
   grid.appendChild(el("p", "small muted", "讀取中…"));
 
   // 遠端畫圖服務的作品存在主控台，跟這台的作品排在一起（照時間）
@@ -3934,8 +3937,8 @@ function openSdImport(n, rec, redraw) {
     fieldBox("主體檔", fFile), famBox, row, line, bar);
   const ov = modal({ title: "匯入畫圖／影片模型檔", bodyNode: body, hasInput: true });
   ov.querySelector(".modal").classList.add("wide");
-  fFile.onchange = async () => {
-    const f = fFile.files[0];
+  fFile.onchange = async (e) => {
+    const f = e.currentTarget.files[0];
     if (!f) return;
     let r = {};
     try { r = await api("/api/sd/guess", { method: "POST", body: { name: f.name } }); } catch (_) { /* 認不出就讓人自己選 */ }
@@ -4212,7 +4215,7 @@ function sdCatalogEditor(e, meta, done) {
   body.appendChild(parts.node);
   body.appendChild(el("h4", "pick-h", "預設參數"));
   const defs = sdDefaultsEditor(e?.defaults || {}, e?.kind || "image", meta.samplers);
-  fKind.onchange = () => defs.setKind(fKind.value);
+  fKind.onchange = (e) => defs.setKind(e.target.value);
   body.appendChild(defs.node);
   body.appendChild(el("h4", "pick-h", "版本與授權"));
   const lim = el("div", "form-row");
@@ -4270,7 +4273,7 @@ async function openSdManual(n) {
   body.appendChild(parts.node);
   body.appendChild(el("h4", "pick-h", "預設參數"));
   const defs = sdDefaultsEditor({}, "image", meta.samplers);
-  fKind.onchange = () => defs.setKind(fKind.value);
+  fKind.onchange = (e) => defs.setKind(e.target.value);
   body.appendChild(defs.node);
   const err = el("div");
   body.appendChild(err);
@@ -5751,8 +5754,8 @@ function viewLogs() {
     pick(slotSel, S.sub?.slot);
   };
   fillSlots();
-  nodeSel.onchange = () => { fillSlots(); load(); };
-  slotSel.onchange = () => load();
+  nodeSel.onchange = (_e) => { fillSlots(); load(); };
+  slotSel.onchange = (_e) => load();
   const nw = el("div"); nw.style.flex = "1"; nw.appendChild(nodeSel);
   const sw2 = el("div"); sw2.style.flex = "2"; sw2.appendChild(slotSel);
   picker.appendChild(nw);
@@ -7515,7 +7518,7 @@ async function settingsTls(wrap) {
     showFiles();
   };
   dz.onclick = () => fi.click();
-  fi.onchange = () => addFiles(fi.files);
+  fi.onchange = (e) => addFiles(e.currentTarget.files);
   dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("over"); });
   dz.addEventListener("dragleave", () => dz.classList.remove("over"));
   dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("over"); addFiles(e.dataTransfer.files); });
@@ -7588,8 +7591,9 @@ async function settingsTls(wrap) {
   hs.appendChild(el("p", "small muted", st.hsts_allowed
     ? "開啟後一年內，瀏覽器不會再用 http 連這台。之後憑證出問題時，使用者連「略過警告」都沒有，所以只在正式憑證驗證過後才開。"
     : "目前是暫用自簽或憑證已過期，不能開啟——開了之後憑證一出問題，使用者連「略過警告」都沒有。"));
-  cb.onchange = async () => {
-    try { await api("/api/tls/settings", { method: "POST", body: { hsts: cb.checked } }); toast(cb.checked ? "HSTS 已開啟" : "HSTS 已關閉", "ok"); }
+  cb.onchange = async (e) => {
+    const on = e.target.checked;
+    try { await api("/api/tls/settings", { method: "POST", body: { hsts: on } }); toast(on ? "HSTS 已開啟" : "HSTS 已關閉", "ok"); }
     catch (ex) { toast(ex.message, "bad"); }
     render();
   };
@@ -8079,7 +8083,7 @@ function userImport(done) {
   const f = el("input");
   f.type = "file";
   f.accept = ".csv,text/csv,text/plain";
-  f.onchange = async () => { if (f.files[0]) ta.value = (await f.files[0].text()).replace(/^\ufeff/, ""); };
+  f.onchange = async (e) => { const picked = e.currentTarget.files[0]; if (picked) ta.value = (await picked.text()).replace(/^\ufeff/, ""); };
   d.appendChild(f);
   modal({ title: "批次匯入帳號", bodyNode: d, hasInput: true, confirmText: "匯入", onConfirm: async () => {
     const rows = ta.value.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^帳號|^username/i.test(l)).map((l) => {
@@ -8198,9 +8202,10 @@ function settingsBrand(wrap) {
   const pick = el("button", "btn sm primary", "選擇圖檔上傳");
   pick.onclick = () => file.click();
   const rm = el("button", "btn sm", "移除 Logo");
-  file.onchange = async () => {
-    const f = file.files && file.files[0];
-    file.value = "";
+  file.onchange = async (e) => {
+    const input = e.currentTarget;
+    const f = input.files && input.files[0];
+    input.value = "";
     if (!f) return;
     if (f.size > 1024 * 1024) { toast("Logo 要在 1 MB 以內", "bad"); return; }
     try {
@@ -8374,7 +8379,7 @@ function openAddMachine(group) {
   const fCidr = textInput("", "選填，例：198.51.100.0/24");
   const fReplace = selectInput([["", "不是，這是新的一台"], ...(S.fleet?.nodes || []).map((x) => [x.id, `${x.name}（${x.host}）`])], "");
   const replaceBox = fieldBox("這是哪一台重新安裝？", fReplace, "代理重裝或換了 IP 時選它，加入後會更新那一筆，名稱與群組不變；新機器不用選");
-  fUses.oninput = () => { replaceBox.hidden = Number(fUses.value) > 1; if (replaceBox.hidden) fReplace.value = ""; };
+  fUses.oninput = (e) => { replaceBox.hidden = Number(e.target.value) > 1; if (replaceBox.hidden) fReplace.value = ""; };
   form.append(fieldBox("名稱", fName, "多台時用樣板：A{01..20} 依加入順序給 A01、A02…"), fieldBox("群組", fGroup),
     fieldBox("可用次數", fUses, "這行指令最多能加入幾台"), fieldBox("有效時間（分鐘）", fMin, "5 分鐘到 7 天（10080 分鐘）"),
     fieldBox("只收這些網段", fCidr, "選填；填了之後，網段以外的機器拿到指令也加入不了"),
@@ -8652,7 +8657,7 @@ async function openMachineSettings(nid) {
     fRoot = selectInput(rootOpts, rootOpts.some(([v]) => v === curRoot) ? curRoot : "__custom");
     fRootC = textInput(rootOpts.some(([v]) => v === curRoot) ? "" : curRoot, "例：/media/data/models/gguf");
     fRootC.hidden = fRoot.value !== "__custom";
-    fRoot.onchange = () => { fRootC.hidden = fRoot.value !== "__custom"; };
+    fRoot.onchange = (e) => { fRootC.hidden = e.target.value !== "__custom"; };
     const rootBox = fieldBox("存放區", fRoot, "一顆模型一個資料夾；建議放 SSD。換了位置，舊位置的模型不會自動搬過去");
     rootBox.appendChild(fRootC);
     const llOpts = [["", `自動挑選（目前：${info.effective.llama_server || "找不到"}）`],
@@ -8662,7 +8667,7 @@ async function openMachineSettings(nid) {
     fLlama = selectInput(llOpts, llOpts.some(([v]) => v === curL) ? curL : "__custom");
     fLlamaC = textInput(llOpts.some(([v]) => v === curL) ? "" : curL, "例：/opt/llama.cpp/build/bin/llama-server");
     fLlamaC.hidden = fLlama.value !== "__custom";
-    fLlama.onchange = () => { fLlamaC.hidden = fLlama.value !== "__custom"; };
+    fLlama.onchange = (e) => { fLlamaC.hidden = e.target.value !== "__custom"; };
     const llBox = fieldBox("llama-server", fLlama, "GGUF 模型靠它跑；自動挑選會用家目錄下版本最新、有 GPU 加速的那支");
     llBox.appendChild(fLlamaC);
     const sdOpts = [["", `自動挑選（目前：${info.effective.sd_cli || "還沒安裝"}）`],
@@ -8671,7 +8676,7 @@ async function openMachineSettings(nid) {
     fSd = selectInput(sdOpts, sdOpts.some(([v]) => v === curS) ? curS : "__custom");
     fSdC = textInput(sdOpts.some(([v]) => v === curS) ? "" : curS, "例：/opt/stable-diffusion.cpp/build/bin/sd-cli");
     fSdC.hidden = fSd.value !== "__custom";
-    fSd.onchange = () => { fSdC.hidden = fSd.value !== "__custom"; };
+    fSd.onchange = (e) => { fSdC.hidden = e.target.value !== "__custom"; };
     const sdBox = fieldBox("sd-cli（畫圖與影片）", fSd, `畫圖模型放在 ${info.effective.sd_root}（跟存放區同一層）；在模型庫的「畫圖與影片」可以一鍵安裝`);
     sdBox.appendChild(fSdC);
     f3.append(rootBox, llBox, sdBox);
@@ -8822,7 +8827,7 @@ async function openSlotEditor(n, s) {
       r.name = "slot-type";
       r.checked = val === type;
       r.disabled = disabled;
-      r.onchange = () => { type = val; svcRow.hidden = val !== "service"; portBox.hidden = val !== "service"; modelBox.hidden = val !== "service"; };
+      r.onchange = (_e) => { type = val; svcRow.hidden = val !== "service"; portBox.hidden = val !== "service"; modelBox.hidden = val !== "service"; };
       l.appendChild(r);
       const t = el("div", "pick-main");
       t.appendChild(el("div", "model", title));

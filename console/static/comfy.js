@@ -226,9 +226,10 @@ function comfyWorkflows(body, st, kind, reload) {
   go.disabled = !st.online;
   let text = null;
   pick.onclick = () => file.click();
-  file.onchange = async () => {
-    const f = file.files[0];
-    file.value = "";
+  file.onchange = async (e) => {
+    const input = e.currentTarget;
+    const f = input.files[0];
+    input.value = "";
     if (!f) return;
     if (f.size > 5 * 1024 * 1024) { toast("工作流檔最大 5 MB", "bad"); return; }
     text = await f.text();
@@ -280,8 +281,9 @@ function comfyWorkflows(body, st, kind, reload) {
       const tr = el("tr");
       tr.appendChild(el("td", null, w.name));
       const k = selectInput([["image", "圖片"], ["video", "影片"]], w.kind);
-      k.onchange = async () => {
-        try { await api(`/api/comfy/workflows/${w.id}/update`, { method: "POST", body: { name: w.name, kind: k.value } }); toast("已改分類", "ok"); w.kind = k.value; } catch (ex) { toast(ex.message, "bad"); k.value = w.kind; }
+      k.onchange = async (e) => {
+        const sel = e.target;
+        try { await api(`/api/comfy/workflows/${w.id}/update`, { method: "POST", body: { name: w.name, kind: sel.value } }); toast("已改分類", "ok"); w.kind = sel.value; } catch (ex) { toast(ex.message, "bad"); sel.value = w.kind; }
       };
       const tk = el("td");
       tk.appendChild(k);
@@ -371,7 +373,7 @@ function comfyGen(st, kind, toSetup) {
     form = comfyForm(w);
     fields.appendChild(form.node);
   };
-  fWf.onchange = () => { S.comfyWf = fWf.value; build(); };
+  fWf.onchange = (e) => { S.comfyWf = e.target.value; build(); };
   build();
   go.onclick = async () => {
     errNote(err, "");
@@ -458,9 +460,10 @@ function comfyForm(w) {
       };
       pick.onclick = () => fi.click();
       clear.onclick = () => set(null, null);
-      fi.onchange = async () => {
-        const file = fi.files[0];
-        fi.value = "";
+      fi.onchange = async (e) => {
+        const input = e.currentTarget;
+        const file = input.files[0];
+        input.value = "";
         if (!file) return;
         if (file.size > 4 * 1024 * 1024) { toast("圖片最大 4 MB", "bad"); return; }
         if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) { toast("只收 PNG、JPEG、WebP", "bad"); return; }

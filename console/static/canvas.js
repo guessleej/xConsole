@@ -375,10 +375,10 @@ function sdCanvas(n, rec, redraw, toRec) {
   document.addEventListener("paste", onPaste);
   imeGuard(fPrompt, () => go.onclick(), { shiftNewline: true });
   up.onclick = () => pick.click();
-  pick.onchange = () => { const fs = [...pick.files]; pick.value = ""; addFiles(fs); };
+  pick.onchange = (e) => { const fs = [...e.currentTarget.files]; e.currentTarget.value = ""; addFiles(fs); };
   fit.onclick = () => { const r = board.getBoundingClientRect(); st.view = cvFit(st.items, r.width, r.height); applyView(); save(); };
   one.onclick = () => { const r = board.getBoundingClientRect(); st.view = cvZoomAt(st.view, r.width / 2, r.height / 2, 1); applyView(); save(); };
-  fModel.onchange = () => { S.sdModel = fModel.value; syncInfo(); };
+  fModel.onchange = (e) => { S.sdModel = e.target.value; syncInfo(); };
 
   applyView();
   paint();
