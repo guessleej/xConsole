@@ -285,7 +285,7 @@ def main():
                 sh(["sudo", "sh", "-c", "cp /etc/sudo.conf /tmp/sudo.conf.bak 2>/dev/null; "
                     "rm -f /tmp/sudoers.dbg; echo 'Debug sudoers.so /tmp/sudoers.dbg all@debug' >> /etc/sudo.conf"])
                 sh(["sudo", "-n", "-l", "-U", acct, exe, "-h", "+1"])
-                print(sh(["sudo", "sh", "-c", "P=$(grep -m1 -oE 'sudo\\[[0-9]+\\]' /tmp/sudoers.dbg); grep -F \"$P\" /tmp/sudoers.dbg | grep -E '_xconsole|runas|display_cmnd|cmnd_matches|sudoers command|includedir|sudoers.d' | sed -E 's# @ /AppleInternal[^ ]*##' | cut -c1-240 | head -60"]).stdout, flush=True)
+                print(sh(["sudo", "sh", "-c", "P=$(grep -m1 -oE 'sudo\\[[0-9]+\\]' /tmp/sudoers.dbg); grep -F \"$P\" /tmp/sudoers.dbg | grep -vE ' -> |is_early_default|sudoerslex|store_|gidlist|user_info|settings:|/etc/sudoers:|def_' | sed -E 's# @ /AppleInternal[^ ]*##' | cut -c1-200 | tail -n 120"]).stdout, flush=True)
             ls = sh(["sudo", "ls", "-ln", "/etc/sudoers.d/xconsole-poweroff"]).stdout.split()      # sudoers.d 不一定讀得到
             check("  關機權限的設定檔由 root 擁有、只能讀（0440）", ls[:1] and ls[0].startswith("-r--r-----") and ls[2:3] == ["0"], ls)
 
