@@ -3958,6 +3958,84 @@ class _ModCore:
     def is_cn(name):
         return recommend.is_cn({"repo": name})
 
+    @staticmethod
+    def group(gid):
+        cfg = fleet()
+        g = next((x for x in cfg.get("groups", []) if x["id"] == gid), None)
+        if g is None:
+            return None
+        out = json.loads(json.dumps({k: v for k, v in g.items() if k != "history"}))
+        out["members"] = [{"id": n["id"], "name": n["name"]} for n in cfg["nodes"]
+                          if n.get("group") == g["name"] and not n.get("revoked")]
+        return out
+
+    @staticmethod
+    def node_group(nid):
+        cfg = fleet()
+        node = next((n for n in cfg["nodes"] if n["id"] == nid), None)
+        g = node and next((x for x in cfg.get("groups", []) if x["name"] == node.get("group")), None)
+        return g["id"] if g else None
+
+    @staticmethod
+    def update_group(gid, settings, by, note):
+        """只改設定（不改名、不改種類），檢查與版本紀錄跟群組頁同一套。"""
+        out = {}
+
+        def edit(cfg):
+            g = next((x for x in cfg.get("groups", []) if x["id"] == gid), None)
+            if g is None:
+                out["missing"] = True
+                return
+            try:
+                _, changed = groups.update(g, settings=settings, by=by, note=note)
+            except ValueError as exc:
+                out["error"] = str(exc)
+                return
+            out.update(name=g["name"], version=g["version"], changed=changed)
+        update_fleet(edit)
+        if out.get("missing"):
+            raise LookupError("沒有這個群組")
+        if "error" in out:
+            raise ValueError(out["error"])
+        STORE.audit(by, "", "group.update", out["name"], True, {"version": out["version"], "settings_changed": out["changed"],
+                                                                "note": note, "via": "module"})
+        if out["changed"]:
+            ALIGN_WAKE.set()
+        return {"version": out["version"], "changed": out["changed"]}
+
+    @staticmethod
+    def node_command(nids, kind, by):
+        """chats：排進安全指令（不設期限，離線的下次連上再做）。poweroff：只送在線的、當下送，不排隊——
+        排著的關機會在下次開機時把機器又關掉。回 {機器: {"ok", "error", "queued"}}。"""
+        nodes = {n["id"]: n for n in fleet()["nodes"]}
+
+        def one(nid):
+            node = nodes.get(nid)
+            if not node or node.get("revoked"):
+                return nid, {"ok": False, "error": "這台不在主控台或身分已撤銷"}
+            if kind == "chats":
+                try:
+                    cmd, gone = STORE.safety_add(nid, "chats", {}, by)
+                except ValueError as exc:
+                    return nid, {"ok": False, "error": str(exc)}
+                STORE.audit(by, "", "node.safety", nid, True, {"kind": "chats", "id": cmd["id"], "superseded": gone, "via": "module"})
+                _SAFETY_TRIED.pop(nid, None)
+                return nid, {"ok": True, "queued": cmd["id"]}
+            # 還沒送到的指令（例如剛排的清除對話）先送完，才不會等到下次開機
+            if STORE.safety_pending(nid) and (node.get("link") != "push" or LINK.online(nid)):
+                deliver_safety(nid)
+            code, res = call_node(nid, "/safety", "POST", {"id": secrets.token_hex(12), "kind": "poweroff", "by": by}, timeout=15)
+            ok = code == 200 and res.get("poweroff") is True
+            err = None if ok else res.get("reason") or (
+                "這台的代理版本太舊，不支援關機，請更新代理" if code == 400 else res.get("error") or f"HTTP {code}")
+            STORE.audit(by, "", "node.poweroff", nid, ok, {"error": err, "via": "module"})
+            return nid, {"ok": ok, "error": err, "offline": bool(res.get("offline"))}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+            out = dict(ex.map(one, nids))
+        if kind == "chats":
+            SAFETY_WAKE.set()
+        return out
+
 
 # 企業版模組放在主控台程式的資料夾底下（<安裝目錄>/enterprise/）；載入在main() 裡做
 MODULES = modules.Modules(_ModCore, os.path.dirname(os.path.abspath(__file__)))

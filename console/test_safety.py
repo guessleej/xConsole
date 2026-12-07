@@ -111,6 +111,7 @@ out["model_kept"] = os.path.exists(os.path.join(root, "m", "m.gguf"))
 out["w2"] = A.safety_run({"id": cid(3), "kind": "wipe", "opts": {"models": True}})[1]
 out["model_gone"] = not os.path.exists(os.path.join(root, "m"))
 out["e1"] = A.safety_run({"id": cid(4), "kind": "enable"})[1]
+out["p1"] = A.safety_run({"id": cid(5), "kind": "poweroff", "by": "teacher"})[1]
 out["enabled"] = A.safety_disabled() is None
 old = A.TOKEN
 open(A.LINK_FILE, "w").write("{}")
@@ -121,7 +122,7 @@ print(json.dumps(out, ensure_ascii=False))
 '''
     try:
         r = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "agent")], capture_output=True, text=True, timeout=120,
-                           env={**os.environ, "HOME": W, "XCONSOLE_HOME": W})
+                           env={**os.environ, "HOME": W, "XCONSOLE_HOME": W, "XCONSOLE_POWEROFF_DRYRUN": "1"})
         out = json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 else {}
         if not out:
             print(r.stdout[-1500:], r.stderr[-1500:])
@@ -139,6 +140,11 @@ print(json.dumps(out, ensure_ascii=False))
         check("  沒勾就不刪模型；勾了才刪 xConsole 存放區裡的", out.get("model_kept") and out.get("model_gone")
               and (out.get("w2") or {}).get("models", 0) >= 1, out.get("w2"))
         check("恢復：停用解除", out.get("enabled") and "started" in (out.get("e1") or {}))
+        p1 = out.get("p1") or {}
+        want = ["shutdown", "/s", "/t", "60"] if os.name == "nt" else ["sudo", "-n"]
+        check("關機（下課）：一分鐘後關機；Linux、macOS只用sudoers放行的那一條（sudo -n shutdown -h +1）",
+              p1.get("poweroff") is True and p1["dry_run"][:len(want)] == want
+              and (os.name == "nt" or p1["dry_run"][2:] in ([e, "-h", "+1"] for e in ("/sbin/shutdown", "/usr/sbin/shutdown"))), p1)
         check("撤銷身分：換掉記憶體與檔案裡的權杖、刪連回設定、顯示需要重新加入", out.get("revoke") == [True, True, True, True],
               out.get("revoke"))
     finally:

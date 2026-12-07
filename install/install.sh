@@ -66,9 +66,28 @@ mstop() {   # 停掉大量部署裝的代理服務（重裝與移除共用）
 }
 # 專用帳號的家目錄；帳號還不存在就回空字串（不能讓 set -e／pipefail 在第一次安裝時直接中斷）
 mhome() { if [ "$OSN" = Darwin ]; then dscl . -read "/Users/$MU" NFSHomeDirectory 2>/dev/null | awk '{print $2}' || true; else getent passwd "$MU" | cut -d: -f6 || true; fi; }
+# 下課關機（企業版課程）：專用帳號只被放行「shutdown -h +1」這一條，其他指令照樣要密碼
+SUDOERS=/etc/sudoers.d/xconsole-poweroff
+poweroff_rule() {
+  local p cmds="" f
+  for p in /sbin/shutdown /usr/sbin/shutdown; do [ -x "$p" ] && cmds="${cmds:+$cmds, }$p -h +1"; done
+  if [ -z "$cmds" ] || ! command -v visudo >/dev/null; then
+    echo "提醒：這台沒有 shutdown 或 sudo，主控台的「下課關機」對這台不會生效"
+    return 0
+  fi
+  f=$(mktemp)
+  printf '# xConsole：下課時由主控台關機，只放行這一條。移除代理時一起刪掉\n%s ALL=(root) NOPASSWD: %s\n' "$MU" "$cmds" > "$f"
+  if visudo -cf "$f" >/dev/null; then
+    install -m 440 -o root -g 0 "$f" "$SUDOERS"
+  else
+    echo "提醒：關機權限的設定沒通過 visudo 檢查，沒有寫入；「下課關機」對這台不會生效"
+  fi
+  rm -f "$f"
+}
 managed_uninstall() {
   mstop
   app_helper_remove
+  rm -f "$SUDOERS"
   if [ "$OSN" = Darwin ]; then rm -f "/Library/LaunchDaemons/$LA.plist"; rm -rf "/Library/Application Support/xConsole/run"
   else H=$(mhome); [ -n "$H" ] && rm -f "$H/.config/systemd/user/xconsole-agent.service"; loginctl disable-linger "$MU" 2>/dev/null || true
     systemctl disable --now xconsole-hwid.service >/dev/null 2>&1 || true; rm -f /etc/systemd/system/xconsole-hwid.service; rm -rf /run/xconsole; systemctl daemon-reload 2>/dev/null || true; fi
@@ -238,6 +257,7 @@ managed() {
     for g in video render; do getent group "$g" >/dev/null && usermod -aG "$g" "$MU"; done
   fi
   echo "帳號 ${MU}，資料放 $DATA"
+  poweroff_rule
 
   say "3/5 複製代理與 Python 環境（cryptography）"
   mkdir -p "$DATA/.xconsole"

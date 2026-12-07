@@ -13890,8 +13890,9 @@ def _watch_parent(pid):
 # ---------------------------------------------------------------- 安全指令（清單 #25）
 # 停用、恢復、清除、撤銷身分。主控台把指令存在資料庫裡，這台下次連上時在群組對齊之前先送來；
 # 同一個編號再送來（網路重送、主控台沒收到結果）直接回上次的結果，不重做一次。停用的狀態寫檔，重開機照樣停用。
+# 關機（下課）也走這個入口，但主控台只在當下送給在線的機器，不排隊。
 SAFETY_FILE = os.path.join(STATE_DIR, "safety.json")
-SAFETY_KINDS = ("disable", "enable", "wipe", "revoke", "chats")
+SAFETY_KINDS = ("disable", "enable", "wipe", "revoke", "chats", "poweroff")
 SAFETY_KEEP = 256
 SAFETY_LOCK = threading.Lock()
 SAFETY_ID_RX = re.compile(r"[0-9a-f]{24}")
@@ -14101,6 +14102,30 @@ def _revoke():
     print("管理者撤銷了這台的身分：已丟掉權杖與連回設定，請重新加入主控台", flush=True)
 
 
+SHUTDOWN_EXE = ("/sbin/shutdown", "/usr/sbin/shutdown")    # 大量部署安裝在sudoers只放行這兩個路徑加「-h +1」
+POWEROFF_NOTE = "xConsole：管理者排定一分鐘後關機，請儲存手邊的工作"
+
+
+def _poweroff():
+    """一分鐘後關機，讓還在用的人存檔。主控台只對在線的機器當下送，不排隊。
+    Linux、macOS要大量部署安裝（專用帳號＋sudoers只放行這一條）；個人安裝的代理沒有這個權限。"""
+    if OS == "windows":
+        cmd = ["shutdown", "/s", "/t", "60", "/c", POWEROFF_NOTE]
+    else:
+        exe = next((p for p in SHUTDOWN_EXE if os.path.exists(p)), None)
+        if not exe:
+            return {"poweroff": False, "reason": "這台找不到shutdown指令"}
+        cmd = ["sudo", "-n", exe, "-h", "+1"]
+    if os.environ.get("XCONSOLE_POWEROFF_DRYRUN") == "1":       # 測試用：只回要跑的指令，不真的關機
+        return {"poweroff": True, "dry_run": cmd}
+    rc, out, err = sh(cmd, timeout=20)
+    if rc == 0:
+        return {"poweroff": True, "at": int(time.time()) + 60}
+    if OS != "windows":
+        return {"poweroff": False, "reason": "這台沒有關機的權限：要用大量部署的方式安裝（專用帳號），主控台才關得了"}
+    return {"poweroff": False, "reason": f"關機指令失敗：{(err or out)[:160]}"}
+
+
 def safety_run(body):
     cid, kind, opts = str(body.get("id") or ""), body.get("kind"), body.get("opts") or {}
     if not SAFETY_ID_RX.fullmatch(cid) or kind not in SAFETY_KINDS or not isinstance(opts, dict):
@@ -14128,6 +14153,8 @@ def safety_run(body):
             GROUP_WAKE.set()                    # 停用期間收到的群組設定，現在可以套用了
         elif kind == "wipe":
             res.update(_wipe(opts))
+        elif kind == "poweroff":
+            res.update(_poweroff())
         if kind in ("wipe", "chats"):
             _chats_queue(st, cid, body.get("by"))
             res["chats"] = "queued"
