@@ -23,7 +23,7 @@ def build_pages(d, ind_name, c, K):
     d.tx(s, 4.62, 4.80, 8.2, 1.10, "xConsole\n模型主控台", size=32, color=CHAR, bold=True, sp=1.0)
     d.tx(s, 4.62, 6.00, 7.9, 0.62, c["cover_sub"], size=13, color=SLATE, sp=1.15)
     d.tx(s, 4.62, 6.78, 8.2, 0.3, f"云碩科技股份有限公司　{DATE}", size=12, color=GREY)
-    d.notes(s, "開場定位：統一記憶體AI機的模型主控台，核心是載入前的記憶體試算。",
+    d.notes(s, "開場定位：AI主機與工作站的模型主控台，核心是載入前的記憶體試算。",
             "AI機最怕的不是模型不準，是被吃爆整台卡死；xConsole在載入前就先算好。",
             "貴單位現在有幾台AI機？上一次整台卡住是什麼時候？",
             "客戶問是不是監控軟體：不是，監控看的是現在；主控台管的是載下去之後會不會出事，以及換模型、接IDE這些日常操作。")
@@ -329,7 +329,7 @@ def build_pages(d, ind_name, c, K):
     s = d.add("頁首")
     d.rect(s, 4.48, 4.85, 0.18, 1.65, WHITE)
     d.tx(s, 4.62, 4.70, 8.0, 0.6, "Thank You", size=30, color=CHAR, bold=True)
-    d.tx(s, 4.62, 5.42, 8.2, 1.1, [("xConsole 模型主控台　統一記憶體AI機的模型編組與記憶體准入控制\n", SLATE, False),
+    d.tx(s, 4.62, 5.42, 8.2, 1.1, [("xConsole 模型主控台　AI主機與工作站的模型編組與記憶體准入控制\n", SLATE, False),
                                   ("云碩科技股份有限公司　xCloudinfo Corp. Limited\n", CHAR, True),
                                   ("自主AI・地端部署・資料不離企業內網", GREY, False)], size=12.5, sp=1.25)
     d.notes(s, "收尾並約下一步。",
