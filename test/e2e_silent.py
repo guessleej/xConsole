@@ -276,10 +276,10 @@ def main():
             exe = next(p for p in ("/sbin/shutdown", "/usr/sbin/shutdown") if os.path.exists(p))
             asu = ["sudo", "-u", "_xconsole" if MAC else "xconsole", "sudo", "-n", "-l"]
             # 從/跑：macOS的runner工作目錄專用帳號讀不到，sudo取不到目前目錄就直接拒絕（代理本身由launchd從/啟動）
+            runs = [sh(asu + c, cwd="/") for c in ([exe, "-h", "+1"], [exe, "-r", "now"], ["/bin/sh"])]
             check("  下課關機：專用帳號只被放行 shutdown -h +1 這一條，其他指令照樣要密碼",
-                  sh(asu + [exe, "-h", "+1"], cwd="/").returncode == 0 and sh(asu + [exe, "-r", "now"], cwd="/").returncode != 0
-                  and sh(asu + ["/bin/sh"], cwd="/").returncode != 0,
-                  [sh(asu + [exe, "-h", "+1"], cwd="/"), sh(asu, cwd="/"), sh(["sudo", "-l", "-U", asu[2]])])
+                  [r.returncode == 0 for r in runs] == [True, False, False],
+                  [(r.args[6:], r.returncode, r.stdout.strip(), r.stderr.strip()) for r in runs])
             ls = sh(["sudo", "ls", "-ln", "/etc/sudoers.d/xconsole-poweroff"]).stdout.split()      # sudoers.d 不一定讀得到
             check("  關機權限的設定檔由 root 擁有、只能讀（0440）", ls[:1] and ls[0].startswith("-r--r-----") and ls[2:3] == ["0"], ls)
 
