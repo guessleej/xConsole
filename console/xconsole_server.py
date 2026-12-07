@@ -3959,6 +3959,10 @@ class _ModCore:
         return recommend.is_cn({"repo": name})
 
     @staticmethod
+    def groups():
+        return [{"id": g["id"], "name": g["name"], "kind": g.get("kind") or ""} for g in fleet().get("groups", [])]
+
+    @staticmethod
     def group(gid):
         cfg = fleet()
         g = next((x for x in cfg.get("groups", []) if x["id"] == gid), None)
@@ -10340,6 +10344,7 @@ def main():
             print(f"企業版模組：{st['name']} {st['version']}（{st['routes']} 條路由）", flush=True)
         elif st.get("reason"):
             print(f"企業版模組沒有載入，以開源核心啟動：{st['reason']}", flush=True)
+        MODULES.start()
     threading.Thread(target=sampler, daemon=True).start()
     threading.Thread(target=update_watch, daemon=True).start()
     threading.Thread(target=catalog_watch, daemon=True, name="catalog").start()
