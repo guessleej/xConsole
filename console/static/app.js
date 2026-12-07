@@ -292,6 +292,11 @@ function imeGuard(input, onEnter, opts = {}) {
 
 /* ---------------------------------------------------------------- 捲動漸入 */
 
+// 自動更新換畫面前，新舊兩邊都拿掉進場動畫：只清舊的，結構變了被整塊換上的新卡片會從透明重新淡入一次
+function noMotion(...roots) {
+  roots.forEach((r) => [r, ...r.querySelectorAll(".rv, .in")].forEach((x) => x.classList.remove("rv", "in", "d1", "d2", "d3", "d4")));
+}
+
 function reveal(root) {
   const items = root.querySelectorAll(".rv:not(.in)");
   if (!items.length) return;
@@ -5123,7 +5128,7 @@ function viewOverview() {
   const old = main.children;
   if (S.quiet && old.length === 2 && old[0].matches("section.hero")) {
     // 每 15 秒的自動更新只換有變的數字與狀態，不重播進場動畫（ui-no-flicker）
-    [old[0], old[1]].forEach((r) => [r, ...r.querySelectorAll(".rv, .in")].forEach((x) => x.classList.remove("rv", "in", "d1", "d2", "d3", "d4")));
+    noMotion(old[0], old[1], hero, wrap);
     swapChanged(old[1], wrap);
     swapChanged(old[0], hero);
     return;
@@ -5340,7 +5345,7 @@ function viewGroup() {
 
   const old = main.children;
   if (S.quiet && old.length === 1 && old[0].matches("div.wrap")) {
-    [...old[0].querySelectorAll(".rv, .in")].forEach((x) => x.classList.remove("rv", "in", "d1", "d2", "d3", "d4"));
+    noMotion(old[0], wrap);
     swapChanged(old[0], wrap);
     return;
   }
@@ -5825,7 +5830,7 @@ window.XC = Object.freeze({
     if (S.view.startsWith("group:")) render();
     return true;
   },
-  api: (path, opt) => api(path, opt), el, card, toast,
+  api: (path, opt) => api(path, opt), el, card, toast, cnChip,
 });
 // 桌面版（一般人單機用）：只留會用到的，照先後排；機群、使用報告、品牌是管理一群機器才用的。
 // HTTPS 與憑證只在打開區網存取（別台電腦要連進來）時才有意義

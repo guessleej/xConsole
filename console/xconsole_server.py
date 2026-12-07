@@ -3954,6 +3954,10 @@ class _ModCore:
     def seats_used():
         return sum(1 for n in fleet()["nodes"] if not n.get("revoked"))
 
+    @staticmethod
+    def is_cn(name):
+        return recommend.is_cn({"repo": name})
+
 
 # 企業版模組放在主控台程式的資料夾底下（<安裝目錄>/enterprise/）；載入在main() 裡做
 MODULES = modules.Modules(_ModCore, os.path.dirname(os.path.abspath(__file__)))
