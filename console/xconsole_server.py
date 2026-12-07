@@ -4029,7 +4029,8 @@ class _ModCore:
             err = None if ok else res.get("reason") or (
                 "這台的代理版本太舊，不支援關機，請更新代理" if code == 400 else res.get("error") or f"HTTP {code}")
             STORE.audit(by, "", "node.poweroff", nid, ok, {"error": err, "via": "module"})
-            return nid, {"ok": ok, "error": err, "offline": bool(res.get("offline"))}
+            # 給老師看的只講連不上；憑證、權杖這些細節留在稽核給管理者查
+            return nid, {"ok": ok, "error": "連不上，可能沒開機或離線" if res.get("offline") else err, "offline": bool(res.get("offline"))}
         with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
             out = dict(ex.map(one, nids))
         if kind == "chats":
