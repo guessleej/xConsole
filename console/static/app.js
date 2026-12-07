@@ -5336,7 +5336,7 @@ function viewGroup() {
     optional: s.state === "skip", blocked: s.state === "blocked", need: s.need ? `（要先完成第 ${s.need} 步）` : "",
     go: act[s.key] }))));
   wrap.appendChild(sc);
-  wrap.appendChild(groupCard(g, members, false));
+  wrap.appendChild(groupLayoutCard(g, members));
 
   const old = main.children;
   if (S.quiet && old.length === 1 && old[0].matches("div.wrap")) {
@@ -5347,6 +5347,41 @@ function viewGroup() {
   main.textContent = "";
   main.appendChild(wrap);
   reveal(main);
+}
+
+// 群組的成員卡：預設是格狀清單；企業版模組註冊了排列方式（例如座位圖）就多一排切換，選過的記在這台瀏覽器
+function groupLayoutCard(g, members) {
+  const card = groupCard(g, members, false);
+  const lays = ENT_LAYOUTS.filter((l) => { try { return l.applies({ id: g.id, name: g.name, kind: g.kind }); } catch (_) { return false; } });
+  if (!lays.length || !g.members) return card;
+  const saved = lsGet("xc.layout." + g.id);
+  const pick = saved === "list" ? null : lays.find((l) => l.key === saved) || lays[0];
+  const tabs = el("div", "tabbar layout-tabs");
+  [[null, "清單"], ...lays.map((l) => [l, l.label])].forEach(([l, label]) => {
+    const b = el("button", null, label);
+    b.type = "button";
+    b.setAttribute("aria-current", String(l === pick));
+    b.onclick = () => { lsSet("xc.layout." + g.id, l ? l.key : "list"); render(); };
+    tabs.appendChild(b);
+  });
+  card.insertBefore(tabs, card.querySelector(".ready-bar"));
+  if (!pick) return card;
+  const box = el("div", "layout-box");
+  const ctx = {
+    group: { id: g.id, name: g.name, kind: g.kind, version: g.version },
+    members: members.map((n) => ({ id: n.id, name: n.name, online: !!n.online, ready: n.ready || null })),
+    canEdit: myRole() === "admin" || myRole() === "operator",
+    memberCard: (id) => { const n = members.find((x) => x.id === id); return n ? readyCard(n) : null; },
+    refresh: quietRender,
+  };
+  try {
+    pick.render(box, ctx);
+  } catch (ex) {
+    box.textContent = "";
+    box.appendChild(el("p", "note warn", `「${pick.label}」畫不出來：${String(ex.message || ex).slice(0, 120)}；先改用「清單」，並請向云碩回報`));
+  }
+  card.querySelector(".ready-grid").replaceWith(box);
+  return card;
 }
 
 // 記憶體架構沒確認、又跟偵測建議不同：推薦與准入都照錯的架構在算
@@ -5772,11 +5807,22 @@ const SETTINGS_TABS = [
 ];
 // 企業版模組的頁面：模組的前端檔呼叫XC.registerPage({key, label, render(wrap)}) 加在設定頁（只給管理員）
 const ENT_PAGES = [];
+// 企業版模組的群組排列方式（例如座位圖）：XC.registerLayout({key, label, applies(group), render(wrap, ctx)})。
+// 資料與每15秒的更新由核心負責：每次更新核心重叫render，再只換掉有變的部分，所以render要照資料畫、同樣資料畫出同樣的DOM
+const ENT_LAYOUTS = [];
+const MOD_KEY = /^[a-z][a-z0-9_]{0,31}$/;
 window.XC = Object.freeze({
   registerPage(p) {
-    if (!p || !/^[a-z][a-z0-9_]{0,31}$/.test(p.key || "") || typeof p.render !== "function" || ENT_PAGES.some((x) => x.key === p.key)) return false;
+    if (!p || !MOD_KEY.test(p.key || "") || typeof p.render !== "function" || ENT_PAGES.some((x) => x.key === p.key)) return false;
     ENT_PAGES.push({ key: "ent_" + p.key, label: String(p.label || p.key).slice(0, 20), render: p.render });
     if (S.view === "settings") render();
+    return true;
+  },
+  registerLayout(l) {
+    if (!l || !MOD_KEY.test(l.key || "") || typeof l.render !== "function" || ENT_LAYOUTS.some((x) => x.key === l.key)) return false;
+    ENT_LAYOUTS.push({ key: l.key, label: String(l.label || l.key).slice(0, 20), render: l.render,
+      applies: typeof l.applies === "function" ? l.applies : () => true });
+    if (S.view.startsWith("group:")) render();
     return true;
   },
   api: (path, opt) => api(path, opt), el, card, toast,
@@ -9121,7 +9167,7 @@ function machineSteps(n, info) {
 // 子元素數量或種類對不上、或元素裡直接夾著文字，就整個換掉，不去猜怎麼對應。
 // 留下來的元素：屬性換成新的（長條寬度這類只改 style 的），事件處理也換成新的
 // （按鈕的 onclick 抓著當時的資料，留舊的會用到過期的值，例如改名後再按一次改名帶出舊名稱）。
-const SWAP_HANDLERS = ["onclick", "onchange", "oninput", "onkeydown", "onsubmit"];
+const SWAP_HANDLERS = ["onclick", "onchange", "oninput", "onkeydown", "onsubmit", "ondragstart", "ondragend", "ondragover", "ondragleave", "ondrop"];
 function swapChanged(oldEl, newEl) {
   const a = [...oldEl.children], b = [...newEl.children];   // 先拍下來：換掉時新元素會被搬走，活的清單會縮
   const same = oldEl.outerHTML === newEl.outerHTML;

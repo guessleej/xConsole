@@ -1558,6 +1558,8 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .run-log-pre { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; }
 
 /* 群組總覽（清單 #9）：每台一張小卡，狀態靠色底的標籤分，不用描邊 */
+.layout-tabs { margin: 12px 0 0; }
+.layout-box { margin-top: 12px; }
 .ready-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
 .ready-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border: 0; border-radius: 12px;
   background: var(--card); box-shadow: 0 4px 14px rgba(22, 32, 42, .08); color: var(--ink); font: inherit; cursor: pointer; min-width: 0; }
