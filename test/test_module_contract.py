@@ -284,11 +284,12 @@ def http():
     # ---- 群組設定與機器指令（企業版的上課、下課）
     x.update_fleet(lambda c: c["nodes"].extend([
         {"id": "pc-a1", "name": "A-01", "group": "電腦教室A", "host": "127.0.0.1", "agent_port": 9},
+        {"id": "pc-a2", "name": "A-02", "group": "電腦教室A", "host": "127.0.0.1", "agent_port": 9},
         {"id": "pc-b1", "name": "B-01", "group": "電腦教室B", "host": "127.0.0.1", "agent_port": 9}]))
     st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"ctx": 16384})
     g = next(g for g in x.fleet()["groups"] if g["id"] == ga)
     check("api.update_group：老師（範圍內）改得了自己教室的設定，跟群組頁同一套檢查與版本紀錄",
-          st == 200 and o["changed"] and o["members"] == ["pc-a1"] and g["settings"]["profile"]["ctx"] == 16384
+          st == 200 and o["changed"] and o["members"] == ["pc-a1", "pc-a2"] and g["settings"]["profile"]["ctx"] == 16384
           and "profile" in g["settings"]["locked"] and g["version"] == o["version"]
           and (g.get("history") or [{}])[-1].get("by") == "teacher-a@cloudinfo.com.tw", (st, o, g.get("history", [])[-1:]))
     st, o2 = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"ctx": 16384})
@@ -302,9 +303,9 @@ def http():
           and [(c["kind"], c["by"]) for c in pend] == [("chats", "teacher-a@cloudinfo.com.tw")], (st, o, pend))
     st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1", "pc-b1"], "kind": "chats"})
     check("  清單裡有範圍外的機器：整批不做（404）", st == 404 and not x.STORE.safety_pending("pc-b1"), (st, o))
-    st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1"], "kind": "poweroff"})
-    check("  關機：連不上的機器回失敗與原因，不排隊（不然下次開機又被關掉）",
-          st == 200 and o["pc-a1"]["ok"] is False and o["pc-a1"]["error"]
+    st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1", "pc-a2"], "kind": "poweroff"})
+    check("  關機：好幾台並行送；連不上的機器回失敗與原因，不排隊（不然下次開機又被關掉）",
+          st == 200 and all(o[n]["ok"] is False and o[n]["error"] for n in ("pc-a1", "pc-a2"))
           and all(c["kind"] != "poweroff" for c in x.STORE.safety_list("pc-a1")), (st, o))
     st, o = op.req("POST", f"/api/ent/rooms/{ga}/lesson", {"op": "cmd", "nodes": ["pc-a1"], "kind": "wipe"})
     check("  只開放清除對話與關機：清除整台不給模組用", st == 500 and all(c["kind"] != "wipe" for c in x.STORE.safety_list("pc-a1")), (st, o))

@@ -154,17 +154,21 @@ class Store:
         return self.safety_get(cid), gone
 
     def safety_get(self, cid):
-        r = self.db.execute("SELECT * FROM safety_cmds WHERE id=?", (cid,)).fetchone()
+        with self.lock:
+            r = self.db.execute("SELECT * FROM safety_cmds WHERE id=?", (cid,)).fetchone()
         return self._safety_row(r) if r else None
 
     def safety_pending(self, node):
         """要送的順序：照下的先後，撤銷身分一定最後（送完這台就認不得主控台了）。"""
-        rows = [self._safety_row(r) for r in self.db.execute(
-            "SELECT * FROM safety_cmds WHERE node=? AND state IN ('pending','sending') ORDER BY created", (node,))]
+        with self.lock:             # 下課關機時好幾台並行送：共用的連線同時查會出錯
+            got = self.db.execute("SELECT * FROM safety_cmds WHERE node=? AND state IN ('pending','sending') ORDER BY created",
+                                  (node,)).fetchall()
+        rows = [self._safety_row(r) for r in got]
         return sorted(rows, key=lambda c: c["kind"] == "revoke")
 
     def safety_pending_nodes(self):
-        return {r[0] for r in self.db.execute("SELECT DISTINCT node FROM safety_cmds WHERE state IN ('pending','sending')")}
+        with self.lock:
+            return {r[0] for r in self.db.execute("SELECT DISTINCT node FROM safety_cmds WHERE state IN ('pending','sending')").fetchall()}
 
     def safety_claim(self, cid):
         """送出前標「送出中」：送出中的不能取消（代理可能已經在做了）。回 False 表示已被取消或別人在送。"""
@@ -177,8 +181,9 @@ class Store:
             self.db.execute("UPDATE safety_cmds SET state='pending' WHERE state='sending'")
 
     def safety_list(self, node, limit=50):
-        return [self._safety_row(r) for r in self.db.execute(
-            "SELECT * FROM safety_cmds WHERE node=? ORDER BY created DESC LIMIT ?", (node, limit))]
+        with self.lock:
+            got = self.db.execute("SELECT * FROM safety_cmds WHERE node=? ORDER BY created DESC LIMIT ?", (node, limit)).fetchall()
+        return [self._safety_row(r) for r in got]
 
     def safety_cancel(self, node, cid, by):
         with self.lock:
