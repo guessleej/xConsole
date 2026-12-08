@@ -189,7 +189,7 @@ async function loadChecking() {
   try { S.checking = new Set((await api("/api/issues/checking", { noRelogin: true })).targets || []); } catch (_) { /* 沒登入時不用 */ }
 }
 
-function reportBtn(target, label = "回報數字有誤") {
+function reportBtn(target, label) {
   const b = el("button", "linkbtn report-btn", S.checking.has(target) ? "查核中" : label);
   b.type = "button";
   if (S.checking.has(target)) b.title = "有人回報這個數字，云碩正在查核";
