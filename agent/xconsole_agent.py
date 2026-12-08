@@ -6886,8 +6886,9 @@ def prebuilt_variant(kind="llama"):
         _, out, _ = sh(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], timeout=15)
         m = re.match(r"(\d+)", out.strip())
         drv = int(m.group(1)) if m else 0
-        cu = "13.4" if drv >= 580 or arm else "12.4"      # CUDA 13 要 580 版以上的驅動
-        return f"win-cuda-{cu}-{a}", f"cudart-llama-bin-win-cuda-{cu}-{a}.zip", f"NVIDIA 顯示卡，用 CUDA {cu}（驅動 {drv or '未知'}）"
+        # 只定大版本：官方會換小版本（13.4→13.5），同一大版本的驅動都跑得動，由 pick_release 挑那一版最新的
+        cu = "13" if drv >= 580 or arm else "12"      # CUDA 13 要 580 版以上的驅動
+        return f"win-cuda-{cu}.x-{a}", f"cudart-llama-bin-win-cuda-{cu}.x-{a}.zip", f"NVIDIA 顯示卡，用 CUDA {cu}（驅動 {drv or '未知'}）"
     if probe_win_adapters():
         return f"win-vulkan-{a}", None, "AMD／Intel 顯示卡，用 Vulkan 加速"
     return f"win-cpu-{a}", None, "沒有偵測到 GPU，只用 CPU"
@@ -6951,6 +6952,15 @@ def pick_release(releases, variant, extra, kind="llama"):
         if kind == "sd":
             want = r"Darwin-macOS-[\d.]+-arm64" if variant == "macos-arm64" else re.escape(variant)
             main_a = next((a for n, a in assets.items() if re.fullmatch(rf"sd-master-{m.group(1)}-bin-{want}\.zip", n)), None)
+        elif ".x-" in variant:
+            # win-cuda-13.x-x64：同一大版本挑小版本最大的，執行階段檔要同一個小版本
+            pat = re.escape(f"llama-{tag}-bin-{variant}{ext}").replace(r"\.x\-", r"\.(\d+)\-")
+            found = sorted(((int(mm.group(1)), n) for n in assets if (mm := re.fullmatch(pat, n))), reverse=True)
+            for minor, n in found:
+                ex = extra.replace(".x-", f".{minor}-") if extra else None
+                if not ex or ex in assets:
+                    return tag, assets[n], assets.get(ex) if ex else None
+            continue
         else:
             main_a = assets.get(f"llama-{tag}-bin-{variant}{ext}")
         if main_a and (not extra or extra in assets):
@@ -7142,6 +7152,8 @@ def start_prebuilt(kind="llama"):
         return 400, {"error": f"{why}，{eng['name']} 在這台只能自己編譯後把 {eng['target']} 放進家目錄"}
     try:
         tag, asset, extra_a = pick_release(_gh_json(eng["gh"]), variant, extra, kind)
+        if tag and kind == "llama":
+            variant = asset["name"][len(f"llama-{tag}-bin-"):].rsplit(".zip", 1)[0].rsplit(".tar.gz", 1)[0]
     except Exception as ex:  # noqa: BLE001
         return 502, {"error": f"連不到 GitHub 取 {eng['name']} 的版本清單（{str(ex)[:120]}）；這台要能連外，或把 {eng['target']} 複製進家目錄"}
     if not tag:

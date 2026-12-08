@@ -174,6 +174,20 @@ def main():
     case("預編譯：Windows CUDA 連執行階段一起", (a["name"], x["name"]), ("sd-master-0a06712-bin-win-cuda12-x64.zip", "cudart-sd-bin-win-cu12-x64.zip"))
     case("預編譯：官方沒公布 sha256 的檔不裝", A.pick_release(rels, "win-vulkan-x64", None, "sd")[0], None)
 
+    # ---- llama.cpp 的 Windows CUDA：只定大版本，官方換小版本（13.4→13.5）照樣找得到（檔名照 b13065 實際的 release）
+    lrels = [{"tag_name": "b13066", "assets": [{"name": "llama-b13066-bin-win-cuda-13.6-x64.zip", **dg}]},   # 沒附執行階段：跳過
+             {"tag_name": "b13065", "assets": [{"name": n, **dg} for n in (
+                 "llama-b13065-bin-win-cuda-12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip",
+                 "llama-b13065-bin-win-cuda-13.1-x64.zip", "cudart-llama-bin-win-cuda-13.1-x64.zip",
+                 "llama-b13065-bin-win-cuda-13.5-x64.zip", "cudart-llama-bin-win-cuda-13.5-x64.zip")]}]
+    t, a, x = A.pick_release(lrels, "win-cuda-13.x-x64", "cudart-llama-bin-win-cuda-13.x-x64.zip")
+    case("預編譯：CUDA 13 挑小版本最大、有執行階段的那版", (t, a["name"], x["name"]),
+         ("b13065", "llama-b13065-bin-win-cuda-13.5-x64.zip", "cudart-llama-bin-win-cuda-13.5-x64.zip"))
+    t, a, x = A.pick_release(lrels, "win-cuda-12.x-x64", "cudart-llama-bin-win-cuda-12.x-x64.zip")
+    case("預編譯：舊驅動挑 CUDA 12", (a["name"], x["name"]), ("llama-b13065-bin-win-cuda-12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip"))
+    case("預編譯：13 不會誤認 131 之類的檔名", A.pick_release(
+        [{"tag_name": "b1", "assets": [{"name": "llama-b1-bin-win-cuda-131.0-x64.zip", **dg}]}], "win-cuda-13.x-x64", None)[0], None)
+
     # ---- 代理：規格檢查
     case("代理：絕對路徑不收", "檔名不合法" in (A.sd_check_spec({**spec, "parts": [{"role": "diffusion", "repo": "a/b", "path": "/etc/x.gguf"}]})[1] or ""), True)
     case("代理：完整模型與擴散模型同時給不收（-m 與 --diffusion-model 是兩種模式）",
