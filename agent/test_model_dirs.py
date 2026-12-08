@@ -103,6 +103,13 @@ exts = [m for m in ms if m.get("external")]
 case("4. 掃到兩顆外部模型（太深的不算），名稱用檔名（不用檔頭裡的訓練代號）",
      sorted(m["name"] for m in exts) == ["gemma-4-E4B-it", "granite-4.2-30b"], [m["name"] for m in exts])
 case("   存放區的模型照舊用檔頭名稱", next(m["name"] for m in ms if m["id"] == "own/own-Q4_K_M") == "Test-8B")
+job = os.path.join(root, "xvita", "Gemma-4-31B-xVITA-zhTW-Q6_K.gguf")
+gguf(job, name="Prep_20260923034110369652")
+_, ms_job, _ = A.scan_gguf()
+case("   存放區的模型檔頭是訓練工作代號：改用檔名",
+     next(m["name"] for m in ms_job if m["path"] == job) == "Gemma-4-31B-xVITA-zhTW", [m["name"] for m in ms_job])
+os.remove(job)
+os.rmdir(os.path.dirname(job))
 case("   存放區裡的模型沒有被當成外部的再列一次", sum(1 for m in ms if m["path"].endswith("own-Q4_K_M.gguf")) == 1)
 case("   外部模型的 id 帶資料夾代號", all(m["id"].startswith(A.dir_tag(m["external"]) + "/") for m in exts), [m["id"] for m in exts])
 sub = os.path.join(lms, "lmstudio-community")
