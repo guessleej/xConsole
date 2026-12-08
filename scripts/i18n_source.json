@@ -33080,7 +33080,11 @@
 "pattern": false
 },
 {
-"zh": "有 AMD 顯示卡但沒有 ROCm（hipcc），會編成只用 CPU。要用 GPU 請 IT 安裝 ROCm，或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install libvulkan-dev glslc",
+"zh": "有 AMD 顯示卡但沒有 ROCm（hipcc），會編成只用 CPU。要用 GPU 請 IT 安裝 ROCm，或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install {0}",
+"pattern": true
+},
+{
+"zh": "有 AMD 顯示卡但沒有 ROCm（hipcc），會編成只用 CPU。要用 GPU 請 IT 安裝 ROCm，或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install",
 "pattern": false
 },
 {
@@ -33088,7 +33092,11 @@
 "pattern": false
 },
 {
-"zh": "有 Intel 顯示卡但沒有 Vulkan 開發套件，會編成只用 CPU。要用 GPU 請 IT 執行：sudo apt install libvulkan-dev glslc mesa-vulkan-drivers",
+"zh": "有 Intel 顯示卡但沒有 Vulkan 開發套件，會編成只用 CPU。要用 GPU 請 IT 執行：sudo apt install {0} mesa-vulkan-drivers",
+"pattern": true
+},
+{
+"zh": "有 Intel 顯示卡但沒有 Vulkan 開發套件，會編成只用 CPU。要用 GPU 請 IT 執行：sudo apt install",
 "pattern": false
 },
 {
@@ -33325,6 +33333,14 @@
 },
 {
 "zh": "，連結可能失敗。請 IT 安裝：sudo apt install gcc-",
+"pattern": false
+},
+{
+"zh": "有 AMD 顯示卡但沒有 ROCm（hipcc），會編成只用 CPU。要用 GPU 請 IT 安裝 ROCm，或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install ",
+"pattern": false
+},
+{
+"zh": "有 Intel 顯示卡但沒有 Vulkan 開發套件，會編成只用 CPU。要用 GPU 請 IT 執行：sudo apt install ",
 "pattern": false
 },
 {

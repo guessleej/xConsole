@@ -796,10 +796,10 @@ def probe_nvidia():
     return gpus or None
 
 
-def probe_amd_sysfs():
+def probe_amd_sysfs(base=None):
     """ROCm 的 rocm-smi 偏慢，直接讀 sysfs 便宜很多。"""
     gpus = []
-    base = "/sys/class/drm"
+    base = base or "/sys/class/drm"
     if not os.path.isdir(base):
         return None
     for card in sorted(os.listdir(base)):
@@ -822,12 +822,14 @@ def probe_amd_sysfs():
                 t = rd(os.path.join(hw, h, "temp1_input"), int)
                 if t:
                     temp = round(t / 1000.0, 1)
-                p = rd(os.path.join(hw, h, "power1_average"), int)
+                p = rd(os.path.join(hw, h, "power1_average"), int) or rd(os.path.join(hw, h, "power1_input"), int)   # 較新的核心改叫 power1_input
                 if p:
                     power = round(p / 1_000_000.0, 1)
         use = rd(os.path.join(dev, "gpu_busy_percent"), float)
+        product = rd(os.path.join(dev, "product_name"), str, "")       # 伺服器卡的 FRU 會寫型號，消費級卡多半沒有
+        name = (product if product.upper().startswith("AMD") else f"AMD {product}") if product else "AMD GPU"
         gpus.append({
-            "id": card.replace("card", ""), "name": "AMD GPU", "temp": temp,
+            "id": card.replace("card", ""), "name": name, "temp": temp,
             "power": power, "use": use,
             "vram_total": rd(vt, int, 0), "vram_used": rd(vu, int, 0),
         })
@@ -6635,9 +6637,16 @@ def cuda_host_gcc(nvcc, cxx=None):
     cc, cpp = shutil.which(f"gcc-{want}"), shutil.which(f"g++-{want}")
     return (cc, cpp, want, have) if cc and cpp else (None, None, want, have)
 
+VULKAN_APT = "libvulkan-dev glslc spirv-headers"
+
+
 def _vulkan_ready():
-    """編 Vulkan 版要的東西：著色器編譯器 glslc 與 Vulkan 標頭（libvulkan-dev）。"""
-    return bool(shutil.which("glslc")) and any(os.path.exists(p) for p in ("/usr/include/vulkan/vulkan.h", "/usr/local/include/vulkan/vulkan.h"))
+    """編 Vulkan 版要的東西：著色器編譯器 glslc、Vulkan 標頭（libvulkan-dev）與 SPIRV-Headers 的 CMake 設定檔（spirv-headers）。"""
+    return (bool(shutil.which("glslc"))
+            and any(os.path.exists(p) for p in ("/usr/include/vulkan/vulkan.h", "/usr/local/include/vulkan/vulkan.h"))
+            and any(glob.glob(p) for p in ("/usr/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake",
+                                           "/usr/lib/*/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake",
+                                           "/usr/local/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake")))
 
 
 def build_prereqs(kind="llama"):
@@ -6692,14 +6701,14 @@ def build_prereqs(kind="llama"):
             notes.append("有 AMD 顯示卡但沒有 ROCm（hipcc），改用 Vulkan 編（比 ROCm 慢一些）。要更快請 IT 安裝 ROCm")
         else:
             notes.append("有 AMD 顯示卡但沒有 ROCm（hipcc），會編成只用 CPU。要用 GPU 請 IT 安裝 ROCm，"
-                         "或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install libvulkan-dev glslc")
+                         f"或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install {VULKAN_APT}")
     elif probe_intel_sysfs():
         if _vulkan_ready():
             backend, flags = "vulkan", [eng["vulkan"]]
             notes.append("Intel 顯示卡，用 Vulkan 編")
         else:
             notes.append("有 Intel 顯示卡但沒有 Vulkan 開發套件，會編成只用 CPU。要用 GPU 請 IT 執行："
-                         "sudo apt install libvulkan-dev glslc mesa-vulkan-drivers")
+                         f"sudo apt install {VULKAN_APT} mesa-vulkan-drivers")
     else:
         notes.append("沒有偵測到 GPU，編成只用 CPU")
     return {"tools": tools, "missing": missing, "apt": ("sudo apt install " + " ".join(missing)) if missing else "",
