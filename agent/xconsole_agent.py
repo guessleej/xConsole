@@ -796,10 +796,10 @@ def probe_nvidia():
     return gpus or None
 
 
-def probe_amd_sysfs():
+def probe_amd_sysfs(base=None):
     """ROCm 的 rocm-smi 偏慢，直接讀 sysfs 便宜很多。"""
     gpus = []
-    base = "/sys/class/drm"
+    base = base or "/sys/class/drm"
     if not os.path.isdir(base):
         return None
     for card in sorted(os.listdir(base)):
@@ -822,12 +822,14 @@ def probe_amd_sysfs():
                 t = rd(os.path.join(hw, h, "temp1_input"), int)
                 if t:
                     temp = round(t / 1000.0, 1)
-                p = rd(os.path.join(hw, h, "power1_average"), int)
+                p = rd(os.path.join(hw, h, "power1_average"), int) or rd(os.path.join(hw, h, "power1_input"), int)   # 較新的核心改叫 power1_input
                 if p:
                     power = round(p / 1_000_000.0, 1)
         use = rd(os.path.join(dev, "gpu_busy_percent"), float)
+        product = rd(os.path.join(dev, "product_name"), str, "")       # 伺服器卡的 FRU 會寫型號，消費級卡多半沒有
+        name = (product if product.upper().startswith("AMD") else f"AMD {product}") if product else "AMD GPU"
         gpus.append({
-            "id": card.replace("card", ""), "name": "AMD GPU", "temp": temp,
+            "id": card.replace("card", ""), "name": name, "temp": temp,
             "power": power, "use": use,
             "vram_total": rd(vt, int, 0), "vram_used": rd(vu, int, 0),
         })

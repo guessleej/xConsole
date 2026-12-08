@@ -130,6 +130,21 @@ class FakeFs:
         return "/usr/bin/glslc" if x == "glslc" else None
 
 
+import tempfile  # noqa: E402
+drm = tempfile.mkdtemp()
+for card, files in (("card1", {"vendor": "0x1002", "mem_info_vram_total": str(32 << 30), "mem_info_vram_used": str(17 << 30),
+                               "gpu_busy_percent": "0", "product_name": "Radeon Instinct MI50 32GB",
+                               "hwmon/hwmon3/temp1_input": "40000", "hwmon/hwmon3/power1_input": "17000000"}),
+                    ("card2", {"mem_info_vram_total": str(24 << 30), "mem_info_vram_used": "0",
+                               "hwmon/hwmon4/power1_average": "55000000"})):
+    for f, v in files.items():
+        os.makedirs(os.path.dirname(os.path.join(drm, card, "device", f)), exist_ok=True)
+        open(os.path.join(drm, card, "device", f), "w").write(v)
+g = A.probe_amd_sysfs(drm)
+eq("AMD sysfs：有 product_name 就用型號（前面補 AMD，使用率說明才認得出是 AMD）", [x["name"] for x in g], ["AMD Radeon Instinct MI50 32GB", "AMD GPU"])
+eq("  功耗：新核心的 power1_input 與舊的 power1_average 都讀得到", [x["power"] for x in g], [17.0, 55.0])
+eq("  溫度與顯存照讀", (g[0]["temp"], g[0]["vram_total"]), (40.0, 32 << 30))
+
 real = {k: getattr(A, k) for k in ("os", "glob", "shutil")}
 A.os, A.glob, A.shutil = FakeFs, FakeFs, FakeFs
 eq("Vulkan：有 glslc 與標頭但沒有 SPIRV-Headers → 還不能編（新版 llama.cpp 設定時會失敗）", A._vulkan_ready(), False)
