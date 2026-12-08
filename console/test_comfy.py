@@ -85,6 +85,12 @@ OBJECT_INFO = {
                   "output": [], "output_node": True},
     "SaveVideo": {"input": {"required": {"video": spec("VIDEO"), "filename_prefix": spec("STRING")}}, "output": [], "output_node": True},
     "LoadImage": {"input": {"required": {"image": [["example.png"], {"image_upload": True}]}}, "output": ["IMAGE", "MASK"], "output_node": False},
+    "EmptyImage": {"input": {"required": {"width": spec("INT"), "height": spec("INT"), "batch_size": spec("INT"), "color": spec("INT")}},
+                   "output": ["IMAGE"], "output_node": False},
+    "VHS_VideoCombine": {"input": {"required": {"images": spec("IMAGE"), "frame_rate": spec("FLOAT"), "loop_count": spec("INT"),
+                                                "filename_prefix": spec("STRING"), "format": [["image/gif", "video/h264-mp4"]],
+                                                "pingpong": spec("BOOLEAN"), "save_output": spec("BOOLEAN")}},
+                         "output": ["VHS_FILENAMES"], "output_node": True},
     "ImageScale": {"input": {"required": {"image": spec("IMAGE"), "width": spec("INT", min=0, max=8192), "height": spec("INT", min=0, max=8192)}},
                    "output": ["IMAGE"], "output_node": False},
 }
@@ -96,7 +102,8 @@ class Fake:
     def __init__(self):
         self.reqs, self.uploads, self.history, self.ws = [], {}, {}, {}
         self.interrupted, self.deleted = set(), []
-        self.mode = {"stats": "ok", "ws": True, "output": "png"}
+        self.mode = {"stats": "ok", "ws": True, "output": "png", "ffmpeg": True}
+        self.prompts = []
         self.lock = threading.Lock()
 
 
@@ -196,6 +203,7 @@ def make_handler(fk):
                                             "node_errors": {bad[0]: {"errors": [{"message": "missing"}], "class_type": "?"}}})
                 with fk.lock:
                     fk.last_prompt = body["prompt"]
+                    fk.prompts.append(body["prompt"])
                 threading.Thread(target=execute, args=(fk, pid, body), daemon=True).start()
                 return self._send(200, {"prompt_id": pid, "number": 1, "node_errors": {}})
             if self.path == "/interrupt":
@@ -222,6 +230,10 @@ def ws_send(fk, cid, msg):
             pass
 
 
+VHS_NO_FFMPEG = ("ffmpeg is required for video outputs and could not be found.\nIn order to use video outputs, you must either:\n"
+                 "- Install imageio-ffmpeg with pip,\n- Place a ffmpeg executable in the ComfyUI folder, or\n- Install ffmpeg and add it to the system path")
+
+
 def execute(fk, pid, body):
     """照工作流內容決定劇本：步數99＝慢（給取消用）、提示詞含BOOM＝節點出錯。"""
     cid, prompt = body.get("client_id"), body["prompt"]
@@ -233,7 +245,14 @@ def execute(fk, pid, body):
     steps = next((n["inputs"].get("steps") for n in prompt.values() if n["class_type"] == "KSampler"), 3)
     for nid in prompt:
         say("executing", {"node": nid})
-        if prompt[nid]["class_type"] == "KSampler":
+        n = prompt[nid]
+        if n["class_type"] == "VHS_VideoCombine" and n["inputs"]["format"].startswith("video/") and not fk.mode["ffmpeg"]:
+            err = {"node_id": nid, "node_type": "VHS_VideoCombine", "exception_message": VHS_NO_FFMPEG}
+            say("execution_error", err)
+            with fk.lock:
+                fk.history[pid] = {"status": {"status_str": "error", "completed": False, "messages": [["execution_error", err]]}, "outputs": {}}
+            return
+        if n["class_type"] == "KSampler":
             if "BOOM" in texts:
                 say("execution_error", {"node_id": nid, "node_type": "KSampler", "exception_message": "CUDA out of memory"})
                 with fk.lock:
@@ -683,6 +702,37 @@ def e2e():
         x.call_node = real
 
 
+def ffmpeg():
+    """影片工作：VHS存成video/…才需要FFmpeg，送出前先用小工作試存。"""
+    fk = Fake()
+    conn = comfy.Conn(f"http://localhost:{serve(fk)}", KEY)
+    lock = threading.Lock()
+
+    def go(fmt):
+        api = api_workflow(save=False)
+        api["9"] = {"class_type": "VHS_VideoCombine", "inputs": {"images": ["8", 0], "frame_rate": 16, "loop_count": 0, "filename_prefix": "v",
+                                                                "format": fmt, "pingpong": False, "save_output": True, "crf": 19}}
+        job = {"id": "f" * 12, "fields": [], "values": {}, "cancel": threading.Event()}
+        fk.prompts.clear()
+        comfy.run(conn, api, [], job, lock, tempfile.mkdtemp(dir=TMP))
+        return job
+
+    fk.mode["ffmpeg"] = False
+    j = go("video/h264-mp4")
+    check("缺FFmpeg：送出前就擋下，講怎麼裝", j["state"] == "failed" and "imageio-ffmpeg" in j["error"] and "winget install Gyan.FFmpeg" in j["error"], j)
+    check("  只送了試存的小工作，真正的工作沒送", len(fk.prompts) == 1 and fk.prompts[0]["1"]["class_type"] == "EmptyImage"
+          and fk.prompts[0]["2"]["inputs"]["crf"] == 19 and fk.prompts[0]["2"]["inputs"]["save_output"] is False, fk.prompts)
+    j = go("image/gif")
+    check("  存成GIF不需要FFmpeg，不試存", j["state"] == "done" and len(fk.prompts) == 1 and "EmptyImage" not in json.dumps(fk.prompts), j)
+    check("  執行中才缺：原文後面接上怎麼裝", "ffmpeg is required" in comfy.with_hint(VHS_NO_FFMPEG) and "imageio-ffmpeg" in comfy.with_hint(VHS_NO_FFMPEG)
+          and comfy.with_hint("CUDA out of memory") == "CUDA out of memory")
+    fk.mode["ffmpeg"] = True
+    j = go("video/h264-mp4")
+    check("有FFmpeg：試存過了照常送出", j["state"] == "done" and len(fk.prompts) == 2, (j, fk.prompts))
+    j = go("video/h264-mp4")
+    check("  確認過的一小時內不再試存", j["state"] == "done" and len(fk.prompts) == 1)
+
+
 def https():
     fk = Fake()
     cert, key = tls.generate_self_signed(["127.0.0.1"], cn="comfy-test")
@@ -711,6 +761,7 @@ def https():
 unit()
 agent_scan()
 e2e()
+ffmpeg()
 https()
 print("全部通過" if OK else "有項目失敗")
 sys.exit(0 if OK else 1)

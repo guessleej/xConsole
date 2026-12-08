@@ -43743,5 +43743,15 @@
 "en": "If unavailable, falls back in order to",
 "ja": "入手できない場合は順に次を使います",
 "ko": "받을 수 없으면 차례로 다음을 사용합니다"
+},
+"ComfyUI那台主機缺FFmpeg，VHS的「Video Combine」節點存不了影片。請在ComfyUI那台擇一處理後重啟ComfyUI：在ComfyUI用的Python裝imageio-ffmpeg（可攜版：python_embeded\\python.exe -m pip install imageio-ffmpeg；其他：pip install imageio-ffmpeg），或安裝FFmpeg並加進系統路徑（Windows：winget install Gyan.FFmpeg；macOS：brew install ffmpeg；Linux：sudo apt install ffmpeg）。也可以把輸出節點換成ComfyUI內建的「Save Video」，或把格式改成image/webp、image/gif": {
+"en": "The ComfyUI host is missing FFmpeg, so the VHS \"Video Combine\" node cannot save video. On the ComfyUI host, do one of the following and restart ComfyUI: install imageio-ffmpeg into ComfyUI's Python (portable build: python_embeded\\python.exe -m pip install imageio-ffmpeg; otherwise: pip install imageio-ffmpeg), or install FFmpeg and add it to the system PATH (Windows: winget install Gyan.FFmpeg; macOS: brew install ffmpeg; Linux: sudo apt install ffmpeg). You can also switch the output node to ComfyUI's built-in \"Save Video\", or change the format to image/webp or image/gif",
+"ja": "ComfyUIのホストにFFmpegがないため、VHSの「Video Combine」ノードで動画を保存できません。ComfyUIのホストで次のいずれかを行い、ComfyUIを再起動してください：ComfyUIが使うPythonにimageio-ffmpegをインストール（ポータブル版：python_embeded\\python.exe -m pip install imageio-ffmpeg、その他：pip install imageio-ffmpeg）、またはFFmpegをインストールしてシステムのPATHに追加（Windows：winget install Gyan.FFmpeg、macOS：brew install ffmpeg、Linux：sudo apt install ffmpeg）。出力ノードをComfyUI標準の「Save Video」に替えるか、形式をimage/webp・image/gifに変えることもできます",
+"ko": "ComfyUI 호스트에 FFmpeg가 없어 VHS의 \"Video Combine\" 노드가 영상을 저장할 수 없습니다. ComfyUI 호스트에서 다음 중 하나를 수행한 뒤 ComfyUI를 다시 시작하세요: ComfyUI가 사용하는 Python에 imageio-ffmpeg 설치(포터블 버전: python_embeded\\python.exe -m pip install imageio-ffmpeg, 그 외: pip install imageio-ffmpeg), 또는 FFmpeg를 설치하고 시스템 PATH에 추가(Windows: winget install Gyan.FFmpeg, macOS: brew install ffmpeg, Linux: sudo apt install ffmpeg). 출력 노드를 ComfyUI 기본 \"Save Video\"로 바꾸거나 형식을 image/webp, image/gif로 바꿀 수도 있습니다"
+},
+"確認ComfyUI能存影片": {
+"en": "Checking that ComfyUI can save video",
+"ja": "ComfyUIが動画を保存できるか確認中",
+"ko": "ComfyUI가 영상을 저장할 수 있는지 확인 중"
 }
 }
