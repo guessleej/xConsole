@@ -43,6 +43,13 @@ UPLOAD_FLAGS = ("image_upload", "video_upload", "audio_upload", "file_upload")
 UPLOAD_VALUES = {"image", "video", "audio"}
 FRONTEND_VALUES = {"IMAGECOMPARE": {"__value__": ["", ""]}}     # 只在ComfyUI畫面上有作用的欄位，前端送出時固定填這個值
 IMAGE_LOADERS = {"LoadImage", "LoadImageMask"}
+FFMPEG_FIX = ("ComfyUI那台主機缺FFmpeg，VHS的「Video Combine」節點存不了影片。請在ComfyUI那台擇一處理後重啟ComfyUI："
+              "在ComfyUI用的Python裝imageio-ffmpeg（可攜版：python_embeded\\python.exe -m pip install imageio-ffmpeg；其他：pip install imageio-ffmpeg），"
+              "或安裝FFmpeg並加進系統路徑（Windows：winget install Gyan.FFmpeg；macOS：brew install ffmpeg；Linux：sudo apt install ffmpeg）。"
+              "也可以把輸出節點換成ComfyUI內建的「Save Video」，或把格式改成image/webp、image/gif")
+FFMPEG_MISSING_RX = re.compile(r"ffmpeg is required|No such file or directory: '?ffmpeg|ffmpeg[^\n]{0,40}not found", re.I)
+FFMPEG_TTL = 3600                      # 確認過有FFmpeg就一小時內不再試
+PROBE_WAIT = 90
 VIDEO_OUTPUTS = {"SaveVideo", "SaveWEBM", "SaveAnimatedWEBP", "SaveAnimatedPNG", "VHS_VideoCombine", "CreateVideo"}
 
 # 輸入名稱 → 放在ComfyUI的哪個models子資料夾
@@ -365,6 +372,11 @@ def describe_error(d):
                     for x in (info.get("errors") or [])[:3] if isinstance(x, dict)]
             parts.append(f"節點 #{str(nid)[:20]}（{str(info.get('class_type') or '')[:60]}）{'；'.join(msgs)[:300]}")
     return "；".join(p for p in parts if p) or "沒有說明"
+
+
+def with_hint(msg):
+    """錯誤是缺FFmpeg時，接上該怎麼裝。"""
+    return f"{msg}。{FFMPEG_FIX}" if FFMPEG_MISSING_RX.search(msg or "") else msg
 
 
 def load_workflow(raw):
@@ -891,6 +903,12 @@ def run(conn, api, uploads, job, lock, out_dir):
         prompt, err = apply_values(api, job["fields"], job["values"], images)
         if err:
             raise ComfyError(err, 400)
+        vids = vhs_video_nodes(prompt)
+        if vids:
+            set_(phase="確認ComfyUI能存影片")
+            err = probe_ffmpeg(conn, prompt[vids[0]], job["cancel"].is_set)
+            if err:
+                raise ComfyError(err, 400)
         cid = secrets.token_hex(16)
         ws = None
         try:
@@ -904,7 +922,7 @@ def run(conn, api, uploads, job, lock, out_dir):
             except ValueError:
                 d = None
             if st != 200 or not isinstance(d, dict) or not isinstance(d.get("prompt_id"), str):
-                raise ComfyError("ComfyUI不接受這個工作流：" + describe_error(d if isinstance(d, dict) else {"error": raw[:200].decode("utf-8", "replace")}), 400)
+                raise ComfyError("ComfyUI不接受這個工作流：" + with_hint(describe_error(d if isinstance(d, dict) else {"error": raw[:200].decode("utf-8", "replace")})), 400)
             pid = d["prompt_id"]
             if not re.fullmatch(r"[\w-]{1,64}", pid):
                 raise ComfyError("ComfyUI回的工作編號格式不對")
@@ -1007,8 +1025,7 @@ def _follow(conn, ws, pid, job, set_, t0, titles):
             if isinstance(v, int) and isinstance(mx, int) and 0 < mx < 10**7:
                 set_(step=v, steps=mx)
         elif typ == "execution_error":
-            nid = str(data.get("node_id") or "")[:20]
-            raise ComfyError(f"節點 #{nid}（{str(data.get('node_type') or titles.get(nid, ''))[:60]}）出錯：{str(data.get('exception_message') or '').strip()[:400]}")
+            raise ComfyError(_node_error(data, titles))
         elif typ == "execution_interrupted":
             if job["cancel"].is_set():
                 return None
@@ -1026,9 +1043,58 @@ def _wait_history(conn, pid):
     raise ComfyError("ComfyUI說跑完了，但歷史紀錄裡找不到這件")
 
 
+def _node_error(data, titles):
+    nid = str(data.get("node_id") or "")[:20]
+    msg = str(data.get("exception_message") or "").strip()[:400]
+    return with_hint(f"節點 #{nid}（{str(data.get('node_type') or titles.get(nid, ''))[:60]}）出錯：{msg}")
+
+
 def _history_error(status, titles):
     for m in status.get("messages") or []:
         if isinstance(m, list) and len(m) == 2 and m[0] == "execution_error" and isinstance(m[1], dict):
-            nid = str(m[1].get("node_id") or "")[:20]
-            return f"節點 #{nid}（{str(m[1].get('node_type') or titles.get(nid, ''))[:60]}）出錯：{str(m[1].get('exception_message') or '').strip()[:400]}"
+            return _node_error(m[1], titles)
     return "ComfyUI回報這件失敗，沒有說明"
+
+
+# ---------------------------------------------------------------- 送出前確認ComfyUI有FFmpeg
+
+_ffmpeg_ok = {}
+
+
+def vhs_video_nodes(prompt):
+    """VHS的Video Combine存成影片格式（video/…）才需要FFmpeg；image/gif、image/webp不用。"""
+    return [nid for nid, n in prompt.items()
+            if n.get("class_type") == "VHS_VideoCombine" and str((n.get("inputs") or {}).get("format", "")).startswith("video/")]
+
+
+def probe_ffmpeg(conn, node, stop=lambda: False):
+    """ComfyUI沒有API回報有沒有FFmpeg，所以先送一件兩張64×64空白影格、同樣存檔設定的小工作試存。
+    缺FFmpeg回該怎麼裝；其他狀況（試不出來、逾時、別的錯）回None，照常送出真正的工作。"""
+    if time.time() - _ffmpeg_ok.get(conn.url, 0) < FFMPEG_TTL:
+        return None
+    inputs = {k: v for k, v in (node.get("inputs") or {}).items() if not _is_link(v)}
+    inputs.update(images=["1", 0], filename_prefix="xconsole_ffmpeg_check", save_output=False,
+                  frame_rate=8, loop_count=0, pingpong=False)
+    probe = {"1": {"class_type": "EmptyImage", "inputs": {"width": 64, "height": 64, "batch_size": 2, "color": 0}},
+             "2": {"class_type": "VHS_VideoCombine", "inputs": inputs}}
+    pid = None
+    try:
+        d = conn.json("POST", "/prompt", {"prompt": probe, "client_id": secrets.token_hex(16)}, limit=1 << 20, timeout=30)
+        pid = d.get("prompt_id") if isinstance(d, dict) else None
+        if not isinstance(pid, str) or not re.fullmatch(r"[\w-]{1,64}", pid):
+            return None
+        end = time.time() + PROBE_WAIT
+        while time.time() < end and not stop():
+            entry = _history(conn, pid)
+            if entry:
+                status = entry.get("status") if isinstance(entry.get("status"), dict) else {}
+                if status.get("status_str") == "error":
+                    return FFMPEG_FIX if FFMPEG_MISSING_RX.search(_history_error(status, {})) else None
+                if status.get("completed", True):
+                    _ffmpeg_ok[conn.url] = time.time()
+                return None
+            time.sleep(1)
+        conn.request("POST", "/queue", {"delete": [pid]}, limit=1 << 16, timeout=10)   # 還在排隊就拿掉，不打斷別人正在跑的
+    except (ComfyError, ValueError):
+        pass
+    return None

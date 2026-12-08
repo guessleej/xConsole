@@ -22824,6 +22824,10 @@
 "pattern": false
 },
 {
+"zh": "ComfyUI那台主機缺FFmpeg，VHS的「Video Combine」節點存不了影片。請在ComfyUI那台擇一處理後重啟ComfyUI：在ComfyUI用的Python裝imageio-ffmpeg（可攜版：python_embeded\\python.exe -m pip install imageio-ffmpeg；其他：pip install imageio-ffmpeg），或安裝FFmpeg並加進系統路徑（Windows：winget install Gyan.FFmpeg；macOS：brew install ffmpeg；Linux：sudo apt install ffmpeg）。也可以把輸出節點換成ComfyUI內建的「Save Video」，或把格式改成image/webp、image/gif",
+"pattern": false
+},
+{
 "zh": "長度（影格數）",
 "pattern": false
 },
@@ -22849,6 +22853,18 @@
 },
 {
 "zh": "ComfyUI說跑完了，但歷史紀錄裡找不到這件",
+"pattern": false
+},
+{
+"zh": "節點 #{0}（{1}）出錯：{2}",
+"pattern": true
+},
+{
+"zh": "節點 #",
+"pattern": false
+},
+{
+"zh": "出錯",
 "pattern": false
 },
 {
@@ -22888,10 +22904,6 @@
 "pattern": true
 },
 {
-"zh": "節點 #",
-"pattern": false
-},
-{
 "zh": "要用的",
 "pattern": false
 },
@@ -22924,11 +22936,7 @@
 "pattern": false
 },
 {
-"zh": "節點 #{0}（{1}）出錯：{2}",
-"pattern": true
-},
-{
-"zh": "出錯",
+"zh": "）出錯：",
 "pattern": false
 },
 {
@@ -23092,10 +23100,6 @@
 "pattern": false
 },
 {
-"zh": "）出錯：",
-"pattern": false
-},
-{
 "zh": "）。自建CA的ComfyUI請在連線設定匯入對方的CA憑證",
 "pattern": false
 },
@@ -23165,6 +23169,10 @@
 },
 {
 "zh": "上傳輸入圖片",
+"pattern": false
+},
+{
+"zh": "確認ComfyUI能存影片",
 "pattern": false
 },
 {
