@@ -370,8 +370,10 @@ async function viewRun() {
     o.value = "";
     sel.appendChild(o);
   }
+  // in_use只代表欄位設定成這顆，停止後設定還在；服務真的在跑才標「執行中」
+  const live = new Map(slots.filter((s) => s.busy).map((s) => [s.id, s.state === "activating" ? "（載入中）" : "（執行中）"]));
   models.forEach((m) => {
-    const o = el("option", null, `${m.name}${m.quant ? "・" + m.quant : ""}・${fmt(m.size_gib)} GiB${m.in_use ? "（執行中）" : ""}`);
+    const o = el("option", null, `${m.name}${m.quant ? "・" + m.quant : ""}・${fmt(m.size_gib)} GiB${live.get(m.in_use) || ""}`);
     o.value = m.id;
     sel.appendChild(o);
   });
