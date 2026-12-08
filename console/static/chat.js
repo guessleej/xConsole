@@ -53,6 +53,8 @@ function chatSideHidden(v) {
   return !!v;
 }
 
+// 新對話預設存的是不含工具開關的那組設定；比對時兩邊都拿掉工具開關、照鍵排序
+const chatDefKey = (o) => { const { tools, tool_allow, ...keep } = o || {}; return JSON.stringify(Object.keys(keep).sort().map((k) => [k, keep[k]])); };
 const chatDefaults = () => { try { return JSON.parse(localStorage.getItem(CHAT_DEF_KEY) || "{}") || {}; } catch (_) { return {}; } };
 
 const CHAT_IMG_MAX = 6;           // 一則最多附幾張圖（主控台 chats.IMGS_PER_MSG）
@@ -1613,8 +1615,14 @@ function openChatSettings(cur, t, done) {
   const asDef = el("label", "check-row");
   const cb = el("input");
   cb.type = "checkbox";
+  const def = chatDefaults();
+  const hasDef = chatDefKey(def) !== chatDefKey({});
+  const wasDef = hasDef && chatDefKey(def) === chatDefKey(st);
+  cb.checked = wasDef;
   asDef.append(cb, document.createTextNode("之後的新對話也用這組設定"));
   d.appendChild(asDef);
+  d.appendChild(el("p", "small muted", wasDef ? "這組就是新對話的預設；取消勾選並儲存，新對話就回到不帶設定"
+    : hasDef ? "新對話目前用的是另一組預設；勾選並儲存會換成這一組" : "新對話目前不帶任何設定"));
   const reset = el("button", "btn sm", "恢復預設");
   reset.onclick = () => { sys.value = ""; Object.values(inputs).forEach((i) => { i.value = ""; }); };
   d.appendChild(reset);
@@ -1635,8 +1643,11 @@ function openChatSettings(cur, t, done) {
     if (st.think !== undefined) out.think = st.think;
     if (st.tool_allow?.length) out.tool_allow = st.tool_allow;
     cur.settings = out;
-    if (cb.checked) { const { tools, tool_allow, ...keep } = out; try { localStorage.setItem(CHAT_DEF_KEY, JSON.stringify(keep)); } catch (_) { /* 無痕 */ } }
-    toast("已套用到這則對話", "ok");
+    try {
+      if (cb.checked) { const { tools, tool_allow, ...keep } = out; localStorage.setItem(CHAT_DEF_KEY, JSON.stringify(keep)); }
+      else if (wasDef) localStorage.removeItem(CHAT_DEF_KEY);
+    } catch (_) { /* 無痕視窗存不了 */ }
+    toast(cb.checked ? "已套用到這則對話，之後的新對話也用這組設定" : wasDef ? "已套用到這則對話，新對話不再帶這組設定" : "已套用到這則對話", "ok");
     done();
   } });
 }

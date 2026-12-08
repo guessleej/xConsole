@@ -43613,5 +43613,30 @@
 "en": "(loading)",
 "ja": "（読み込み中）",
 "ko": "(로드 중)"
+},
+"這組就是新對話的預設；取消勾選並儲存，新對話就回到不帶設定": {
+"en": "This is the default for new chats. Untick and save to start new chats without settings",
+"ja": "これが新しいチャットの既定です。チェックを外して保存すると、新しいチャットは設定なしに戻ります",
+"ko": "이것이 새 대화의 기본값입니다. 체크를 해제하고 저장하면 새 대화는 설정 없이 시작합니다"
+},
+"新對話目前用的是另一組預設；勾選並儲存會換成這一組": {
+"en": "New chats currently use a different default. Tick and save to use this one instead",
+"ja": "新しいチャットは現在別の既定を使っています。チェックして保存するとこの設定に切り替わります",
+"ko": "새 대화는 현재 다른 기본값을 사용합니다. 체크하고 저장하면 이 설정으로 바뀝니다"
+},
+"新對話目前不帶任何設定": {
+"en": "New chats currently start without any settings",
+"ja": "新しいチャットは現在設定なしで始まります",
+"ko": "새 대화는 현재 아무 설정 없이 시작합니다"
+},
+"已套用到這則對話，之後的新對話也用這組設定": {
+"en": "Applied to this chat; new chats will use these settings too",
+"ja": "このチャットに適用しました。今後の新しいチャットもこの設定を使います",
+"ko": "이 대화에 적용했습니다. 이후 새 대화도 이 설정을 사용합니다"
+},
+"已套用到這則對話，新對話不再帶這組設定": {
+"en": "Applied to this chat; new chats will no longer use these settings",
+"ja": "このチャットに適用しました。新しいチャットではこの設定を使わなくなります",
+"ko": "이 대화에 적용했습니다. 새 대화에는 더 이상 이 설정을 사용하지 않습니다"
 }
 }
