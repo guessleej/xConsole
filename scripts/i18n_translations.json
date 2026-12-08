@@ -43608,5 +43608,10 @@
 "en": "Every file write, file edit and run_command call needs the user to click Allow; if denied, try another approach or explain why (dangerous commands such as deleting files outside the working folder, shutting down or changing accounts need approval every time, even if the user chose not to be asked again). Do not run commands that delete files outside the working folder, change system settings or need interactive input. When everything is done, call finish with a summary.",
 "ja": "ファイルの書き込み・修正とrun_commandでのコマンド実行は、毎回ユーザーの許可が必要です。拒否されたら別の方法にするか理由を説明します（作業フォルダー外のファイル削除、シャットダウン、アカウント変更などの危険なコマンドは、ユーザーが以降確認しないを選んでいても毎回承認が必要です）。作業フォルダー外のファイルを削除する、システム設定を変える、対話入力が必要なコマンドは実行しないでください。すべて終わったらfinishを呼んでまとめを書きます。",
 "ko": "파일 쓰기와 수정, run_command 명령 실행은 매번 사용자가 허용해야 하며, 거부되면 다른 방법을 쓰거나 이유를 설명합니다(작업 폴더 밖 파일 삭제, 종료, 계정 변경 같은 위험한 명령은 사용자가 다시 묻지 않기를 골랐어도 매번 승인이 필요합니다). 작업 폴더 밖의 파일을 지우거나 시스템 설정을 바꾸거나 대화형 입력이 필요한 명령은 실행하지 마세요. 모두 끝나면 finish를 호출하고 요약을 쓰세요."
+},
+"（載入中）": {
+"en": "(loading)",
+"ja": "（読み込み中）",
+"ko": "(로드 중)"
 }
 }
