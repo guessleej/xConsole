@@ -43638,5 +43638,110 @@
 "en": "Applied to this chat; new chats will no longer use these settings",
 "ja": "このチャットに適用しました。新しいチャットではこの設定を使わなくなります",
 "ko": "이 대화에 적용했습니다. 새 대화에는 더 이상 이 설정을 사용하지 않습니다"
+},
+"（這一種沒有云碩驗證過的版本可用，改用官方最新版）": {
+"en": "(No xCloudinfo-verified build of this kind is available; using the latest official build instead)",
+"ja": "（この種類には云碩が検証したバージョンがないため、公式の最新版を使います）",
+"ko": "(이 종류는 云碩이 검증한 버전이 없어 공식 최신 버전을 사용합니다)"
+},
+"這台在本機編譯": {
+"en": "This machine builds it locally",
+"ja": "このマシンではローカルでビルドします",
+"ko": "이 머신에서 직접 빌드합니다"
+},
+"云碩驗證過的版本與官方最新幾版都沒有這台能用的 {0}（試過：{1}）；請用「手動匯入安裝包」，並把這個畫面回報給云碩": {
+"en": "Neither the xCloudinfo-verified builds nor the latest official releases have a {0} build this machine can use (tried: {1}). Use \"Import package manually\" and report this screen to xCloudinfo",
+"ja": "云碩が検証したバージョンにも公式の最新版にも、このマシンで使える {0} がありません（試したもの：{1}）。「手動でパッケージをインポート」を使い、この画面を云碩に報告してください",
+"ko": "云碩이 검증한 버전과 공식 최신 버전 모두 이 머신에서 쓸 수 있는 {0}이(가) 없습니다(시도: {1}). '패키지 수동 가져오기'를 사용하고 이 화면을 云碩에 알려 주세요"
+},
+"云碩驗證過的版本與官方最新幾版都沒有這台能用的": {
+"en": "Neither the xCloudinfo-verified builds nor the latest official releases have a build this machine can use for",
+"ja": "云碩が検証したバージョンにも公式の最新版にも、このマシンで使えるものがありません：",
+"ko": "云碩이 검증한 버전과 공식 최신 버전 모두 이 머신에서 쓸 수 있는 것이 없습니다:"
+},
+"試過": {
+"en": "Tried",
+"ja": "試したもの",
+"ko": "시도"
+},
+"請用「手動匯入安裝包」，並把這個畫面回報給云碩": {
+"en": "Use \"Import package manually\" and report this screen to xCloudinfo",
+"ja": "「手動でパッケージをインポート」を使い、この画面を云碩に報告してください",
+"ko": "'패키지 수동 가져오기'를 사용하고 이 화면을 云碩에 알려 주세요"
+},
+"{0} 的 {1} 內容對不上 sha256，已刪除，改從 {2} 下載": {
+"en": "{1} from {0} does not match its sha256; deleted it and downloading from {2} instead",
+"ja": "{0} の {1} は sha256 が一致しないため削除し、{2} からダウンロードし直します",
+"ko": "{0}의 {1}이(가) sha256과 맞지 않아 삭제하고 {2}에서 다시 내려받습니다"
+},
+"內容對不上 sha256，已刪除，改從": {
+"en": "does not match its sha256; deleted it and downloading from",
+"ja": "は sha256 が一致しないため削除し、次からダウンロードします：",
+"ko": "sha256과 맞지 않아 삭제하고 다음에서 내려받습니다:"
+},
+"{0}，但目前拿不到這一種，改裝：{1}": {
+"en": "{0}, but that build is not available right now. Installing instead: {1}",
+"ja": "{0}。ただし現在この種類は入手できないため、代わりに次を入れます：{1}",
+"ko": "{0}. 하지만 지금은 이 종류를 받을 수 없어 대신 설치합니다: {1}"
+},
+"但目前拿不到這一種，改裝": {
+"en": "but that build is not available right now. Installing instead",
+"ja": "ただし現在この種類は入手できないため、代わりに次を入れます",
+"ko": "하지만 지금은 이 종류를 받을 수 없어 대신 설치합니다"
+},
+"連不到 GitHub 取 {0} 的版本清單（{1}）；這台要能連外，或用「手動匯入安裝包」": {
+"en": "Cannot reach GitHub for the {0} release list ({1}). This machine needs internet access, or use \"Import package manually\"",
+"ja": "GitHub に接続できず {0} のリリース一覧を取得できません（{1}）。このマシンを外部に接続するか、「手動でパッケージをインポート」を使ってください",
+"ko": "GitHub에 연결할 수 없어 {0} 릴리스 목록을 가져오지 못했습니다({1}). 이 머신을 외부에 연결하거나 '패키지 수동 가져오기'를 사용하세요"
+},
+"這台要能連外，或用「手動匯入安裝包」": {
+"en": "This machine needs internet access, or use \"Import package manually\"",
+"ja": "このマシンを外部に接続するか、「手動でパッケージをインポート」を使ってください",
+"ko": "이 머신을 외부에 연결하거나 '패키지 수동 가져오기'를 사용하세요"
+},
+"NVIDIA 顯示卡，用 Vulkan 加速": {
+"en": "NVIDIA GPU, accelerated with Vulkan",
+"ja": "NVIDIA GPU、Vulkan で高速化",
+"ko": "NVIDIA GPU, Vulkan으로 가속"
+},
+"{0} 下載不到 {1}（{2}），改從 {3} 下載": {
+"en": "Could not download {1} from {0} ({2}); downloading from {3} instead",
+"ja": "{0} から {1} をダウンロードできません（{2}）。{3} からダウンロードし直します",
+"ko": "{0}에서 {1}을(를) 내려받지 못했습니다({2}). {3}에서 내려받습니다"
+},
+"下載不到": {
+"en": "could not download",
+"ja": "ダウンロードできません",
+"ko": "내려받지 못함"
+},
+"改從": {
+"en": "instead from",
+"ja": "代わりに次から",
+"ko": "대신 다음에서"
+},
+"這台是 {0}，下載云碩驗證過的 {1} 預編譯版（官方原檔）：{2}。下載後核對 sha256，對不上就不裝": {
+"en": "This machine runs {0}. Downloading the xCloudinfo-verified {1} prebuilt (unmodified official file): {2}. The download is checked against its sha256 and not installed if it does not match",
+"ja": "このマシンは {0} です。云碩が検証した {1} のビルド済み版（公式の原本）をダウンロードします：{2}。ダウンロード後に sha256 を照合し、一致しなければインストールしません",
+"ko": "이 머신은 {0}입니다. 云碩이 검증한 {1} 사전 빌드(공식 원본)를 내려받습니다: {2}. 내려받은 뒤 sha256을 대조하고 맞지 않으면 설치하지 않습니다"
+},
+"下載云碩驗證過的": {
+"en": "Downloading the xCloudinfo-verified",
+"ja": "云碩が検証した次をダウンロード：",
+"ko": "云碩이 검증한 다음을 내려받습니다:"
+},
+"下載後核對 sha256，對不上就不裝": {
+"en": "The download is checked against its sha256 and not installed if it does not match",
+"ja": "ダウンロード後に sha256 を照合し、一致しなければインストールしません",
+"ko": "내려받은 뒤 sha256을 대조하고 맞지 않으면 설치하지 않습니다"
+},
+"拿不到時依序改用：": {
+"en": "If unavailable, falls back in order to: ",
+"ja": "入手できない場合は順に次を使います：",
+"ko": "받을 수 없으면 차례로 다음을 사용합니다: "
+},
+"拿不到時依序改用": {
+"en": "If unavailable, falls back in order to",
+"ja": "入手できない場合は順に次を使います",
+"ko": "받을 수 없으면 차례로 다음을 사용합니다"
 }
 }

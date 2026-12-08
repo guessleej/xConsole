@@ -27704,11 +27704,15 @@
 "pattern": false
 },
 {
-"zh": "沒有偵測到 GPU，只用 CPU",
+"zh": "用 Vulkan 加速",
 "pattern": false
 },
 {
 "zh": "核對與解壓縮",
+"pattern": false
+},
+{
+"zh": "（這一種沒有云碩驗證過的版本可用，改用官方最新版）",
 "pattern": false
 },
 {
@@ -28184,39 +28188,31 @@
 "pattern": false
 },
 {
+"zh": "這台是 {0}，下載云碩驗證過的 {1} 預編譯版（官方原檔）：{2}。下載後核對 sha256，對不上就不裝",
+"pattern": true
+},
+{
+"zh": "這台是",
+"pattern": false
+},
+{
+"zh": "下載云碩驗證過的",
+"pattern": false
+},
+{
+"zh": "預編譯版（官方原檔",
+"pattern": false
+},
+{
+"zh": "下載後核對 sha256，對不上就不裝",
+"pattern": false
+},
+{
 "zh": "這台的設定指定只用CPU，編成只用CPU的版本",
 "pattern": false
 },
 {
-"zh": "這台的設定指定不用 GPU，只用 CPU",
-"pattern": false
-},
-{
-"zh": "這台的設定指定 {0}，用 Vulkan 加速",
-"pattern": true
-},
-{
-"zh": "這台的設定指定",
-"pattern": false
-},
-{
-"zh": "用 Vulkan 加速",
-"pattern": false
-},
-{
-"zh": "NVIDIA 顯示卡，用 CUDA {0}（驅動 {1}）",
-"pattern": true
-},
-{
-"zh": "NVIDIA 顯示卡，用 CUDA",
-"pattern": false
-},
-{
-"zh": "驅動",
-"pattern": false
-},
-{
-"zh": "AMD／Intel 顯示卡，用 Vulkan 加速",
+"zh": "沒有偵測到 GPU，只用 CPU",
 "pattern": false
 },
 {
@@ -28241,6 +28237,34 @@
 },
 {
 "zh": "後恢復",
+"pattern": false
+},
+{
+"zh": "這台在本機編譯",
+"pattern": false
+},
+{
+"zh": "云碩驗證過的版本與官方最新幾版都沒有這台能用的 {0}（試過：{1}）；請用「手動匯入安裝包」，並把這個畫面回報給云碩",
+"pattern": true
+},
+{
+"zh": "云碩驗證過的版本與官方最新幾版都沒有這台能用的",
+"pattern": false
+},
+{
+"zh": "試過",
+"pattern": false
+},
+{
+"zh": "請用「手動匯入安裝包」，並把這個畫面回報給云碩",
+"pattern": false
+},
+{
+"zh": "{0} 的 {1} 內容對不上 sha256，已刪除，改從 {2} 下載",
+"pattern": true
+},
+{
+"zh": "內容對不上 sha256，已刪除，改從",
 "pattern": false
 },
 {
@@ -29480,23 +29504,19 @@
 "pattern": false
 },
 {
-"zh": "這台是 {0}，直接下載 {1} 官方預編譯版：{2}。下載後核對官方公布的 sha256，對不上就不裝",
-"pattern": true
-},
-{
-"zh": "這台是",
+"zh": "這台是 ",
 "pattern": false
 },
 {
-"zh": "直接下載",
+"zh": "，下載云碩驗證過的 ",
 "pattern": false
 },
 {
-"zh": "官方預編譯版",
+"zh": " 預編譯版（官方原檔）：",
 "pattern": false
 },
 {
-"zh": "下載後核對官方公布的 sha256，對不上就不裝",
+"zh": "。下載後核對 sha256，對不上就不裝",
 "pattern": false
 },
 {
@@ -29556,31 +29576,19 @@
 "pattern": false
 },
 {
-"zh": "NVIDIA 顯示卡，用 CUDA 12",
+"zh": "這台的設定指定不用 GPU，只用 CPU",
 "pattern": false
 },
 {
-"zh": "Apple Silicon，用 Metal 加速",
+"zh": "這台的設定指定 {0}，用 Vulkan 加速",
+"pattern": true
+},
+{
+"zh": "這台的設定指定",
 "pattern": false
 },
 {
-"zh": "Intel Mac，只用 CPU",
-"pattern": false
-},
-{
-"zh": "這台的設定指定 ",
-"pattern": false
-},
-{
-"zh": "，用 Vulkan 加速",
-"pattern": false
-},
-{
-"zh": "NVIDIA 顯示卡，用 CUDA ",
-"pattern": false
-},
-{
-"zh": "（驅動 ",
+"zh": "AMD／Intel 顯示卡，用 Vulkan 加速",
 "pattern": false
 },
 {
@@ -29596,11 +29604,79 @@
 "pattern": false
 },
 {
+"zh": "{0}，{1} 在這台只能自己編譯後把 {2} 放進家目錄",
+"pattern": true
+},
+{
+"zh": "在這台只能自己編譯後把",
+"pattern": false
+},
+{
+"zh": "放進家目錄",
+"pattern": false
+},
+{
+"zh": "{0}，但目前拿不到這一種，改裝：{1}",
+"pattern": true
+},
+{
+"zh": "但目前拿不到這一種，改裝",
+"pattern": false
+},
+{
+"zh": "連不到 GitHub 取 {0} 的版本清單（{1}）；這台要能連外，或用「手動匯入安裝包」",
+"pattern": true
+},
+{
+"zh": "連不到 GitHub 取",
+"pattern": false
+},
+{
+"zh": "的版本清單",
+"pattern": false
+},
+{
+"zh": "這台要能連外，或用「手動匯入安裝包」",
+"pattern": false
+},
+{
+"zh": "云碩驗證過的版本與官方最新幾版都沒有這台能用的 ",
+"pattern": false
+},
+{
+"zh": "（試過：",
+"pattern": false
+},
+{
+"zh": "）；請用「手動匯入安裝包」，並把這個畫面回報給云碩",
+"pattern": false
+},
+{
+"zh": "下載站不支援續傳，{0} 從頭下載",
+"pattern": true
+},
+{
+"zh": "下載站不支援續傳",
+"pattern": false
+},
+{
+"zh": "從頭下載",
+"pattern": false
+},
+{
 "zh": "{0} 的 sha256 跟官方公布的不一樣，已刪除，不安裝",
 "pattern": true
 },
 {
 "zh": "的 sha256 跟官方公布的不一樣，已刪除，不安裝",
+"pattern": false
+},
+{
+"zh": " 內容對不上 sha256，已刪除，改從 ",
+"pattern": false
+},
+{
+"zh": " 下載",
 "pattern": false
 },
 {
@@ -29641,34 +29717,6 @@
 },
 {
 "zh": "[100%] 完成：",
-"pattern": false
-},
-{
-"zh": "{0}，{1} 在這台只能自己編譯後把 {2} 放進家目錄",
-"pattern": true
-},
-{
-"zh": "在這台只能自己編譯後把",
-"pattern": false
-},
-{
-"zh": "放進家目錄",
-"pattern": false
-},
-{
-"zh": "最近幾版 {0} 都沒有 {1} 的預編譯檔",
-"pattern": true
-},
-{
-"zh": "最近幾版",
-"pattern": false
-},
-{
-"zh": "都沒有",
-"pattern": false
-},
-{
-"zh": "的預編譯檔",
 "pattern": false
 },
 {
@@ -31124,19 +31172,7 @@
 "pattern": false
 },
 {
-"zh": "這台是 ",
-"pattern": false
-},
-{
-"zh": "，直接下載 ",
-"pattern": false
-},
-{
-"zh": " 官方預編譯版：",
-"pattern": false
-},
-{
-"zh": "。下載後核對官方公布的 sha256，對不上就不裝",
+"zh": "拿不到時依序改用：",
 "pattern": false
 },
 {
@@ -31176,6 +31212,98 @@
 "pattern": false
 },
 {
+"zh": "Apple Silicon，用 Metal 加速",
+"pattern": false
+},
+{
+"zh": "Intel Mac，只用 CPU",
+"pattern": false
+},
+{
+"zh": "這台的設定指定 ",
+"pattern": false
+},
+{
+"zh": "，用 Vulkan 加速",
+"pattern": false
+},
+{
+"zh": "NVIDIA 顯示卡，用 CUDA 12",
+"pattern": false
+},
+{
+"zh": "NVIDIA 顯示卡，用 CUDA {0}（驅動 {1}）",
+"pattern": true
+},
+{
+"zh": "NVIDIA 顯示卡，用 CUDA",
+"pattern": false
+},
+{
+"zh": "驅動",
+"pattern": false
+},
+{
+"zh": "NVIDIA 顯示卡，用 Vulkan 加速",
+"pattern": false
+},
+{
+"zh": " 在這台只能自己編譯後把 ",
+"pattern": false
+},
+{
+"zh": " 放進家目錄",
+"pattern": false
+},
+{
+"zh": "，但目前拿不到這一種，改裝：",
+"pattern": false
+},
+{
+"zh": "連不到 GitHub 取 ",
+"pattern": false
+},
+{
+"zh": " 的版本清單（",
+"pattern": false
+},
+{
+"zh": "）；這台要能連外，或用「手動匯入安裝包」",
+"pattern": false
+},
+{
+"zh": "下載站不支援續傳，",
+"pattern": false
+},
+{
+"zh": " 從頭下載",
+"pattern": false
+},
+{
+"zh": "接著上次的 {0} MB 繼續下載 {1}",
+"pattern": true
+},
+{
+"zh": "接著上次的",
+"pattern": false
+},
+{
+"zh": "MB 繼續下載",
+"pattern": false
+},
+{
+"zh": "{0} 下載不到 {1}（{2}），改從 {3} 下載",
+"pattern": true
+},
+{
+"zh": "下載不到",
+"pattern": false
+},
+{
+"zh": "改從",
+"pattern": false
+},
+{
 "zh": " 的 sha256 跟官方公布的不一樣，已刪除，不安裝",
 "pattern": false
 },
@@ -31197,46 +31325,6 @@
 },
 {
 "zh": "裝好了但跑不起來：",
-"pattern": false
-},
-{
-"zh": " 在這台只能自己編譯後把 ",
-"pattern": false
-},
-{
-"zh": " 放進家目錄",
-"pattern": false
-},
-{
-"zh": "連不到 GitHub 取 {0} 的版本清單（{1}）；這台要能連外，或把 {2} 複製進家目錄",
-"pattern": true
-},
-{
-"zh": "連不到 GitHub 取",
-"pattern": false
-},
-{
-"zh": "的版本清單",
-"pattern": false
-},
-{
-"zh": "這台要能連外，或把",
-"pattern": false
-},
-{
-"zh": "複製進家目錄",
-"pattern": false
-},
-{
-"zh": "最近幾版 ",
-"pattern": false
-},
-{
-"zh": " 都沒有 ",
-"pattern": false
-},
-{
-"zh": " 的預編譯檔",
 "pattern": false
 },
 {
@@ -32364,35 +32452,39 @@
 "pattern": false
 },
 {
-"zh": "下載站不支援續傳，{0} 從頭下載",
-"pattern": true
-},
-{
-"zh": "下載站不支援續傳",
+"zh": "NVIDIA 顯示卡，用 CUDA ",
 "pattern": false
 },
 {
-"zh": "從頭下載",
+"zh": "（驅動 ",
+"pattern": false
+},
+{
+"zh": "接著上次的 ",
+"pattern": false
+},
+{
+"zh": " MB 繼續下載 ",
+"pattern": false
+},
+{
+"zh": "[{0}%] 下載 {1}　{2} / {3} MB",
+"pattern": true
+},
+{
+"zh": "%] 下載",
+"pattern": false
+},
+{
+"zh": " 下載不到 ",
+"pattern": false
+},
+{
+"zh": "），改從 ",
 "pattern": false
 },
 {
 "zh": "已暫停；再按「繼續下載」會從斷掉的位置接著下載",
-"pattern": false
-},
-{
-"zh": "連不到 GitHub 取 ",
-"pattern": false
-},
-{
-"zh": " 的版本清單（",
-"pattern": false
-},
-{
-"zh": "）；這台要能連外，或把 ",
-"pattern": false
-},
-{
-"zh": " 複製進家目錄",
 "pattern": false
 },
 {
@@ -33000,23 +33092,7 @@
 "pattern": false
 },
 {
-"zh": "下載站不支援續傳，",
-"pattern": false
-},
-{
-"zh": " 從頭下載",
-"pattern": false
-},
-{
-"zh": "接著上次的 {0} MB 繼續下載 {1}",
-"pattern": true
-},
-{
-"zh": "接著上次的",
-"pattern": false
-},
-{
-"zh": "MB 繼續下載",
+"zh": "%] 下載 ",
 "pattern": false
 },
 {
@@ -33248,22 +33324,6 @@
 "pattern": false
 },
 {
-"zh": "接著上次的 ",
-"pattern": false
-},
-{
-"zh": " MB 繼續下載 ",
-"pattern": false
-},
-{
-"zh": "[{0}%] 下載 {1}　{2} / {3} MB",
-"pattern": true
-},
-{
-"zh": "%] 下載",
-"pattern": false
-},
-{
 "zh": "欄位 ",
 "pattern": false
 },
@@ -33353,10 +33413,6 @@
 },
 {
 "zh": "自動偵測",
-"pattern": false
-},
-{
-"zh": "%] 下載 ",
 "pattern": false
 },
 {

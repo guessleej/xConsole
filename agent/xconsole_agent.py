@@ -6643,10 +6643,14 @@ def _vulkan_ready():
 def build_prereqs(kind="llama"):
     eng = ENGINES[kind]
     if OS != "linux":
-        variant, _, why = prebuilt_variant(kind)
+        chain = prebuilt_chain(kind)
+        variant, _, why = chain[0]
+        notes = [f"這台是 {'macOS' if OS == 'darwin' else 'Windows'}，下載云碩驗證過的 {eng['name']} 預編譯版（官方原檔）：{why}。"
+                 "下載後核對 sha256，對不上就不裝"]
+        if len(chain) > 1:
+            notes.append("拿不到時依序改用：" + " → ".join(v for v, _, _ in chain[1:]))
         return {"mode": "prebuilt", "tools": {}, "missing": [], "apt": "", "backend": variant or "none", "flags": [], "env": {},
-                "notes": [f"這台是 {'macOS' if OS == 'darwin' else 'Windows'}，直接下載 {eng['name']} 官方預編譯版：{why}。"
-                          "下載後核對官方公布的 sha256，對不上就不裝"], "jobs": 0}
+                "notes": notes, "jobs": 0}
     cxx = shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
     tools = {"git": bool(shutil.which("git")), "cmake": bool(shutil.which("cmake")), "C++ 編譯器": bool(cxx)}
     apt = {"git": "git", "cmake": "cmake", "C++ 編譯器": "build-essential"}
@@ -6854,44 +6858,61 @@ def explain_oserror(ex):
 GH_API = os.environ.get("XCONSOLE_GH_API", "https://api.github.com")      # 測試時指到本機假站
 
 
-def prebuilt_variant(kind="llama"):
-    """這台該裝哪一版預編譯：(變體, 另外要下載的執行階段檔名或 None, 給人看的理由)。Linux 回 None（在這台編譯）。
-    變體為 None 代表官方沒有這台能用的版本（理由寫在第三個）。"""
+# 每種引擎在 macOS／Windows 會用到的預編譯版：(變體, 執行階段檔名或 None)。CUDA 只定大版本（13.x），官方換小版本照樣認得。
+# 云碩的固定版本清單（agent/engines.json）就是照這份備齊每一種
+PREBUILT_ALL = {
+    "llama": [("win-cuda-13.x-x64", "cudart-llama-bin-win-cuda-13.x-x64.zip"),
+              ("win-cuda-12.x-x64", "cudart-llama-bin-win-cuda-12.x-x64.zip"),
+              ("win-vulkan-x64", None), ("win-cpu-x64", None),
+              ("win-cuda-13.x-arm64", "cudart-llama-bin-win-cuda-13.x-arm64.zip"),
+              ("win-vulkan-arm64", None), ("win-cpu-arm64", None),
+              ("macos-arm64", None), ("macos-x64", None)],
+    "sd": [("macos-arm64", None), ("win-cuda12-x64", "cudart-sd-bin-win-cu12-x64.zip"),
+           ("win-vulkan-x64", None), ("win-cpu-x64", None)],
+}
+
+
+def prebuilt_chain(kind="llama"):
+    """這台依序可以裝的預編譯版：[(變體, 執行階段檔名或 None, 給人看的理由)…]，越前面越快，前面的拿不到就退到下一個。
+    Linux 回 None（在這台編譯）；這台沒有任何官方版本時回 [(None, None, 理由)]。"""
     arm = platform_machine() in ("arm64", "aarch64")
-    if kind == "sd" and OS in ("darwin", "windows"):
-        # stable-diffusion.cpp 官方只出 Apple Silicon 與 Windows x64（CPU／CUDA 12／Vulkan）
-        if OS == "darwin":
-            return ("macos-arm64", None, "Apple Silicon，用 Metal 加速") if arm else (None, None, "Intel Mac 沒有官方預編譯版")
-        if arm:
-            return None, None, "Windows on ARM 沒有官方預編譯版"
-        ov = gpu_override()
-        if ov == "cpu":
-            return "win-cpu-x64", None, "這台的設定指定不用 GPU，只用 CPU"
-        if (isinstance(ov, dict) and ov.get("vendor") == "nvidia") or (not isinstance(ov, dict) and has_nvidia()):
-            return "win-cuda12-x64", "cudart-sd-bin-win-cu12-x64.zip", "NVIDIA 顯示卡，用 CUDA 12"
-        if probe_win_adapters():
-            return "win-vulkan-x64", None, "AMD／Intel 顯示卡，用 Vulkan 加速"
-        return "win-cpu-x64", None, "沒有偵測到 GPU，只用 CPU"
+    extra = dict(PREBUILT_ALL[kind])
     if OS == "darwin":
-        return ("macos-arm64", None, "Apple Silicon，用 Metal 加速") if arm else ("macos-x64", None, "Intel Mac，只用 CPU")
+        if kind == "sd" and not arm:
+            return [(None, None, "Intel Mac 沒有官方預編譯版")]
+        return [("macos-arm64", None, "Apple Silicon，用 Metal 加速")] if arm else [("macos-x64", None, "Intel Mac，只用 CPU")]
     if OS != "windows":
         return None
+    if kind == "sd" and arm:
+        return [(None, None, "Windows on ARM 沒有官方預編譯版")]
     a = "arm64" if arm else "x64"
+    cpu = (f"win-cpu-{a}", None, "只用 CPU")
+    vulkan = (f"win-vulkan-{a}", None, "用 Vulkan 加速")
     ov = gpu_override()
     if ov == "cpu":
-        return f"win-cpu-{a}", None, "這台的設定指定不用 GPU，只用 CPU"
+        return [(cpu[0], None, "這台的設定指定不用 GPU，只用 CPU")]
     if isinstance(ov, dict) and ov.get("vendor") in ("amd", "intel"):
-        return f"win-vulkan-{a}", None, f"這台的設定指定 {ov['name']}，用 Vulkan 加速"
+        return [(vulkan[0], None, f"這台的設定指定 {ov['name']}，用 Vulkan 加速"), cpu]
     if (isinstance(ov, dict) and ov.get("vendor") == "nvidia") or has_nvidia():   # 偵測失敗時，手動指定 NVIDIA 也要裝 CUDA 版
-        _, out, _ = sh(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], timeout=15)
-        m = re.match(r"(\d+)", out.strip())
-        drv = int(m.group(1)) if m else 0
-        # 只定大版本：官方會換小版本（13.4→13.5），同一大版本的驅動都跑得動，由 pick_release 挑那一版最新的
-        cu = "13" if drv >= 580 or arm else "12"      # CUDA 13 要 580 版以上的驅動
-        return f"win-cuda-{cu}.x-{a}", f"cudart-llama-bin-win-cuda-{cu}.x-{a}.zip", f"NVIDIA 顯示卡，用 CUDA {cu}（驅動 {drv or '未知'}）"
+        if kind == "sd":
+            cuda = [("win-cuda12-x64", extra["win-cuda12-x64"], "NVIDIA 顯示卡，用 CUDA 12")]
+        else:
+            _, out, _ = sh(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], timeout=15)
+            m = re.match(r"(\d+)", out.strip())
+            drv = int(m.group(1)) if m else 0
+            majors = (["13"] if drv >= 580 or arm else []) + ([] if arm else ["12"])   # CUDA 13 要 580 版以上的驅動
+            cuda = [(f"win-cuda-{cu}.x-{a}", extra[f"win-cuda-{cu}.x-{a}"], f"NVIDIA 顯示卡，用 CUDA {cu}（驅動 {drv or '未知'}）")
+                    for cu in majors]
+        return cuda + [(vulkan[0], None, "NVIDIA 顯示卡，用 Vulkan 加速"), cpu]
     if probe_win_adapters():
-        return f"win-vulkan-{a}", None, "AMD／Intel 顯示卡，用 Vulkan 加速"
-    return f"win-cpu-{a}", None, "沒有偵測到 GPU，只用 CPU"
+        return [(vulkan[0], None, "AMD／Intel 顯示卡，用 Vulkan 加速"), cpu]
+    return [(cpu[0], None, "沒有偵測到 GPU，只用 CPU")]
+
+
+def prebuilt_variant(kind="llama"):
+    """這台最該裝的那一版：(變體, 執行階段檔名或 None, 理由)；Linux 回 None。"""
+    chain = prebuilt_chain(kind)
+    return chain[0] if chain else None
 
 
 def move_dir(src, dest, tries=15):
@@ -6968,6 +6989,104 @@ def pick_release(releases, variant, extra, kind="llama"):
     return None, None, None
 
 
+GH_RAW = os.environ.get("XCONSOLE_GH_RAW", "https://raw.githubusercontent.com")
+XC_REPO = os.environ.get("XCONSOLE_UPDATE_REPO", "guessleej/xConsole")
+PIN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "engines.json")
+PIN_NAME_RX = re.compile(r"[A-Za-z0-9][\w.+-]{0,150}\.(?:zip|tar\.gz)")
+
+
+def check_pins(d):
+    """固定版本清單的格式檢查：格式不對整份不用（不會只用一半）。回清單或 None。"""
+    try:
+        for kind, p in d.items():
+            if kind == "version":
+                continue
+            if kind not in ENGINES or not re.fullmatch(ENGINES[kind]["tag_rx"], p["tag"]) \
+                    or not re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"]) or not re.fullmatch(r"[0-9a-f]{40}", p.get("commit") or "0" * 40):
+                return None
+            for pair in p["variants"].values():
+                for f in [pair["main"]] + ([pair["extra"]] if pair.get("extra") else []):
+                    if not (PIN_NAME_RX.fullmatch(f["name"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
+                            and isinstance(f["size"], int) and f["size"] > 0):
+                        return None
+        return d
+    except (AttributeError, KeyError, TypeError):
+        return None
+
+
+def engine_pins():
+    """云碩驗證過的固定版本：先取 GitHub 上 main 的最新清單（每次改動都經過 PR 與 CI），取不到再用隨附的那一份。
+    回 (清單或 None, 來源)。"""
+    try:
+        req = urllib.request.Request(f"{GH_RAW}/{XC_REPO}/main/agent/engines.json", headers={"User-Agent": "xconsole-agent"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            pins = check_pins(json.loads(r.read(1 << 20)))
+        if pins:
+            return pins, "online"
+    except (OSError, ValueError):
+        pass
+    try:
+        with open(PIN_FILE, encoding="utf-8") as fh:
+            pins = check_pins(json.load(fh))
+        return (pins, "bundled") if pins else (None, None)
+    except (OSError, ValueError):
+        return None, None
+
+
+def pin_assets(kind, p, variant):
+    """固定版本清單裡這個變體的檔：(版本, 主檔, 執行階段檔或 None)，沒有就 None。
+    每個檔有兩個來源：云碩自己的備份（xConsole 正式版附件）在前，官方原檔在後。"""
+    pair = (p or {}).get("variants", {}).get(variant)
+    if not pair:
+        return None
+
+    def asset(f):
+        urls = [f"https://github.com/{XC_REPO}/releases/download/{p['mirror']}/{f['name']}",
+                f"{ENGINES[kind]['repo']}/releases/download/{p['tag']}/{f['name']}"]
+        return {"name": f["name"], "size": f["size"], "digest": "sha256:" + f["sha256"], "browser_download_url": urls[0], "urls": urls}
+    return p["tag"], asset(pair["main"]), asset(pair["extra"]) if pair.get("extra") else None
+
+
+def _real_variant(kind, tag, name, variant):
+    """llama.cpp 的資料夾用實際的變體命名（win-cuda-13.5-x64），讀 CUDA 版本的地方靠它。"""
+    if kind != "llama":
+        return variant
+    return name[len(f"llama-{tag}-bin-"):].rsplit(".zip", 1)[0].rsplit(".tar.gz", 1)[0]
+
+
+def resolve_prebuilt(kind="llama"):
+    """照這台的順序（最快的在前）找第一個拿得到的版本；每一種先看云碩驗證過的固定版本，沒有才看官方最新版。
+    回 (碼, {"tag","variant","asset","extra","why","source"}) 或 (碼, {"error"})。"""
+    eng = ENGINES[kind]
+    chain = prebuilt_chain(kind)
+    if not chain or not chain[0][0]:
+        why = chain[0][2] if chain else "這台在本機編譯"
+        return 400, {"error": f"{why}，{eng['name']} 在這台只能自己編譯後把 {eng['target']} 放進家目錄"}
+    pins, _ = engine_pins()
+    p = (pins or {}).get(kind)
+    rels, gh_err = None, None
+    for i, (variant, extra, why) in enumerate(chain):
+        hit, source = pin_assets(kind, p, variant), "pinned"
+        if not hit:
+            if rels is None:
+                try:
+                    rels = _gh_json(eng["gh"])
+                except Exception as ex:  # noqa: BLE001
+                    rels, gh_err = [], ex
+            tag, a, x = pick_release(rels, variant, extra, kind)
+            hit, source = ((tag, a, x) if tag else None), "latest"
+        if hit:
+            tag, a, x = hit
+            if i:
+                why = f"{chain[0][2]}，但目前拿不到這一種，改裝：{why}"
+            return 200, {"tag": tag, "variant": _real_variant(kind, tag, a["name"], variant), "asset": a, "extra": x,
+                         "why": why, "source": source}
+    if gh_err and not p:
+        return 502, {"error": f"連不到 GitHub 取 {eng['name']} 的版本清單（{str(gh_err)[:120]}）；這台要能連外，或用「手動匯入安裝包」"}
+    return 502, {"error": f"云碩驗證過的版本與官方最新幾版都沒有這台能用的 {eng['name']}（試過：{'、'.join(v for v, _, _ in chain)}）；"
+                          "請用「手動匯入安裝包」，並把這個畫面回報給云碩"}
+
+
 def _safe_extract(archive, dest):
     """解壓縮，任何一個檔案會落到 dest 外面（../、絕對路徑、符號連結）就整個拒絕。"""
     import tarfile
@@ -6997,6 +7116,74 @@ def _safe_extract(archive, dest):
             t.extractall(root, members=ok)
 
 
+def _fetch_from(url, asset, path, base_pct, span, note):
+    """從一個來源下載到 path.part。part 還在就用 Range 從斷掉的位置接著下載。回整個檔的 sha256。"""
+    h = hashlib.sha256()
+    total = int(asset.get("size") or 0)
+    part = path + ".part"
+    have = os.path.getsize(part) if os.path.exists(part) else 0
+    if total and have > total:
+        os.remove(part)
+        have = 0
+    if have:
+        with open(part, "rb") as fh:
+            for b in iter(lambda: fh.read(1 << 20), b""):
+                h.update(b)
+    if total and have == total:
+        return h.hexdigest()
+    done, last = have, -1
+    hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={have}-"} if have else {})}
+    # GitHub 加速字首（例 https://ghfast.top/）只用在下載安裝包；sha256 來自固定版本清單或 GitHub API，
+    # 所以就算加速站被動手腳，下載下來的檔對不上就不會裝
+    req = urllib.request.Request((registry()["machine"].get("github_proxy") or "") + url, headers=hdr)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        if have and resp.status != 206:   # 對方不支援續傳：從頭來
+            h, done = hashlib.sha256(), 0
+            note(f"下載站不支援續傳，{asset['name']} 從頭下載")
+        elif have:
+            note(f"接著上次的 {have / 1048576:.0f} MB 繼續下載 {asset['name']}")
+        with open(part, "ab" if done else "wb") as fh:
+            while True:
+                if _BUILD["cancel"]:
+                    raise RuntimeError("已暫停")
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                fh.write(chunk)
+                h.update(chunk)
+                done += len(chunk)
+                pct = base_pct + int(span * done / total) if total else base_pct
+                if pct != last:
+                    note(f"[{pct:3d}%] 下載 {asset['name']}　{done / 1048576:.0f} / {total / 1048576:.0f} MB")
+                    last = pct
+    return h.hexdigest()
+
+
+def fetch_asset(asset, path, base_pct, span, note):
+    """下載並核對 sha256，對上了才改名成 path。依序試每個來源（云碩的備份、官方原檔）：
+    連不上、檔案不在、內容對不上都換下一個；全部失敗才算失敗。"""
+    part = path + ".part"
+    if os.path.exists(path) and not os.path.exists(part):
+        os.replace(path, part)             # 上次下載完、但後面的步驟失敗：重新核對一次就好，不必重下
+    urls = asset.get("urls") or [asset["browser_download_url"]]
+    for i, url in enumerate(urls):
+        nxt = urllib.parse.urlparse(urls[i + 1]).netloc if i + 1 < len(urls) else None
+        try:
+            got = _fetch_from(url, asset, path, base_pct, span, note)
+        except (OSError, http.client.HTTPException) as ex:
+            if not nxt:
+                raise
+            note(f"{urllib.parse.urlparse(url).netloc} 下載不到 {asset['name']}（{str(ex)[:80]}），改從 {nxt} 下載")
+            continue
+        if "sha256:" + got == asset["digest"]:
+            os.replace(part, path)
+            return
+        os.remove(part)
+        if not nxt:
+            raise RuntimeError(f"{asset['name']} 的 sha256 跟官方公布的不一樣，已刪除，不安裝")
+        note(f"{urllib.parse.urlparse(url).netloc} 的 {asset['name']} 內容對不上 sha256，已刪除，改從 {nxt} 下載")
+
+
 def _prebuilt_run(st, log, kind="llama"):
     eng = ENGINES[kind]
 
@@ -7005,51 +7192,7 @@ def _prebuilt_run(st, log, kind="llama"):
             fh.write(text + "\n")
 
     def fetch(asset, path, base_pct, span):
-        """下載到 path（先寫 path.part）。part 還在就用 Range 從斷掉的位置接著下載；整個檔核對官方 sha256 才改名。"""
-        import hashlib
-        h = hashlib.sha256()
-        total = int(asset.get("size") or 0)
-        part = path + ".part"
-        if os.path.exists(path) and not os.path.exists(part):
-            os.replace(path, part)             # 上次下載完、但後面的步驟失敗：重新核對一次就好，不必重下
-        have = os.path.getsize(part) if os.path.exists(part) else 0
-        if total and have > total:
-            os.remove(part)
-            have = 0
-        if have:
-            with open(part, "rb") as fh:
-                for b in iter(lambda: fh.read(1 << 20), b""):
-                    h.update(b)
-        done, last = have, -1
-        if not (total and have == total):
-            hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={have}-"} if have else {})}
-            # GitHub 加速字首（例 https://ghfast.top/）只用在下載安裝包；版本資訊與 sha256 仍直接問 GitHub API，
-            # 所以就算加速站被動手腳，下載下來的檔對不上官方 sha256 就不會裝
-            req = urllib.request.Request((registry()["machine"].get("github_proxy") or "") + asset["browser_download_url"], headers=hdr)
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                if have and resp.status != 206:   # 對方不支援續傳：從頭來
-                    h, done = hashlib.sha256(), 0
-                    note(f"下載站不支援續傳，{asset['name']} 從頭下載")
-                elif have:
-                    note(f"接著上次的 {have / 1048576:.0f} MB 繼續下載 {asset['name']}")
-                with open(part, "ab" if done else "wb") as fh:
-                    while True:
-                        if _BUILD["cancel"]:
-                            raise RuntimeError("已暫停")
-                        chunk = resp.read(1 << 20)
-                        if not chunk:
-                            break
-                        fh.write(chunk)
-                        h.update(chunk)
-                        done += len(chunk)
-                        pct = base_pct + int(span * done / total) if total else base_pct
-                        if pct != last:
-                            note(f"[{pct:3d}%] 下載 {asset['name']}　{done / 1048576:.0f} / {total / 1048576:.0f} MB")
-                            last = pct
-        if "sha256:" + h.hexdigest() != asset["digest"]:
-            os.remove(part)
-            raise RuntimeError(f"{asset['name']} 的 sha256 跟官方公布的不一樣，已刪除，不安裝")
-        os.replace(part, path)
+        fetch_asset(asset, path, base_pct, span, note)
 
     dest = st["dest"]
     tmp = dest + ".part"
@@ -7147,17 +7290,12 @@ def use_cpu_engine():
 
 def start_prebuilt(kind="llama"):
     eng = ENGINES[kind]
-    variant, extra, why = prebuilt_variant(kind)
-    if not variant:
-        return 400, {"error": f"{why}，{eng['name']} 在這台只能自己編譯後把 {eng['target']} 放進家目錄"}
-    try:
-        tag, asset, extra_a = pick_release(_gh_json(eng["gh"]), variant, extra, kind)
-        if tag and kind == "llama":
-            variant = asset["name"][len(f"llama-{tag}-bin-"):].rsplit(".zip", 1)[0].rsplit(".tar.gz", 1)[0]
-    except Exception as ex:  # noqa: BLE001
-        return 502, {"error": f"連不到 GitHub 取 {eng['name']} 的版本清單（{str(ex)[:120]}）；這台要能連外，或把 {eng['target']} 複製進家目錄"}
-    if not tag:
-        return 502, {"error": f"最近幾版 {eng['name']} 都沒有 {variant} 的預編譯檔"}
+    code, r = resolve_prebuilt(kind)
+    if code != 200:
+        return code, r
+    tag, variant, asset, extra_a, why = r["tag"], r["variant"], r["asset"], r["extra"], r["why"]
+    if r["source"] == "latest":
+        why += "（這一種沒有云碩驗證過的版本可用，改用官方最新版）"
     with _BUILD_LOCK:
         if _BUILD.get("thread_alive"):
             return 409, {"error": "已經在安裝了" if _BUILD.get("kind") == kind
@@ -7167,11 +7305,11 @@ def start_prebuilt(kind="llama"):
         log = engine_file("build", f"-{kind}-build.log")
         open(log, "w").close()
         st = {"state": "running", "phase": "準備", "tag": tag, "backend": variant, "dest": dest, "log": log,
-              "mode": "prebuilt", "why": why, "asset": asset, "extra": extra_a, "started": time.time()}
+              "mode": "prebuilt", "why": why, "asset": asset, "extra": extra_a, "source": r["source"], "started": time.time()}
         save_json(eng["file"], st)
         _BUILD.update(cancel=False, thread_alive=True, kind=kind)
     threading.Thread(target=_prebuilt_run, args=(st, log, kind), daemon=True).start()
-    return 200, {"ok": True, "tag": tag, "backend": variant}
+    return 200, {"ok": True, "tag": tag, "backend": variant, "why": why, "source": r["source"]}
 
 
 # ---- 手動匯入安裝包：不能連外的機器，把官方的壓縮檔（或自己編好的）從瀏覽器送上來裝
@@ -7376,6 +7514,15 @@ def parse_tag_refs(out, rx=r"b(\d+)"):
     return {**refs, **peeled}
 
 
+def pick_build_ref(refs, pin, tag_rx):
+    """Linux 在這台編譯要用哪一版：云碩驗證過的那一版還在、commit 也對得上就用它，否則用官方最新版。回 (標籤, commit)。"""
+    m = re.fullmatch(tag_rx, (pin or {}).get("tag") or "")
+    hit = refs.get(int(m.group(1))) if m else None
+    if hit and hit[1] == (pin.get("commit") or hit[1]):
+        return hit
+    return refs[max(refs)]
+
+
 def start_build(kind="llama"):
     if OS != "linux":
         return start_prebuilt(kind)
@@ -7391,7 +7538,7 @@ def start_build(kind="llama"):
         refs = parse_tag_refs(out, eng["tag_rx"])
         if rc != 0 or not refs:
             return 502, {"error": f"連不到 GitHub 取 {eng['name']} 的版本清單；這台要能連外，或把編好的 {eng['target']} 複製進來"}
-        tag, commit = refs[max(refs)]
+        tag, commit = pick_build_ref(refs, ((engine_pins()[0] or {}).get(kind)), eng["tag_rx"])
         # 編譯很吃記憶體（每個並行約 1.5 GiB）：照系統記憶體扣掉底線後的餘裕決定並行數，連一個都放不下就不編。
         # 統一記憶體機邊跑大模型邊編譯，可能把整台拖死，這正是這套系統要防的事
         ram = ram_pool()

@@ -1,0 +1,137 @@
+{
+ "version": "2026.12.08",
+ "llama": {
+  "tag": "b13067",
+  "commit": "321f8bba09dd4a305606f23f4f4318e45c57ebde",
+  "mirror": "engines-llama-b13067",
+  "variants": {
+   "win-cuda-13.x-x64": {
+    "main": {
+     "name": "llama-b13067-bin-win-cuda-13.5-x64.zip",
+     "size": 235321554,
+     "sha256": "44452cce8daef54fbe8e5e782a2cda066a648f18d6a563974ecac87de68fcec7"
+    },
+    "extra": {
+     "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+     "size": 426314199,
+     "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+    }
+   },
+   "win-cuda-12.x-x64": {
+    "main": {
+     "name": "llama-b13067-bin-win-cuda-12.4-x64.zip",
+     "size": 376894796,
+     "sha256": "0b9235e147b92f63b469032b257fdf6c27ed8cd7ed78fdfc17474d53fbfb6a62"
+    },
+    "extra": {
+     "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+     "size": 391443627,
+     "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+    }
+   },
+   "win-vulkan-x64": {
+    "main": {
+     "name": "llama-b13067-bin-win-vulkan-x64.zip",
+     "size": 38721251,
+     "sha256": "acef282f83af8c102bc215f73ec5d54e0e11c38cb1868af3eed3575f6035da9b"
+    },
+    "extra": null
+   },
+   "win-cpu-x64": {
+    "main": {
+     "name": "llama-b13067-bin-win-cpu-x64.zip",
+     "size": 25639980,
+     "sha256": "bd49390c729fba7d9643db08d0d1d565c3a264162ed9a531dc5614b80a145103"
+    },
+    "extra": null
+   },
+   "win-cuda-13.x-arm64": {
+    "main": {
+     "name": "llama-b13067-bin-win-cuda-13.5-arm64.zip",
+     "size": 222444904,
+     "sha256": "d2275310089f0228d594741cb30a2cf76bfc6da2c2e79cf4deb3c7bb67ed6aaf"
+    },
+    "extra": {
+     "name": "cudart-llama-bin-win-cuda-13.5-arm64.zip",
+     "size": 278821062,
+     "sha256": "f89e7b2457f627d052dd99f42205ddfd01964454809754cdc649cffc74320dca"
+    }
+   },
+   "win-vulkan-arm64": {
+    "main": {
+     "name": "llama-b13067-bin-win-vulkan-arm64.zip",
+     "size": 26207682,
+     "sha256": "4a28fd1f07934dabb8c9f00ff0dccdc0c954259e2d83391d96484d5465c30713"
+    },
+    "extra": null
+   },
+   "win-cpu-arm64": {
+    "main": {
+     "name": "llama-b13067-bin-win-cpu-arm64.zip",
+     "size": 13568133,
+     "sha256": "41cf7dc395498399591087a6a307b2cf7afb681874bd31bcf41df03289e6b30d"
+    },
+    "extra": null
+   },
+   "macos-arm64": {
+    "main": {
+     "name": "llama-b13067-bin-macos-arm64.tar.gz",
+     "size": 17200149,
+     "sha256": "21ebeb4e96c2190466bb678a25c848746dddc6ab21237cb192de88feb34fe4a7"
+    },
+    "extra": null
+   },
+   "macos-x64": {
+    "main": {
+     "name": "llama-b13067-bin-macos-x64.tar.gz",
+     "size": 12816666,
+     "sha256": "c5f7add118b09eb23b3440b83104f5b768cde3d3d39316e6c388a2467af7ddfe"
+    },
+    "extra": null
+   }
+  }
+ },
+ "sd": {
+  "tag": "master-1204-682da3a",
+  "commit": "682da3a5331d58b9b2a42e5374cfef77227441b7",
+  "mirror": "engines-sd-master-1204-682da3a",
+  "variants": {
+   "macos-arm64": {
+    "main": {
+     "name": "sd-master-682da3a-bin-Darwin-macOS-26.7.2-arm64.zip",
+     "size": 48041162,
+     "sha256": "a027e005cf2991ebe67d9f801cc07b30c078a5340b572b88ad7c19d1fae586da"
+    },
+    "extra": null
+   },
+   "win-cuda12-x64": {
+    "main": {
+     "name": "sd-master-682da3a-bin-win-cuda12-x64.zip",
+     "size": 434731500,
+     "sha256": "92f605ce7f732275b18ac066f33ebbab0ddbca9b0aa43aac74d61b55917208cc"
+    },
+    "extra": {
+     "name": "cudart-sd-bin-win-cu12-x64.zip",
+     "size": 563452046,
+     "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+    }
+   },
+   "win-vulkan-x64": {
+    "main": {
+     "name": "sd-master-682da3a-bin-win-vulkan-x64.zip",
+     "size": 32536929,
+     "sha256": "d78ffb51b56a9a37ff9536438c440f00a824ba8a2a509f64e92268b2d9709224"
+    },
+    "extra": null
+   },
+   "win-cpu-x64": {
+    "main": {
+     "name": "sd-master-682da3a-bin-win-cpu-x64.zip",
+     "size": 20504647,
+     "sha256": "b4e99e64f7a6abd06f6d830716b522ce4c0ee6fbe824427e61fa3dca1ab19121"
+    },
+    "extra": null
+   }
+  }
+ }
+}

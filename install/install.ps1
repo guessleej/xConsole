@@ -134,6 +134,7 @@ if ($Console) {
   # 權杖與私鑰放在這裡：只留給 SYSTEM 與系統管理員（ProgramData 與其他磁碟的根目錄預設一般使用者讀得到）
   ProtectDir $base
   Copy-Item -Force (Join-Path $SRC 'agent\xconsole_agent.py') (Join-Path $dir 'xconsole_agent.py')
+  Copy-Item -Force (Join-Path $SRC 'agent\engines.json') (Join-Path $dir 'engines.json')
   Copy-Item -Force (Join-Path $SRC 'install\join.py') (Join-Path $dir 'join.py')
   # 桌面App遠端更新的元件（清單 #30）：放在只有 SYSTEM 與系統管理員改得了的程式資料夾，代理只載入這一份
   Copy-Item -Force (Join-Path $SRC 'install\app_updater.py') (Join-Path $dir 'app_updater.py')
@@ -213,8 +214,10 @@ foreach ($f in 'xconsole_server.py', 'tls.py', 'agentlink.py', 'userchan.py', 'm
 }
 Copy-Item -Force (Join-Path $SRC 'console\static\*') (Join-Path $dir 'static')
 Copy-Item -Force (Join-Path $SRC 'agent\xconsole_agent.py') (Join-Path $dir 'agent\xconsole_agent.py')
+Copy-Item -Force (Join-Path $SRC 'agent\engines.json') (Join-Path $dir 'agent\engines.json')
 Copy-Item -Force (Join-Path $SRC 'agent\lipsync_runner.py') (Join-Path $dir 'agent\lipsync_runner.py')
 Copy-Item -Force (Join-Path $SRC 'agent\xconsole_agent.py') (Join-Path $dir 'xconsole_agent.py')
+Copy-Item -Force (Join-Path $SRC 'agent\engines.json') (Join-Path $dir 'engines.json')
 Copy-Item -Force (Join-Path $SRC 'requirements.txt') (Join-Path $dir 'requirements.txt')
 Copy-Item -Force (Join-Path $SRC 'VERSION') (Join-Path $dir 'VERSION')
 
@@ -281,6 +284,7 @@ if ($admin) {
   $hd = Join-Path $env:LOCALAPPDATA 'xConsole\desktop'
   New-Item -ItemType Directory -Force -Path $hd | Out-Null
   Copy-Item -Force (Join-Path $SRC 'agent\xconsole_agent.py') (Join-Path $hd 'xconsole_agent.py')
+  Copy-Item -Force (Join-Path $SRC 'agent\engines.json') (Join-Path $hd 'engines.json')
   Set-Content -LiteralPath (Join-Path $st 'desktop-user.txt') -Value $env:USERNAME -Encoding ASCII
   if ($BUNDLED) {
     # 程式資料夾只給SYSTEM與系統管理員，使用者身分的小幫手讀不到裡面的Python：另外複製一份到使用者自己的資料夾

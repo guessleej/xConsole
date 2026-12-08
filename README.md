@@ -182,7 +182,7 @@ Windows那台不必先裝Python：主控台備妥「Windows工作站執行環境
 | | Linux | macOS | Windows |
 |---|---|---|---|
 | 模型服務誰看管 | systemd（`xc-<欄位>-llama.service`） | 代理自己（`Supervisor`） | 代理自己（`Supervisor`） |
-| 推理引擎 | 在這台編譯（CUDA／ROCm 跟著驅動；Intel 顯示卡、或 AMD 沒有 ROCm 時用 Vulkan） | 下載官方預編譯版（Metal） | 下載官方預編譯版（CUDA 12.4／13.4、Vulkan 或 CPU，依顯示卡與驅動自動選） |
+| 推理引擎 | 在這台編譯（CUDA／ROCm跟著驅動；Intel顯示卡、或AMD沒有ROCm時用Vulkan） | 下載官方預編譯版（Metal） | 下載云碩驗證過的固定版本（CUDA 13／12、Vulkan或CPU，依顯示卡與驅動自動選，拿不到就往下退） |
 | 不能連外時 | 三個系統都一樣：在別台下載官方安裝包，從「安裝推理引擎」視窗手動匯入（核對 sha256） | | |
 | 分辨 SSD 與機械硬碟 | `/sys/block/*/queue/rotational` | `diskutil info` 的 SolidState | `Get-PhysicalDisk` 的 MediaType |
 | Strata 引擎 | 有（AI 395） | 沒有 | 沒有 |
@@ -191,7 +191,16 @@ Windows那台不必先裝Python：主控台備妥「Windows工作站執行環境
 
 代理自己看管的行為照 systemd 那份服務檔：異常結束 10 秒後重開、一分鐘內掛五次就停在「失敗」、「啟用」＝代理啟動時帶起來；
 狀態存在 `~/.xconsole/units.json`，代理重開時照 PID 與程式名稱認回還在跑的模型，不會再帶起第二份去搶同一個埠。
-預編譯版下載後核對 GitHub 公布的 sha256，對不上就不裝；解壓縮時任何檔案會落到資料夾外面就整個拒絕。
+預編譯版下載後核對sha256，對不上就不裝；解壓縮時任何檔案會落到資料夾外面就整個拒絕。
+
+**推理引擎的固定版本**：macOS／Windows裝的llama.cpp與stable-diffusion.cpp不是官方當下的最新版，而是`agent/engines.json`寫死的那一版
+（每一種的檔名、大小、sha256）。官方改檔名、換CUDA小版本、拿掉某個平台，都不會讓「一鍵安裝」失敗。
+- 取清單：先取GitHub上main的`agent/engines.json`（改動一律經過PR與CI），取不到用代理旁邊隨附的那份；兩邊都沒有才照舊問官方最新版。
+- 順序：這台最快的在前，拿不到就往下退。Windows NVIDIA（驅動580以上）＝CUDA 13 → CUDA 12 → Vulkan → CPU；舊驅動從CUDA 12起；AMD／Intel＝Vulkan → CPU。每一種先看固定版本，沒有才看官方最新版。
+- 下載來源：先下載xConsole正式版裡的備份（`engines-<引擎>-<版本>`預先發行版，原檔未修改），不在、連不上或sha256對不上就改下載官方原檔。
+- Linux在這台編譯時同樣用固定的那一版（標籤的commit也要對得上），否則用官方最新版。
+- CI（`.github/workflows/engines.yml`，在自建runner跑）：清單一改進main就把每個檔備份到xConsole的正式版；每天檢查備份齊不齊、官方最新版還認不認得出每一種，官方改了檔名會先在這裡變紅；每週一挑官方最新一版每一種都齊的，推一個分支並開issue，由人開PR、三平台安裝驗收過了才合併。
+- 手動：`python3 scripts/engines_pin.py bump|mirror|check`。
 
 ### 單機模式（內部用：從這台 Mac 經 SSH 部署）
 
@@ -441,7 +450,8 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `console/test_ui_guard.py` | 任何機器 | 25 | 掃所有前端 JS：彈窗不准點背景關閉、Enter 擋輸入法、自動更新不整頁重建、頂層導覽照動線排（概覽第一、模型→執行→對話、設定最後、最多八格；維運與檢視的導覽也是八格以內、概覽第一、設定最後）、樣式表大括號成對、中國來源一律走同一個紅底標籤（群組總覽與群組設定也標） |
 | `agent/test_platform.py` | Linux／macOS／Windows | 32 | 硬體讀數、代理自己看管模型服務（帶起來、掛了重開、停掉、代理重開後認回、起不來停在失敗） |
 | `test/e2e_install.py` | 裝好的機器 | 16 | 經網頁 API 走完：登入 → 確認架構 → 推薦 → 裝推理引擎 → 下載模型 → 換上 → 問一句話 → 停掉 |
-| `console/test_sd.py` | 任何機器 | 66 | 畫圖與影片：挑檔與量化、元件跟著主體、三種記憶體架構的准入與 `--max-vram`、中國來源（含文字編碼器與 VAE）、`sd-cli` 參數、進度解析、共用檔刪除、看門狗中止、啟動失敗不卡住、macOS／Windows 預編譯版挑檔 |
+| `agent/test_engine_pins.py` | 任何機器 | 37 | 推理引擎固定版本：隨附清單每一種都齊、格式檢查擋得住的、線上與隨附的取用順序、Windows顯示卡與驅動的退版順序、清單沒有時改用官方最新版、兩個下載來源（備份不在或內容不對改官方）、Linux編譯釘版本 |
+| `console/test_sd.py` | 任何機器 | 69 | 畫圖與影片：挑檔與量化、元件跟著主體、三種記憶體架構的准入與`--max-vram`、中國來源（含文字編碼器與VAE）、`sd-cli`參數、進度解析、共用檔刪除、看門狗中止、啟動失敗不卡住、macOS／Windows預編譯版挑檔 |
 | `agent/test_platform.py` 裡的匯入、搜尋、思考模式 | 三個系統 | 12 | 分塊、續傳位置、同名不覆蓋、不是 GGUF 刪掉、路徑穿越；搜尋字元；新舊版思考模式旗標 |
 | `console/test_recommend.py` | 任何機器 | 77 | 推薦：容量、等級、速度、挑量化、與代理同一條公式（KV、自動分層層數、資料夾名）、GGUF 張量剖析、中國來源標示、推薦清單增改刪 |
 | `console/test_branding.py` | 任何 Linux | 49 | 客戶品牌：名稱驗證、Logo 只認 PNG／JPEG／WebP 檔頭（SVG、偽裝檔、超大檔被擋）、未登入、權限 0600、稽核不記圖檔、頁尾寫死 |
