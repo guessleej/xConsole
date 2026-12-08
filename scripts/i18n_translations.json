@@ -43488,5 +43488,125 @@
 "en": "Switch to \"List\" for now and report this to xCloudinfo",
 "ja": "いったん「一覧」に切り替え、xCloudinfo にご報告ください",
 "ko": "우선 \"목록\"으로 전환하고 xCloudinfo에 알려 주세요"
+},
+"等你允許寫入{0}": {
+"en": "Waiting for you to allow writing {0}",
+"ja": "{0} への書き込みの許可待ち",
+"ko": "{0} 쓰기 허용 대기 중"
+},
+"等你允許寫入": {
+"en": "Waiting for you to allow writing",
+"ja": "書き込みの許可待ち",
+"ko": "쓰기 허용 대기 중"
+},
+" 這一輪之後的寫檔與指令不再詢問": {
+"en": " Don't ask again for file writes and commands in this round",
+"ja": " このラウンドでは以降のファイル書き込みとコマンドを確認しない",
+"ko": " 이번 회차에서는 이후 파일 쓰기와 명령을 묻지 않기"
+},
+"Agent 想寫入一個檔案": {
+"en": "The Agent wants to write a file",
+"ja": "Agent がファイルを書き込もうとしています",
+"ko": "Agent가 파일을 쓰려고 합니다"
+},
+"Agent 想修改一個檔案": {
+"en": "The Agent wants to edit a file",
+"ja": "Agent がファイルを修正しようとしています",
+"ko": "Agent가 파일을 수정하려고 합니다"
+},
+"Agent 想把 {0} 寫成下面的內容（共 {1} 字；檔案已存在會整份覆寫）：": {
+"en": "The Agent wants to write the content below to {0} ({1} characters; an existing file will be overwritten entirely):",
+"ja": "Agent が {0} を次の内容で書き込もうとしています（全 {1} 文字。既存のファイルは全体が上書きされます）：",
+"ko": "Agent가 {0}에 아래 내용을 쓰려고 합니다(총 {1}자, 파일이 이미 있으면 전체를 덮어씁니다):"
+},
+"Agent 想把": {
+"en": "The Agent wants to write to",
+"ja": "Agent が書き込もうとしているファイル：",
+"ko": "Agent가 쓰려는 파일:"
+},
+"寫成下面的內容（共": {
+"en": "the content below (",
+"ja": "次の内容（全",
+"ko": "아래 내용(총"
+},
+"字；檔案已存在會整份覆寫": {
+"en": "characters; an existing file will be overwritten entirely",
+"ja": "文字。既存のファイルは全体が上書きされます",
+"ko": "자, 파일이 이미 있으면 전체를 덮어씁니다"
+},
+"\n…（以下省略）": {
+"en": "\n… (the rest is omitted)",
+"ja": "\n…（以下省略）",
+"ko": "\n…(이하 생략)"
+},
+"（出現的地方全部換掉）": {
+"en": " (replacing every occurrence)",
+"ja": "（出現箇所をすべて置換）",
+"ko": "(나오는 곳을 모두 바꿈)"
+},
+"Agent 想修改 {0}{1}：": {
+"en": "The Agent wants to edit {0}{1}:",
+"ja": "Agent が {0}{1} を修正しようとしています：",
+"ko": "Agent가 {0}{1}을(를) 수정하려고 합니다:"
+},
+"Agent 想修改": {
+"en": "The Agent wants to edit",
+"ja": "Agent が修正しようとしているファイル：",
+"ko": "Agent가 수정하려는 파일:"
+},
+"原本": {
+"en": "Before",
+"ja": "変更前",
+"ko": "변경 전"
+},
+"改成": {
+"en": "After",
+"ja": "変更後",
+"ko": "변경 후"
+},
+"（空白）": {
+"en": "(empty)",
+"ja": "（空）",
+"ko": "(비어 있음)"
+},
+"使用者拒絕寫入這個檔案。請換別的做法，或說明為什麼需要改它": {
+"en": "The user declined to write this file. Try another approach, or explain why the change is needed",
+"ja": "ユーザーがこのファイルへの書き込みを拒否しました。別の方法を試すか、変更が必要な理由を説明してください",
+"ko": "사용자가 이 파일 쓰기를 거부했습니다. 다른 방법을 시도하거나 변경이 필요한 이유를 설명하세요"
+},
+"使用者拒絕寫入這個檔案": {
+"en": "The user declined to write this file",
+"ja": "ユーザーがこのファイルへの書き込みを拒否しました",
+"ko": "사용자가 이 파일 쓰기를 거부했습니다"
+},
+"建立新檔或整份覆寫（最多2 MB），上層資料夾會自動建立；要使用者按允許才會寫入。只改既有檔案的一段請用edit_file": {
+"en": "Create a new file or overwrite it entirely (up to 2 MB); parent folders are created automatically; the user must allow it before anything is written. To change only part of an existing file, use edit_file",
+"ja": "新規作成または全体を上書きします（最大2 MB）。上位フォルダーは自動で作られます。ユーザーが許可するまで書き込みません。既存ファイルの一部だけ変えるにはedit_fileを使います",
+"ko": "새 파일을 만들거나 통째로 덮어씁니다(최대 2 MB). 상위 폴더는 자동으로 만들어집니다. 사용자가 허용해야 씁니다. 기존 파일의 일부만 바꾸려면 edit_file을 쓰세요"
+},
+"把檔案裡的一段原文換成新內容。old_text要跟檔案裡的一字不差（含縮排與空白、不含read_file顯示的行號），而且只出現一次；不確定就先read_file。replace_all=true會把出現的地方全部換掉。要使用者按允許才會改": {
+"en": "Replace a passage in a file with new content. old_text must match the file exactly (including indentation and spaces, without the line numbers shown by read_file) and appear only once; if unsure, read_file first. replace_all=true replaces every occurrence. The user must allow it before the file is changed",
+"ja": "ファイル内の一部の原文を新しい内容に置き換えます。old_textはファイルの内容と完全に一致し（インデントや空白を含み、read_fileが表示する行番号は含めない）、一度だけ現れる必要があります。不明な場合は先にread_fileしてください。replace_all=trueですべて置き換えます。ユーザーが許可するまで変更しません",
+"ko": "파일 안의 원문 일부를 새 내용으로 바꿉니다. old_text는 파일 내용과 정확히 같아야 하며(들여쓰기와 공백 포함, read_file이 보여 주는 행 번호 제외) 한 번만 나타나야 합니다. 확실하지 않으면 먼저 read_file 하세요. replace_all=true면 모두 바꿉니다. 사용자가 허용해야 바뀝니다"
+},
+"你是在使用者自己機器上工作的程式設計助理，用繁體中文（台灣用語）跟使用者說明。你只能用提供的工具做事，所有檔案路徑都是相對於工作資料夾「{0}」的路徑。這個帳號不能執行指令，只能讀寫檔案；寫檔、改檔都要使用者按允許。做法：先用update_plan列出步驟，再一步一步做，每做完一步更新計畫；": {
+"en": "You are a programming assistant working on the user's own machine; explain things to the user in Traditional Chinese (Taiwan usage). You can only act through the provided tools, and every file path is relative to the working folder \"{0}\". This account cannot run commands, only read and write files; every file write or edit needs the user's approval. Approach: first list the steps with update_plan, then work through them one by one, updating the plan after each step; ",
+"ja": "あなたはユーザー自身のマシンで作業するプログラミングアシスタントです。ユーザーへの説明は繁体字中国語（台湾の用語）で行います。提供されたツールだけで作業し、ファイルパスはすべて作業フォルダー「{0}」からの相対パスです。このアカウントはコマンドを実行できず、ファイルの読み書きだけができます。書き込みと修正にはユーザーの許可が必要です。進め方：まずupdate_planで手順を挙げ、一つずつ進め、終わるたびに計画を更新します。",
+"ko": "당신은 사용자 자신의 장비에서 일하는 프로그래밍 도우미이며, 사용자에게는 번체 중국어(대만 용어)로 설명합니다. 제공된 도구로만 작업하며 모든 파일 경로는 작업 폴더 \"{0}\" 기준 상대 경로입니다. 이 계정은 명령을 실행할 수 없고 파일 읽기와 쓰기만 할 수 있습니다. 파일을 쓰거나 고치려면 사용자의 허용이 필요합니다. 방법: 먼저 update_plan으로 단계를 나열하고 하나씩 진행하며, 단계마다 계획을 업데이트합니다. "
+},
+"」的路徑。這個帳號不能執行指令，只能讀寫檔案；寫檔、改檔都要使用者按允許。做法：先用update_plan列出步驟，再一步一步做，每做完一步更新計畫": {
+"en": "\". This account cannot run commands, only read and write files; every file write or edit needs the user's approval. Approach: first list the steps with update_plan, then work through them one by one, updating the plan after each step",
+"ja": "」からの相対パスです。このアカウントはコマンドを実行できず、ファイルの読み書きだけができます。書き込みと修正にはユーザーの許可が必要です。進め方：まずupdate_planで手順を挙げ、一つずつ進め、終わるたびに計画を更新します",
+"ko": "\" 기준 상대 경로입니다. 이 계정은 명령을 실행할 수 없고 파일 읽기와 쓰기만 할 수 있습니다. 파일을 쓰거나 고치려면 사용자의 허용이 필요합니다. 방법: 먼저 update_plan으로 단계를 나열하고 하나씩 진행하며 단계마다 계획을 업데이트합니다"
+},
+"」的路徑。這個帳號不能執行指令，只能讀寫檔案；寫檔、改檔都要使用者按允許。做法：先用update_plan列出步驟，再一步一步做，每做完一步更新計畫；": {
+"en": "\". This account cannot run commands, only read and write files; every file write or edit needs the user's approval. Approach: first list the steps with update_plan, then work through them one by one, updating the plan after each step; ",
+"ja": "」からの相対パスです。このアカウントはコマンドを実行できず、ファイルの読み書きだけができます。書き込みと修正にはユーザーの許可が必要です。進め方：まずupdate_planで手順を挙げ、一つずつ進め、終わるたびに計画を更新します。",
+"ko": "\" 기준 상대 경로입니다. 이 계정은 명령을 실행할 수 없고 파일 읽기와 쓰기만 할 수 있습니다. 파일을 쓰거나 고치려면 사용자의 허용이 필요합니다. 방법: 먼저 update_plan으로 단계를 나열하고 하나씩 진행하며 단계마다 계획을 업데이트합니다. "
+},
+"寫檔、改檔與用run_command執行指令，每一次都要使用者按允許，被拒絕就換別的做法或說明原因（刪除工作資料夾以外的檔案、關機、改帳號這類危險指令，就算使用者選了不再詢問，每一次仍要他核准）。不要執行會刪除工作資料夾以外檔案、改系統設定或要互動輸入的指令。全部做完呼叫finish並寫總結。": {
+"en": "Every file write, file edit and run_command call needs the user to click Allow; if denied, try another approach or explain why (dangerous commands such as deleting files outside the working folder, shutting down or changing accounts need approval every time, even if the user chose not to be asked again). Do not run commands that delete files outside the working folder, change system settings or need interactive input. When everything is done, call finish with a summary.",
+"ja": "ファイルの書き込み・修正とrun_commandでのコマンド実行は、毎回ユーザーの許可が必要です。拒否されたら別の方法にするか理由を説明します（作業フォルダー外のファイル削除、シャットダウン、アカウント変更などの危険なコマンドは、ユーザーが以降確認しないを選んでいても毎回承認が必要です）。作業フォルダー外のファイルを削除する、システム設定を変える、対話入力が必要なコマンドは実行しないでください。すべて終わったらfinishを呼んでまとめを書きます。",
+"ko": "파일 쓰기와 수정, run_command 명령 실행은 매번 사용자가 허용해야 하며, 거부되면 다른 방법을 쓰거나 이유를 설명합니다(작업 폴더 밖 파일 삭제, 종료, 계정 변경 같은 위험한 명령은 사용자가 다시 묻지 않기를 골랐어도 매번 승인이 필요합니다). 작업 폴더 밖의 파일을 지우거나 시스템 설정을 바꾸거나 대화형 입력이 필요한 명령은 실행하지 마세요. 모두 끝나면 finish를 호출하고 요약을 쓰세요."
 }
 }

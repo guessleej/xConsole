@@ -244,6 +244,13 @@ def main():
             if t["state"] != "running":
                 break
             time.sleep(0.2)
+        check("  寫檔前停下來等核准", t["state"] == "waiting_approval" and t["pending"]["tool"] == "write_file", t.get("error"))
+        call(f"/api/agent/tasks/{t['id']}/approve", {"allow": True})
+        for _ in range(150):
+            st, t, _ = call(f"/api/agent/tasks/{t['id']}")
+            if t["state"] == "waiting_approval" and t["pending"]["tool"] == "run_command" or t["state"] not in ("running", "waiting_approval"):
+                break
+            time.sleep(0.2)
         check("  執行指令前停下來等核准", t["state"] == "waiting_approval", t.get("error"))
         call(f"/api/agent/tasks/{t['id']}/approve", {"allow": True})
         for _ in range(150):
