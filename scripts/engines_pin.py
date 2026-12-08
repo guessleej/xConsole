@@ -1,0 +1,170 @@
+"""推理引擎的固定版本清單（agent/engines.json）：產生、備份到 xConsole 自己的正式版、每天檢查。
+
+    python3 scripts/engines_pin.py bump [--llama b13065] [--sd master-1204-682da3a]
+        挑官方最新一版「每一種都齊」的正式版（或指定的版本），寫進清單。
+    python3 scripts/engines_pin.py mirror
+        把清單裡每個檔從官方下載、核對 sha256，附到 xConsole 的 engines-<引擎>-<版本> 預先發行版（不會變成最新版）。
+    python3 scripts/engines_pin.py check
+        清單格式、備份齊不齊、官方最新版還認不認得出每一種；有任何一項不對就結束碼 1。
+
+要用 gh（GH_TOKEN 或已登入）。代理端怎麼用這份清單見 agent/xconsole_agent.py 的 resolve_prebuilt。
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "agent"))
+import xconsole_agent as A  # noqa: E402
+
+PIN = os.path.join(ROOT, "agent", "engines.json")
+REPO = os.environ.get("GITHUB_REPOSITORY", A.XC_REPO)
+
+
+def gh(*args, check=True):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    if check and r.returncode:
+        raise RuntimeError(f"gh {' '.join(args[:3])}… 失敗：{r.stderr.strip()[:300]}")
+    return r
+
+
+def gh_json(path):
+    return json.loads(gh("api", path).stdout)
+
+
+def upstream(kind):
+    return A.ENGINES[kind]["repo"].split("github.com/", 1)[1]
+
+
+def full_set(kind, rels):
+    """這幾版裡第一個每一種都齊的：(版本, {變體: (主檔, 執行階段檔)})；沒有就 (None, 缺哪些)。"""
+    missing = []
+    for rel in rels:
+        got = {}
+        for variant, extra in A.PREBUILT_ALL[kind]:
+            tag, a, x = A.pick_release([rel], variant, extra, kind)
+            if tag:
+                got[variant] = (a, x)
+        if len(got) == len(A.PREBUILT_ALL[kind]):
+            return rel["tag_name"], got
+        if not missing:
+            missing = [v for v, _ in A.PREBUILT_ALL[kind] if v not in got]
+    return None, missing
+
+
+def entry(a):
+    return {"name": a["name"], "size": a["size"], "sha256": a["digest"].split(":", 1)[1]}
+
+
+def bump(want):
+    pins = {"version": time.strftime("%Y.%m.%d", time.gmtime(time.time() + 8 * 3600))}
+    for kind in A.ENGINES:
+        rels = [gh_json(f"repos/{upstream(kind)}/releases/tags/{want[kind]}")] if want.get(kind) \
+            else gh_json(A.ENGINES[kind]["gh"].lstrip("/"))
+        tag, got = full_set(kind, rels)
+        if not tag:
+            raise SystemExit(f"{kind}：官方最近幾版沒有一版每一種都齊（缺 {', '.join(got)}）")
+        pins[kind] = {"tag": tag, "commit": gh_json(f"repos/{upstream(kind)}/commits/{tag}")["sha"], "mirror": f"engines-{kind}-{tag}",
+                      "variants": {v: {"main": entry(a), "extra": entry(x) if x else None} for v, (a, x) in got.items()}}
+        print(f"{kind}：{tag}")
+    if not A.check_pins(pins):
+        raise SystemExit("產生的清單沒通過格式檢查")
+    with open(PIN, "w", encoding="utf-8") as fh:
+        json.dump(pins, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+
+
+def files(p):
+    seen = {}
+    for pair in p["variants"].values():
+        for f in [pair["main"]] + ([pair["extra"]] if pair.get("extra") else []):
+            seen[f["name"]] = f
+    return list(seen.values())
+
+
+def mirror_assets(p):
+    r = gh("api", f"repos/{REPO}/releases/tags/{p['mirror']}", check=False)
+    return {a["name"]: a for a in json.loads(r.stdout).get("assets", [])} if r.returncode == 0 else None
+
+
+def mirror():
+    pins = load()
+    for kind in A.ENGINES:
+        p = pins[kind]
+        have = mirror_assets(p)
+        if have is None:
+            gh("release", "create", p["mirror"], "-R", REPO, "--target", "main", "--prerelease", "--latest=false",
+               "--title", f"推理引擎備份：{A.ENGINES[kind]['name']} {p['tag']}",
+               "--notes", f"{A.ENGINES[kind]['name']} 官方預編譯版 {p['tag']} 的原檔備份（未經修改，sha256 與官方相同），"
+                          f"供 xConsole 安裝推理引擎時使用。來源：{A.ENGINES[kind]['repo']}/releases/tag/{p['tag']}。"
+                          "授權依原專案（MIT）；cudart 開頭的檔是 NVIDIA CUDA 執行階段，依 NVIDIA 的授權條款散布。")
+            have = {}
+        for f in files(p):
+            a = have.get(f["name"])
+            if a and a.get("digest") == "sha256:" + f["sha256"]:
+                continue
+            if a:
+                gh("release", "delete-asset", p["mirror"], f["name"], "-R", REPO, "-y")
+            with tempfile.TemporaryDirectory(dir=os.environ.get("RUNNER_TEMP")) as d:
+                path = os.path.join(d, f["name"])
+                url = f"{A.ENGINES[kind]['repo']}/releases/download/{p['tag']}/{f['name']}"
+                h = hashlib.sha256()
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "xconsole-ci"}), timeout=120) as r, \
+                        open(path, "wb") as fh:
+                    for chunk in iter(lambda: r.read(1 << 20), b""):
+                        h.update(chunk)
+                        fh.write(chunk)
+                if h.hexdigest() != f["sha256"]:
+                    raise SystemExit(f"{f['name']} 的 sha256 跟清單不一樣，不上傳")
+                gh("release", "upload", p["mirror"], path, "-R", REPO)
+            print(f"已備份 {f['name']}（{f['size'] >> 20} MB）")
+
+
+def load():
+    with open(PIN, encoding="utf-8") as fh:
+        pins = A.check_pins(json.load(fh))
+    if not pins or set(A.ENGINES) - set(pins):
+        raise SystemExit("agent/engines.json 格式不對或缺引擎")
+    return pins
+
+
+def check():
+    pins = load()
+    bad = []
+    for kind in A.ENGINES:
+        p = pins[kind]
+        lack = [v for v, _ in A.PREBUILT_ALL[kind] if v not in p["variants"]]
+        if lack:
+            bad.append(f"{kind}：清單缺 {', '.join(lack)}")
+        have = mirror_assets(p)
+        if have is None:
+            bad.append(f"{kind}：xConsole 上沒有 {p['mirror']} 這個備份")
+        else:
+            off = [f["name"] for f in files(p) if (have.get(f["name"]) or {}).get("digest") != "sha256:" + f["sha256"]]
+            if off:
+                bad.append(f"{kind}：備份缺檔或內容不對：{', '.join(off)}")
+        tag, got = full_set(kind, gh_json(A.ENGINES[kind]["gh"].lstrip("/")))
+        if not tag:
+            bad.append(f"{kind}：官方最近幾版認不出 {', '.join(got)}（官方可能改了檔名，要更新 PREBUILT_ALL 或 pick_release）")
+        print(f"{kind}：固定在 {p['tag']}，官方最近一版每一種都齊的是 {tag or '（沒有）'}")
+    for b in bad:
+        print("問題：" + b)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "bump":
+        args = sys.argv[2:]
+        bump({k.lstrip("-"): v for k, v in zip(args[::2], args[1::2])})
+    elif cmd == "mirror":
+        mirror()
+    elif cmd == "check":
+        check()
+    else:
+        raise SystemExit(__doc__)

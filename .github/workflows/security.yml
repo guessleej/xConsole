@@ -162,6 +162,8 @@ jobs:
         run: cd console && python test_lipsync.py
       - name: 對口型執行端（分段數、尺寸檔位、裁切、常駐規劃、GGUF讀檔與反量化）
         run: cd agent && python test_lipsync_runner.py
+      - name: 推理引擎固定版本（清單格式、線上與隨附、照順序退版、兩個下載來源、Linux編譯釘版本）
+        run: cd agent && python test_engine_pins.py
       - name: 生字探測與載入診斷（清單回得來但生不出字、不引警告行、搬進 GPU 的進度與逾時）
         run: cd agent && python test_health.py
       - name: 其他模型資料夾（LM Studio、C:\models）

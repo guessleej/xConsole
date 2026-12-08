@@ -24,6 +24,7 @@ PUT="$HERE/VERSION" DST="/home/xcloud/xconsole/VERSION" bash "$XS" "$HOST_ALIAS"
 # 「加一台機器」的安裝指令從主控台下載代理程式：放一份在主控台旁邊
 bash "$XS" "$HOST_ALIAS" 'mkdir -p $HOME/xconsole/agent'
 PUT="$HERE/agent/xconsole_agent.py" DST="/home/xcloud/xconsole/agent/xconsole_agent.py" bash "$XS" "$HOST_ALIAS" --scp
+PUT="$HERE/agent/engines.json" DST="/home/xcloud/xconsole/agent/engines.json" bash "$XS" "$HOST_ALIAS" --scp
 # 對口型的執行端：代理是單檔發佈，產生時由主控台從這裡帶過去
 PUT="$HERE/agent/lipsync_runner.py" DST="/home/xcloud/xconsole/agent/lipsync_runner.py" bash "$XS" "$HOST_ALIAS" --scp
 

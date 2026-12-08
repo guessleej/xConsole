@@ -1,0 +1,67 @@
+# 推理引擎的固定版本（agent/engines.json）：
+# - 清單一改進 main，就把裡面每個檔從官方下載、核對 sha256，附到 xConsole 的 engines-<引擎>-<版本> 預先發行版；
+#   各機安裝引擎時先從這份備份下載，官方刪檔、改名都不影響。
+# - 每天檢查一次：備份齊不齊、官方最新版還認不認得出每一種。官方改了檔名會在這裡先變紅，不會等客戶按了才發現。
+# - 每週一挑官方最新一版每一種都齊的，推一個分支並開 issue 附上開 PR 的連結（這個儲存庫不讓 Actions 開 PR），
+#   由人開 PR、三平台安裝驗收過了才合併。
+name: engines
+on:
+  push:
+    branches: [main]
+    paths: [agent/engines.json]
+  schedule:
+    - cron: "0 18 * * *"            # 台北 02:00
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 挑官方最新版推一個更新固定版本的分支
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: engines
+  cancel-in-progress: false
+jobs:
+  engines:
+    runs-on: [self-hosted, xconsole-ci]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 自建 runner 沒有 gh：裝到這次的暫存目錄（核對官方 checksum）
+        env:
+          GH_VERSION: 2.103.3
+        run: |
+          command -v gh >/dev/null && exit 0
+          base=https://github.com/cli/cli/releases/download/v${GH_VERSION}
+          f=gh_${GH_VERSION}_linux_amd64.tar.gz
+          cd "$RUNNER_TEMP" && curl -sSfLO "$base/$f"
+          curl -sSfL "$base/gh_${GH_VERSION}_checksums.txt" | grep " $f\$" | sha256sum -c -
+          tar xzf "$f" && mkdir -p bin && mv "gh_${GH_VERSION}_linux_amd64/bin/gh" bin/ && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: 備份清單裡的每個檔（已經在的跳過）
+        if: github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/engines_pin.py mirror
+      - name: 檢查備份與官方最新版
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/engines_pin.py check
+      - name: 每週一推更新固定版本的分支
+        if: (github.event_name == 'schedule' && always()) || (github.event_name == 'workflow_dispatch' && inputs.bump)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "${{ github.event_name }}" = schedule ] && [ "$(TZ=Asia/Taipei date +%u)" != 1 ] && exit 0
+          python3 scripts/engines_pin.py bump
+          git diff --quiet agent/engines.json && { echo "已經是官方最新版，不用更新"; exit 0; }
+          tag=$(python3 -c "import json;d=json.load(open('agent/engines.json'));print(d['llama']['tag']+'-'+d['sd']['tag'])")
+          br="chore/engines-$tag"
+          git ls-remote --exit-code --heads origin "$br" >/dev/null && { echo "$br 已經推過"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$br" && git commit -qam "推理引擎固定版本更新到 $tag" && git push -q origin "$br"
+          gh issue create --title "推理引擎固定版本可以更新到 $tag" --body "官方有新版，每一種都齊。分支 $br 已經改好清單：
+          https://github.com/${{ github.repository }}/compare/main...$br?expand=1
+          開 PR、三平台安裝驗收全綠再合併；合併後 engines 工作流程會自動把新版的檔備份到 xConsole 的正式版。"
