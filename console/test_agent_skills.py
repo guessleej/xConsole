@@ -143,6 +143,8 @@ def wait(tid, states=("done", "failed", "stopped"), sec=30):
         _, t = ADMIN.req("GET", f"/api/agent/tasks/{tid}")
         if t.get("state") in states:
             return t
+        if t.get("state") == "waiting_approval" and (t.get("pending") or {}).get("tool") in ("write_file", "edit_file"):
+            ADMIN.req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True})       # 這段不是在測允許：寫檔照使用者按允許的方式放行
         time.sleep(0.05)
     return t
 

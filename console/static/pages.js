@@ -1916,7 +1916,7 @@ async function viewAgent() {
   let clockAt = 0;
   const liveText = (t) => {
     const lv = t.live || {};
-    if (t.state === "waiting_approval" || lv.phase === "approval") return lv.label ? `等你允許呼叫${lv.label}` : "等你允許執行指令";
+    if (t.state === "waiting_approval" || lv.phase === "approval") return lv.write ? `等你允許寫入${lv.write}` : lv.label ? `等你允許呼叫${lv.label}` : "等你允許執行指令";
     const p = lv.path || "";
     if (lv.phase === "writing") return `${lv.tool === "edit_file" ? "正在準備修改" : "正在寫"}${p}（已產生${fmtBytes(lv.bytes || 0)}）`;
     if (lv.phase === "calling") return lv.tool === "run_command" ? "正在準備要執行的指令" : lv.tool === "update_plan" ? "正在更新計畫"
@@ -2017,11 +2017,15 @@ async function viewAgent() {
 
   const askApprove = (t) => {
     if (t.pending.tool === "mcp") { askMcp(t); return; }
-    const d = el("div");
-    d.appendChild(el("p", "small", `Agent 想在 ~/xconsole-agent/${t.folder} 裡執行這條指令，請確認它是安全的再允許：`));
-    const pre = el("pre", "mono code-pre");
-    pre.textContent = t.pending.command;
-    d.appendChild(pre);
+    const p = t.pending;
+    const write = p.tool === "write_file" || p.tool === "edit_file";
+    const d = write ? writeAskBody(t.folder, p) : el("div");
+    if (!write) {
+      d.appendChild(el("p", "small", `Agent 想在 ~/xconsole-agent/${t.folder} 裡執行這條指令，請確認它是安全的再允許：`));
+      const pre = el("pre", "mono code-pre");
+      pre.textContent = p.command;
+      d.appendChild(pre);
+    }
     if (t.pending.why) d.appendChild(el("p", "small muted", t.pending.why));
     const floor = t.pending.floor;
     const cb = el("input");
@@ -2029,10 +2033,12 @@ async function viewAgent() {
     if (floor) d.appendChild(el("p", "floor-warn", `危險操作：每次都要你核准（${floor}）`));
     else {
       const r = el("label", "check-row");
-      r.append(cb, document.createTextNode(" 這一輪之後的指令不再詢問"));
+      r.append(cb, document.createTextNode(" 這一輪之後的寫檔與指令不再詢問"));
       d.appendChild(r);
     }
-    const ov = modal({ title: floor ? "Agent 想執行一條危險指令" : "Agent 想執行一條指令", bodyNode: d, hasInput: true });
+    const title = floor ? "Agent 想執行一條危險指令" : p.tool === "write_file" ? "Agent 想寫入一個檔案"
+      : p.tool === "edit_file" ? "Agent 想修改一個檔案" : "Agent 想執行一條指令";
+    const ov = modal({ title, bodyNode: d, hasInput: true });
     const answer = async (allow) => {
       ov.remove();
       try { await api(`/api/agent/tasks/${t.id}/approve`, { method: "POST", body: { allow, always: allow && !floor && cb.checked } }); }
@@ -2126,6 +2132,27 @@ async function viewAgent() {
 
   controls();
   if (cur) watch(cur.id, true); else { empty(); drawSide(null); refreshTree(); }
+}
+
+// 寫檔、改檔的允許視窗：哪個檔、寫什麼（整份只給開頭一段預覽）
+function writeAskBody(folder, p) {
+  const d = el("div");
+  const where = `~/xconsole-agent/${folder}/${p.path}`;
+  if (p.tool === "write_file") {
+    d.appendChild(el("p", "small", `Agent 想把 ${where} 寫成下面的內容（共 ${p.chars.toLocaleString()} 字；檔案已存在會整份覆寫）：`));
+    const pre = el("pre", "mono code-pre");
+    pre.textContent = p.preview + (p.chars > p.preview.length ? "\n…（以下省略）" : "");
+    d.appendChild(pre);
+    return d;
+  }
+  d.appendChild(el("p", "small", `Agent 想修改 ${where}${p.replace_all ? "（出現的地方全部換掉）" : ""}：`));
+  [["原本", p.old], ["改成", p.new]].forEach(([k, v]) => {
+    d.appendChild(el("div", "small muted", k));
+    const pre = el("pre", "mono code-pre");
+    pre.textContent = v || "（空白）";
+    d.appendChild(pre);
+  });
+  return d;
 }
 
 const TASK_STATE = { running: "進行中", waiting_approval: "等你允許", done: "完成", failed: "失敗", stopped: "已停止", interrupted: "已中斷" };
