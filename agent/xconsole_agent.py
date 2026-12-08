@@ -6635,9 +6635,16 @@ def cuda_host_gcc(nvcc, cxx=None):
     cc, cpp = shutil.which(f"gcc-{want}"), shutil.which(f"g++-{want}")
     return (cc, cpp, want, have) if cc and cpp else (None, None, want, have)
 
+VULKAN_APT = "libvulkan-dev glslc spirv-headers"
+
+
 def _vulkan_ready():
-    """編 Vulkan 版要的東西：著色器編譯器 glslc 與 Vulkan 標頭（libvulkan-dev）。"""
-    return bool(shutil.which("glslc")) and any(os.path.exists(p) for p in ("/usr/include/vulkan/vulkan.h", "/usr/local/include/vulkan/vulkan.h"))
+    """編 Vulkan 版要的東西：著色器編譯器 glslc、Vulkan 標頭（libvulkan-dev）與 SPIRV-Headers 的 CMake 設定檔（spirv-headers）。"""
+    return (bool(shutil.which("glslc"))
+            and any(os.path.exists(p) for p in ("/usr/include/vulkan/vulkan.h", "/usr/local/include/vulkan/vulkan.h"))
+            and any(glob.glob(p) for p in ("/usr/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake",
+                                           "/usr/lib/*/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake",
+                                           "/usr/local/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake")))
 
 
 def build_prereqs(kind="llama"):
@@ -6692,14 +6699,14 @@ def build_prereqs(kind="llama"):
             notes.append("有 AMD 顯示卡但沒有 ROCm（hipcc），改用 Vulkan 編（比 ROCm 慢一些）。要更快請 IT 安裝 ROCm")
         else:
             notes.append("有 AMD 顯示卡但沒有 ROCm（hipcc），會編成只用 CPU。要用 GPU 請 IT 安裝 ROCm，"
-                         "或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install libvulkan-dev glslc")
+                         f"或安裝 Vulkan 開發套件改用 Vulkan：sudo apt install {VULKAN_APT}")
     elif probe_intel_sysfs():
         if _vulkan_ready():
             backend, flags = "vulkan", [eng["vulkan"]]
             notes.append("Intel 顯示卡，用 Vulkan 編")
         else:
             notes.append("有 Intel 顯示卡但沒有 Vulkan 開發套件，會編成只用 CPU。要用 GPU 請 IT 執行："
-                         "sudo apt install libvulkan-dev glslc mesa-vulkan-drivers")
+                         f"sudo apt install {VULKAN_APT} mesa-vulkan-drivers")
     else:
         notes.append("沒有偵測到 GPU，編成只用 CPU")
     return {"tools": tools, "missing": missing, "apt": ("sudo apt install " + " ".join(missing)) if missing else "",

@@ -94,7 +94,7 @@
 9. **對話附件**：`POST /api/extract {name, b64}` → `{text, chars, truncated, pages}`；上限 15 MB、抽出最多 20 萬字。
 10. **畫圖參數**：`POST /api/node/{n}/sd/generate` 多 `count`（1～4，只限畫圖）、`init_image`（data URL，PNG／JPEG／WebP，4 MB 內）、
     `strength`（0.05～1，只限畫圖）。一次多張的產出用 `GET .../sd/jobs/{id}/output/{i}` 取第 i 張，參考圖用 `.../init`。
-11. **機器偵測**：Linux 的 Intel 顯示卡（sysfs vendor 0x8086）用 Vulkan 編譯（缺 `libvulkan-dev glslc` 時講清楚要裝什麼）；
+11. **機器偵測**：Linux 的 Intel 顯示卡（sysfs vendor 0x8086）用 Vulkan 編譯（缺 `libvulkan-dev glslc spirv-headers` 時講清楚要裝什麼）；
     存放區是不是機械硬碟：Linux 讀 `queue/rotational`、macOS 讀 `diskutil` 的 SolidState、Windows 讀 `Get-PhysicalDisk` 的 MediaType。
 12. **對話紀錄**（每個人只看得到自己的；內容與附圖 AES-256-GCM 加密落地；每人最多 500 則，超過刪最舊的）：
     `GET /api/chats?q=` → `{items: [{id, title, target, n_msgs, created, updated, snippet?}], limit}`（`q` 搜標題與內容，命中內容時帶 `snippet`）；

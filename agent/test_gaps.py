@@ -103,7 +103,7 @@ eq("Intel＋Vulkan 套件齊：用 Vulkan 編", (pre["backend"], pre["flags"]), 
 eq("Intel＋Vulkan：畫圖引擎的旗標", A.build_prereqs("sd")["flags"], ["-DSD_VULKAN=ON"])
 A._vulkan_ready = lambda: False
 pre = A.build_prereqs("llama")
-case("Intel 但缺 Vulkan 套件：編 CPU 版並寫出要 IT 裝什麼", pre["backend"] == "cpu" and any("libvulkan-dev glslc" in n for n in pre["notes"]))
+case("Intel 但缺 Vulkan 套件：編 CPU 版並寫出要 IT 裝什麼", pre["backend"] == "cpu" and any("libvulkan-dev glslc spirv-headers" in n for n in pre["notes"]))
 A.probe_intel_sysfs = lambda base=None: None
 A.probe_amd_sysfs = lambda: [{"id": "0"}]
 A._hipcc = lambda: None
@@ -111,6 +111,31 @@ A._vulkan_ready = lambda: True
 eq("AMD 沒有 ROCm、有 Vulkan：改用 Vulkan", A.build_prereqs("llama")["backend"], "vulkan")
 A.OS = real_os
 for k, v in orig.items():
+    setattr(A, k, v)
+
+
+class FakeFs:
+    """只有 glslc 與 vulkan.h，SPIRV-Headers 看 spirv 決定有沒有。"""
+    spirv = False
+
+    class path:
+        exists = staticmethod(lambda p: p == "/usr/include/vulkan/vulkan.h")
+
+    @staticmethod
+    def glob(p):
+        return [p] if FakeFs.spirv and p.startswith("/usr/share/cmake/SPIRV-Headers/") else []
+
+    @staticmethod
+    def which(x):
+        return "/usr/bin/glslc" if x == "glslc" else None
+
+
+real = {k: getattr(A, k) for k in ("os", "glob", "shutil")}
+A.os, A.glob, A.shutil = FakeFs, FakeFs, FakeFs
+eq("Vulkan：有 glslc 與標頭但沒有 SPIRV-Headers → 還不能編（新版 llama.cpp 設定時會失敗）", A._vulkan_ready(), False)
+FakeFs.spirv = True
+eq("  補裝 spirv-headers 後就能編", A._vulkan_ready(), True)
+for k, v in real.items():
     setattr(A, k, v)
 
 # ---------------------------------------------------------------- 2. 機械硬碟或 SSD
