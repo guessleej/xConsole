@@ -168,6 +168,8 @@ def wait(tid, states, sec=30):
         st, t = req("GET", f"/api/agent/tasks/{tid}")
         if t.get("state") in states:
             return t
+        if t.get("state") == "waiting_approval" and (t.get("pending") or {}).get("tool") in ("write_file", "edit_file"):
+            req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True})       # 這段不是在測允許：寫檔照使用者按允許的方式放行
         time.sleep(0.05)
     return t
 
@@ -285,6 +287,7 @@ def main():
     check("  紀錄裡原文與新內容只記字數，不整段存", shown and shown[0]["args"]["old_text"].endswith("字）"), shown[:1])
     OLD_AGENT.add("/agent/fs/edit")
     tt = x.AGENT_TASKS[t["id"]]
+    tt.always = True                    # 直接呼叫工具，不經允許視窗
     out = x.agent_tool(tt, "edit_file", {"path": "index.html", "old_text": "說明", "new_text": "介紹"})
     check("  舊版代理沒有edit_file：講清楚要改用write_file、請管理者更新", "write_file" in out.get("error", "") and "更新" in out["error"], out)
     OLD_AGENT.discard("/agent/fs/edit")
