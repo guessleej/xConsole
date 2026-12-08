@@ -152,6 +152,8 @@ def wait(tid, states, sec=30):
         st, t = req("GET", f"/api/agent/tasks/{tid}")
         if t.get("state") in states:
             return t
+        if t.get("state") == "waiting_approval" and (t.get("pending") or {}).get("tool") in ("write_file", "edit_file"):
+            req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True})       # 這段不是在測允許：寫檔照使用者按允許的方式放行
         time.sleep(0.1)
     return t
 
@@ -187,6 +189,13 @@ def main():
     st, t = req("POST", "/api/agent/tasks", {"node": "n1", "folder": "網頁", "model": model, "prompt": "做一個首頁"})
     check("建立任務（第三方模型）", st == 200 and t["state"] in ("running", "waiting_approval"), t)
     tid = t["id"]
+    t = wait(tid, ("waiting_approval", "failed", "done"))
+    pend = t.get("pending") or {}
+    check("寫檔前也停在 waiting_approval，pending 帶檔名、字數與內容預覽",
+          t["state"] == "waiting_approval" and pend.get("tool") == "write_file" and pend.get("path") == "index.html"
+          and pend.get("chars") == len("<h1>你好</h1>") and pend.get("preview") == "<h1>你好</h1>", t)
+    check("  還沒按允許之前檔案沒有寫入", not os.path.exists(os.path.join(A.AGENT_ROOT, "網頁", "index.html")))
+    req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True})
     t = wait(tid, ("waiting_approval", "failed", "done"))
     check("執行指令前停在 waiting_approval，pending 帶指令", t["state"] == "waiting_approval" and "out.txt" in (t["pending"] or {}).get("command", ""), t.get("error"))
     check("  還沒按允許之前指令沒有執行", not os.path.exists(os.path.join(A.AGENT_ROOT, "網頁", "out.txt")))
@@ -227,6 +236,32 @@ def main():
     check("  模型收到的工具結果是「使用者拒絕」", "使用者拒絕" in last_tool, last_tool)
     st, out = req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True})
     check("沒有在等核准時按允許 → 409", st == 409)
+
+    # ---- 3b. 拒絕寫檔、改檔：檔案不動，模型收到「使用者拒絕」
+    with open(os.path.join(A.AGENT_ROOT, "網頁", "keep.txt"), "w", encoding="utf-8") as f:
+        f.write("原本")
+    SCRIPT[:] = [say("", call("write_file", path="keep.txt", content="蓋掉")),
+                 say("", call("edit_file", path="keep.txt", old_text="原本", new_text="改過")),
+                 say("好。", call("finish", summary="都被拒絕了"))]
+    REQS.clear()
+    st, t = req("POST", "/api/agent/tasks", {"node": "n1", "folder": "網頁", "model": model, "prompt": "改檔"})
+    tid = t["id"]
+    t = wait(tid, ("waiting_approval",))
+    req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": False})
+    t = wait(tid, ("waiting_approval", "done", "failed"))
+    pend = t.get("pending") or {}
+    check("改檔前也要允許，pending 帶原文與新內容", t["state"] == "waiting_approval" and pend.get("tool") == "edit_file"
+          and pend.get("old") == "原本" and pend.get("new") == "改過", t)
+    req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": False})
+    t = wait(tid, ("done", "failed"))
+    with open(os.path.join(A.AGENT_ROOT, "網頁", "keep.txt"), encoding="utf-8") as f:
+        kept = f.read()
+    check("  拒絕之後檔案沒被動過、任務繼續", t["state"] == "done" and kept == "原本", (t["state"], kept))
+    msgs = [m["content"] for m in REQS[-1]["messages"] if m["role"] == "tool"]
+    check("  模型收到的兩次結果都是「使用者拒絕」", len(msgs) == 2 and all("使用者拒絕" in m for m in msgs), msgs)
+    st, au = req("GET", "/api/admin/audit?limit=300")
+    check("  允許或拒絕寫檔都寫稽核，記下檔名",
+          any(a["action"] == "agent.approve" and a["detail"].get("write") == "keep.txt" and not a["detail"]["allow"] for a in au["items"]))
 
     # ---- 4. always：這個任務之後不再問
     SCRIPT[:] = [say("", call("run_command", command="echo one")),

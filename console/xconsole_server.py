@@ -5131,12 +5131,12 @@ AGENT_TOOLS = [
                                           "start_line": {"type": "integer", "description": "從第幾行開始，預設1"},
                                           "max_lines": {"type": "integer", "description": f"最多讀幾行，預設{AGENT_READ_LINES}"}},
                                           "required": ["path"]}}},
-    {"type": "function", "function": {"name": "write_file", "description": "建立新檔或整份覆寫（最多2 MB），上層資料夾會自動建立；只改既有檔案的一段請用edit_file",
+    {"type": "function", "function": {"name": "write_file", "description": "建立新檔或整份覆寫（最多2 MB），上層資料夾會自動建立；要使用者按允許才會寫入。只改既有檔案的一段請用edit_file",
                                       "parameters": {"type": "object", "properties": {**_PATH_ARG, "content": {"type": "string", "description": "檔案的完整內容"}},
                                                      "required": ["path", "content"]}}},
     {"type": "function", "function": {"name": "edit_file",
                                       "description": "把檔案裡的一段原文換成新內容。old_text要跟檔案裡的一字不差（含縮排與空白、不含read_file顯示的行號），"
-                                                     "而且只出現一次；不確定就先read_file。replace_all=true會把出現的地方全部換掉",
+                                                     "而且只出現一次；不確定就先read_file。replace_all=true會把出現的地方全部換掉。要使用者按允許才會改",
                                       "parameters": {"type": "object", "properties": {
                                           **_PATH_ARG,
                                           "old_text": {"type": "string", "description": "要被換掉的原文"},
@@ -5172,13 +5172,13 @@ def agent_system_prompt(folder, osname, can_exec=True, followup=False, mode="wor
                 "請他自己改，或在追問時把權限換成「工作資料夾」。全部做完呼叫finish並寫總結。" + more)
     if not can_exec:
         return ("你是在使用者自己機器上工作的程式設計助理，用繁體中文（台灣用語）跟使用者說明。"
-                f"你只能用提供的工具做事，所有檔案路徑都是相對於工作資料夾「{folder}」的路徑。這個帳號不能執行指令，只能讀寫檔案。"
+                f"你只能用提供的工具做事，所有檔案路徑都是相對於工作資料夾「{folder}」的路徑。這個帳號不能執行指令，只能讀寫檔案；寫檔、改檔都要使用者按允許。"
                 "做法：先用update_plan列出步驟，再一步一步做，每做完一步更新計畫；" + _FILE_HOW +
                 "需要執行才能驗證的地方，寫清楚使用者要自己執行哪一行。全部做完呼叫finish並寫總結。" + more)
     return ("你是在使用者自己機器上工作的程式設計助理，用繁體中文（台灣用語）跟使用者說明。"
             f"你只能用提供的工具做事，所有檔案路徑都是相對於工作資料夾「{folder}」的路徑；指令在這個資料夾裡用{shell}執行。"
             "做法：先用update_plan列出步驟，再一步一步做，每做完一步更新計畫；" + _FILE_HOW +
-            "用run_command執行指令（每一條都要使用者按允許，被拒絕就換別的做法或說明原因；刪除工作資料夾以外的檔案、關機、改帳號這類危險指令，就算使用者選了不再詢問，每一次仍要他核准）。"
+            "寫檔、改檔與用run_command執行指令，每一次都要使用者按允許，被拒絕就換別的做法或說明原因（刪除工作資料夾以外的檔案、關機、改帳號這類危險指令，就算使用者選了不再詢問，每一次仍要他核准）。"
             "不要執行會刪除工作資料夾以外檔案、改系統設定或要互動輸入的指令。全部做完呼叫finish並寫總結。" + more)
 
 
@@ -6304,12 +6304,16 @@ def _mark_files(t, before, after):
                 t.files[p] = "deleted"
 
 
-def _wait_approval(t, cmd, timeout, gen, floor="", mcp=None):
+def _wait_approval(t, cmd, timeout, gen, floor="", mcp=None, write=None):
     """停在waiting_approval，等有人按允許／拒絕；按停止、超過這一輪的時限或已經換下一輪就不等了。回True＝允許。
     floor＝危險指令的原因：這一次的允許不會變成「之後不再詢問」。
-    mcp＝要呼叫的MCP工具（mcp_ask_view的內容）：「不再詢問」只記這個服務，不影響指令。"""
+    mcp＝要呼叫的MCP工具（mcp_ask_view的內容）：「不再詢問」只記這個服務，不影響指令。
+    write＝要寫入或修改的檔案（_write_ask的內容）：「不再詢問」跟指令共用。"""
     with t.lock:
-        if mcp:
+        if write:
+            t.pending = {"id": secrets.token_hex(4), **write, "asked_at": time.time()}
+            t.live = {"phase": "approval", "since": time.time(), "write": write["path"]}
+        elif mcp:
             t.pending = {"id": secrets.token_hex(4), **mcp, "asked_at": time.time()}
             t.live = {"phase": "approval", "since": time.time(), "label": f"{mcp['server']}・{mcp['mcp_tool']}"}
         else:
@@ -6339,6 +6343,33 @@ def _wait_approval(t, cmd, timeout, gen, floor="", mcp=None):
     elif d.get("always") and not floor:
         t.always = True
     return bool(d.get("allow"))
+
+
+AGENT_ASK_PREVIEW = 4000
+
+
+def _write_ask(name, args):
+    """允許視窗要給人看的寫檔內容：路徑、字數，以及開頭一段（整份可能有2 MB，只放得下預覽）。"""
+    path = str(args.get("path") or "")[:300]
+    if name == "write_file":
+        body = str(args.get("content") or "")
+        return {"tool": name, "path": path, "chars": len(body), "preview": body[:AGENT_ASK_PREVIEW]}
+    return {"tool": name, "path": path, "replace_all": args.get("replace_all") in (True, "true", 1),
+            "old": str(args.get("old_text") or "")[:AGENT_ASK_PREVIEW // 2],
+            "new": str(args.get("new_text") or "")[:AGENT_ASK_PREVIEW // 2]}
+
+
+def _approve_write(t, name, args, gen):
+    """寫檔、改檔前跟指令一樣先問使用者。回None＝可以寫，否則是要回給模型的結果。"""
+    if t.always:
+        return None
+    gen = t.gen if gen is None else gen
+    if _wait_approval(t, "", 0, gen, write=_write_ask(name, args)):
+        return None
+    if t.stop or time.time() > t.deadline or t.gen != gen:
+        return {"error": "任務已停止"}
+    t.add("result", tool=name, ok=False, text="使用者拒絕寫入這個檔案")
+    return {"denied": True, "message": "使用者拒絕寫入這個檔案。請換別的做法，或說明為什麼需要改它"}
 
 
 def _as_int(v, default, lo, hi):
@@ -6479,6 +6510,10 @@ def agent_tool(t, name, args, gen=None):
         return {"files": [r["path"] + ("/" if r["dir"] else "") for r in rows[:400]], "truncated": len(rows) > 400 or out.get("truncated")}
     if name == "read_file":
         return agent_read_tool(t, str(args.get("path") or ""), args.get("start_line"), args.get("max_lines"))
+    if name in ("write_file", "edit_file"):
+        no = _approve_write(t, name, args, gen)
+        if no:
+            return no
     if name == "write_file":
         path, content = str(args.get("path") or ""), args.get("content")
         code, out = call_node(t.node, "/agent/fs/write", "POST", {"folder": t.folder, "path": path, "content": content}, timeout=60)
@@ -6730,7 +6765,7 @@ def agent_run(t):
                 thumb = None if is_text else result.pop("_thumb", None)
                 if not is_text and result.pop("_seen", False) and imgs:
                     shown += imgs
-                if not ((name == "run_command" or name.startswith("mcp__")) and not is_text and result.get("denied")):
+                if not ((name in ("run_command", "write_file", "edit_file") or name.startswith("mcp__")) and not is_text and result.get("denied")):
                     mc = t.mcp_idx.get(name)
                     pic = (imgs or [thumb])[0]
                     big = bool(pic) and len(pic) > MCP_IMG_LOG
@@ -9329,7 +9364,8 @@ class Handler(BaseHTTPRequestHandler):
             if not waiting:
                 return self._json(409, {"error": "這個任務現在沒有在等核准"})
             t.event.set()
-            what = {"mcp": f"{pend.get('server')}・{pend.get('mcp_tool')}"} if pend.get("tool") == "mcp" else {"cmd": mask_secret(cmd)[:300]}
+            what = ({"mcp": f"{pend.get('server')}・{pend.get('mcp_tool')}"} if pend.get("tool") == "mcp"
+                    else {"write": pend.get("path")} if pend.get("tool") in ("write_file", "edit_file") else {"cmd": mask_secret(cmd)[:300]})
             self._audit("agent.approve", t.id, True, {"allow": bool(body.get("allow")),
                                                       "always": bool(body.get("always")) and not floor, "floor": floor, **what})
             return self._json(200, {"ok": True})

@@ -245,7 +245,8 @@ main { min-height: calc(100vh - 98px - 60px); }   /* 扣掉頁尾，短頁面不
   backdrop-filter: blur(6px);
 }
 .tile .k { font-size: 14px; color: rgba(238, 244, 248, .92); }
-.tile .v { font-size: 25px; font-weight: 700; margin-top: 2px; letter-spacing: -.02em; }
+.tile { min-width: 0; }
+.tile .v { font-size: 25px; font-weight: 700; margin-top: 2px; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .tile .s { font-size: 14px; color: rgba(238, 244, 248, .88); }
 
 .card {
