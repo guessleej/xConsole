@@ -2523,6 +2523,10 @@ def slot_progress(slot_id):
 QUANT_RX = re.compile(r"[-_.]((?:UD-)?(?:I?Q\d\w*|TQ\d\w*|F16|BF16|MXFP4\w*))$", re.I)   # TQ1_0／TQ2_0：三元量化
 
 
+# 訓練平台匯出的檔頭名稱是工作代號（Prep_20260923034110369652），給人看要改用檔名
+JOB_NAME_RX = re.compile(r"[A-Za-z]{1,16}[_-]?\d{12,}")
+
+
 def pretty_model(native):
     """從權重檔名取給人看的模型名稱與量化：
     Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf → ("Qwen3.8-Flash-Next", "UD-IQ4_XS")。
@@ -3590,7 +3594,8 @@ def _scan_folder(full, folder, id_prefix, models, problems, external=None):
         models.append({
             # 存放區的用檔頭裡的正式名稱（例 Gemma-4-E4B-It），沒有才用檔名推。其他資料夾的用檔名：
             # 別人轉檔的檔頭常留著訓練時的代號（「Fable Ep2」），使用者認得的是自己下載時看到的檔名
-            "engine": "llama", "id": mid, "name": name if external else prof.get("meta_name") or name, "quant": quant,
+            "engine": "llama", "id": mid, "name": name if external or JOB_NAME_RX.fullmatch(prof.get("meta_name") or "")
+            else prof.get("meta_name") or name, "quant": quant,
             "folder": folder or os.path.basename(full.rstrip("\\/")), "dir": full, "external": external,
             "path": paths[0], "shards": want, "size_gib": round(size / GIB, 1),
             "mmproj": mmproj, "mmproj_gib": round(mm_size / GIB, 1), "vision": bool(mmproj),
