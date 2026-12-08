@@ -2724,10 +2724,6 @@
 "pattern": false
 },
 {
-"zh": "下載中 {0}%",
-"pattern": true
-},
-{
 "zh": "請管理員下載",
 "pattern": false
 },
@@ -2750,6 +2746,10 @@
 {
 "zh": "受限地區需另行採購授權",
 "pattern": false
+},
+{
+"zh": "下載中 {0}%",
+"pattern": true
 },
 {
 "zh": "把 {0} {1} 下載到 {2}？共 {3} 個檔、{4} GiB；",

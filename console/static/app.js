@@ -2425,14 +2425,16 @@ function sdRow(n, rec, it, redraw, toGen) {
       b.onclick = () => toGen(p.installed_id);
       act.appendChild(b);
     } else if (it.job) {
-      act.appendChild(el("span", "small muted", `下載中 ${it.job.total ? Math.floor((it.job.done / it.job.total) * 100) : 0}%`));
+      const pct = el("span", "small muted", sdJobPct(it.job));
+      act.appendChild(pct);
+      watchSdRowJob(n, it, row, pct, redraw);
     } else if (p && !isAdmin()) {
       act.appendChild(el("span", "small muted", "請管理員下載"));
     } else if (p) {
       const b = el("button", "btn sm primary", p.installed_id ? "補齊下載" : p.download_gib ? `下載 ${fmt(p.download_gib)} GiB` : "加入（檔案都在了）");
       b.disabled = !p.fits_disk;
       b.title = !p.fits_disk ? "存放區空間不夠（另需保留 10 GiB）" : lv === "no" ? "這台記憶體不夠，下載了也跑不動" : "";
-      b.onclick = () => sdModelDownload(n, rec, it, p);
+      b.onclick = () => sdModelDownload(n, rec, it, p, redraw);
       if (it.excluded_regions?.length) {
         const group = el("div");
         group.appendChild(b);
@@ -2446,8 +2448,26 @@ function sdRow(n, rec, it, redraw, toGen) {
   return row;
 }
 
+const sdJobPct = (j) => `下載中 ${j.total ? Math.floor((j.done / j.total) * 100) : 0}%`;
+
+// 畫圖、影片頁上的下載列：每3秒重讀一次，只換百分比；下載完（或失敗）才整頁重畫一次，換成「去產影片」
+function watchSdRowJob(n, it, row, pct, redraw) {
+  setTimeout(async () => {
+    if (!pct.isConnected) return;
+    let cur;
+    try { cur = (await getSdRec(n.id, true)).items.find((x) => x.repo === it.repo && x.kind === it.kind); }
+    catch (_) { watchSdRowJob(n, it, row, pct, redraw); return; }
+    if (!pct.isConnected) return;
+    if (cur?.job) {
+      const t = sdJobPct(cur.job);
+      if (pct.textContent !== t) pct.textContent = t;
+      watchSdRowJob(n, it, row, pct, redraw);
+    } else redraw();
+  }, 3000);
+}
+
 // 不能叫 sdDownload：作品牆的「下載作品」也叫這個名字，後宣告的會蓋掉前一個
-function sdModelDownload(n, rec, it, p) {
+function sdModelDownload(n, rec, it, p, redraw) {
   const d = el("div");
   d.appendChild(el("p", null, `把 ${it.title} ${p.quant || ""} 下載到 ${n.name}？共 ${p.parts.length} 個檔、${fmt(p.size_gib)} GiB；`
     + (p.download_gib < p.size_gib ? `這台已經有其中幾個共用檔，實際要下載 ${fmt(p.download_gib)} GiB：` : "全部都要下載：")));
@@ -2467,7 +2487,8 @@ function sdModelDownload(n, rec, it, p) {
       toast(r.id ? "已開始下載" : "需要的檔案都已經在這台了，可以直接產圖", "ok");
     } catch (ex) { toast(ex.message, "bad"); return; }
     if (S.sdRec) delete S.sdRec[n.id];
-    viewLib();                            // 整頁重畫一次：上方的下載紀錄會出現並自己更新
+    if (S.view === "models") viewLib();   // 模型頁：上方的下載紀錄會出現並自己更新
+    else redraw();                        // 畫圖、影片頁留在原頁，下載列自己更新進度
   } });
 }
 
