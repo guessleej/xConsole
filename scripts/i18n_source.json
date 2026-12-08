@@ -2724,10 +2724,6 @@
 "pattern": false
 },
 {
-"zh": "下載中 {0}%",
-"pattern": true
-},
-{
 "zh": "請管理員下載",
 "pattern": false
 },
@@ -2750,6 +2746,10 @@
 {
 "zh": "受限地區需另行採購授權",
 "pattern": false
+},
+{
+"zh": "下載中 {0}%",
+"pattern": true
 },
 {
 "zh": "把 {0} {1} 下載到 {2}？共 {3} 個檔、{4} GiB；",
@@ -18228,6 +18228,10 @@
 "pattern": false
 },
 {
+"zh": "沒有這個群組",
+"pattern": false
+},
+{
 "zh": "最多 {0} 筆",
 "pattern": true
 },
@@ -19940,6 +19944,18 @@
 "pattern": false
 },
 {
+"zh": "這台不在主控台或身分已撤銷",
+"pattern": false
+},
+{
+"zh": "這台的代理版本太舊，不支援關機，請更新代理",
+"pattern": false
+},
+{
+"zh": "連不上，可能沒開機或離線",
+"pattern": false
+},
+{
 "zh": "要先連上ComfyUI才能匯入（讀節點定義）：",
 "pattern": false
 },
@@ -20329,10 +20345,6 @@
 },
 {
 "zh": "沒有這件產出",
-"pattern": false
-},
-{
-"zh": "沒有這個群組",
 "pattern": false
 },
 {
@@ -26096,6 +26108,26 @@
 "pattern": false
 },
 {
+"zh": "定時工作的間隔要是{0}到{1}秒：{2}",
+"pattern": true
+},
+{
+"zh": "定時工作的間隔要是",
+"pattern": false
+},
+{
+"zh": "定時工作要給函式",
+"pattern": false
+},
+{
+"zh": "定時工作最多{0}個",
+"pattern": true
+},
+{
+"zh": "定時工作最多",
+"pattern": false
+},
+{
 "zh": "namespace不合法：{0}",
 "pattern": true
 },
@@ -26109,6 +26141,22 @@
 },
 {
 "zh": "席次要是0以上的整數或None",
+"pattern": false
+},
+{
+"zh": "settings要是完整的群組設定（dict）",
+"pattern": false
+},
+{
+"zh": "指令只能是：{0}",
+"pattern": true
+},
+{
+"zh": "指令只能是",
+"pattern": false
+},
+{
+"zh": "一次1～500台",
 "pattern": false
 },
 {
@@ -26252,11 +26300,19 @@
 "pattern": false
 },
 {
+"zh": "秒：",
+"pattern": false
+},
+{
 "zh": "namespace不合法：",
 "pattern": false
 },
 {
 "zh": "席次要是0以上的整數或None：",
+"pattern": false
+},
+{
+"zh": "指令只能是：",
 "pattern": false
 },
 {
@@ -26417,6 +26473,10 @@
 },
 {
 "zh": "模組載入時出錯：",
+"pattern": false
+},
+{
+"zh": "企業版模組的定時工作出錯：\n",
 "pattern": false
 },
 {
@@ -27180,6 +27240,10 @@
 "pattern": false
 },
 {
+"zh": "xConsole：管理者排定一分鐘後關機，請儲存手邊的工作",
+"pattern": false
+},
+{
 "zh": "xConsole 工作站互傳",
 "pattern": false
 },
@@ -27693,6 +27757,10 @@
 },
 {
 "zh": "管理者撤銷了這台的身分：已丟掉權杖與連回設定，請重新加入主控台",
+"pattern": false
+},
+{
+"zh": "這台沒有關機的權限：要用大量部署的方式安裝（專用帳號），主控台才關得了",
 "pattern": false
 },
 {
@@ -28641,6 +28709,14 @@
 },
 {
 "zh": "的桌面App清除了對話：",
+"pattern": false
+},
+{
+"zh": "關機指令失敗：{0}",
+"pattern": true
+},
+{
+"zh": "關機指令失敗",
 "pattern": false
 },
 {
@@ -30449,6 +30525,14 @@
 },
 {
 "zh": "要帶求助的編號與狀態（seen 或 done）",
+"pattern": false
+},
+{
+"zh": "這台找不到shutdown指令",
+"pattern": false
+},
+{
+"zh": "關機指令失敗：",
 "pattern": false
 },
 {
