@@ -58,7 +58,7 @@ fake(good)
 mcprt.install(d, "uv")
 st = wait("uv")
 assert st["state"] == "done" and st["installed"], st
-os.chmod(os.path.join(mcprt.root(d, "uv"), exe), 0o755)
+os.chmod(os.path.join(mcprt.root(d, "uv"), exe), 0o700)
 mcphub.EXTRA_PATHS[:] = mcprt.bin_dirs(d)
 assert mcphub._which("uvx", "") == os.path.join(mcprt.root(d, "uv"), exe)
 
