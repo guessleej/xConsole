@@ -116,6 +116,8 @@ for line in sys.stdin:
             time.sleep(float(a.get("sec", 3)))
             ok(mid, [{"type": "text", "text": "慢慢來"}])
         elif name == "crash":
+            sys.stderr.write("ERROR:fake:C:\\repo is not a valid Git repository\n")
+            sys.stderr.flush()
             os._exit(7)
         elif name == "fail":
             ok(mid, [{"type": "text", "text": "壞掉了"}], err=True)
@@ -335,6 +337,7 @@ def stdio():
     e = raises(hub.call, "s1", "crash", {})
     check("行程掛掉：這次呼叫回錯誤", e is not None and e.dead, e)
     check("  記下結束碼", wait_for(lambda: "結束碼7" in "\n".join(s.log)))
+    check("  錯誤訊息帶出服務自己印的原因", "not a valid Git repository" in "\n".join(x for x in s.log if "結束碼7" in x), list(s.log)[-3:])
     check("  自動重啟後再呼叫就通，是新的行程", hub.call("s1", "pid", {})["text"] not in ("", pid))
     tools0 = hub.index({"s1"})[0]
     hub.configure([("s1", {**stdio_cfg(), "autoApprove": True})])
@@ -685,7 +688,7 @@ def static_guard():
     check("翻譯清單含mcp.js與mcphub.py", "console/static/mcp.js" in ext and "console/mcphub.py" in ext)
     for f in ("install/install.sh", "install/install.ps1", "deploy_console.sh"):
         src = open(os.path.join(os.path.dirname(HERE), f), encoding="utf-8").read()
-        check(f"  {f}會複製mcphub.py與schedules.py", "mcphub.py" in src and "schedules.py" in src)
+        check(f"  {f}會複製mcphub.py、mcprt.py與schedules.py", all(x in src for x in ("mcphub.py", "mcprt.py", "schedules.py")))
 
 
 config_and_names()

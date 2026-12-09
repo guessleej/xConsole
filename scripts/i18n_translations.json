@@ -43763,5 +43763,200 @@
 "en": "Intel graphics card found but no Vulkan development kit; building CPU-only. To use the GPU, ask IT to run: sudo apt install {0} mesa-vulkan-drivers",
 "ja": "Intel グラフィックスカードはありますが Vulkan 開発キットがないため、CPU のみでビルドします。GPU を使うには IT 担当者に次を実行してもらってください：sudo apt install {0} mesa-vulkan-drivers",
 "ko": "Intel 그래픽 카드는 있지만 Vulkan 개발 키트가 없어 CPU 전용으로 빌드합니다. GPU를 쓰려면 IT 담당자에게 다음 실행을 요청하세요: sudo apt install {0} mesa-vulkan-drivers"
+},
+"ComfyUI官網下載": {
+"en": "Download ComfyUI",
+"ja": "ComfyUI 公式ダウンロード",
+"ko": "ComfyUI 공식 다운로드"
+},
+"ComfyUI是另外一套程式，xConsole不會幫你安裝，也不會幫你啟動：先到官網裝好ComfyUI並把它打開，再回來按「找本機的ComfyUI」。": {
+"en": "ComfyUI is a separate program; xConsole does not install or start it. Install ComfyUI from its website, open it, then come back and click \"Find local ComfyUI\".",
+"ja": "ComfyUI は別のプログラムで、xConsole はインストールも起動もしません。公式サイトから ComfyUI をインストールして起動し、戻って「ローカルの ComfyUI を探す」を押してください。",
+"ko": "ComfyUI는 별도 프로그램이며 xConsole이 설치하거나 시작하지 않습니다. 공식 사이트에서 ComfyUI를 설치해 실행한 뒤 돌아와 '로컬 ComfyUI 찾기'를 누르세요."
+},
+"{0}沒有裝好：{1}": {
+"en": "{0} was not installed: {1}",
+"ja": "{0} をインストールできませんでした：{1}",
+"ko": "{0} 설치 실패: {1}"
+},
+"{0}沒有這台系統（{1}）的官方版本，請手動安裝": {
+"en": "{0} has no official build for this system ({1}); please install it manually",
+"ja": "{0} にはこのシステム（{1}）向けの公式版がありません。手動でインストールしてください",
+"ko": "{0}에는 이 시스템({1})용 공식 버전이 없습니다. 직접 설치하세요"
+},
+"{0}：有": {
+"en": "{0}: installed",
+"ja": "{0}：あり",
+"ko": "{0}: 있음"
+},
+"{0}：沒有，按這裡看怎麼裝": {
+"en": "{0}: missing, click to see how to install",
+"ja": "{0}：なし。インストール方法はこちら",
+"ko": "{0}: 없음, 설치 방법 보기"
+},
+"」，裝好會自動重新連線": {
+"en": "\"; it reconnects automatically once installed",
+"ja": "」を押してください。インストール後に自動で再接続します",
+"ko": "'를 누르세요. 설치되면 자동으로 다시 연결됩니다"
+},
+"一鍵安裝{0}": {
+"en": "Install {0}",
+"ja": "{0} をワンクリックでインストール",
+"ko": "{0} 원클릭 설치"
+},
+"下載中 {0}": {
+"en": "Downloading {0}",
+"ja": "ダウンロード中 {0}",
+"ko": "다운로드 중 {0}"
+},
+"下載官方的": {
+"en": "Downloads the official ",
+"ja": "公式の",
+"ko": "공식 "
+},
+"下載官方的{0}，核對sha256後裝在主控台自己的資料夾；不改系統設定、不需要系統管理員權限": {
+"en": "Downloads the official {0}, verifies its sha256 and installs it in the console's own folder; no system changes and no administrator rights needed",
+"ja": "公式の {0} をダウンロードし、sha256 を確認してコンソール専用フォルダーにインストールします。システム設定は変更せず、管理者権限も不要です",
+"ko": "공식 {0}을(를) 내려받아 sha256을 확인한 뒤 콘솔 전용 폴더에 설치합니다. 시스템 설정을 바꾸지 않고 관리자 권한도 필요 없습니다"
+},
+"下載的檔案比預期大很多，已停止": {
+"en": "The download is much larger than expected; stopped",
+"ja": "ダウンロードが想定よりずっと大きいため中止しました",
+"ko": "내려받는 파일이 예상보다 훨씬 커서 중지했습니다"
+},
+"下載的檔案跟官方公布的sha256對不上，沒有安裝": {
+"en": "The download does not match the official sha256; not installed",
+"ja": "ダウンロードしたファイルが公式の sha256 と一致しないため、インストールしませんでした",
+"ko": "내려받은 파일이 공식 sha256과 일치하지 않아 설치하지 않았습니다"
+},
+"主控台這台還沒有{0}：可以先存起來，到「MCP服務」上方按「一鍵安裝{1}」，裝好會自動重新連線。": {
+"en": "The console machine does not have {0} yet: you can save this now, then click \"Install {1}\" at the top of \"MCP services\"; it reconnects automatically once installed.",
+"ja": "コンソールのマシンにはまだ {0} がありません。先に保存しておき、「MCP サービス」上部の「{1} をワンクリックでインストール」を押してください。インストール後に自動で再接続します。",
+"ko": "콘솔 컴퓨터에 아직 {0}이(가) 없습니다. 먼저 저장해 두고 'MCP 서비스' 위쪽의 '{1} 원클릭 설치'를 누르세요. 설치되면 자동으로 다시 연결됩니다."
+},
+"估計值（筆電內顯，照雙通道DDR5-5600）": {
+"en": "Estimate (laptop integrated GPU, assuming dual-channel DDR5-5600)",
+"ja": "推定値（ノート PC の内蔵 GPU、デュアルチャネル DDR5-5600 として計算）",
+"ko": "추정치(노트북 내장 GPU, 듀얼 채널 DDR5-5600 기준)"
+},
+"到「設定 › MCP服務」按「一鍵安裝": {
+"en": "click \"Install ",
+"ja": "「設定 › MCP サービス」で「ワンクリックでインストール ",
+"ko": "'설정 › MCP 서비스'에서 '원클릭 설치 "
+},
+"只能裝Node.js或uv": {
+"en": "Only Node.js or uv can be installed",
+"ja": "インストールできるのは Node.js か uv だけです",
+"ko": "Node.js 또는 uv만 설치할 수 있습니다"
+},
+"可以先存起來，到「MCP服務」上方按「一鍵安裝": {
+"en": "you can save this now, then click \"Install ",
+"ja": "先に保存しておき、「MCP サービス」上部の「ワンクリックでインストール ",
+"ko": "먼저 저장해 두고 'MCP 서비스' 위쪽의 '원클릭 설치 "
+},
+"在xConsole「下載畫圖模型」下載的模型是給內建引擎用的，ComfyUI看不到；不想另外裝ComfyUI，直接切回「內建引擎」就能畫。": {
+"en": "Models downloaded with \"Download image models\" in xConsole are for the built-in engine and are not visible to ComfyUI; if you do not want to install ComfyUI, switch back to \"Built-in engine\" to draw.",
+"ja": "xConsole の「画像モデルをダウンロード」で取得したモデルは内蔵エンジン用で、ComfyUI からは見えません。ComfyUI を入れたくなければ「内蔵エンジン」に戻せば描けます。",
+"ko": "xConsole의 '이미지 모델 다운로드'로 받은 모델은 내장 엔진용이라 ComfyUI에서는 보이지 않습니다. ComfyUI를 설치하지 않으려면 '내장 엔진'으로 돌아가면 바로 그릴 수 있습니다."
+},
+"在別台的話要加 --listen，然後把網址填在上面。只指定資料夾不會連上。": {
+"en": "If it is on another machine, start it with --listen and enter its URL above. Choosing a folder alone does not connect.",
+"ja": "別のマシンにある場合は --listen を付けて起動し、上に URL を入力してください。フォルダーを指定するだけでは接続されません。",
+"ko": "다른 컴퓨터에 있다면 --listen으로 시작하고 위에 URL을 입력하세요. 폴더만 지정해서는 연결되지 않습니다."
+},
+"按上面的「一鍵安裝": {
+"en": "click \"Install ",
+"ja": "上の「ワンクリックでインストール ",
+"ko": "위의 '원클릭 설치 "
+},
+"改用": {
+"en": "Use",
+"ja": "変更：",
+"ko": "변경:"
+},
+"改用 {0}×{1}（放得下）": {
+"en": "Use {0}×{1} (fits)",
+"ja": "{0}×{1} に変更（収まります）",
+"ko": "{0}×{1}로 변경(들어감)"
+},
+"核對sha256後裝在主控台自己的資料夾；不改系統設定、不需要系統管理員權限": {
+"en": "verifies its sha256 and installs it in the console's own folder; no system changes and no administrator rights needed",
+"ja": "sha256 を確認してコンソール専用フォルダーにインストールします。システム設定は変更せず、管理者権限も不要です",
+"ko": "sha256을 확인한 뒤 콘솔 전용 폴더에 설치합니다. 시스템 설정을 바꾸지 않고 관리자 권한도 필요 없습니다"
+},
+"沒找到正在執行的ComfyUI。ComfyUI要開著才找得到：桌面版要把程式打開（8000埠），可攜版要執行它的 run_*.bat（8188埠）；": {
+"en": "No running ComfyUI found. ComfyUI must be running to be found: open the ComfyUI Desktop app (port 8000), or run run_*.bat for the portable version (port 8188); ",
+"ja": "実行中の ComfyUI が見つかりません。ComfyUI が起動している必要があります。デスクトップ版はアプリを開き（ポート 8000）、ポータブル版は run_*.bat を実行してください（ポート 8188）。",
+"ko": "실행 중인 ComfyUI를 찾지 못했습니다. ComfyUI가 실행 중이어야 합니다. 데스크톱 버전은 앱을 열고(포트 8000), 포터블 버전은 run_*.bat을 실행하세요(포트 8188). "
+},
+"沒有裝好": {
+"en": "was not installed",
+"ja": "をインストールできませんでした",
+"ko": "설치 실패"
+},
+"沒有這台系統": {
+"en": " has no official build for this system",
+"ja": "にはこのシステム向けの公式版がありません",
+"ko": "에는 이 시스템용 공식 버전이 없습니다"
+},
+"沒有這台系統（": {
+"en": " has no official build for this system (",
+"ja": "にはこのシステム（",
+"ko": "에는 이 시스템("
+},
+"沒有，按這裡看怎麼裝": {
+"en": "missing, click to see how to install",
+"ja": "なし。インストール方法はこちら",
+"ko": "없음, 설치 방법 보기"
+},
+"的官方版本，請手動安裝": {
+"en": "; please install it manually",
+"ja": "。手動でインストールしてください",
+"ko": ". 직접 설치하세요"
+},
+"要先有": {
+"en": "Needs ",
+"ja": "必要：",
+"ko": "필요: "
+},
+"要先有{0}：按上面的「一鍵安裝{1}」": {
+"en": "Needs {0}: click \"Install {1}\" above",
+"ja": "{0} が必要です：上の「{1} をワンクリックでインストール」を押してください",
+"ko": "{0} 필요: 위의 '{1} 원클릭 설치'를 누르세요"
+},
+"解壓縮中": {
+"en": "Extracting",
+"ja": "展開中",
+"ko": "압축 해제 중"
+},
+"選填：選了才列得出它有哪些模型，缺模型時講得出要放哪。只指定資料夾不會連上ComfyUI，ComfyUI本身要開著": {
+"en": "Optional: lets xConsole list its models and say where missing ones go. Choosing a folder does not connect to ComfyUI; ComfyUI itself must be running",
+"ja": "任意：指定するとモデル一覧が出て、足りないモデルの置き場所も示せます。フォルダーを指定しても ComfyUI には接続されません。ComfyUI 自体を起動しておく必要があります",
+"ko": "선택 사항: 지정하면 모델 목록을 보여 주고 없는 모델을 어디에 둘지 알려 줍니다. 폴더만 지정해서는 ComfyUI에 연결되지 않으며 ComfyUI가 실행 중이어야 합니다"
+},
+"還沒有模型可以用：到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。模型啟動好之後這裡會自動出現。": {
+"en": "No model available yet: start a model under \"Run\", or ask an administrator to add a service under \"Settings › Third-party API\". The model appears here automatically once it is running.",
+"ja": "まだ使えるモデルがありません。「実行」でモデルを起動するか、管理者に「設定 › サードパーティ API」でサービスを追加してもらってください。起動するとここに自動で表示されます。",
+"ko": "아직 사용할 수 있는 모델이 없습니다. '실행'에서 모델을 시작하거나 관리자에게 '설정 › 타사 API'에서 서비스를 추가해 달라고 요청하세요. 모델이 시작되면 여기에 자동으로 나타납니다."
+},
+"）的官方版本，請手動安裝": {
+"en": "); please install it manually",
+"ja": "）向けの公式版がありません。手動でインストールしてください",
+"ko": ")용 공식 버전이 없습니다. 직접 설치하세요"
+},
+"，到「設定 › MCP服務」按「一鍵安裝": {
+"en": "; click \"Install ",
+"ja": "。「設定 › MCP サービス」で「ワンクリックでインストール ",
+"ko": ". '설정 › MCP 서비스'에서 '원클릭 설치 "
+},
+"：主控台這台還沒有": {
+"en": ": the console machine does not have ",
+"ja": "：コンソールのマシンにはまだありません：",
+"ko": ": 콘솔 컴퓨터에 아직 없습니다: "
+},
+"：主控台這台還沒有{0}，到「設定 › MCP服務」按「一鍵安裝{1}」": {
+"en": ": the console machine does not have {0} yet; click \"Install {1}\" under \"Settings › MCP services\"",
+"ja": "：コンソールのマシンにはまだ {0} がありません。「設定 › MCP サービス」で「{1} をワンクリックでインストール」を押してください",
+"ko": ": 콘솔 컴퓨터에 아직 {0}이(가) 없습니다. '설정 › MCP 서비스'에서 '{1} 원클릭 설치'를 누르세요"
 }
 }

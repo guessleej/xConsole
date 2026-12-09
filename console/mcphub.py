@@ -72,6 +72,10 @@ RUNTIMES = {
 }
 
 
+# 主控台一鍵裝的Node.js與uv（mcprt）放的資料夾，啟動時由主控台填上
+EXTRA_PATHS = []
+
+
 class Bad(ValueError):
     pass
 
@@ -452,7 +456,7 @@ def _which(cmd, path):
     if os.name == "nt":
         extra += [os.path.join(os.environ.get("APPDATA") or "", "npm"), os.path.join(os.environ.get("ProgramFiles") or "", "nodejs"),
                   os.path.join(os.environ.get("LOCALAPPDATA") or "", "Programs", "Python")]
-    return shutil.which(cmd, path=os.pathsep.join([path or ""] + extra))
+    return shutil.which(cmd, path=os.pathsep.join([path or ""] + EXTRA_PATHS + extra))
 
 
 def child_env(cfg):
@@ -466,6 +470,8 @@ class StdioClient(_Rpc):
         super().__init__(log, on_dead, on_change)
         self.cfg = cfg
         self.proc = None
+        self.last_err = None
+        self._err_t = None
         self._wlock = threading.Lock()
 
     def open(self):
@@ -473,7 +479,8 @@ class StdioClient(_Rpc):
         exe = _which(self.cfg["command"], env.get("PATH"))
         if not exe:
             rt = RUNTIMES.get(os.path.basename(self.cfg["command"]).lower().removesuffix(".exe").removesuffix(".cmd"))
-            hint = f"：請先在主控台這台安裝{rt[0]}（{rt[1]}）" if rt else "：請確認主控台這台裝了這個程式，或改寫完整路徑"
+            hint = (f"：主控台這台還沒有{rt[0]}，到「設定 › MCP服務」按「一鍵安裝{rt[0]}」" if rt and rt[0] in ("Node.js", "uv")
+                    else f"：請先在主控台這台安裝{rt[0]}（{rt[1]}）" if rt else "：請確認主控台這台裝了這個程式，或改寫完整路徑")
             raise McpError(f"找不到{self.cfg['command']}{hint}")
         # npx 要找得到 node、uvx 要找得到 python：把找到的那個資料夾放進子行程的 PATH 最前面
         env["PATH"] = os.pathsep.join(x for x in (os.path.dirname(exe), env.get("PATH")) if x)
@@ -492,7 +499,9 @@ class StdioClient(_Rpc):
             raise McpError(f"啟動不了{self.cfg['command']}：{exc.strerror or type(exc).__name__}") from None
         self.log(f"已啟動行程 {self.proc.pid}：{os.path.basename(exe)} {' '.join(self.cfg.get('args', []))[:300]}")
         threading.Thread(target=self._read, daemon=True, name="mcp-stdout").start()
-        threading.Thread(target=self._read_err, daemon=True, name="mcp-stderr").start()
+        self.last_err = None
+        self._err_t = threading.Thread(target=self._read_err, daemon=True, name="mcp-stderr")
+        self._err_t.start()
 
     def _send(self, msg, timeout):
         data = (json.dumps(msg, ensure_ascii=False) + "\n").encode()
@@ -533,13 +542,19 @@ class StdioClient(_Rpc):
                 code = self.proc.wait(3)
             except subprocess.TimeoutExpired:
                 code = None
-        self._fail_all(f"服務的行程結束了（結束碼{code}）" if code is not None else "服務關掉了輸出")
+        if self._err_t:
+            self._err_t.join(1)
+        # 行程自己印的最後一行錯誤通常就是原因（例：路徑不是Git版本庫），一起帶出去，不要只講結束碼
+        why = f"：{self.last_err}" if self.last_err else ""
+        self._fail_all((f"服務的行程結束了（結束碼{code}）" if code is not None else "服務關掉了輸出") + why)
 
     def _read_err(self):
         for line in iter(lambda: self.proc.stderr.readline(64 * 1024), b""):
             s = line.decode("utf-8", "replace").rstrip()
             if s:
                 self.log(s[:500])
+                if re.search(r"error|exception|not found|找不到|錯誤", s, re.I):
+                    self.last_err = s[:300]
 
     def kill(self):
         p = self.proc

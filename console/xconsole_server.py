@@ -50,6 +50,7 @@ import comfy  # noqa: E402
 import sdremote  # noqa: E402
 import chattools  # noqa: E402
 import mcphub  # noqa: E402
+import mcprt  # noqa: E402
 import schedules  # noqa: E402
 import cmdfloor  # noqa: E402
 import computer  # noqa: E402
@@ -1159,8 +1160,20 @@ def search_key():
 # ---- MCP服務：協定與行程在mcphub.py，這裡負責存檔（整筆AES-256-GCM）、誰能用、呼叫的稽核。
 # 只有管理員能設定；一般使用者只用得到管理員勾了「開放給一般使用者」的服務。
 MCPH = mcphub.Hub()
+mcphub.EXTRA_PATHS[:] = mcprt.bin_dirs(STATE_DIR)
 _MCP_LOCK = threading.Lock()
 MCP_IMG_LOG = 700_000                # Agent的步驟紀錄只留這麼大以內的圖（整件任務會加密存進資料庫）
+
+
+def mcp_rt_done(name, ok):
+    """一鍵裝好Node.js或uv：用到它、現在連不上的服務自動重新連線。"""
+    if not ok:
+        return
+    failed = {s["id"] for s in MCPH.status() if s["state"] == "error"}
+    for sid, c in mcp_rows():
+        cmd = os.path.basename(c.get("command") or "").lower().removesuffix(".exe").removesuffix(".cmd")
+        if sid in failed and cmd in mcprt.PROVIDES[name]:
+            MCPH.restart(sid)
 
 
 def mcp_rows():
@@ -1241,7 +1254,8 @@ def mcp_admin_view():
         c = rows.get(s["id"])
         if c:
             servers.append({**s, "config": mcphub.public_config(c)})
-    return {"servers": servers, "runtimes": mcphub.runtimes(), "templates": mcphub.templates(DESKTOP), "os": mcphub.platform_name(),
+    return {"servers": servers, "runtimes": mcphub.runtimes(), "rt_install": mcprt.status(STATE_DIR),
+            "templates": mcphub.templates(DESKTOP), "os": mcphub.platform_name(),
             "export": mcphub.export_config([c for _, c in sorted(rows.items(), key=lambda kv: kv[1]["name"].lower())]),
             "secret_mark": mcphub.SECRET_MARK, "max": mcphub.SERVERS_MAX}
 
@@ -10101,6 +10115,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "url": c["url"], "header": c["header"], "key_set": bool(c["key"])})
         if path in ("/api/admin/mcp/save", "/api/admin/mcp/import"):
             return self._mcp_save(path, body)
+        m = re.fullmatch(r"/api/admin/mcp/runtime/(node|uv)", path)
+        if m:
+            try:
+                mcprt.install(STATE_DIR, m.group(1), mcp_rt_done)
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            self._audit("mcp.runtime", m.group(1), True)
+            return self._json(200, {"ok": True, **mcp_admin_view()})
         m = re.fullmatch(r"/api/admin/mcp/([0-9a-f]{12})/(flags|restart|delete)", path)
         if m:
             return self._mcp_one(m.group(1), m.group(2), body)

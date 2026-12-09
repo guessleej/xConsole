@@ -3344,6 +3344,18 @@
 "pattern": false
 },
 {
+"zh": "改用 {0}×{1}（放得下）",
+"pattern": true
+},
+{
+"zh": "改用",
+"pattern": false
+},
+{
+"zh": "放得下",
+"pattern": false
+},
+{
 "zh": "文字",
 "pattern": false
 },
@@ -10204,10 +10216,6 @@
 "pattern": false
 },
 {
-"zh": "放得下",
-"pattern": false
-},
-{
 "zh": "（依這台實測校正）",
 "pattern": false
 },
@@ -11432,6 +11440,18 @@
 "pattern": false
 },
 {
+"zh": "{0}（本機）",
+"pattern": true
+},
+{
+"zh": "本機",
+"pattern": false
+},
+{
+"zh": "（中國來源）",
+"pattern": false
+},
+{
 "zh": "{0} 連不上。",
 "pattern": true
 },
@@ -11453,18 +11473,6 @@
 },
 {
 "zh": "到這台的設定開啟",
-"pattern": false
-},
-{
-"zh": "{0}（本機）",
-"pattern": true
-},
-{
-"zh": "本機",
-"pattern": false
-},
-{
-"zh": "（中國來源）",
 "pattern": false
 },
 {
@@ -11541,6 +11549,14 @@
 },
 {
 "zh": "已刪除任務",
+"pattern": false
+},
+{
+"zh": "還沒有模型可以用：到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。模型啟動好之後這裡會自動出現。",
+"pattern": false
+},
+{
+"zh": "去執行",
 "pattern": false
 },
 {
@@ -12920,10 +12936,6 @@
 "pattern": false
 },
 {
-"zh": "去執行",
-"pattern": false
-},
-{
 "zh": "＋ 新對話",
 "pattern": false
 },
@@ -14224,7 +14236,11 @@
 "pattern": false
 },
 {
-"zh": "沒找到正在執行的ComfyUI。請確認它有啟動；在別台的話要加 --listen，然後把網址填在上面。",
+"zh": "沒找到正在執行的ComfyUI。ComfyUI要開著才找得到：桌面版要把程式打開（8000埠），可攜版要執行它的 run_*.bat（8188埠）；",
+"pattern": false
+},
+{
+"zh": "在別台的話要加 --listen，然後把網址填在上面。只指定資料夾不會連上。",
 "pattern": false
 },
 {
@@ -14284,6 +14300,18 @@
 "pattern": false
 },
 {
+"zh": "ComfyUI是另外一套程式，xConsole不會幫你安裝，也不會幫你啟動：先到官網裝好ComfyUI並把它打開，再回來按「找本機的ComfyUI」。",
+"pattern": false
+},
+{
+"zh": "在xConsole「下載畫圖模型」下載的模型是給內建引擎用的，ComfyUI看不到；不想另外裝ComfyUI，直接切回「內建引擎」就能畫。",
+"pattern": false
+},
+{
+"zh": "ComfyUI官網下載",
+"pattern": false
+},
+{
 "zh": "ComfyUI預設是 8188 埠；ComfyUI桌面版是 8000。網際網路上的ComfyUI一律用https",
 "pattern": false
 },
@@ -14296,7 +14324,7 @@
 "pattern": false
 },
 {
-"zh": "選填：選了才列得出它有哪些模型，缺模型時講得出要放哪",
+"zh": "選填：選了才列得出它有哪些模型，缺模型時講得出要放哪。只指定資料夾不會連上ComfyUI，ComfyUI本身要開著",
 "pattern": false
 },
 {
@@ -15196,11 +15224,47 @@
 "pattern": false
 },
 {
-"zh": "：有",
+"zh": "{0}：有",
+"pattern": true
+},
+{
+"zh": "下載中 {0}",
+"pattern": true
+},
+{
+"zh": "解壓縮中",
 "pattern": false
 },
 {
-"zh": "：沒有，按這裡看怎麼裝",
+"zh": "一鍵安裝{0}",
+"pattern": true
+},
+{
+"zh": "下載官方的{0}，核對sha256後裝在主控台自己的資料夾；不改系統設定、不需要系統管理員權限",
+"pattern": true
+},
+{
+"zh": "下載官方的",
+"pattern": false
+},
+{
+"zh": "核對sha256後裝在主控台自己的資料夾；不改系統設定、不需要系統管理員權限",
+"pattern": false
+},
+{
+"zh": "{0}沒有裝好：{1}",
+"pattern": true
+},
+{
+"zh": "沒有裝好",
+"pattern": false
+},
+{
+"zh": "{0}：沒有，按這裡看怎麼裝",
+"pattern": true
+},
+{
+"zh": "沒有，按這裡看怎麼裝",
 "pattern": false
 },
 {
@@ -15216,11 +15280,15 @@
 "pattern": true
 },
 {
-"zh": "要先在主控台這台安裝{0}",
+"zh": "要先有{0}：按上面的「一鍵安裝{1}」",
 "pattern": true
 },
 {
-"zh": "要先在主控台這台安裝",
+"zh": "要先有",
+"pattern": false
+},
+{
+"zh": "按上面的「一鍵安裝",
 "pattern": false
 },
 {
@@ -15336,7 +15404,7 @@
 "pattern": false
 },
 {
-"zh": "主控台這台還沒有{0}：先裝好，這個服務才連得上。",
+"zh": "主控台這台還沒有{0}：可以先存起來，到「MCP服務」上方按「一鍵安裝{1}」，裝好會自動重新連線。",
 "pattern": true
 },
 {
@@ -15344,7 +15412,11 @@
 "pattern": false
 },
 {
-"zh": "先裝好，這個服務才連得上",
+"zh": "可以先存起來，到「MCP服務」上方按「一鍵安裝",
+"pattern": false
+},
+{
+"zh": "」，裝好會自動重新連線",
 "pattern": false
 },
 {
@@ -22376,15 +22448,11 @@
 "pattern": false
 },
 {
-"zh": "：請先在主控台這台安裝{0}（{1}）",
+"zh": "：主控台這台還沒有{0}，到「設定 › MCP服務」按「一鍵安裝{1}」",
 "pattern": true
 },
 {
-"zh": "請先在主控台這台安裝",
-"pattern": false
-},
-{
-"zh": "：請確認主控台這台裝了這個程式，或改寫完整路徑",
+"zh": "到「設定 › MCP服務」按「一鍵安裝",
 "pattern": false
 },
 {
@@ -22401,18 +22469,6 @@
 },
 {
 "zh": "已啟動行程 ",
-"pattern": false
-},
-{
-"zh": "服務的行程結束了（結束碼{0}）",
-"pattern": true
-},
-{
-"zh": "服務的行程結束了（結束碼",
-"pattern": false
-},
-{
-"zh": "服務關掉了輸出",
 "pattern": false
 },
 {
@@ -22564,7 +22620,23 @@
 "pattern": false
 },
 {
-"zh": "：請先在主控台這台安裝",
+"zh": "：主控台這台還沒有",
+"pattern": false
+},
+{
+"zh": "，到「設定 › MCP服務」按「一鍵安裝",
+"pattern": false
+},
+{
+"zh": "：請先在主控台這台安裝{0}（{1}）",
+"pattern": true
+},
+{
+"zh": "請先在主控台這台安裝",
+"pattern": false
+},
+{
+"zh": "：請確認主控台這台裝了這個程式，或改寫完整路徑",
 "pattern": false
 },
 {
@@ -22585,6 +22657,22 @@
 },
 {
 "zh": "服務送來的訊息超過16 MB，已中斷連線",
+"pattern": false
+},
+{
+"zh": "服務的行程結束了（結束碼{0}）",
+"pattern": true
+},
+{
+"zh": "服務的行程結束了（結束碼",
+"pattern": false
+},
+{
+"zh": "服務關掉了輸出",
+"pattern": false
+},
+{
+"zh": "error|exception|not found|找不到|錯誤",
 "pattern": false
 },
 {
@@ -22684,6 +22772,10 @@
 "pattern": false
 },
 {
+"zh": "：請先在主控台這台安裝",
+"pattern": false
+},
+{
 "zh": "服務的行程已經結束",
 "pattern": false
 },
@@ -22765,6 +22857,50 @@
 },
 {
 "zh": "資源",
+"pattern": false
+},
+{
+"zh": "只能裝Node.js或uv",
+"pattern": false
+},
+{
+"zh": "{0}沒有這台系統（{1}）的官方版本，請手動安裝",
+"pattern": true
+},
+{
+"zh": "沒有這台系統",
+"pattern": false
+},
+{
+"zh": "的官方版本，請手動安裝",
+"pattern": false
+},
+{
+"zh": "下載的檔案跟官方公布的sha256對不上，沒有安裝",
+"pattern": false
+},
+{
+"zh": "沒有這台系統（",
+"pattern": false
+},
+{
+"zh": "）的官方版本，請手動安裝",
+"pattern": false
+},
+{
+"zh": "下載的檔案比預期大很多，已停止",
+"pattern": false
+},
+{
+"zh": "壓縮檔裡有不安全的路徑：{0}",
+"pattern": true
+},
+{
+"zh": "壓縮檔裡有不安全的路徑",
+"pattern": false
+},
+{
+"zh": "壓縮檔裡有不安全的路徑：",
 "pattern": false
 },
 {
@@ -26328,14 +26464,6 @@
 "pattern": false
 },
 {
-"zh": "壓縮檔裡有不安全的路徑：{0}",
-"pattern": true
-},
-{
-"zh": "壓縮檔裡有不安全的路徑",
-"pattern": false
-},
-{
 "zh": "壓縮檔裡有連結檔：{0}",
 "pattern": true
 },
@@ -26473,10 +26601,6 @@
 },
 {
 "zh": "，這一版核心是",
-"pattern": false
-},
-{
-"zh": "壓縮檔裡有不安全的路徑：",
 "pattern": false
 },
 {
@@ -27984,7 +28108,7 @@
 "pattern": false
 },
 {
-"zh": "規格書標稱值",
+"zh": "估計值（筆電內顯，照雙通道DDR5-5600）",
 "pattern": false
 },
 {
@@ -29017,6 +29141,10 @@
 },
 {
 "zh": "（偵測到 ",
+"pattern": false
+},
+{
+"zh": "規格書標稱值",
 "pattern": false
 },
 {

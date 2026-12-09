@@ -38,6 +38,8 @@ async function comfyPane(holder, kind) {
   };
   const want = admin && ["conn", "wf", "gen"].includes(S.comfyTab) ? S.comfyTab : "gen";
   paint(admin && !st.configured ? "conn" : want);
+  // 還沒串接：開頁就先找一次本機的ComfyUI，找到了直接給「用這個」
+  if (admin && !st.configured) body.querySelector(".comfy-find")?.click();
 }
 
 function comfyStatusLine(st) {
@@ -90,7 +92,7 @@ function comfyConn(body, st, reload) {
   const fCa = el("textarea", "short mono");
   fCa.placeholder = "-----BEGIN CERTIFICATE-----\n（選填）對方是https且用自建CA或自簽憑證時，貼上對方的CA憑證";
   const caBox = fieldBox("對方的CA憑證", fCa, st.ca_set ? "已匯入一張；貼新的會換掉，空白＝保留" : "不提供關閉憑證驗證的選項：匯入對方的CA才是正確做法");
-  const find = el("button", "btn sm", "找本機的ComfyUI");
+  const find = el("button", "btn sm comfy-find", "找本機的ComfyUI");
   const found = el("div", "comfy-found");
   find.onclick = async () => {
     find.disabled = true;
@@ -99,7 +101,11 @@ function comfyConn(body, st, reload) {
     try { r = await api("/api/comfy/detect"); } catch (ex) { found.textContent = ex.message; find.disabled = false; return; }
     find.disabled = false;
     found.textContent = "";
-    if (!r.found.length) { found.appendChild(el("p", "small muted", "沒找到正在執行的ComfyUI。請確認它有啟動；在別台的話要加 --listen，然後把網址填在上面。")); return; }
+    if (!r.found.length) {
+      found.appendChild(el("p", "small muted", "沒找到正在執行的ComfyUI。ComfyUI要開著才找得到：桌面版要把程式打開（8000埠），可攜版要執行它的 run_*.bat（8188埠）；"
+        + "在別台的話要加 --listen，然後把網址填在上面。只指定資料夾不會連上。"));
+      return;
+    }
     r.found.forEach((f) => {
       const b = el("button", "btn sm", `用這個：${f.url}${f.version ? `（ComfyUI ${f.version}）` : ""}`);
       b.onclick = () => { fUrl.value = f.url; fUrl.focus(); };
@@ -144,6 +150,17 @@ function comfyConn(body, st, reload) {
     } });
   const acts = el("div", "slot-actions");
   acts.append(find, el("span", "spacer"), disconnect, test, save);
+  if (!st.online) {
+    const intro = el("div", "note");
+    intro.appendChild(el("p", null, "ComfyUI是另外一套程式，xConsole不會幫你安裝，也不會幫你啟動：先到官網裝好ComfyUI並把它打開，再回來按「找本機的ComfyUI」。"
+      + "在xConsole「下載畫圖模型」下載的模型是給內建引擎用的，ComfyUI看不到；不想另外裝ComfyUI，直接切回「內建引擎」就能畫。"));
+    const a = el("a", "btn sm", "ComfyUI官網下載");
+    a.href = "https://www.comfy.org/download";
+    a.target = "_blank";
+    a.rel = "noopener";
+    intro.appendChild(a);
+    c.appendChild(intro);
+  }
   c.append(fieldBox("網址", fUrl, "ComfyUI預設是 8188 埠；ComfyUI桌面版是 8000。網際網路上的ComfyUI一律用https"),
     found, fieldBox("金鑰", fKey, "只放在 Authorization 標頭送出，不會出現在網址；存的時候加密"), clearKey, caBox, err, result, acts);
   body.appendChild(c);
@@ -151,7 +168,7 @@ function comfyConn(body, st, reload) {
 }
 
 function comfyFolder(st, reload) {
-  const c = card("ComfyUI資料夾", "選填：選了才列得出它有哪些模型，缺模型時講得出要放哪");
+  const c = card("ComfyUI資料夾", "選填：選了才列得出它有哪些模型，缺模型時講得出要放哪。只指定資料夾不會連上ComfyUI，ComfyUI本身要開著");
   c.classList.add("rv");
   const nodes = (S.fleet?.nodes || []).filter((n) => n.online);
   const f = st.folder;
