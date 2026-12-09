@@ -314,6 +314,10 @@ def main():
     case("桌面版：區網存取只沿用使用者自己打開的（舊版留下的 0.0.0.0 不算）",
          "elif DESKTOP_AGENT and not prev_raw.get(\"lan_chosen\")" in open(A.__file__, encoding="utf-8").read())
     eq("顯示卡名稱帶 (TM) 也對得到頻寬", A.spec_bandwidth("AMD Radeon(TM) 890M Graphics"), 89.6)
+    eq("Intel／高通 AI PC 內顯有頻寬規格", (A.spec_bandwidth("Intel(R) Arc(TM) 140V GPU (16GB)"), A.spec_bandwidth("Snapdragon X Elite - X1E80100 - Qualcomm Adreno X1-85 GPU")), (136.5, 135))
+    eq("表上沒有的筆電內顯認得出來（先照雙通道DDR5估）",
+       [bool(A.IGPU_RX.search(x)) for x in ("Intel Arc Graphics", "AMD Radeon 8040S", "Intel Iris Xe Graphics", "NVIDIA GeForce RTX 4060")],
+       [True, True, True, False])
     real_rp = A.ram_pool
     try:
         A.ram_pool = lambda: {"total_gib": 31.8, "free_gib": 20.0, "used_gib": 11.8}

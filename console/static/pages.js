@@ -1511,6 +1511,13 @@ function openFolderBrowser(n, done, opts = {}) {
   go2("");
 }
 
+// Agent能用的模型：這台正在跑的對話模型，加上設好金鑰的第三方服務
+function agentModels(n) {
+  const out = llmSlots(n).filter((s) => s.busy && s.unit && s.port).map((s) => [`slot:${n.id}:${s.id}`, `${s.model || s.role}（本機）`]);
+  (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push([`prov:${p.id}`, `${p.name}・${p.default_model || ""}${p.cn_origin ? "（中國來源）" : ""}`]));
+  return out;
+}
+
 async function viewAgent() {
   const main = $("#main");
   const v = S.view;
@@ -1543,9 +1550,7 @@ async function viewAgent() {
   try { tasks = (await api("/api/agent/tasks")).items || []; } catch (_) { /* 沒有就從頭開始 */ }
   if (S.view !== v) return;
 
-  const models = [];
-  llmSlots(n).filter((s) => s.busy && s.unit && s.port).forEach((s) => models.push([`slot:${n.id}:${s.id}`, `${s.model || s.role}（本機）`]));
-  (S.providers || []).filter((p) => p.key_set).forEach((p) => models.push([`prov:${p.id}`, `${p.name}・${p.default_model || ""}${p.cn_origin ? "（中國來源）" : ""}`]));
+  let models = agentModels(n);
 
   const grid = el("div", "agent-grid");
   const mainC = el("section", "card agent-main");
@@ -1581,7 +1586,24 @@ async function viewAgent() {
   });
   bar.append(mSel, fSel, newF, ...(isAdmin() ? [linkF] : []), el("span", "spacer"), taskSel, delT);
   mainC.appendChild(bar);
+  const noModel = el("div", "note warn agent-nomodel");
+  noModel.appendChild(el("span", null, "還沒有模型可以用：到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。模型啟動好之後這裡會自動出現。"));
+  const goRun = el("button", "btn sm primary", "去執行");
+  goRun.onclick = () => go("run");
+  noModel.appendChild(goRun);
+  noModel.hidden = models.length > 0;
+  mainC.appendChild(noModel);
   mSel.onchange = (e) => { S.agentModel = e.target.value; };
+  // 頁面開著時模型才啟動好（或停掉）：自動更新只換選單的內容，選好的那顆還在就保留
+  S.live = () => {
+    const now = agentModels(curNode());
+    if (now.map((x) => x.join("\t")).join("\n") === models.map((x) => x.join("\t")).join("\n")) return;
+    const keep = mSel.value;
+    models = now;
+    mSel.replaceChildren(...(now.length ? now : [["", "沒有可用的模型"]]).map(([val, t]) => new Option(t, val)));
+    mSel.value = now.some(([val]) => val === keep) ? keep : now[0]?.[0] || "";
+    noModel.hidden = now.length > 0;
+  };
   fSel.onchange = (e) => {
     S.agentFolder = e.target.value;
     if (!cur) seen.treeData = [];

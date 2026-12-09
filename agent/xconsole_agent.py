@@ -1165,8 +1165,14 @@ BANDWIDTH_GBS = (
     ("MI300X", 5300), ("MI250", 3277), ("MI210", 1638), ("MI100", 1229), ("MI50", 1024), ("MI60", 1024),
     ("RX 7900 XTX", 960),
     # 筆電 APU 的內顯吃系統記憶體：照雙通道 DDR5-5600 的 89.6 GB/s（LPDDR5X-7500 機種會到 120，管理者可在這台的設定改）
-    ("Radeon 890M", 89.6), ("Radeon 880M", 89.6), ("Radeon 780M", 89.6), ("Radeon 760M", 89.6),
+    ("Radeon 890M", 89.6), ("Radeon 880M", 89.6), ("Radeon 860M", 89.6), ("Radeon 840M", 89.6), ("Radeon 780M", 89.6),
+    ("Radeon 760M", 89.6),
+    # Intel／高通 AI PC 的內顯：記憶體焊在封裝上或板上，照各平台的 LPDDR5X 規格
+    ("Arc B390", 153.6), ("Arc B370", 153.6), ("Arc 140V", 136.5), ("Arc 130V", 136.5), ("Adreno X1", 135),
 )
+# 表上查不到的筆電內顯（吃系統記憶體）：先照雙通道 DDR5-5600 估，不要讓推薦清單整排「速度未知」；管理者可在這台的設定改
+IGPU_RX = re.compile(r"Radeon \d{3}M|Radeon 8\d{2}0S|Intel.*(?:Arc|Iris|Graphics)|Adreno", re.I)
+IGPU_BW = 89.6
 # AMD 獨立卡在 sysfs 只認得出「AMD GPU」：用 KFD 的 gfx 版本反查型號
 AMD_GFX = {"90006": "AMD Instinct MI50／MI60", "90008": "AMD Instinct MI100", "90010": "AMD Instinct MI210／MI250",
            "90402": "AMD Instinct MI300X", "110000": "AMD Radeon RX 7900 XTX", "110501": "AMD Radeon 8060S"}
@@ -1218,9 +1224,11 @@ def _chip_probe():
     gpu = names[0] if names else (board if "Jetson" in board else None)
     hay = " ".join(x for x in (gpu or "", board) if x)
     bw = apple_bandwidth(cpu) if OS == "darwin" else spec_bandwidth(hay)
+    guess = not bw and OS != "darwin" and bool(IGPU_RX.search(re.sub(r"\((?:TM|R)\)|[™®]", "", hay)))
     sug, why = suggest_memory_model(gpus)
     return {"cpu": cpu or None, "cores": os.cpu_count(), "board": board or None, "gpu": gpu,
-            "gpu_count": len(gpus), "bandwidth_spec_gbs": bw, "suggest": sug, "suggest_why": why}
+            "gpu_count": len(gpus), "bandwidth_spec_gbs": IGPU_BW if guess else bw, "bandwidth_guess": guess,
+            "suggest": sug, "suggest_why": why}
 
 
 def chip(machine=None):
@@ -1229,7 +1237,8 @@ def chip(machine=None):
     c = dict(_chip_probe())
     own = machine.get("bandwidth_gbs")
     c["bandwidth_gbs"] = own or c["bandwidth_spec_gbs"]
-    c["bandwidth_src"] = "管理者設定" if own else ("規格書標稱值" if c["bandwidth_spec_gbs"] else None)
+    c["bandwidth_src"] = ("管理者設定" if own else "估計值（筆電內顯，照雙通道DDR5-5600）" if c.get("bandwidth_guess")
+                          else "規格書標稱值" if c["bandwidth_spec_gbs"] else None)
     c["ram_bandwidth_gbs"] = machine.get("ram_bandwidth_gbs")
     c["os"] = OS
     # 依這台實測校正的速度倍數（record_speed 算的）：推薦清單與預估速度都乘上它

@@ -1334,6 +1334,7 @@ input.switch:checked::after { transform: translateX(18px); }
 .agent-side { position: sticky; top: 78px; max-height: calc(100vh - 100px); overflow-y: auto; }
 .agent-live { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 10px; border-radius: var(--radius-sm); background: rgba(191, 24, 31, .07); font-size: 15px; color: var(--ink-2); }
 .agent-live[hidden], .agent-stream[hidden], .agent-stream [hidden] { display: none; }
+.agent-nomodel { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
 .agent-live-label { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .agent-live-meta { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .agent-live-spin { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--brand); border-right-color: transparent; animation: spin 1s linear infinite; }

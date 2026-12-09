@@ -10,6 +10,8 @@ const MCP_STATE = { ready: ["已連線", "ok"], starting: ["連線中", "warn"],
 const MCP_RT = [["npx", "Node.js（npx）", "https://nodejs.org/"], ["uvx", "uv（uvx）", "https://docs.astral.sh/uv/getting-started/installation/"],
   ["docker", "Docker", "https://docs.docker.com/get-docker/"], ["python", "Python", "https://www.python.org/downloads/"]];
 const MCP_NEED = { npx: "Node.js", uvx: "uv" };
+const MCP_RT_PKG = { npx: "node", uvx: "uv" };       // 主控台能一鍵裝的執行環境
+const rtBusy = (j) => j && (j.state === "downloading" || j.state === "unpacking");
 const TOOLS_OFF_KEY = "xconsole-tools-off";
 const MCP_OFF_KEY = "xconsole-mcp-off";
 
@@ -114,17 +116,47 @@ async function settingsMcp(wrap) {
   body.appendChild(el("p", "note warn", "本機程式型的服務在主控台這台以主控台的帳號執行，等於讓它執行程式：只接信任的來源。"
     + "模型要呼叫的工具預設每次都先問使用者；只有設成「呼叫前不詢問」的服務，定時任務才用得到。"));
   const rt = el("div", "mcp-rt");
-  rt.appendChild(el("span", "small muted", `主控台這台（${d.os}）：`));
-  MCP_RT.forEach(([k, name, link]) => {
-    const has = d.runtimes[k];
-    const chip = el(has ? "span" : "a", "chip " + (has ? "ok" : "warn"), `${name}${has ? "：有" : "：沒有，按這裡看怎麼裝"}`);
-    if (!has) { chip.href = link; chip.target = "_blank"; chip.rel = "noopener"; }
-    rt.appendChild(chip);
-  });
   body.appendChild(rt);
   const list = el("div", "mcp-list");
   body.appendChild(list);
   const st = { d, dirty: false, timer: 0 };
+  // 執行環境那一列：Node.js、uv沒有就給一鍵安裝（下載官方原檔、核對sha256，裝在主控台自己的資料夾），裝的時候顯示進度
+  function drawRt() {
+    const items = [el("span", "small muted", `主控台這台（${st.d.os}）：`)];
+    const errs = [];
+    MCP_RT.forEach(([k, name, link]) => {
+      const has = st.d.runtimes[k];
+      const pkg = MCP_RT_PKG[k];
+      const job = pkg && st.d.rt_install?.[pkg];
+      if (has) { items.push(el("span", "chip ok", `${name}：有`)); return; }
+      if (rtBusy(job)) {
+        const pct = job.total ? `${Math.floor((job.got / job.total) * 100)}%` : fmtBytes(job.got);
+        items.push(el("span", "chip warn", `${job.label}：${job.state === "unpacking" ? "解壓縮中" : `下載中 ${pct}`}`));
+        return;
+      }
+      if (job?.supported) {
+        const b = el("button", "btn sm primary", `一鍵安裝${MCP_NEED[k]}`);
+        b.title = `下載官方的${job.label}，核對sha256後裝在主控台自己的資料夾；不改系統設定、不需要系統管理員權限`;
+        b.onclick = async () => {
+          b.disabled = true;
+          try { apply(await api(`/api/admin/mcp/runtime/${pkg}`, { method: "POST", body: {} })); } catch (ex) { toast(ex.message, "bad"); b.disabled = false; }
+        };
+        items.push(b);
+        if (job.state === "failed" && job.error) errs.push(el("p", "note bad", `${job.label}沒有裝好：${job.error}`));
+        return;
+      }
+      const a = el("a", "chip warn", `${name}：沒有，按這裡看怎麼裝`);
+      a.href = link;
+      a.target = "_blank";
+      a.rel = "noopener";
+      items.push(a);
+    });
+    const sig = JSON.stringify([st.d.runtimes, st.d.rt_install]);
+    if (rt.dataset.sig === sig) return;
+    rt.dataset.sig = sig;
+    rt.replaceChildren(...items, ...errs);
+    wrap.querySelectorAll(".mcp-need").forEach((w) => { w.hidden = !!st.d.runtimes[w.dataset.need]; });
+  }
 
   const tc = card("加常用服務", "都是開發者官方文件裡的寫法，來源都不是中國廠商；按一下帶進新增表單，改好路徑或網址再儲存");
   wrap.appendChild(tc);
@@ -133,7 +165,12 @@ async function settingsMcp(wrap) {
     const b = el("button", "mcp-tpl");
     b.append(el("b", null, t.name), el("span", "small", t.note));
     if (t.by) b.appendChild(el("span", "small muted", `來源：${t.by}`));
-    if (t.need && !d.runtimes[t.need]) b.appendChild(el("span", "small warn-t", `要先在主控台這台安裝${MCP_NEED[t.need]}`));
+    if (t.need) {
+      const w = el("span", "small warn-t mcp-need", `要先有${MCP_NEED[t.need]}：按上面的「一鍵安裝${MCP_NEED[t.need]}」`);
+      w.dataset.need = t.need;
+      w.hidden = !!d.runtimes[t.need];
+      b.appendChild(w);
+    }
     b.onclick = () => openMcpEdit(st, null, t, apply);
     tpls.appendChild(b);
   });
@@ -197,8 +234,9 @@ async function settingsMcp(wrap) {
     });
     rows.forEach((n) => n.remove());
     if (!st.dirty) ta.value = st.d.export;
+    drawRt();
     clearTimeout(st.timer);
-    if (st.d.servers.some((s) => s.state === "starting")) st.timer = setTimeout(poll, 1500);
+    if (st.d.servers.some((s) => s.state === "starting") || Object.values(st.d.rt_install || {}).some(rtBusy)) st.timer = setTimeout(poll, 1500);
   }
   async function poll() {
     if (!list.isConnected) return;
@@ -288,7 +326,7 @@ function openMcpEdit(st, s, tpl, apply) {
     const p = el("p", "small", tpl.note);
     if (tpl.link) { const a = el("a", null, "　說明文件"); a.href = tpl.link; a.target = "_blank"; a.rel = "noopener"; p.appendChild(a); }
     d.appendChild(p);
-    if (tpl.need && !st.d.runtimes[tpl.need]) d.appendChild(el("p", "note warn", `主控台這台還沒有${MCP_NEED[tpl.need]}：先裝好，這個服務才連得上。`));
+    if (tpl.need && !st.d.runtimes[tpl.need]) d.appendChild(el("p", "note warn", `主控台這台還沒有${MCP_NEED[tpl.need]}：可以先存起來，到「MCP服務」上方按「一鍵安裝${MCP_NEED[tpl.need]}」，裝好會自動重新連線。`));
   }
   const fName = textInput(nm, "例：filesystem");
   const kind = cfg.url ? (cfg.type === "sse" ? "sse" : "http") : "stdio";

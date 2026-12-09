@@ -3067,6 +3067,29 @@ function sdGen(n, rec, redraw, toRec, kind) {
       : r.reasons.join("；");
     gate.admit = r.allow;
     syncGo();
+    if (!r.allow && m.kind === "image" && !picsA.list().length) offerSmaller(p, seq);
+  };
+  // 畫圖放不下：同比例往小試，找到放得下的尺寸就給一顆鈕直接換，不要只叫人自己猜要改多小
+  const offerSmaller = async (p, seq) => {
+    for (const k of [0.75, 0.5]) {
+      const w = Math.max(256, Math.round((p.width * k) / 64) * 64);
+      const h = Math.max(256, Math.round((p.height * k) / 64) * 64);
+      let r;
+      try {
+        r = await api(`/api/node/${n.id}/sd/admit`, { method: "POST", body: { model: p.model, width: w, height: h, loras: p.loras } });
+      } catch { return; }
+      if (seq !== admitSeq) return;
+      if (!r.allow) continue;
+      const b = el("button", "btn sm primary", `改用 ${w}×${h}（放得下）`);
+      b.onclick = () => {
+        fRes.value = "custom";
+        fW.value = w;
+        fH.value = h;
+        sizeChanged();
+      };
+      admit.append(" ", b);
+      return;
+    }
   };
   const sizeChanged = () => { syncSize(); checkAdmit(); };
   fModel.onchange = (e) => { S.sdModel = e.target.value; applyDefaults(model()); checkAdmit(); };
