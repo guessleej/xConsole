@@ -9992,14 +9992,6 @@
 "pattern": false
 },
 {
-"zh": "{0}{1}　下載約 {2} GiB",
-"pattern": true
-},
-{
-"zh": "　下載約",
-"pattern": false
-},
-{
 "zh": "128K（建議）",
 "pattern": false
 },
@@ -10045,6 +10037,14 @@
 },
 {
 "zh": "接到哪個欄位",
+"pattern": false
+},
+{
+"zh": "下載約 {0} GiB",
+"pattern": true
+},
+{
+"zh": "下載約",
 "pattern": false
 },
 {

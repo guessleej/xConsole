@@ -9069,10 +9069,10 @@ async function openStrataInstall(nid, onDone, opts = {}) {
   body.appendChild(el("p", "small muted", `這台：系統記憶體 ${fmt(r.ram_gib, 0)} GiB` + (r.vram_gib ? `＋顯存 ${fmt(r.vram_gib, 0)} GiB` : "（統一記憶體或沒有獨立顯卡）")
     + `。Strata 版本 ${r.tag || "（取不到）"}，裝在 ${r.root}（剩 ${fmt(r.free_gib, 0)} GiB）。`));
   const sizes = r.sizes || [];
-  const fSize = selectInput(sizes.map((x) => [x.model, `${x.model}${x.recommended ? "（推薦）" : ""}　下載約 ${fmt(x.download_gib, 0)} GiB`]), r.pick);
+  const fSize = selectInput(sizes.map((x) => [x.model, `${x.model}${x.recommended ? "（推薦）" : ""}`]), r.pick);
   const sizeNote = el("div", "assume");
   const fCtx = selectInput([["32768", "32K"], ["65536", "64K"], ["131072", "128K（建議）"], ["262144", "256K"]], String(r.context || 131072));
-  const visOpts = n?.os === "darwin" || /mac/i.test(n?.os || "") ? [["yes", "開"], ["no", "不看圖"]]
+  const visOpts = r.os === "darwin" ? [["yes", "開"], ["no", "不看圖"]]
     : [["gpu", "用顯示卡算（要多約 1 GB 顯存）"], ["cpu", "用 CPU 算（顯存留給專家）"], ["no", "不看圖"]];
   const fVis = selectInput(visOpts, r.vision);
   const slotOpts = [["new", "新增一個欄位"], ...(r.slots || []).filter((x) => x.ok).map((x) =>
@@ -9082,7 +9082,7 @@ async function openStrataInstall(nid, onDone, opts = {}) {
   form.append(fieldBox("模型大小", fSize, null), fieldBox("上下文長度", fCtx), fieldBox("看圖", fVis), fieldBox("接到哪個欄位", fSlot));
   const showSize = () => {
     const x = sizes.find((y) => y.model === fSize.value) || {};
-    sizeNote.textContent = [STRATA_ABOUT[x.model], x.ram_gib ? `整份專家放進記憶體要約 ${x.ram_gib} GiB` : "", x.note || ""].filter(Boolean).join("。");
+    sizeNote.textContent = [STRATA_ABOUT[x.model], `下載約 ${fmt(x.download_gib, 0)} GiB`, x.ram_gib ? `整份專家放進記憶體要約 ${x.ram_gib} GiB` : "", x.note || ""].filter(Boolean).join("。");
     sizeNote.className = "assume" + (x.note ? " warn-t" : "");
     pageNote.hidden = !x.pagefile;
     pageNote.textContent = x.pagefile || "";

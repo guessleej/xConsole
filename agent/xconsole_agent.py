@@ -7495,7 +7495,7 @@ def strata_memory(reg=None, gpus=None):
     reg = reg or registry()
     gpus = probe_gpus() if gpus is None else gpus
     ram = mem_stats()["total"] / GIB
-    unified = reg["machine"].get("memory_model", "discrete") != "discrete"
+    unified = OS == "darwin" or reg["machine"].get("memory_model", "discrete") != "discrete"
     vram = 0.0 if unified else sum((g.get("vram_total") or 0) for g in gpus) / GIB
     return round(ram, 1), round(vram, 1)
 
@@ -7573,7 +7573,7 @@ def strata_recommend():
     slots = [{"id": s["id"], "kind": s.get("kind") or "empty", "model": s.get("model"),
               "ok": s.get("kind") != "strata" or bool(s.get("strata_managed"))} for s in reg["slots"]]
     return 200, {"ram_gib": ram, "vram_gib": vram, "pick": pick, "sizes": sizes, "vision": strata_vision_default(gpus),
-                 "root": root, "free_gib": free_gib, "tag": pin["tag"] if pin else None, "commit_gib": commit,
+                 "root": root, "free_gib": free_gib, "tag": pin["tag"] if pin else None, "commit_gib": commit, "os": OS,
                  "context": 131072, "slots": slots, "install": strata_install_status()}
 
 
@@ -7955,7 +7955,7 @@ def strata_attach(st, run_config):
         if st["target"] == "new":
             taken = {s["id"] for s in reg["slots"]}
             sid = next(f"slot{i}" for i in range(1, 1000) if f"slot{i}" not in taken)
-            reg["slots"].append({"id": sid, "role": "Strata", "tier": "", "model": base.get("model_name") or "Strata"})
+            reg["slots"].append({"id": sid, "role": "Strata", "tier": st["model"][:12], "model": base.get("model_name") or "Strata"})
             save_json(REGISTRY, reg)
             created = True
         else:

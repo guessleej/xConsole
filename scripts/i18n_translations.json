@@ -44359,11 +44359,6 @@
 "ja": "。Strata {0}、インストール先 {1}（空き {2} GiB）。",
 "ko": ". Strata {0}, 설치 위치 {1}(남은 공간 {2} GiB)."
 },
-"{0}{1}　下載約 {2} GiB": {
-"en": "{0}{1}  about {2} GiB download",
-"ja": "{0}{1}　ダウンロード約 {2} GiB",
-"ko": "{0}{1}  다운로드 약 {2} GiB"
-},
 "整份專家放進記憶體要約 {0} GiB": {
 "en": "Holding all experts in memory needs about {0} GiB",
 "ja": "エキスパート全体をメモリに置くには約 {0} GiB 必要",
@@ -44373,5 +44368,10 @@
 "en": "The disk holding {0} has only {1} GiB free and this model needs about {2} GiB; free some space or move the Strata install location to another disk in this machine's settings",
 "ja": "{0} のディスクの空きは {1} GiB で、このモデルは約 {2} GiB 必要です。空きを作るか、このマシンの設定で Strata のインストール先を別のディスクに変えてください",
 "ko": "{0}이(가) 있는 디스크에 {1} GiB만 남았고 이 모델은 약 {2} GiB가 필요합니다. 공간을 확보하거나 이 머신 설정에서 Strata 설치 위치를 다른 디스크로 바꾸세요"
+},
+"下載約 {0} GiB": {
+"en": "About {0} GiB download",
+"ja": "ダウンロード約 {0} GiB",
+"ko": "다운로드 약 {0} GiB"
 }
 }
