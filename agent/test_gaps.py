@@ -439,6 +439,15 @@ meta = {"general.architecture": "t", "t.expert_count": [0, 64, 64], "t.expert_us
 wp = A.weight_profile([(meta, 2000)])
 eq("逐層陣列：每次動用的專家取 MoE 層的值", wp["expert_used_frac"], 0.125)
 case("逐層陣列：檔頭推得出 KV（SSM 層 0 不算）", A.gguf_profile(meta)["kv_full_bpt"] == 4 * 128 * 2 * 2, A.gguf_profile(meta))
+# Gemma 4：全注意力層頭寬 512、滑動視窗層 256，KV 頭數也不同（Gemma 4 31B 的檔頭，取前 6 層）
+g4 = {"general.architecture": "gemma4", "gemma4.block_count": 6, "gemma4.attention.head_count": 32,
+      "gemma4.embedding_length": 5376, "gemma4.attention.head_count_kv": [16, 16, 16, 16, 16, 4],
+      "gemma4.attention.key_length": 512, "gemma4.attention.value_length": 512,
+      "gemma4.attention.key_length_swa": 256, "gemma4.attention.value_length_swa": 256,
+      "gemma4.attention.sliding_window": 1024, "gemma4.attention.sliding_window_pattern": [True] * 5 + [False]}
+p4 = A.gguf_profile(g4)
+eq("Gemma 4：滑動視窗層照它自己的頭寬算 KV", (p4["kv_full_bpt"], p4["kv_swa_bpt"]),
+   (4 * 1024 * 2, 5 * 16 * 512 * 2))
 
 eq("不能單獨跑的 GGUF：imatrix、DFlash／MTP／EAGLE 草稿頭認得出來，正常量化不誤判",
    [bool(A.AUX_GGUF_RX.search(x)) for x in ("imatrix_unsloth", "dflash-kquant", "Qwen3.8-27B-MTP-Q8_0", "eagle3-head",
