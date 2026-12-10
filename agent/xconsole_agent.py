@@ -3582,14 +3582,16 @@ def gguf_profile(meta):
     per_layer = kv_heads if isinstance(kv_heads, list) else [int(kv_heads or 0)] * n_layer
     swa = _num(g("attention.sliding_window", 0))
     pattern = g("attention.sliding_window_pattern")
+    # Gemma 4 的滑動視窗層頭比較窄（512 對 256），有另外寫就照它算，不然視窗層的 KV 會多算一倍
+    k_swa = _num(g("attention.key_length_swa", 0)) or k_len
+    v_swa = _num(g("attention.value_length_swa", 0)) or (k_swa if g("attention.key_length_swa") else v_len)
     full_b = swa_b = 0
     for i, h in enumerate(per_layer):
-        b = int(h or 0) * (k_len + v_len) * 2
         is_swa = bool(swa) and isinstance(pattern, list) and i < len(pattern) and bool(pattern[i])
         if is_swa:
-            swa_b += b
+            swa_b += int(h or 0) * (k_swa + v_swa) * 2
         else:
-            full_b += b
+            full_b += int(h or 0) * (k_len + v_len) * 2
     name = meta.get("general.name") or meta.get("general.basename") or ""
     low = f"{arch} {name}".lower()
     tpl = meta.get("tokenizer.chat_template")
