@@ -418,11 +418,33 @@ def _locked(fn):
     return run
 
 
-def registry():
-    reg = load_json(REGISTRY, None)
-    if reg is None:
+def _registry_fallback():
+    # 只有檔案真的不存在才用預設值建一份：讀不到（Windows 換檔瞬間被鎖）時寫回預設會把存放區與所有欄位洗掉
+    if not os.path.exists(REGISTRY):
         reg = default_registry()
         save_json(REGISTRY, reg)
+        return reg
+    try:
+        with open(REGISTRY, encoding="utf-8") as fh:
+            reg = json.load(fh)
+        if isinstance(reg, dict):
+            return reg
+    except (OSError, UnicodeDecodeError) as e:
+        raise RuntimeError(f"登錄檔暫時讀不到，請稍後再試：{e}") from e
+    except ValueError:
+        pass
+    bad = f"{REGISTRY}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}"
+    os.replace(REGISTRY, bad)
+    print(f"登錄檔內容損壞，已另存為 {bad} 並改用預設值重建", file=sys.stderr)
+    reg = default_registry()
+    save_json(REGISTRY, reg)
+    return reg
+
+
+def registry():
+    reg = load_json(REGISTRY, None)
+    if not isinstance(reg, dict):
+        reg = _registry_fallback()
     reg.setdefault("measure", {})
     reg.setdefault("profiles", {})
     reg.setdefault("slots", [])
