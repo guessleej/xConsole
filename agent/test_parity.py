@@ -106,6 +106,9 @@ def main():
     finally:
         A.OS, A.has_nvidia, A._apu_like = real
     eq("880M／890M 有頻寬規格（不再是未知）", (A.spec_bandwidth("Radeon 880M"), A.spec_bandwidth("Radeon 890M")), (89.6, 89.6))
+    eq("RTX PRO 4500：伺服器版 800、工作站版 896（同名不同規格）",
+       (A.spec_bandwidth("NVIDIA RTX PRO 4500 Blackwell Server Edition"), A.spec_bandwidth("NVIDIA RTX PRO 4500 Blackwell")),
+       (800, 896))
 
     # ---- 5. 手動指定顯示卡
     A.save_machine({"memory_model": "discrete", "gpu_override": {"name": "AMD Radeon 880M", "vendor": "amd", "vram_gib": 4}})
