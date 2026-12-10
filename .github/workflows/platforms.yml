@@ -46,6 +46,8 @@ jobs:
         run: python agent/test_strata.py
       - name: 畫圖與影片：組給 sd-cli 的參數固定版本都認得
         run: python agent/test_sd_flags.py
+      - name: 登錄檔讀不到時不准用預設值蓋掉
+        run: python agent/test_registry.py
       - name: 代理主動連回（代理這一側：釘憑證、分片、串流、去重、取消）
         run: python agent/test_link.py
       - name: 群組設定對齊（代理這一側）
