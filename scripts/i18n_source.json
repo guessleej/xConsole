@@ -616,6 +616,14 @@
 "pattern": false
 },
 {
+"zh": "重裝 Strata 或換大小",
+"pattern": false
+},
+{
+"zh": "安裝 Strata 到這個欄位",
+"pattern": false
+},
+{
 "zh": "會替這個欄位配一個沒人用的埠並啟動。",
 "pattern": false
 },
@@ -972,7 +980,7 @@
 "pattern": false
 },
 {
-"zh": "<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th></th></tr></thead>",
+"zh": "<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th></th></tr></thead>",
 "pattern": false
 },
 {
@@ -1004,11 +1012,31 @@
 "pattern": false
 },
 {
+"zh": "已裝 {0} 顆",
+"pattern": true
+},
+{
+"zh": "已裝",
+"pattern": false
+},
+{
+"zh": "還沒裝",
+"pattern": false
+},
+{
+"zh": "再裝一顆",
+"pattern": false
+},
+{
+"zh": "安裝 Strata",
+"pattern": false
+},
+{
 "zh": "更改",
 "pattern": false
 },
 {
-"zh": "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，由 Strata 的 setup.sh 安裝；其他模型都是 GGUF，走 llama.cpp。",
+"zh": "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；其他模型都是 GGUF，走 llama.cpp。",
 "pattern": false
 },
 {
@@ -9468,6 +9496,22 @@
 "pattern": false
 },
 {
+"zh": "空白＝預設：{0}",
+"pattern": true
+},
+{
+"zh": "空白＝預設",
+"pattern": false
+},
+{
+"zh": "Strata 安裝位置",
+"pattern": false
+},
+{
+"zh": "Strata 程式與 Qwen3.8-Flash-Next 模型放這裡，一顆約 60～95 GB；換了位置，已經裝好的照樣能跑、不會搬過去",
+"pattern": false
+},
+{
 "zh": "這台還沒有安裝推理引擎（llama.cpp），模型還不能啟動。",
 "pattern": false
 },
@@ -9880,6 +9924,194 @@
 "pattern": false
 },
 {
+"zh": "Coder 版：只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省",
+"pattern": false
+},
+{
+"zh": "2-bit，速度快、品質比 Q2 好一點",
+"pattern": false
+},
+{
+"zh": "3-bit，品質更好、比 2-bit 慢一些",
+"pattern": false
+},
+{
+"zh": "3.5-bit，品質最好（跟完整模型相當），最慢",
+"pattern": false
+},
+{
+"zh": "約 4-bit（Unsloth Dynamic），品質介於 IQ3_S 與 4-bit 之間；系統記憶體 80 GB 以上整份專家放得進記憶體",
+"pattern": false
+},
+{
+"zh": "{0} 安裝 Strata（Qwen3.8-Flash-Next）",
+"pattern": true
+},
+{
+"zh": "安裝 Strata（Qwen3.8-Flash-Next",
+"pattern": false
+},
+{
+"zh": "這台：系統記憶體 {0} GiB",
+"pattern": true
+},
+{
+"zh": "這台：系統記憶體",
+"pattern": false
+},
+{
+"zh": "＋顯存 {0} GiB",
+"pattern": true
+},
+{
+"zh": "＋顯存",
+"pattern": false
+},
+{
+"zh": "（統一記憶體或沒有獨立顯卡）",
+"pattern": false
+},
+{
+"zh": "（取不到）",
+"pattern": false
+},
+{
+"zh": "。Strata 版本 {0}，裝在 {1}（剩 {2} GiB）。",
+"pattern": true
+},
+{
+"zh": "Strata 版本",
+"pattern": false
+},
+{
+"zh": "裝在",
+"pattern": false
+},
+{
+"zh": "（推薦）",
+"pattern": false
+},
+{
+"zh": "{0}{1}　下載約 {2} GiB",
+"pattern": true
+},
+{
+"zh": "　下載約",
+"pattern": false
+},
+{
+"zh": "128K（建議）",
+"pattern": false
+},
+{
+"zh": "不看圖",
+"pattern": false
+},
+{
+"zh": "用顯示卡算（要多約 1 GB 顯存）",
+"pattern": false
+},
+{
+"zh": "用 CPU 算（顯存留給專家）",
+"pattern": false
+},
+{
+"zh": "新增一個欄位",
+"pattern": false
+},
+{
+"zh": "現在跑 {0}，換成 Strata（同一個埠）",
+"pattern": true
+},
+{
+"zh": "現在跑",
+"pattern": false
+},
+{
+"zh": "換成 Strata（同一個埠",
+"pattern": false
+},
+{
+"zh": "重裝這個 Strata（{0}）",
+"pattern": true
+},
+{
+"zh": "重裝這個 Strata",
+"pattern": false
+},
+{
+"zh": "模型大小",
+"pattern": false
+},
+{
+"zh": "接到哪個欄位",
+"pattern": false
+},
+{
+"zh": "整份專家放進記憶體要約 {0} GiB",
+"pattern": true
+},
+{
+"zh": "整份專家放進記憶體要約",
+"pattern": false
+},
+{
+"zh": "會下載云碩驗證過的 Strata 版本、模型（幾十 GB）與這台顯示卡用的引擎，裝好後接上欄位並啟動。",
+"pattern": false
+},
+{
+"zh": "下載中斷或取消後，再按「繼續安裝」會從斷掉的地方接著下載。換到跑 llama.cpp 的欄位時用同一個埠，載入失敗會整組換回原本的模型。",
+"pattern": false
+},
+{
+"zh": "安裝中：{0}{1}",
+"pattern": true
+},
+{
+"zh": "安裝中",
+"pattern": false
+},
+{
+"zh": "裝好了：欄位 {0} 已改用 Strata（{1}）",
+"pattern": true
+},
+{
+"zh": "裝好了：欄位",
+"pattern": false
+},
+{
+"zh": "已改用 Strata",
+"pattern": false
+},
+{
+"zh": "沒有完成：{0}",
+"pattern": true
+},
+{
+"zh": "沒有完成",
+"pattern": false
+},
+{
+"zh": "繼續安裝",
+"pattern": false
+},
+{
+"zh": "開始安裝",
+"pattern": false
+},
+{
+"zh": "（還沒有輸出）",
+"pattern": false
+},
+{
+"zh": "開始安裝 Strata，可以關掉這個視窗，之後再回來看進度",
+"pattern": false
+},
+{
+"zh": "取消安裝",
+"pattern": false
+},
+{
 "zh": "{0} 安裝 {1}",
 "pattern": true
 },
@@ -9965,10 +10197,6 @@
 },
 {
 "zh": "裝好了，按「完成」回去，接著到「模型」下載一顆推薦的模型。",
-"pattern": false
-},
-{
-"zh": "（還沒有輸出）",
 "pattern": false
 },
 {
@@ -10257,10 +10485,6 @@
 },
 {
 "zh": "記憶體可用",
-"pattern": false
-},
-{
-"zh": "安裝中",
 "pattern": false
 },
 {
@@ -13528,15 +13752,15 @@
 "pattern": false
 },
 {
-"zh": "「{0}」跑在Strata引擎上，Strata目前只處理文字，看不了圖。",
+"zh": "「{0}」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖。",
 "pattern": true
 },
 {
-"zh": "」跑在Strata引擎上，Strata目前只處理文字，看不了圖",
+"zh": "」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖",
 "pattern": false
 },
 {
-"zh": "要問圖，請在上面換一顆標了「看圖」的模型（llama.cpp引擎、有看圖組件），或到「模型」下載看圖模型。",
+"zh": "管理員可以在「模型庫」的存放區按「再裝一顆」，選同一個大小、看圖改成「用顯示卡算」或「用 CPU 算」，接到這個欄位重裝（模型已經下載過，不會重抓）；或在上面換一顆標了「看圖」的模型。",
 "pattern": false
 },
 {
@@ -14061,10 +14285,6 @@
 },
 {
 "zh": "到畫圖頁",
-"pattern": false
-},
-{
-"zh": "沒有完成",
 "pattern": false
 },
 {
@@ -27460,6 +27680,10 @@
 "pattern": false
 },
 {
+"zh": "Windows 的分頁檔太小，Strata 配置專家快取時要不到記憶體。請到「設定 → 系統 → 系統資訊 → 進階系統設定 → 效能的設定 → 進階 → 虛擬記憶體的變更」，把系統磁碟的分頁檔改成「系統管理大小」（或至少 {gb} GB），重新開機後再按「重新安裝」或啟動",
+"pattern": false
+},
+{
 "zh": "xConsole：管理者排定一分鐘後關機，請儲存手邊的工作",
 "pattern": false
 },
@@ -27544,14 +27768,6 @@
 "pattern": false
 },
 {
-"zh": "[Unit]\nDescription=xConsole 欄位 {0}：llama.cpp\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nExecStart={2} {3} --launch-llama {4}\nRestart={5}\nRestartSec=10\nStandardOutput=append:{6}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
-"pattern": true
-},
-{
-"zh": "[Unit]\nDescription=xConsole 欄位",
-"pattern": false
-},
-{
 "zh": "等了 {0} 分鐘還沒載完，卡在「{1}」",
 "pattern": true
 },
@@ -27589,6 +27805,18 @@
 },
 {
 "zh": "引擎啟動時記憶體存取錯誤，多半是顯示卡驅動太舊。請更新顯示卡驅動後再試",
+"pattern": false
+},
+{
+"zh": "Strata 安裝程式結束碼 {0}，詳細原因請看下方記錄",
+"pattern": true
+},
+{
+"zh": "Strata 安裝程式結束碼",
+"pattern": false
+},
+{
+"zh": "詳細原因請看下方記錄",
 "pattern": false
 },
 {
@@ -27780,7 +28008,11 @@
 "pattern": false
 },
 {
-"zh": "[Unit]\nDescription=xConsole 欄位 ",
+"zh": "[Unit]\nDescription=xConsole 欄位 {0}：llama.cpp\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nExecStart={2} {3} --launch-llama {4}\nRestart={5}\nRestartSec=10\nStandardOutput=append:{6}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
+"pattern": true
+},
+{
+"zh": "[Unit]\nDescription=xConsole 欄位",
 "pattern": false
 },
 {
@@ -27841,6 +28073,62 @@
 },
 {
 "zh": "（這一種沒有云碩驗證過的版本可用，改用官方最新版）",
+"pattern": false
+},
+{
+"zh": "\\1[已遮罩]",
+"pattern": false
+},
+{
+"zh": "[Unit]\nDescription=xConsole 欄位 {0}：Strata\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nEnvironment=MALLOC_ARENA_MAX=2\nExecStart={2} {3} --launch-strata {4}\nRestart={5}\nRestartSec=10\nTimeoutStopSec=60\nStandardOutput=append:{6}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
+"pattern": true
+},
+{
+"zh": "第 {0} 步：{1}",
+"pattern": true
+},
+{
+"zh": "這台的 Python 缺 venv 模組，Strata 建不了自己的環境。請管理者在這台執行 sudo apt install python3-venv，再按「繼續安裝」",
+"pattern": false
+},
+{
+"zh": "磁碟空間不夠了。清出空間後按「繼續安裝」，已經下載的部分不會重下",
+"pattern": false
+},
+{
+"zh": "這台沒有 Python 3.10 以上，自動安裝也沒成功。請安裝 64 位元的 Python 3.12（勾選加入 PATH）後按「繼續安裝」",
+"pattern": false
+},
+{
+"zh": "下載中斷（連不上下載站或網路斷了）。按「繼續安裝」會從斷掉的地方接著下載",
+"pattern": false
+},
+{
+"zh": "Strata 安裝程式結束碼 ",
+"pattern": false
+},
+{
+"zh": "，詳細原因請看下方記錄",
+"pattern": false
+},
+{
+"zh": "下載 Strata 程式",
+"pattern": false
+},
+{
+"zh": "下載模型與引擎",
+"pattern": false
+},
+{
+"zh": "接上欄位並啟動",
+"pattern": false
+},
+{
+"zh": "；記錄最後一行：{0}",
+"pattern": true
+},
+{
+"zh": "記錄最後一行",
 "pattern": false
 },
 {
@@ -28232,6 +28520,10 @@
 "pattern": false
 },
 {
+"zh": "[Unit]\nDescription=xConsole 欄位 ",
+"pattern": false
+},
+{
 "zh": "服務在跑但",
 "pattern": false
 },
@@ -28401,6 +28693,86 @@
 },
 {
 "zh": "[100%] 完成",
+"pattern": false
+},
+{
+"zh": "{0} 不是完整的 Strata 安裝（找不到它的 Python 環境或 serve/server.py），請重新安裝",
+"pattern": true
+},
+{
+"zh": "不是完整的 Strata 安裝（找不到它的 Python 環境或 serve/server.py），請重新安裝",
+"pattern": false
+},
+{
+"zh": "family 只能是 {0}",
+"pattern": true
+},
+{
+"zh": "family 只能是",
+"pattern": false
+},
+{
+"zh": "model 格式不對",
+"pattern": false
+},
+{
+"zh": "context 要在 {0} 到 {1} 之間",
+"pattern": true
+},
+{
+"zh": "context 要在",
+"pattern": false
+},
+{
+"zh": "vision 只能是 {0}",
+"pattern": true
+},
+{
+"zh": "vision 只能是",
+"pattern": false
+},
+{
+"zh": "Strata {0} 的程式已經在 {1}，不必再下載",
+"pattern": true
+},
+{
+"zh": "的程式已經在",
+"pattern": false
+},
+{
+"zh": "不必再下載",
+"pattern": false
+},
+{
+"zh": "下載的 Strata 程式裡找不到 terminal/setup.py，上游的檔案結構可能改了，請回報云碩",
+"pattern": false
+},
+{
+"zh": " 步：",
+"pattern": false
+},
+{
+"zh": "Strata 安裝程式回報：{0}",
+"pattern": true
+},
+{
+"zh": "Strata 安裝程式回報",
+"pattern": false
+},
+{
+"zh": "完成：欄位 {0} 已改用 Strata（{1}）",
+"pattern": true
+},
+{
+"zh": "完成：欄位",
+"pattern": false
+},
+{
+"zh": "；記錄最後一行：",
+"pattern": false
+},
+{
+"zh": "找不到可用的埠",
 "pattern": false
 },
 {
@@ -29376,10 +29748,6 @@
 "pattern": false
 },
 {
-"zh": "\\1[已遮罩]",
-"pattern": false
-},
-{
 "zh": "auto_restart要是true或false",
 "pattern": false
 },
@@ -29413,10 +29781,6 @@
 },
 {
 "zh": "這台的顯示卡（Windows 的 AMD／Intel，或 Apple）不能指定用哪幾張，請改回自動",
-"pattern": false
-},
-{
-"zh": "找不到可用的埠",
 "pattern": false
 },
 {
@@ -29849,6 +30213,102 @@
 },
 {
 "zh": "[100%] 完成：",
+"pattern": false
+},
+{
+"zh": " 不是完整的 Strata 安裝（找不到它的 Python 環境或 serve/server.py），請重新安裝",
+"pattern": false
+},
+{
+"zh": "代理重新啟動過，安裝中斷了；按「繼續安裝」會從斷掉的地方接著下載",
+"pattern": false
+},
+{
+"zh": "family 只能是 ",
+"pattern": false
+},
+{
+"zh": "context 要是整數",
+"pattern": false
+},
+{
+"zh": "context 要在 ",
+"pattern": false
+},
+{
+"zh": " 到 ",
+"pattern": false
+},
+{
+"zh": "vision 只能是 ",
+"pattern": false
+},
+{
+"zh": "這個欄位跑的是另外手動裝的 Strata，xConsole 不改它；請選「新增欄位」",
+"pattern": false
+},
+{
+"zh": "這個欄位是登記進來的服務，不能換成 Strata",
+"pattern": false
+},
+{
+"zh": "取不到云碩驗證過的 Strata 版本清單（engines.json），請確認代理是最新版",
+"pattern": false
+},
+{
+"zh": "{0} 所在的磁碟只剩 {1} GiB，這顆要下載約 {2} GiB；請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟",
+"pattern": true
+},
+{
+"zh": "所在的磁碟只剩",
+"pattern": false
+},
+{
+"zh": "GiB，這顆要下載約",
+"pattern": false
+},
+{
+"zh": "GiB；請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟",
+"pattern": false
+},
+{
+"zh": " 的程式已經在 ",
+"pattern": false
+},
+{
+"zh": "，不必再下載",
+"pattern": false
+},
+{
+"zh": "Strata 安裝程式回報：",
+"pattern": false
+},
+{
+"zh": "；建議：{0}",
+"pattern": true
+},
+{
+"zh": "已取消；再按「繼續安裝」會從斷掉的地方接著下載",
+"pattern": false
+},
+{
+"zh": "完成：欄位 ",
+"pattern": false
+},
+{
+"zh": " 已改用 Strata（",
+"pattern": false
+},
+{
+"zh": "setup 回報的設定檔不在這次安裝的資料夾裡：{0}",
+"pattern": true
+},
+{
+"zh": "setup 回報的設定檔不在這次安裝的資料夾裡",
+"pattern": false
+},
+{
+"zh": "setup 寫的設定檔裡沒有 --pack／--native，無法接上欄位",
 "pattern": false
 },
 {
@@ -30976,6 +31436,14 @@
 "pattern": false
 },
 {
+"zh": "{0} 起不來（{1}）",
+"pattern": true
+},
+{
+"zh": "起不來",
+"pattern": false
+},
+{
 "zh": "{0} 載不起來（{1}），已還原成原本的模型",
 "pattern": true
 },
@@ -31457,6 +31925,46 @@
 },
 {
 "zh": "裝好了但跑不起來：",
+"pattern": false
+},
+{
+"zh": "這台記憶體放不下整份專家，回答時會一直從硬碟讀，會慢很多",
+"pattern": false
+},
+{
+"zh": "建立不了 Strata 的安裝資料夾 {0}：{1}",
+"pattern": true
+},
+{
+"zh": "建立不了 Strata 的安裝資料夾",
+"pattern": false
+},
+{
+"zh": " 所在的磁碟只剩 ",
+"pattern": false
+},
+{
+"zh": " GiB，這顆要下載約 ",
+"pattern": false
+},
+{
+"zh": " GiB；請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟",
+"pattern": false
+},
+{
+"zh": "目前沒有在安裝 Strata",
+"pattern": false
+},
+{
+"zh": "；建議：",
+"pattern": false
+},
+{
+"zh": "接上欄位失敗",
+"pattern": false
+},
+{
+"zh": "setup 回報的設定檔不在這次安裝的資料夾裡：",
 "pattern": false
 },
 {
@@ -32312,6 +32820,10 @@
 "pattern": false
 },
 {
+"zh": " 起不來（",
+"pattern": false
+},
+{
 "zh": "），已還原成原本的模型",
 "pattern": false
 },
@@ -32629,6 +33141,18 @@
 },
 {
 "zh": "等它裝完再裝",
+"pattern": false
+},
+{
+"zh": "建立不了 Strata 的安裝資料夾 ",
+"pattern": false
+},
+{
+"zh": "Strata 已經在安裝了",
+"pattern": false
+},
+{
+"zh": "沒有完成：",
 "pattern": false
 },
 {
@@ -33248,6 +33772,14 @@
 "pattern": false
 },
 {
+"zh": "注意：",
+"pattern": false
+},
+{
+"zh": "錯誤：{0}",
+"pattern": true
+},
+{
 "zh": "磁碟不夠：安裝包 ",
 "pattern": false
 },
@@ -33469,6 +34001,10 @@
 },
 {
 "zh": "打包給同機型的機器時出錯（這台照常能用）：",
+"pattern": false
+},
+{
+"zh": "錯誤：",
 "pattern": false
 },
 {

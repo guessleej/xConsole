@@ -133,5 +133,16 @@
     "extra": null
    }
   }
+ },
+ "strata": {
+  "tag": "v0.2.29",
+  "commit": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+  "repo": "https://github.com/Niko1221/Strata",
+  "mirror": "engines-strata-v0.2.29",
+  "source": {
+   "name": "Strata-0.2.29.tar.gz",
+   "size": 53735048,
+   "sha256": "ae410010d8eec6157e40fc097fb0c8194c828f21da46466521b3e0cdcf845cf8"
+  }
  }
 }

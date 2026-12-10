@@ -1,7 +1,8 @@
 """推理引擎的固定版本清單（agent/engines.json）：產生、備份到 xConsole 自己的正式版、每天檢查。
 
-    python3 scripts/engines_pin.py bump [--llama b13065] [--sd master-1204-682da3a]
-        挑官方最新一版「每一種都齊」的正式版（或指定的版本），寫進清單。
+    python3 scripts/engines_pin.py bump [--llama b13065] [--sd master-1204-682da3a] [--strata v0.2.29]
+        挑官方最新一版「每一種都齊」的正式版（或指定的版本），寫進清單。Strata 只在指定 --strata 時才換版
+        （它是跑 setup 從原始碼裝的，換版要三平台實際安裝驗收），沒指定就沿用清單裡的。
     python3 scripts/engines_pin.py mirror
         把清單裡每個檔從官方下載、核對 sha256，附到 xConsole 的 engines-<引擎>-<版本> 預先發行版（不會變成最新版）。
     python3 scripts/engines_pin.py check
@@ -61,8 +62,35 @@ def entry(a):
     return {"name": a["name"], "size": a["size"], "sha256": a["digest"].split(":", 1)[1]}
 
 
+def sha_of(url):
+    h, n = hashlib.sha256(), 0
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "xconsole-ci"}), timeout=600) as r:
+        for chunk in iter(lambda: r.read(1 << 20), b""):
+            h.update(chunk)
+            n += len(chunk)
+    return h.hexdigest(), n
+
+
+def strata_url(p):
+    return f"{p.get('repo') or A.STRATA_REPO}/archive/refs/tags/{p['tag']}.tar.gz"
+
+
+def strata_entry(tag, repo):
+    """Strata 原始碼壓縮檔的固定版本：版本、commit、雜湊與大小。"""
+    p = {"tag": tag, "repo": repo}
+    sha, size = sha_of(strata_url(p))
+    owner = repo.split("github.com/", 1)[1]
+    return {**p, "commit": gh_json(f"repos/{owner}/commits/{tag}")["sha"], "mirror": f"engines-strata-{tag}",
+            "source": {"name": f"Strata-{tag.lstrip('v')}.tar.gz", "size": size, "sha256": sha}}
+
+
 def bump(want):
+    old = load() if os.path.exists(PIN) else {}
     pins = {"version": time.strftime("%Y.%m.%d", time.gmtime(time.time() + 8 * 3600))}
+    if want.get("strata"):
+        pins["strata"] = strata_entry(want["strata"], (old.get("strata") or {}).get("repo") or A.STRATA_REPO)
+    elif old.get("strata"):
+        pins["strata"] = old["strata"]
     for kind in A.ENGINES:
         rels = [gh_json(f"repos/{upstream(kind)}/releases/tags/{want[kind]}")] if want.get(kind) \
             else gh_json(A.ENGINES[kind]["gh"].lstrip("/"))
@@ -92,43 +120,53 @@ def mirror_assets(p):
     return {a["name"]: a for a in json.loads(r.stdout).get("assets", [])} if r.returncode == 0 else None
 
 
+def mirror_one(p, title, notes, todo):
+    """todo：[(清單裡的檔, 官方網址)]。備份裡已經有、內容也對的跳過。"""
+    have = mirror_assets(p)
+    if have is None:
+        gh("release", "create", p["mirror"], "-R", REPO, "--target", "main", "--prerelease", "--latest=false",
+           "--title", title, "--notes", notes)
+        have = {}
+    for f, url in todo:
+        a = have.get(f["name"])
+        if a and a.get("digest") == "sha256:" + f["sha256"]:
+            continue
+        if a:
+            gh("release", "delete-asset", p["mirror"], f["name"], "-R", REPO, "-y")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("RUNNER_TEMP")) as d:
+            path = os.path.join(d, f["name"])
+            h = hashlib.sha256()
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "xconsole-ci"}), timeout=600) as r, \
+                    open(path, "wb") as fh:
+                for chunk in iter(lambda: r.read(1 << 20), b""):
+                    h.update(chunk)
+                    fh.write(chunk)
+            if h.hexdigest() != f["sha256"]:
+                raise SystemExit(f"{f['name']} 的 sha256 跟清單不一樣，不上傳")
+            gh("release", "upload", p["mirror"], path, "-R", REPO)
+        print(f"已備份 {f['name']}（{f['size'] >> 20} MB）")
+
+
 def mirror():
     pins = load()
     for kind in A.ENGINES:
         p = pins[kind]
-        have = mirror_assets(p)
-        if have is None:
-            gh("release", "create", p["mirror"], "-R", REPO, "--target", "main", "--prerelease", "--latest=false",
-               "--title", f"推理引擎備份：{A.ENGINES[kind]['name']} {p['tag']}",
-               "--notes", f"{A.ENGINES[kind]['name']} 官方預編譯版 {p['tag']} 的原檔備份（未經修改，sha256 與官方相同），"
-                          f"供 xConsole 安裝推理引擎時使用。來源：{A.ENGINES[kind]['repo']}/releases/tag/{p['tag']}。"
-                          "授權依原專案（MIT）；cudart 開頭的檔是 NVIDIA CUDA 執行階段，依 NVIDIA 的授權條款散布。")
-            have = {}
-        for f in files(p):
-            a = have.get(f["name"])
-            if a and a.get("digest") == "sha256:" + f["sha256"]:
-                continue
-            if a:
-                gh("release", "delete-asset", p["mirror"], f["name"], "-R", REPO, "-y")
-            with tempfile.TemporaryDirectory(dir=os.environ.get("RUNNER_TEMP")) as d:
-                path = os.path.join(d, f["name"])
-                url = f"{A.ENGINES[kind]['repo']}/releases/download/{p['tag']}/{f['name']}"
-                h = hashlib.sha256()
-                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "xconsole-ci"}), timeout=120) as r, \
-                        open(path, "wb") as fh:
-                    for chunk in iter(lambda: r.read(1 << 20), b""):
-                        h.update(chunk)
-                        fh.write(chunk)
-                if h.hexdigest() != f["sha256"]:
-                    raise SystemExit(f"{f['name']} 的 sha256 跟清單不一樣，不上傳")
-                gh("release", "upload", p["mirror"], path, "-R", REPO)
-            print(f"已備份 {f['name']}（{f['size'] >> 20} MB）")
+        mirror_one(p, f"推理引擎備份：{A.ENGINES[kind]['name']} {p['tag']}",
+                   f"{A.ENGINES[kind]['name']} 官方預編譯版 {p['tag']} 的原檔備份（未經修改，sha256 與官方相同），"
+                   f"供 xConsole 安裝推理引擎時使用。來源：{A.ENGINES[kind]['repo']}/releases/tag/{p['tag']}。"
+                   "授權依原專案（MIT）；cudart 開頭的檔是 NVIDIA CUDA 執行階段，依 NVIDIA 的授權條款散布。",
+                   [(f, f"{A.ENGINES[kind]['repo']}/releases/download/{p['tag']}/{f['name']}") for f in files(p)])
+    p = pins["strata"]
+    mirror_one(p, f"推理引擎備份：Strata {p['tag']}",
+               f"Strata {p['tag']} 原始碼壓縮檔的備份（未經修改，sha256 與 GitHub 產生的壓縮檔相同），供 xConsole 安裝 Strata 時使用。"
+               f"來源：{strata_url(p)}（commit {p['commit']}）。授權依原專案。",
+               [(p["source"], strata_url(p))])
 
 
 def load():
     with open(PIN, encoding="utf-8") as fh:
         pins = A.check_pins(json.load(fh))
-    if not pins or set(A.ENGINES) - set(pins):
+    if not pins or set(A.ENGINES) - set(pins) or "strata" not in pins:
         raise SystemExit("agent/engines.json 格式不對或缺引擎")
     return pins
 
@@ -152,6 +190,13 @@ def check():
         if not tag:
             bad.append(f"{kind}：官方最近幾版認不出 {', '.join(got)}（官方可能改了檔名，要更新 PREBUILT_ALL 或 pick_release）")
         print(f"{kind}：固定在 {p['tag']}，官方最近一版每一種都齊的是 {tag or '（沒有）'}")
+    p = pins["strata"]
+    have = mirror_assets(p)
+    if have is None or (have.get(p["source"]["name"]) or {}).get("digest") != "sha256:" + p["source"]["sha256"]:
+        bad.append(f"strata：xConsole 上 {p['mirror']} 的備份缺檔或內容不對")
+    owner = (p.get("repo") or A.STRATA_REPO).split("github.com/", 1)[1]
+    latest = gh("api", f"repos/{owner}/releases/latest", "--jq", ".tag_name", check=False).stdout.strip()
+    print(f"strata：固定在 {p['tag']}，官方最新正式版是 {latest or '（查不到）'}（換版要指定 bump --strata，三平台安裝驗收後再合併）")
     for b in bad:
         print("問題：" + b)
     sys.exit(1 if bad else 0)

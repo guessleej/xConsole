@@ -1234,8 +1234,8 @@ async function viewChat() {
     const d = el("div");
     let fix = null;
     if (s0.kind === "strata") {
-      d.appendChild(el("p", null, `「${s0.model}」跑在Strata引擎上，Strata目前只處理文字，看不了圖。`));
-      d.appendChild(el("p", "small muted", "要問圖，請在上面換一顆標了「看圖」的模型（llama.cpp引擎、有看圖組件），或到「模型」下載看圖模型。"));
+      d.appendChild(el("p", null, `「${s0.model}」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖。`));
+      d.appendChild(el("p", "small muted", "管理員可以在「模型庫」的存放區按「再裝一顆」，選同一個大小、看圖改成「用顯示卡算」或「用 CPU 算」，接到這個欄位重裝（模型已經下載過，不會重抓）；或在上面換一顆標了「看圖」的模型。"));
     } else if (cfg.mmproj && (cfg.safe_level || 0) >= 4) {
       d.appendChild(el("p", null, `「${s0.model}」先前顯示卡計算出錯，退到兼容模式第${cfg.safe_level}級，這一級會拿掉看圖元件，所以現在看不了圖。`));
       d.appendChild(el("p", "small muted", "按「恢復看圖並重新啟動」會改回一般模式再載入一次；如果又出錯，會照崩潰自動重啟的規則再退回兼容模式。"));
