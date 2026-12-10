@@ -1,5 +1,5 @@
 """測試用的假 Strata setup：照真的 --output jsonl 格式回報進度，建 .venv、假模型與設定檔。
-故意照真的 setup 的壞習慣寫設定檔：host 回 127.0.0.1、金鑰清空、--max-context 打回 32768、權限 664，
+故意照真的 setup 的壞習慣寫設定檔：host 回 127.0.0.1、金鑰清空、--max-context 打回 32768、權限 660，
 用來確認 xConsole 接上欄位時會把這些重新套上。XC_FAKE_FAIL=1 時回報錯誤並以結束碼 1 結束。"""
 import argparse
 import json
@@ -48,5 +48,5 @@ body = {"exe": "engine", "args": ["--pack", pack, "--native", native, "--max-con
         **({"vision": {"gpu": a.vision == "gpu"}} if a.vision != "no" else {})}
 with open(cfg, "w", encoding="utf-8") as fh:
     json.dump(body, fh)
-os.chmod(cfg, 0o664)
+os.chmod(cfg, 0o660)
 event("done", exit_code=0, run_config=cfg)

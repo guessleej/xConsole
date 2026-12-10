@@ -7775,7 +7775,7 @@ def _strata_fetch_source(st, src_override, note):
     if OS != "windows":
         for f in ("setup.sh", "update.sh"):
             if os.path.exists(os.path.join(tmp, f)):
-                os.chmod(os.path.join(tmp, f), 0o755)
+                os.chmod(os.path.join(tmp, f), 0o700)
     os.replace(tmp, src)
 
 

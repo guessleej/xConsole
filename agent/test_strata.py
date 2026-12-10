@@ -99,14 +99,14 @@ case("要看圖時明講用哪裡算（setup 的 --yes 預設不裝看圖）", o
 base = {"args": ["--pack", "p", "--native", "n", "--max-context", "32768"], "port": 8080, "host": "127.0.0.1", "model_name": "m"}
 kf = A.write_llama_key("k1", "sk-test-123\n")
 with open(kf, encoding="utf-8") as fh:
-    case("金鑰檔不留結尾換行", fh.read(), "sk-test-123")
+    case("金鑰檔不留結尾換行", fh.read() == "sk-test-123")
 lcfg = os.path.join(A.ENGINE_DIR, "k1-llama.json")
 A.save_json(lcfg, {"port": 8123, "host": "0.0.0.0", "api_key_file": kf, "max_tokens": 4096})
 slot = {"id": "k1", "kind": "llama", "config": lcfg, "port": 8123, "api_model_name": "my-model"}
 mc = A.strata_managed_cfg(base, slot, "k1", 131072, {"slots": [slot], "machine": {}})
 case("沿用欄位的埠", mc["port"], 8123)
 case("沿用欄位的對外位址（setup 改回 127.0.0.1）", mc["host"], "0.0.0.0")
-case("沿用欄位的金鑰，去掉頭尾空白", mc["api_key"], "sk-test-123")
+case("沿用欄位的金鑰，去掉頭尾空白", mc["api_key"] == "sk-test-123")
 case("上下文改成這次選的（setup 打回 32768）", mc["args"][mc["args"].index("--max-context") + 1], "131072")
 case("API 模型名稱沿用使用者取的", mc["model_name"], "my-model")
 case("輸出上限沿用", mc["max_tokens"], 4096)
