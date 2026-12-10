@@ -36,6 +36,7 @@ import sys
 import tarfile
 import tempfile
 import threading
+import traceback
 import time
 import urllib.error
 import urllib.parse
@@ -146,19 +147,33 @@ def tail_lines(path, n, cap=8 * 1024 * 1024):
 
 
 def load_json(path, default):
-    try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except Exception:  # noqa: BLE001
-        return default
+    # Windows：別的執行緒正用 os.replace 換掉這個檔的那一瞬間，開檔會被拒（共用違規），不能當成檔案不存在
+    for i in range(20):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        except PermissionError:
+            if OS != "windows" or i == 19:
+                return default
+            time.sleep(0.05)
+        except Exception:  # noqa: BLE001
+            return default
 
 
 def save_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = f"{path}.{threading.get_ident()}.tmp"     # 兩個執行緒同時寫同一個檔時不共用暫存檔
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(obj, fh, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    for i in range(20):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if OS != "windows" or i == 19:
+                os.remove(tmp)
+                raise
+            time.sleep(0.05)
 
 
 def ensure_token():
@@ -1525,6 +1540,48 @@ def kill_tree(pid):
             pass
 
 
+def win_tree_pids(pid):
+    """Windows：這個 PID 與它底下所有子孫行程。"""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PE(ctypes.Structure):
+            _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
+                        ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD),
+                        ("cntThreads", wintypes.DWORD), ("th32ParentProcessID", wintypes.DWORD),
+                        ("pcPriClassBase", ctypes.c_long), ("dwFlags", wintypes.DWORD), ("szExeFile", ctypes.c_wchar * 260)]
+        k32 = ctypes.windll.kernel32
+        k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        snap = k32.CreateToolhelp32Snapshot(0x2, 0)
+        if snap in (None, wintypes.HANDLE(-1).value):
+            return [pid]
+        kids = {}
+        try:
+            e = PE()
+            e.dwSize = ctypes.sizeof(PE)
+            ok = k32.Process32FirstW(snap, ctypes.byref(e))
+            while ok:
+                kids.setdefault(e.th32ParentProcessID, []).append(e.th32ProcessID)
+                ok = k32.Process32NextW(snap, ctypes.byref(e))
+        finally:
+            k32.CloseHandle(snap)
+    except (AttributeError, OSError):
+        return [pid]
+    return tree_from_parents(pid, kids)
+
+
+def tree_from_parents(pid, kids):
+    out, todo = [], [pid]
+    while todo:
+        p = todo.pop()
+        if p in out:
+            continue
+        out.append(p)
+        todo.extend(kids.get(p, []))
+    return out
+
+
 class Supervisor:
     """macOS／Windows 沒有 systemd --user：模型服務（llama-server）由代理自己帶起來、看著。
     行為照 systemd 那份服務檔：Restart=on-failure、RestartSec=10、一分鐘內掛五次就停（失敗）、enable＝代理開機時帶起來。
@@ -1547,9 +1604,9 @@ class Supervisor:
         m.setdefault(unit, {}).update(kw)
         save_json(UNITS_FILE, m)
 
-    def define(self, unit, cfg, log):
+    def define(self, unit, cfg, log, kind="llama"):
         with self.lock:
-            self._put(unit, cfg=cfg, log=log)
+            self._put(unit, cfg=cfg, log=log, kind=kind)
 
     def _pid(self, unit):
         p = self.procs.get(unit)
@@ -1565,16 +1622,20 @@ class Supervisor:
         raw = load_json(m["cfg"], None)
         if not raw:
             raise ValueError(f"讀不到 {m['cfg']}")
-        reg = registry()
-        argv = llama_argv(raw, reg)
-        env = llama_launch_env(raw["exe"], reg, raw.get("gpus"), raw.get("safe_level") or 0)
+        if m.get("kind") == "strata":
+            argv, env, cwd = strata_launch(m["cfg"])
+        else:
+            reg = registry()
+            argv = llama_argv(raw, reg)
+            env = llama_launch_env(raw["exe"], reg, raw.get("gpus"), raw.get("safe_level") or 0)
+            cwd = os.path.dirname(raw["exe"]) or None
+            win_crt_fill(os.path.dirname(raw["exe"]))      # 舊版裝的引擎沒補過執行階段：啟動前補
         kw = ({"creationflags": 0x08000000 | 0x00000200} if OS == "windows"     # 不開視窗＋自己一個行程群組
               else {"start_new_session": True})
-        win_crt_fill(os.path.dirname(raw["exe"]))      # 舊版裝的引擎沒補過執行階段：啟動前補
         with open(m["log"], "ab") as log:
             try:
                 p = subprocess.Popen([str(a) for a in argv], stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                     env=env, cwd=os.path.dirname(raw["exe"]) or None, **kw)
+                                     env=env, cwd=cwd, **kw)
             except OSError as ex:
                 hint = win_block_hint(ex)
                 if hint:
@@ -1795,8 +1856,8 @@ def unit_rss_gib(unit):
     pid = pid.strip()
     if not pid.isdigit() or pid == "0":
         return 0.0
-    if not SYSTEMD:
-        return proc_rss_gib(int(pid))
+    if OS == "windows":
+        return round(sum(proc_rss_gib(p) for p in win_tree_pids(int(pid))), 2)   # Strata 的引擎是服務帶起來的子行程
     _, pgid, _ = sh(["ps", "-o", "pgid=", "-p", pid])
     pgid = pgid.strip()
     if not pgid.isdigit():
@@ -1877,6 +1938,9 @@ def slot_config(slot):
 
 MEASURE_RX = re.compile(
     r"prompt (\d+) tokens.*?\(([\d.]+) tok/s\).*?(\d+) generated in \d+ ms \(([\d.]+) tok/s\)")
+# xConsole 帶起來的 Strata（STRATA_REQUEST_LINES=1）每個請求在服務輸出印一行：提示、沿用快取、生成與兩段速度
+STRATA_REQ_RX = re.compile(r"\[strata\] request prompt (\d+) cached (\d+) output (\d+) prompt_read [\d.]+ ms "
+                           r"total [\d.]+ ms prefill ([\d.]+) tok/s decode ([\d.]+) tok/s")
 
 
 def harvest_measurements(slot, reg):
@@ -1885,17 +1949,19 @@ def harvest_measurements(slot, reg):
     prev = reg["measure"].get(slot["id"])
     if not log or not os.path.exists(log):
         return prev
-    out = "\n".join(ln for ln in tail_lines(log, 4000) if "serve: prompt" in ln)
-    if not out:
-        return prev
     pre, dec, ctx = [], [], 0
-    for line in out.splitlines():
-        m = MEASURE_RX.search(line)
-        if not m:
+    for line in tail_lines(log, 4000):
+        m = MEASURE_RX.search(line) if "serve: prompt" in line else None
+        if m:
+            ctx = max(ctx, int(m.group(1)))
+            pre.append(float(m.group(2)))
+            dec.append(float(m.group(4)))
             continue
-        ctx = max(ctx, int(m.group(1)))
-        pre.append(float(m.group(2)))
-        dec.append(float(m.group(4)))
+        m = STRATA_REQ_RX.search(line) if "[strata] request" in line else None
+        if m:
+            ctx = max(ctx, int(m.group(1)))
+            pre.append(float(m.group(4)))
+            dec.append(float(m.group(5)))
     if not pre:
         return prev
     rec = {
@@ -1953,7 +2019,7 @@ def slot_state(slot, reg, hw):
         "port": (cfg or {}).get("port") or slot.get("port"),
         "model": slot.get("model"), "quant": slot.get("quant"),
         "cn_origin": any(c in f"{slot.get('model') or ''} {slot.get('unit') or ''}".lower() for c in CN_ORIGIN),
-        "caps": slot_caps(slot), "kind": slot.get("kind"),
+        "caps": slot_caps(slot), "kind": slot.get("kind"), "strata_managed": bool(slot.get("strata_managed")),
         "gpu_ids": slot.get("gpu_ids"),
         "active": active,
         "state": state,
@@ -2022,6 +2088,11 @@ def model_estimate(reg, name, experts_gib, size_gib, cfg=None, baseline=None):
                 "vram": round((baseline["vram"] or 0) * max(ratio, 0.5), 1),
                 "source": "推自現用模型"}
 
+    vram_cap = sum((c.get("vram_total") or 0) for c in probe_gpus()) / GIB
+    if vram_cap and (reg.get("machine") or {}).get("memory_model", "discrete") == "discrete":
+        # 獨立顯卡：Strata 把顯存吃滿，放不下的專家放系統記憶體
+        vram = round(min(size_gib or 0, vram_cap * 0.97), 1)
+        return {"ram": round(max(4.0, (size_gib or 0) - vram * 0.9) + 4.0, 1), "vram": vram, "source": "保底估計"}
     budget = float((cfg or {}).get("resident_budget_gib") or 0) or 20.0
     return {"ram": round(budget * 0.6 + 4.0, 1),
             "vram": round(min(size_gib or 0, 90.0), 1), "source": "保底估計"}
@@ -2106,8 +2177,8 @@ def catalog_for(slot, reg):
     cur = slot_config(slot) if slot else None
     root = (slot or {}).get("model_root")
     if not root:
-        # 從現用設定推出模型根目錄，不要寫死路徑
-        for sl in reg["slots"]:
+        # 從現用設定推出模型根目錄，不要寫死路徑；先看這個欄位自己的（同一台可能有好幾份 Strata）
+        for sl in ([slot] if slot else []) + reg["slots"]:
             c = slot_config(sl)
             if c and sl.get("config"):
                 raw = load_json(sl["config"], {}) or {}
@@ -2547,8 +2618,9 @@ def pretty_model(native):
     return (base[:m.start()], m.group(1)) if m else (base, None)
 
 
-def set_model(slot_id, pack, native, force=False, extra_free=None):
-    """把某個欄位換成另一顆模型：先驗證成套、備份、改設定、重啟，失敗自動還原。"""
+def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True):
+    """把某個欄位換成另一顆模型：先驗證成套、備份、改設定、重啟，失敗自動還原。
+    revert=False：欄位原本沒有在跑的模型（剛裝好第一次起），失敗就停下來，不必再拿同一份設定重起一次。"""
     reg = registry()
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
     if not slot or not slot.get("config"):
@@ -2589,9 +2661,15 @@ def set_model(slot_id, pack, native, force=False, extra_free=None):
     # 以該模型自己的設定為底，只覆寫「跟這台機器有關、不跟模型有關」的項目：
     # 引擎執行檔與函式庫路徑（我們自己編的 build-145 ＋ 系統 ROCm 執行，
     # setup 會寫成 TheRock 的路徑，那個編得動但跑不起來）、服務埠、並行數。
-    for key in ("exe", "lib_dirs", "port", "parallel", "fit_max_tokens", "host", "api_key", "max_tokens"):
+    # xConsole 自己裝的 Strata：引擎路徑跟著每顆模型自己的設定（setup 會依模型挑不同的引擎），上下文長度沿用欄位的
+    managed = bool(slot.get("strata_managed"))
+    for key in ("port", "parallel", "fit_max_tokens", "host", "api_key", "max_tokens") + (() if managed else ("exe", "lib_dirs")):
         if key in old_cfg:
             new_cfg[key] = old_cfg[key]
+    if new_cfg.get("api_key"):
+        new_cfg["api_key"] = str(new_cfg["api_key"]).strip()        # 結尾換行會讓用戶端判定金鑰無效
+    if managed:
+        strata_set_arg(new_cfg, "--max-context", (strata_config(slot["config"]) or {}).get("max_context"))
     # 使用者在網頁上自己取過 API 模型名稱，就沿用（IDE 那邊不必跟著改）；沒取過就用新模型自己的名稱
     if slot.get("api_model_name"):
         new_cfg["model_name"] = slot["api_model_name"]
@@ -2614,8 +2692,11 @@ def set_model(slot_id, pack, native, force=False, extra_free=None):
     _load_begin(slot_id, pick["native"], slot.get("log"), slot["unit"], (new_cfg or {}).get("port") or slot.get("port"))
     _load_mark(slot_id)
     rc, out, err = sysctl(slot["unit"], "restart")
-    ok, why = wait_healthy(slot, seconds=240)
+    ok, why = wait_healthy(slot, seconds=900 if managed else 240)
     _load_end(slot_id, ok, "" if ok else f"{pick['name']} 載不起來（{why}），正在還原")
+    if not ok and not revert:
+        sysctl(slot["unit"], "stop")
+        return 500, {"error": f"{pick['name']} 起不來（{why}）" + strata_start_hint(slot), "reverted": False}
     if not ok:
         # ⚠️ 不可以只看 systemctl 的回傳值：Type=simple 的 unit 只要被接受就回 0，
         # 載模型失敗是幾秒後才退出的（實際踩到：回傳成功但服務其實已經死了，
@@ -2633,6 +2714,7 @@ def set_model(slot_id, pack, native, force=False, extra_free=None):
             sl["model"], quant = pretty_model(pick["native"])
             if quant:
                 sl["quant"] = quant
+            sl["caps"] = model_caps(sl, {"vision": strata_vision(new_cfg)})
             sl.pop("api_last_test", None)
     reg["measure"].pop(slot_id, None)   # 換了模型，舊的速度實測不再代表它
     save_json(REGISTRY, reg)
@@ -4230,7 +4312,7 @@ def write_llama_key(slot_id, key):
     os.makedirs(ENGINE_DIR, mode=0o700, exist_ok=True)
     fd = os.open(p + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
-        fh.write(key + "\n")
+        fh.write(key.strip())               # 不留結尾換行：有些用戶端把換行當成金鑰的一部分
     os.replace(p + ".tmp", p)
     return p
 
@@ -4531,21 +4613,27 @@ def ensure_llama_unit(slot_id, cfg_path):
     if not SYSTEMD:
         SUP.define(unit, cfg_path, engine_file(slot_id, "-llama.log"))
         return unit
+    write_user_unit(unit, f"[Unit]\nDescription=xConsole 欄位 {slot_id}：llama.cpp\nAfter=network.target\n\n"
+                          f"[Service]\nType=simple\nEnvironment=\"HOME={HOME}\"\n"
+                          f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-llama {cfg_path}\n"
+                          f"Restart={'on-failure' if auto_restart_on() else 'no'}\nRestartSec=10\n"
+                          f"StandardOutput=append:{engine_file(slot_id, '-llama.log')}\n"
+                          f"StandardError=inherit\n\n[Install]\nWantedBy=default.target\n")
+    return unit
+
+
+def unit_dir():
     # systemd --user 只看「登入帳號」的設定目錄；測試時代理的 HOME 是暫存目錄，所以可以另外指定
-    unit_dir = os.environ.get("XCONSOLE_UNIT_DIR") or os.path.join(HOME, ".config/systemd/user")
-    path = inside(unit_dir, unit)
-    body = (f"[Unit]\nDescription=xConsole 欄位 {slot_id}：llama.cpp\nAfter=network.target\n\n"
-            f"[Service]\nType=simple\nEnvironment=\"HOME={HOME}\"\n"
-            f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-llama {cfg_path}\n"
-            f"Restart={'on-failure' if auto_restart_on() else 'no'}\nRestartSec=10\n"
-            f"StandardOutput=append:{engine_file(slot_id, '-llama.log')}\n"
-            f"StandardError=inherit\n\n[Install]\nWantedBy=default.target\n")
+    return os.environ.get("XCONSOLE_UNIT_DIR") or os.path.join(HOME, ".config/systemd/user")
+
+
+def write_user_unit(unit, body):
+    path = inside(unit_dir(), unit)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if load_text(path) != body:
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(body)
         sh(["systemctl", "--user", "daemon-reload"], timeout=30)
-    return unit
 
 
 def load_text(path):
@@ -4725,8 +4813,9 @@ def auto_restart_on(reg=None):
 def crash_classify(text):
     """意外退出前的記錄 → 是不是顯示卡計算出錯、給人看的原因。"""
     gpu = bool(GPU_ERR_RX.search(text or ""))
-    reason = llama_fail_hint(text) or last_log_line(text)
-    return {"gpu_error": gpu, "reason": LOG_KEYISH_RX.sub(r"\1[已遮罩]", reason)[:300]}
+    reason = (PAGEFILE_HINT.format(gb=64) if OS == "windows" and PAGEFILE_RX.search(text or "") else None) \
+        or llama_fail_hint(text) or last_log_line(text)
+    return {"gpu_error": gpu, "reason": LOG_KEYISH_RX.sub(r"\1[已遮罩]", reason)[:400]}
 
 
 def crash_decide(recent, now, auto, gpu_error, level):
@@ -4815,6 +4904,9 @@ def set_run_prefs(body):
     for sl in registry()["slots"]:
         if sl.get("kind") == "llama" and sl.get("config") and SAFE_ID_RX.fullmatch(sl["id"]):
             ensure_llama_unit(sl["id"], sl["config"])
+        strata = sl if sl.get("kind") == "strata" else (sl.get("engines") or {}).get("strata") or {}
+        if strata_managed_unit(strata.get("unit"), sl["id"]) and strata.get("config"):
+            ensure_strata_unit(sl["id"], strata["config"])
     return 200, {"ok": True, "auto_restart": body["auto_restart"]}
 
 
@@ -7019,6 +7111,14 @@ def check_pins(d):
         for kind, p in d.items():
             if kind == "version":
                 continue
+            if kind == "strata":
+                f = p["source"]
+                if not (re.fullmatch(STRATA_TAG_RX, p["tag"]) and re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"])
+                        and re.fullmatch(r"[0-9a-f]{40}", p["commit"]) and STRATA_REPO_RX.fullmatch(p.get("repo") or STRATA_REPO)
+                        and PIN_NAME_RX.fullmatch(f["name"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
+                        and isinstance(f["size"], int) and f["size"] > 0):
+                    return None
+                continue
             if kind not in ENGINES or not re.fullmatch(ENGINES[kind]["tag_rx"], p["tag"]) \
                     or not re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"]) or not re.fullmatch(r"[0-9a-f]{40}", p.get("commit") or "0" * 40):
                 return None
@@ -7317,7 +7417,7 @@ def start_prebuilt(kind="llama"):
     with _BUILD_LOCK:
         if _BUILD.get("thread_alive"):
             return 409, {"error": "已經在安裝了" if _BUILD.get("kind") == kind
-                         else f"這台正在安裝 {ENGINES[_BUILD['kind']]['name']}，等它裝完再裝"}
+                         else f"這台正在安裝 {engine_name(_BUILD['kind'])}，等它裝完再裝"}
         dest = inside(HOME, eng["dir"].format(f"{tag}-{variant}"))
         os.makedirs(ENGINE_DIR, mode=0o700, exist_ok=True)
         log = engine_file("build", f"-{kind}-build.log")
@@ -7328,6 +7428,605 @@ def start_prebuilt(kind="llama"):
         _BUILD.update(cancel=False, thread_alive=True, kind=kind)
     threading.Thread(target=_prebuilt_run, args=(st, log, kind), daemon=True).start()
     return 200, {"ok": True, "tag": tag, "backend": variant, "why": why, "source": r["source"]}
+
+
+# ---------------------------------------------------------------- Strata：安裝、啟動與換模型
+# Strata 只跑 Qwen3.8-Flash-Next 家族。安裝＝下載云碩固定版本的原始碼（engines.json 的 strata），以非互動方式跑它自己的
+# setup（Linux／macOS：setup.sh；Windows：START-HERE.bat），再把欄位接上去。之後的啟停、換模型、准入與失敗還原
+# 走跟其他 Strata 欄位同一套流程（set_model、back_to_strata），服務跟 llama.cpp 共用欄位的埠。
+STRATA_REPO = "https://github.com/Niko1221/Strata"
+STRATA_TAG_RX = r"v(\d+)\.(\d+)\.(\d+)"
+STRATA_REPO_RX = re.compile(r"https://github\.com/[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,64}")
+STRATA_FILE = os.path.join(STATE_DIR, "strata-install.json")
+STRATA_FAMILIES = ("qwen", "swift", "coder", "unsloth")
+STRATA_VISION = ("gpu", "cpu", "yes", "no")
+STRATA_MODEL_RX = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}")
+STRATA_CFG_RX = re.compile(r"strata-[A-Za-z0-9_.-]{1,80}\.json")
+STRATA_CTX = (4096, 1048576)
+# 網頁上列出的大小：家族、全部放進記憶體要幾 GiB、下載量 GB（取自 Strata setup 的模型表）
+STRATA_SIZES = {
+    "IQ1_M": ("coder", 32, 58.4),
+    "IQ2_XS": ("qwen", 48, 68.0),
+    "IQ3_XXS": ("qwen", 60, 75.8),
+    "IQ3_S": ("qwen", 62, 83.6),
+    "UD-IQ4_XS": ("unsloth", 48, 93.7),
+}
+STRATA_RESERVE_GB = 5.0            # 作業系統自己要留的，跟 Strata setup 算推薦時扣的一樣
+PAGEFILE_HINT = ("Windows 的分頁檔太小，Strata 配置專家快取時要不到記憶體。請到「設定 → 系統 → 系統資訊 → 進階系統設定 → "
+                 "效能的設定 → 進階 → 虛擬記憶體的變更」，把系統磁碟的分頁檔改成「系統管理大小」（或至少 {gb} GB），"
+                 "重新開機後再按「重新安裝」或啟動")
+PAGEFILE_RX = re.compile(r"Windows commit limit|ExpertCache.*cudaMalloc|cudaMalloc.*ExpertCache|0xC0000409|3221226505", re.I)
+
+
+def engine_name(kind):
+    return "Strata" if kind == "strata" else ENGINES[kind]["name"]
+
+
+def mask_keys(text):
+    """記錄與畫面上的金鑰一律遮掉。"""
+    return LOG_KEYISH_RX.sub(r"\1[已遮罩]", text)
+
+
+def strata_root(reg=None):
+    """Strata 裝在哪：機器設定的 strata_root，沒設就放模型存放區的上一層（~/models/gguf → ~/models/strata）。"""
+    reg = reg or registry()
+    return expand(reg["machine"].get("strata_root") or os.path.join(os.path.dirname(gguf_root(reg)), "strata"))
+
+
+def strata_pin():
+    """云碩驗證過的 Strata 版本（engines.json 的 strata）：{"tag","commit","repo","asset"}；沒有就 None。"""
+    pins, _ = engine_pins()
+    p = (pins or {}).get("strata")
+    if not p:                                   # 線上清單還是沒有 Strata 的舊版：用隨附的那一份
+        try:
+            with open(PIN_FILE, encoding="utf-8") as fh:
+                p = (check_pins(json.load(fh)) or {}).get("strata")
+        except (OSError, ValueError):
+            p = None
+    if not p:
+        return None
+    s, repo = p["source"], p.get("repo") or STRATA_REPO
+    urls = [f"https://github.com/{XC_REPO}/releases/download/{p['mirror']}/{s['name']}",
+            f"{repo}/archive/refs/tags/{p['tag']}.tar.gz"]
+    return {"tag": p["tag"], "commit": p.get("commit"), "repo": repo,
+            "asset": {"name": s["name"], "size": s["size"], "digest": "sha256:" + s["sha256"],
+                      "browser_download_url": urls[0], "urls": urls}}
+
+
+def strata_src_dir(root, tag):
+    return os.path.join(root, "Strata-" + tag.lstrip("v"))
+
+
+def strata_python(terminal):
+    """Strata 自己的 Python：setup 建的 .venv，或發行包內附的 python。"""
+    cands = ((("python", "python.exe"), (".venv", "Scripts", "python.exe")) if OS == "windows"
+             else (("python", "bin", "python3"), (".venv", "bin", "python")))
+    return next((os.path.join(terminal, *c) for c in cands if os.path.isfile(os.path.join(terminal, *c))), None)
+
+
+def strata_memory(reg=None, gpus=None):
+    """(系統記憶體 GiB, 顯存 GiB)；統一記憶體的機器顯存就是系統記憶體，不重複算。"""
+    reg = reg or registry()
+    gpus = probe_gpus() if gpus is None else gpus
+    ram = mem_stats()["total"] / GIB
+    unified = OS == "darwin" or reg["machine"].get("memory_model", "discrete") != "discrete"
+    vram = 0.0 if unified else sum((g.get("vram_total") or 0) for g in gpus) / GIB
+    return round(ram, 1), round(vram, 1)
+
+
+def strata_pick(ram, vram):
+    """依 RAM＋顯存挑預設大小。只是推薦，每一種都能選。
+    96 GB 以上：獨立顯卡又有 80 GB 以上系統記憶體的，專家整份放得進記憶體，挑 4-bit 的 UD-IQ4_XS，其餘挑 IQ3_S；
+    64 GB：IQ3_XXS；48 GB：IQ2_XS；再小只剩 Coder（一半專家）。級距比標示的少 2 GB，作業系統回報的總量會少一點。"""
+    total = ram + vram
+    if total >= 94:
+        return "UD-IQ4_XS" if vram and ram >= 80 else "IQ3_S"
+    if total >= 62:
+        return "IQ3_XXS"
+    if total >= 46:
+        return "IQ2_XS"
+    return "IQ1_M"
+
+
+def strata_vision_default(gpus):
+    """看圖用哪裡算：Mac 交給 setup；NVIDIA 24 GB 以上的卡放顯示卡；其他（AMD、小卡、沒有卡）放 CPU，顯存留給專家。"""
+    if OS == "darwin":
+        return "yes"
+    nv = [g for g in gpus if g.get("vendor") == "nvidia"]
+    if nv and max((g.get("vram_total") or 0) for g in nv) / GIB >= 24:
+        return "gpu"
+    return "cpu"
+
+
+def win_commit():
+    """Windows 的認可上限（RAM＋分頁檔）與還剩多少，GiB；其他系統或讀不到回 None。"""
+    if OS != "windows":
+        return None
+    try:
+        import ctypes
+
+        class MS(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + \
+                [(f, ctypes.c_ulonglong) for f in ("ullTotalPhys", "ullAvailPhys", "ullTotalPageFile", "ullAvailPageFile",
+                                                    "ullTotalVirtual", "ullAvailVirtual", "ullAvailExtendedVirtual")]
+        m = MS()
+        m.dwLength = ctypes.sizeof(MS)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            return None
+        return round(m.ullTotalPageFile / GIB, 1), round(m.ullAvailPageFile / GIB, 1)
+    except (AttributeError, OSError):
+        return None
+
+
+def strata_commit_check(model, ram, vram, commit):
+    """Windows：這顆要放進系統記憶體的量，認可上限還剩不剩得下。回 None（夠）或要講給人聽的話。"""
+    if not commit or model not in STRATA_SIZES:
+        return None
+    need = max(8.0, STRATA_SIZES[model][1] - vram * 0.9) + 8.0
+    if commit[1] >= need:
+        return None
+    return PAGEFILE_HINT.format(gb=int(need - commit[1] + commit[0] - ram + 1))
+
+
+def strata_recommend():
+    reg = registry()
+    gpus = probe_gpus()
+    ram, vram = strata_memory(reg, gpus)
+    have = ram + vram - STRATA_RESERVE_GB
+    pick = strata_pick(ram, vram)
+    commit = win_commit()
+    pin = strata_pin()
+    root = strata_root(reg)
+    free_gib, _ = disk_free(root if os.path.isdir(root) else HOME)
+    sizes = []
+    for model, (fam, need, dl) in STRATA_SIZES.items():
+        fits = have >= need
+        sizes.append({"family": fam, "model": model, "ram_gib": need, "download_gib": round(dl * 1e9 / GIB, 1), "recommended": model == pick,
+                      "note": None if fits else "這台記憶體放不下整份專家，回答時會一直從硬碟讀，會慢很多",
+                      "pagefile": strata_commit_check(model, ram, vram, commit)})
+    slots = [{"id": s["id"], "kind": s.get("kind") or "empty", "model": s.get("model"),
+              "ok": s.get("kind") != "strata" or bool(s.get("strata_managed"))} for s in reg["slots"]]
+    return 200, {"ram_gib": ram, "vram_gib": vram, "pick": pick, "sizes": sizes, "vision": strata_vision_default(gpus),
+                 "root": root, "free_gib": free_gib, "tag": pin["tag"] if pin else None, "commit_gib": commit, "os": OS,
+                 "context": 131072, "slots": slots, "install": strata_install_status()}
+
+
+def strata_set_arg(cfg, flag, value):
+    """設定檔 args 裡某個參數改成 value（沒有就加上）；value 是 None 不動。"""
+    if value is None:
+        return
+    args = cfg.setdefault("args", [])
+    if flag in args[:-1]:
+        args[args.index(flag) + 1] = str(value)
+    else:
+        args += [flag, str(value)]
+
+
+def strata_vision(cfg):
+    """這份設定有沒有開看圖。"""
+    args = (cfg or {}).get("args") or []
+    return bool((cfg or {}).get("vision")) or "--vision" in args or "--vision-shard" in args
+
+
+def strata_launch(cfg_path):
+    """xConsole 管的 Strata 服務怎麼起：(argv, env, cwd)。設定檔就在 Strata 的 terminal 資料夾裡。"""
+    raw = load_json(cfg_path, None)
+    if not raw:
+        raise ValueError(f"讀不到 {cfg_path}")
+    term = os.path.dirname(os.path.abspath(cfg_path))
+    py, server = strata_python(term), os.path.join(term, "serve", "server.py")
+    if not py or not os.path.isfile(server):
+        raise ValueError(f"{term} 不是完整的 Strata 安裝（找不到它的 Python 環境或 serve/server.py），請重新安裝")
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
+    env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1", STRATA_REQUEST_LINES="1")   # 每個請求印一行，用量與速度從這裡算
+    if OS == "linux":
+        env["MALLOC_ARENA_MAX"] = "2"        # glibc 每條執行緒一個記憶體區，長時間服務會一直往上漲
+    argv = [py, server, "--engine", "strata", "--config", os.path.abspath(cfg_path), "--port", str(int(raw.get("port") or 8080))]
+    return argv, env, term
+
+
+def launch_strata(cfg_path):
+    """systemd 服務的進入點：exec 成 Strata 的服務程式（之後就是它本人，不多一層）。"""
+    argv, env, cwd = strata_launch(cfg_path)
+    os.chdir(cwd)
+    os.execve(argv[0], argv, env)
+
+
+def strata_unit(slot_id):
+    if not SAFE_ID_RX.fullmatch(slot_id or ""):
+        raise ValueError("欄位 id 不合法")
+    return f"xc-{slot_id}-strata.service"
+
+
+def ensure_strata_unit(slot_id, cfg_path):
+    unit = strata_unit(slot_id)
+    log = engine_file(slot_id, "-strata.log")
+    if not SYSTEMD:
+        SUP.define(unit, cfg_path, log, kind="strata")
+        return unit
+    write_user_unit(unit, f"[Unit]\nDescription=xConsole 欄位 {slot_id}：Strata\nAfter=network.target\n\n"
+                          f"[Service]\nType=simple\nEnvironment=\"HOME={HOME}\"\nEnvironment=MALLOC_ARENA_MAX=2\n"
+                          f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-strata {cfg_path}\n"
+                          f"Restart={'on-failure' if auto_restart_on() else 'no'}\nRestartSec=10\nTimeoutStopSec=60\n"
+                          f"StandardOutput=append:{log}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n")
+    return unit
+
+
+def strata_managed_unit(unit, slot_id):
+    return bool(unit) and SAFE_ID_RX.fullmatch(slot_id or "") is not None and unit == strata_unit(slot_id)
+
+
+def strata_install_status():
+    st = load_json(STRATA_FILE, None) or {"state": "none"}
+    if st.get("state") == "running" and not (_BUILD.get("thread_alive") and _BUILD.get("kind") == "strata"):
+        st.update(state="interrupted", error="代理重新啟動過，安裝中斷了；按「繼續安裝」會從斷掉的地方接著下載", resumable=True)
+        save_json(STRATA_FILE, st)
+    st.pop("asset", None)
+    return st
+
+
+def strata_progress():
+    st = strata_install_status()
+    tail = [mask_keys(ln) for ln in tail_lines(st["log"], 40)] if st.get("log") and os.path.exists(st["log"]) else []
+    return 200, {**st, "log_tail": tail}
+
+
+def _strata_options(body, reg):
+    """檢查網頁送來的安裝選項，回 (選項, None) 或 (None, 錯誤)。"""
+    fam, model = body.get("family"), str(body.get("model") or "")
+    if fam not in STRATA_FAMILIES:
+        return None, f"family 只能是 {'、'.join(STRATA_FAMILIES)}"
+    if not STRATA_MODEL_RX.fullmatch(model):
+        return None, "model 格式不對"
+    try:
+        ctx = int(body.get("context") or 131072)
+    except (TypeError, ValueError):
+        return None, "context 要是整數"
+    if not STRATA_CTX[0] <= ctx <= STRATA_CTX[1]:
+        return None, f"context 要在 {STRATA_CTX[0]} 到 {STRATA_CTX[1]} 之間"
+    vision = body.get("vision") or "no"
+    if vision not in STRATA_VISION:
+        return None, f"vision 只能是 {'、'.join(STRATA_VISION)}"
+    if OS != "darwin" and vision == "yes":
+        vision = strata_vision_default(probe_gpus())     # setup 的 --yes 不會自己開看圖，要明講用哪裡算
+    target = body.get("slot") or "new"
+    if target != "new":
+        slot = next((s for s in reg["slots"] if s["id"] == target), None)
+        if not slot:
+            return None, f"沒有這個欄位：{target}"
+        if slot.get("kind") == "strata" and not slot.get("strata_managed"):
+            return None, "這個欄位跑的是另外手動裝的 Strata，xConsole 不改它；請選「新增欄位」"
+        if slot.get("kind") not in (None, "llama", "strata"):
+            return None, "這個欄位是登記進來的服務，不能換成 Strata"
+    return {"family": fam, "model": model, "context": ctx, "vision": vision, "target": target}, None
+
+
+def start_strata_install(body):
+    reg = registry()
+    opts, err = _strata_options(body or {}, reg)
+    if err:
+        return 400, {"error": err}
+    src_override = os.environ.get("XCONSOLE_STRATA_SRC")       # 測試：用本機的 Strata 原始碼樹，不下載
+    pin = strata_pin()
+    if not pin and not src_override:
+        return 502, {"error": "取不到云碩驗證過的 Strata 版本清單（engines.json），請確認代理是最新版"}
+    tag = pin["tag"] if pin else "v0.0.0"
+    root = strata_root(reg)
+    try:
+        os.makedirs(root, exist_ok=True)
+    except OSError as ex:
+        return 400, {"error": f"建立不了 Strata 的安裝資料夾 {root}：{explain_oserror(ex)}"}
+    need = STRATA_SIZES.get(opts["model"], ("", 0, 70.0))[2] * 1e9 / GIB
+    have = dir_size_gib(os.path.join(root, "Strata-data", "models"), opts["model"].lower())
+    free_gib, _ = disk_free(root)
+    if free_gib is not None and free_gib + have < need + 5:
+        return 400, {"error": f"{root} 所在的磁碟只剩 {free_gib:.0f} GiB，這顆要下載約 {need:.0f} GiB；"
+                              "請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟"}
+    with _BUILD_LOCK:
+        if _BUILD.get("thread_alive"):
+            k = _BUILD.get("kind")
+            return 409, {"error": "Strata 已經在安裝了" if k == "strata" else f"這台正在安裝 {engine_name(k)}，等它裝完再裝"}
+        os.makedirs(ENGINE_DIR, mode=0o700, exist_ok=True)
+        log = engine_file("build", "-strata-install.log")
+        open(log, "w").close()
+        st = {"state": "running", "phase": "準備", "tag": tag, "root": root, "src": strata_src_dir(root, tag),
+              "log": log, "started": time.time(), **opts, "asset": pin["asset"] if pin else None}
+        save_json(STRATA_FILE, st)
+        _BUILD.update(cancel=False, thread_alive=True, kind="strata", proc=None)
+    threading.Thread(target=_strata_run, args=(st, src_override), daemon=True).start()
+    return 200, {"ok": True, "tag": tag, "root": root, **opts}
+
+
+def dir_size_gib(path, contains=""):
+    """path 底下名稱含 contains 的子資料夾加起來多大（續傳時已經下載的部分不必再要一次空間）。"""
+    total = 0
+    try:
+        for d in os.listdir(path):
+            if contains in d.lower():
+                for base, _, files in os.walk(os.path.join(path, d)):
+                    total += sum(os.path.getsize(os.path.join(base, f)) for f in files)
+    except OSError:
+        pass
+    return total / GIB
+
+
+def cancel_strata_install():
+    with _BUILD_LOCK:
+        if not (_BUILD.get("thread_alive") and _BUILD.get("kind") == "strata"):
+            return 409, {"error": "目前沒有在安裝 Strata"}
+        _BUILD["cancel"] = True
+        p = _BUILD.get("proc")
+    if p and p.poll() is None:
+        kill_tree(p.pid)
+    return 200, {"ok": True}
+
+
+def _strata_fetch_source(st, src_override, note):
+    src = st["src"]
+    if os.path.isfile(os.path.join(src, "terminal", "setup.py")):
+        note(f"Strata {st['tag']} 的程式已經在 {src}，不必再下載")
+        return
+    tmp = src + ".part"
+    shutil.rmtree(tmp, ignore_errors=True)
+    if src_override:
+        shutil.copytree(src_override, tmp, symlinks=False)
+    else:
+        dl = os.path.join(st["root"], ".download")
+        os.makedirs(dl, exist_ok=True)
+        arc = os.path.join(dl, st["asset"]["name"])
+        fetch_asset(st["asset"], arc, 0, 5, note)
+        os.makedirs(tmp)
+        _safe_extract(arc, tmp)
+        os.remove(arc)
+        inner = [x for x in os.listdir(tmp) if not x.startswith(".")]
+        if len(inner) == 1 and os.path.isdir(os.path.join(tmp, inner[0])):
+            move_dir(os.path.join(tmp, inner[0]), tmp + "2")
+            shutil.rmtree(tmp)
+            os.replace(tmp + "2", tmp)
+    if not os.path.isfile(os.path.join(tmp, "terminal", "setup.py")):
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise RuntimeError("下載的 Strata 程式裡找不到 terminal/setup.py，上游的檔案結構可能改了，請回報云碩")
+    if OS != "windows":
+        for f in ("setup.sh", "update.sh"):
+            if os.path.exists(os.path.join(tmp, f)):
+                os.chmod(os.path.join(tmp, f), 0o700)
+    os.replace(tmp, src)
+
+
+def strata_setup_argv(opts):
+    """非互動跑 Strata 自己的 setup。--no-start：裝完不要自己起服務，由 xConsole 接上欄位後再起。
+    不在指令列帶金鑰：指令列看得到（ps、工作管理員），金鑰由 xConsole 之後寫進設定檔。"""
+    args = ["--yes", "--no-start", "--no-browser", "--output", "jsonl", "--family", opts["family"],
+            "--model", opts["model"], "--context", str(opts["context"]), "--vision", opts["vision"]]
+    if OS == "windows":
+        return ["cmd.exe", "/d", "/c", "START-HERE.bat", *args]
+    return own_scope(["/bin/sh", "setup.sh", *args])
+
+
+def strata_event(st, ev, note):
+    """setup 的 --output jsonl 一行 → 更新安裝狀態。"""
+    kind = ev.get("event")
+    if kind == "step":
+        st["step"] = f"第 {ev.get('n')} 步：{ev.get('title')}"
+        note(st["step"])
+    elif kind == "progress":
+        done, total = int(ev.get("done_bytes") or 0), int(ev.get("total_bytes") or 0)
+        st["download"] = {"label": str(ev.get("label") or "")[:160], "done": done, "total": total,
+                          "pct": int(done * 100 / total) if total else None}
+    elif kind in ("ok", "warning"):
+        note(("注意：" if kind == "warning" else "") + str(ev.get("message") or ""))
+        if kind == "warning":
+            st["warnings"] = (st.get("warnings") or [])[-4:] + [str(ev.get("message") or "")[:300]]
+    elif kind == "error":
+        st["setup_error"] = {"message": str(ev.get("message") or "")[:500], "hint": str(ev.get("hint") or "")[:500],
+                             "kind": ev.get("kind")}
+        note(f"錯誤：{ev.get('message')}" + (f"（{ev.get('hint')}）" if ev.get("hint") else ""))
+    elif kind == "done":
+        st["exit_code"], st["run_config"] = ev.get("exit_code"), ev.get("run_config")
+
+
+def _strata_setup(st, note, save):
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
+    env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    kw = ({"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True})
+    with open(st["log"], "ab") as errlog:
+        p = subprocess.Popen(strata_setup_argv(st), cwd=st["src"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=errlog, env=env, **kw)
+        with _BUILD_LOCK:
+            _BUILD["proc"] = p
+        last = 0.0
+        for raw in p.stdout:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line:
+                continue
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                ev = None
+            if isinstance(ev, dict) and "event" in ev:
+                strata_event(st, ev, note)
+            else:
+                note(line)                    # macOS 的 Metal 版 setup 不出 jsonl：照樣留在記錄裡
+            if time.time() - last > 1:
+                save()
+                last = time.time()
+        return p.wait()
+
+
+def strata_fail_text(st, rc):
+    """setup 失敗 → 講人話的原因與修法。"""
+    tail = "\n".join(tail_lines(st["log"], 200)) if os.path.exists(st["log"]) else ""
+    err = st.get("setup_error") or {}
+    if OS == "windows" and PAGEFILE_RX.search(tail):
+        return PAGEFILE_HINT.format(gb=64)
+    if re.search(r"python3-venv|Python 3\.10\+ with venv|a terminal is required|could not create \.venv", tail):
+        return "這台的 Python 缺 venv 模組，Strata 建不了自己的環境。請管理者在這台執行 sudo apt install python3-venv，再按「繼續安裝」"
+    if re.search(r"No space left|disk is full|not enough space", tail, re.I):
+        return "磁碟空間不夠了。清出空間後按「繼續安裝」，已經下載的部分不會重下"
+    if re.search(r"Python could not be installed|winget", tail) and rc:
+        return "這台沒有 Python 3.10 以上，自動安裝也沒成功。請安裝 64 位元的 Python 3.12（勾選加入 PATH）後按「繼續安裝」"
+    if re.search(r"timed out|did not answer|Connection|URLError|HTTP Error 5\d\d", tail):
+        return "下載中斷（連不上下載站或網路斷了）。按「繼續安裝」會從斷掉的地方接著下載"
+    if err.get("message"):
+        return f"Strata 安裝程式回報：{err['message']}" + (f"；建議：{err['hint']}" if err.get("hint") else "")
+    return f"Strata 安裝程式結束碼 {rc}，詳細原因請看下方記錄"
+
+
+def _strata_run(st, src_override=None):
+    def note(text):
+        with open(st["log"], "a", encoding="utf-8") as fh:
+            fh.write(mask_keys(str(text)) + "\n")
+
+    def save():
+        save_json(STRATA_FILE, st)
+    try:
+        st["phase"] = "下載 Strata 程式"
+        save()
+        _strata_fetch_source(st, src_override, note)
+        if _BUILD["cancel"]:
+            raise RuntimeError("已取消")
+        st["phase"] = "下載模型與引擎"
+        save()
+        rc = _strata_setup(st, note, save)
+        if _BUILD["cancel"]:
+            raise RuntimeError("已取消；再按「繼續安裝」會從斷掉的地方接著下載")
+        if rc != 0 or not st.get("run_config"):
+            st["resumable"] = True
+            raise RuntimeError(strata_fail_text(st, rc))
+        st["phase"] = "接上欄位並啟動"
+        save()
+        code, out = strata_attach(st, st["run_config"])
+        if code != 200:
+            raise RuntimeError(out.get("error") or "接上欄位失敗")
+        st.update(state="done", phase="完成", slot=out["slot"], model=out.get("model"),
+                  api_model_name=out.get("api_model_name"), port=out.get("port"))
+        note(f"完成：欄位 {out['slot']} 已改用 Strata（{out.get('model')}）")
+    except Exception as ex:  # noqa: BLE001
+        st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:600])
+        note(f"沒有完成：{ex}" if isinstance(ex, RuntimeError) else traceback.format_exc())
+    st["ended"] = time.time()
+    save()
+    with _BUILD_LOCK:
+        _BUILD.update(thread_alive=False, proc=None)
+
+
+def strata_start_hint(slot):
+    """Strata 起不來時，從服務輸出與引擎記錄找原因：Windows 分頁檔太小最常見。回要接在錯誤後面的一句話，或空字串。"""
+    raw = load_json(slot.get("config") or "", None) or {}
+    text = "\n".join(ln for p in (slot.get("log"), raw.get("log")) if p and os.path.exists(p) for ln in tail_lines(p, 200))
+    if OS == "windows" and PAGEFILE_RX.search(text):
+        return "；" + PAGEFILE_HINT.format(gb=64)
+    last = last_log_line(text)
+    return f"；記錄最後一行：{mask_keys(last)[:200]}" if last else ""
+
+
+def strata_managed_cfg(base, slot, sid, context, reg):
+    """從 setup 寫的那份設定衍生欄位自己的設定：埠、對外位址、金鑰、上下文、API 模型名稱一律由 xConsole 管，
+    不依賴 setup 保留（重跑 setup 會把它們洗回預設）。"""
+    cfg = json.loads(json.dumps(base))
+    old = slot_config(slot) or {}
+    prev = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in ("llama", "strata") else {}
+    if slot.get("kind") == "llama":
+        key = llama_key(prev)
+    elif slot.get("kind") == "strata":
+        key = _first_key(prev.get("api_key"))
+    else:
+        key = ""
+    port = old.get("port") or slot.get("port") or _free_port(reg)
+    if not port:
+        raise RuntimeError("找不到可用的埠")
+    host = prev.get("host") or ("127.0.0.1" if DESKTOP_AGENT else "0.0.0.0")
+    cfg.update(port=int(port), host=host, log=engine_file(sid, "-strata-engine.log"))
+    if key.strip():
+        cfg["api_key"] = key.strip()
+    else:
+        cfg.pop("api_key", None)
+    if prev.get("max_tokens"):
+        cfg["max_tokens"] = prev["max_tokens"]
+    if slot.get("api_model_name"):
+        cfg["model_name"] = slot["api_model_name"]
+    strata_set_arg(cfg, "--max-context", context)
+    return cfg
+
+
+def strata_attach(st, run_config):
+    """setup 寫好設定後，把欄位接上去：新欄位、空欄位、跑 llama.cpp 的欄位、或已經是 xConsole 管的 Strata 欄位。
+    任何一步失敗，欄位整組還原成原本的樣子。回 (碼, {"slot", "model", ...})。"""
+    term = os.path.realpath(os.path.join(st["src"], "terminal"))
+    rc_path = os.path.realpath(run_config)
+    if os.path.dirname(rc_path) != term or not STRATA_CFG_RX.fullmatch(os.path.basename(rc_path)):
+        return 500, {"error": f"setup 回報的設定檔不在這次安裝的資料夾裡：{run_config}"}
+    for f in os.listdir(term):
+        if STRATA_CFG_RX.fullmatch(f) or f.startswith("xconsole-"):
+            os.chmod(os.path.join(term, f), 0o600)        # setup 寫成 664，設定檔可能帶著金鑰
+    base = load_json(rc_path, None)
+    args = (base or {}).get("args") or []
+    if "--pack" not in args[:-1] or "--native" not in args[:-1]:
+        return 500, {"error": "setup 寫的設定檔裡沒有 --pack／--native，無法接上欄位"}
+    pack, native = args[args.index("--pack") + 1], args[args.index("--native") + 1]
+    with REG_LOCK:
+        reg = registry()
+        if st["target"] == "new":
+            taken = {s["id"] for s in reg["slots"]}
+            sid = next(f"slot{i}" for i in range(1, 1000) if f"slot{i}" not in taken)
+            reg["slots"].append({"id": sid, "role": "Strata", "tier": st["model"][:12], "model": base.get("model_name") or "Strata"})
+            save_json(REGISTRY, reg)
+            created = True
+        else:
+            sid, created = st["target"], False
+        slot = next(s for s in reg["slots"] if s["id"] == sid)
+        old = json.loads(json.dumps(slot))
+    cfg_path = os.path.join(term, f"xconsole-{sid}.json")
+    prev_cfg = load_json(cfg_path, None)
+    try:
+        mc = strata_managed_cfg(base, slot, sid, st["context"], reg)
+    except RuntimeError as ex:
+        return 500, {"error": str(ex)}
+    save_json(cfg_path, mc)
+    os.chmod(cfg_path, 0o600)
+    unit = ensure_strata_unit(sid, cfg_path)
+    strata_fields = {"strata_managed": True, "log": engine_file(sid, "-strata.log")}
+
+    def put(fields):
+        with REG_LOCK:
+            r = registry()
+            for sl in r["slots"]:
+                if sl["id"] == sid:
+                    sl.clear()
+                    sl.update(fields)
+            save_json(REGISTRY, r)
+
+    def undo():
+        sysctl(unit, "stop")
+        sysctl(unit, "disable", timeout=30)
+        if prev_cfg is None:
+            os.remove(cfg_path)
+        else:
+            save_json(cfg_path, prev_cfg)
+        if created:
+            with REG_LOCK:
+                r = registry()
+                r["slots"] = [s for s in r["slots"] if s["id"] != sid]
+                save_json(REGISTRY, r)
+        else:
+            put(old)
+
+    if old.get("kind") == "llama":
+        put({**old, **strata_fields, "engines": {**(old.get("engines") or {}), "strata": {"unit": unit, "config": cfg_path}}})
+        code, out = back_to_strata(sid, pack, native)
+        if code != 200:                      # back_to_strata 已經換回 llama.cpp；只要把這次加的欄位資訊拿掉
+            put(old)
+            return code, out
+    else:
+        put({**old, **strata_fields, "kind": "strata", "unit": unit, "config": cfg_path, "port": mc["port"]})
+        sysctl(unit, "enable", timeout=30)
+        # 原本就是這個欄位的 Strata：換模型失敗時 set_model 會自己換回原本那顆；新欄位與空欄位沒有原本的可換回
+        code, out = set_model(sid, pack, native, revert=old.get("kind") == "strata")
+        if code != 200:
+            if old.get("kind") != "strata":
+                undo()
+            return code, out
+    return 200, {"slot": sid, "model": out.get("model"), "api_model_name": out.get("api_model_name"), "port": mc["port"]}
 
 
 # ---- 手動匯入安裝包：不能連外的機器，把官方的壓縮檔（或自己編好的）從瀏覽器送上來裝
@@ -7548,7 +8247,7 @@ def start_build(kind="llama"):
     with _BUILD_LOCK:
         if _BUILD.get("thread_alive"):
             return 409, {"error": "已經在編譯了" if _BUILD.get("kind") == kind
-                         else f"這台正在編譯 {ENGINES[_BUILD['kind']]['name']}，等它編完再編（同時編兩個會把記憶體吃光）"}
+                         else f"這台正在編譯 {engine_name(_BUILD['kind'])}，等它編完再編（同時編兩個會把記憶體吃光）"}
         pre = build_prereqs(kind)
         if pre["missing"]:
             return 400, {"error": f"這台缺少編譯工具，請 IT 先執行：{pre['apt']}", "missing": pre["missing"]}
@@ -7776,6 +8475,7 @@ def machine_info():
                      "ram_floor_gib": m.get("ram_floor_gib"),
                      "vram_floor_gib": m.get("vram_floor_gib"), "note": m.get("note", ""),
                      "gguf_root": m.get("gguf_root") or "", "llama_server": m.get("llama_server") or "",
+                     "strata_root": m.get("strata_root") or "",
                      "model_dirs": model_dirs(reg),
                      "bandwidth_gbs": m.get("bandwidth_gbs"), "ram_bandwidth_gbs": m.get("ram_bandwidth_gbs"),
                      "sd_cli": m.get("sd_cli") or "", "agent_enabled": bool(m.get("agent_enabled")),
@@ -7785,7 +8485,8 @@ def machine_info():
         "desktop": (lambda r: {"how": r[0], "why": r[1] if r[0] is None else None})(desktop_route()),
         "agent": {"enabled": bool(m.get("agent_enabled")), "root": AGENT_ROOT},
         "defaults": {k: DEFAULT_FLOORS[k] for k in MEMORY_MODELS},
-        "effective": {"floors": floors(m), "gguf_root": gguf_root(reg), "llama_server": llama_server_exe(reg),
+        "effective": {"floors": floors(m), "gguf_root": gguf_root(reg), "strata_root": strata_root(reg),
+                      "llama_server": llama_server_exe(reg),
                       "sd_cli": sd_cli_exe(reg), "sd_root": sd_root(reg)},
         "chip": chip(m),
         "detect": {"memory_model": sug, "why": why, "hostname": socket.gethostname(),
@@ -8097,6 +8798,11 @@ def save_machine(body):
     if err:
         return 400, {"error": err}
     new["gguf_root"], new["llama_server"], new["sd_cli"] = root, exe, sd
+    if "strata_root" in body:
+        sroot, err = check_root(body.get("strata_root"))
+        if err:
+            return 400, {"error": err}
+        new["strata_root"] = sroot or None       # 已經裝好的不搬：欄位記的是絕對路徑，照樣能跑
     if "desktop_enabled" in body:
         if not isinstance(body["desktop_enabled"], bool):
             return 400, {"error": "操作電腦要是 true 或 false"}
@@ -8269,13 +8975,24 @@ def delete_slot(sid):
     if slot.get("kind") == "llama" and slot.get("unit") == llama_unit(sid):
         # 這支服務是 xConsole 替這個欄位建的，移除欄位就一起收掉；登記進來的既有服務不動它
         sysctl(slot["unit"], "disable", timeout=30)
-        unit_dir = os.environ.get("XCONSOLE_UNIT_DIR") or os.path.join(HOME, ".config/systemd/user")
-        for f in (inside(unit_dir, slot["unit"]), engine_file(sid, "-llama.json"), engine_file(sid, ".key"),
+        for f in (inside(unit_dir(), slot["unit"]), engine_file(sid, "-llama.json"), engine_file(sid, ".key"),
                   engine_file(sid, "-llama.log")):
             if os.path.exists(f):
                 os.remove(f)
                 removed.append(os.path.basename(f))
         sh(["systemctl", "--user", "daemon-reload"], timeout=30)
+    strata = slot if slot.get("kind") == "strata" else (slot.get("engines") or {}).get("strata") or {}
+    if strata_managed_unit(strata.get("unit"), sid):
+        # xConsole 替這個欄位建的 Strata 服務與它的設定一起收掉；裝好的 Strata 程式與模型留著，別的欄位還能用
+        sysctl(strata["unit"], "stop")
+        sysctl(strata["unit"], "disable", timeout=30)
+        for f in (inside(unit_dir(), strata["unit"]), strata.get("config"), engine_file(sid, "-strata.log"),
+                  engine_file(sid, "-strata-engine.log")):
+            if f and os.path.exists(f):
+                os.remove(f)
+                removed.append(os.path.basename(f))
+        if SYSTEMD:
+            sh(["systemctl", "--user", "daemon-reload"], timeout=30)
     reg["slots"] = [s for s in reg["slots"] if s["id"] != sid]
     reg["measure"].pop(sid, None)
     save_json(REGISTRY, reg)
@@ -9232,7 +9949,8 @@ def counters():
         if llama:
             reqs, cur["pending"] = _llama_requests(text, cur.get("pending"))
         else:
-            reqs = [(int(m.group(1)), int(m.group(2)), int(m.group(3))) for m in map(REQ_RX.search, text.splitlines()) if m]
+            reqs = [(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+                    for m in (REQ_RX.search(ln) or STRATA_REQ_RX.search(ln) for ln in text.splitlines()) if m]
         for prompt, reused, gen in reqs:
             st["requests"] += 1
             st["prompt"] += prompt
@@ -11951,6 +12669,10 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/(llama|sd)/build(/progress)?", path)
         if m:
             return self._send(200, (build_progress if m.group(2) else build_status)(m.group(1)))
+        if path == "/strata/install":
+            return self._send(*strata_recommend())
+        if path == "/strata/install/progress":
+            return self._send(*strata_progress())
         if path == "/sd/library":
             return self._send(200, sd_library())
         if path == "/sd/jobs":
@@ -12248,6 +12970,10 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/(llama|sd)/build(/cancel)?", path)
         if m:
             return self._send(*(cancel_build if m.group(2) else start_build)(m.group(1)))
+        if path == "/strata/install":
+            return self._send(*start_strata_install(body))
+        if path == "/strata/install/cancel":
+            return self._send(*cancel_strata_install())
         if path == "/library/hf/tree":
             return self._send(*hf_tree(str(body.get("repo") or "").strip(), str(body.get("token") or "")))
         if path == "/sd/download":
@@ -15379,6 +16105,8 @@ def main():
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "--launch-llama":
         launch_llama(sys.argv[2])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-strata":
+        launch_strata(sys.argv[2])
     elif "--desktop-helper" in sys.argv:
         run_desktop_helper()
     else:

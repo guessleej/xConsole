@@ -43958,5 +43958,420 @@
 "en": ": the console machine does not have {0} yet; click \"Install {1}\" under \"Settings › MCP services\"",
 "ja": "：コンソールのマシンにはまだ {0} がありません。「設定 › MCP サービス」で「{1} をワンクリックでインストール」を押してください",
 "ko": ": 콘솔 컴퓨터에 아직 {0}이(가) 없습니다. '설정 › MCP 서비스'에서 '{1} 원클릭 설치'를 누르세요"
+},
+"重裝 Strata 或換大小": {
+"en": "Reinstall Strata or change size",
+"ja": "Strata を再インストール／サイズ変更",
+"ko": "Strata 재설치 또는 크기 변경"
+},
+"安裝 Strata 到這個欄位": {
+"en": "Install Strata into this slot",
+"ja": "このスロットに Strata をインストール",
+"ko": "이 슬롯에 Strata 설치"
+},
+"<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Machine</th><th>Storage</th><th class='num'>Free</th><th>Disk</th><th>llama.cpp</th><th>Strata</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>マシン</th><th>保存先</th><th class='num'>空き容量</th><th>ディスク</th><th>llama.cpp</th><th>Strata</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>머신</th><th>저장소</th><th class='num'>남은 공간</th><th>디스크</th><th>llama.cpp</th><th>Strata</th><th></th></tr></thead>"
+},
+"已裝 {0} 顆": {
+"en": "{0} installed",
+"ja": "{0} 個インストール済み",
+"ko": "{0}개 설치됨"
+},
+"還沒裝": {
+"en": "Not installed",
+"ja": "未インストール",
+"ko": "설치 안 됨"
+},
+"再裝一顆": {
+"en": "Install another",
+"ja": "もう 1 つインストール",
+"ko": "하나 더 설치"
+},
+"安裝 Strata": {
+"en": "Install Strata",
+"ja": "Strata をインストール",
+"ko": "Strata 설치"
+},
+"Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；其他模型都是 GGUF，走 llama.cpp。": {
+"en": "The Strata engine runs only the Qwen3.8-Flash-Next family. Click \"Install Strata\" and xConsole downloads it, configures it and attaches it to a slot. All other models are GGUF and run on llama.cpp.",
+"ja": "Strata エンジンは Qwen3.8-Flash-Next ファミリー専用です。「Strata をインストール」を押すと xConsole がダウンロード・設定してスロットに接続します。その他のモデルは GGUF で llama.cpp で動きます。",
+"ko": "Strata 엔진은 Qwen3.8-Flash-Next 계열만 실행합니다. 「Strata 설치」를 누르면 xConsole이 다운로드·설정 후 슬롯에 연결합니다. 다른 모델은 모두 GGUF로 llama.cpp에서 실행됩니다."
+},
+"空白＝預設：{0}": {
+"en": "Blank = default: {0}",
+"ja": "空欄＝既定：{0}",
+"ko": "비우면 기본값: {0}"
+},
+"Strata 安裝位置": {
+"en": "Strata install location",
+"ja": "Strata のインストール先",
+"ko": "Strata 설치 위치"
+},
+"Strata 程式與 Qwen3.8-Flash-Next 模型放這裡，一顆約 60～95 GB；換了位置，已經裝好的照樣能跑、不會搬過去": {
+"en": "Strata and its Qwen3.8-Flash-Next models live here, about 60-95 GB each. Changing it keeps existing installs running; they are not moved.",
+"ja": "Strata 本体と Qwen3.8-Flash-Next モデルの保存先です（1 つ約 60～95 GB）。変更してもインストール済みのものはそのまま動き、移動はされません。",
+"ko": "Strata와 Qwen3.8-Flash-Next 모델이 저장되는 곳입니다(하나당 약 60~95 GB). 위치를 바꿔도 이미 설치된 것은 그대로 실행되며 옮겨지지 않습니다."
+},
+"Coder 版：只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省": {
+"en": "Coder build: keeps only the half of the experts used for coding, tool calls and vision; smallest memory footprint",
+"ja": "Coder 版：コーディング・ツール呼び出し・画像認識に使う半分のエキスパートのみ。メモリ消費が最小",
+"ko": "Coder 버전: 코딩·도구 호출·이미지 인식용 전문가 절반만 유지, 메모리 사용량 최소"
+},
+"2-bit，速度快、品質比 Q2 好一點": {
+"en": "2-bit, fast, slightly better quality than Q2",
+"ja": "2-bit、高速、Q2 より少し高品質",
+"ko": "2-bit, 빠르고 Q2보다 품질이 약간 좋음"
+},
+"3-bit，品質更好、比 2-bit 慢一些": {
+"en": "3-bit, better quality, a bit slower than 2-bit",
+"ja": "3-bit、より高品質、2-bit より少し遅い",
+"ko": "3-bit, 품질이 더 좋고 2-bit보다 약간 느림"
+},
+"3.5-bit，品質最好（跟完整模型相當），最慢": {
+"en": "3.5-bit, best quality (on par with the full model), slowest",
+"ja": "3.5-bit、最高品質（フルモデル相当）、最も遅い",
+"ko": "3.5-bit, 최고 품질(전체 모델과 비슷), 가장 느림"
+},
+"約 4-bit（Unsloth Dynamic），品質介於 IQ3_S 與 4-bit 之間；系統記憶體 80 GB 以上整份專家放得進記憶體": {
+"en": "About 4-bit (Unsloth Dynamic), quality between IQ3_S and 4-bit; with 80 GB or more of system memory all experts fit in RAM",
+"ja": "約 4-bit（Unsloth Dynamic）、品質は IQ3_S と 4-bit の間。システムメモリ 80 GB 以上ならエキスパート全体がメモリに収まります",
+"ko": "약 4-bit(Unsloth Dynamic), 품질은 IQ3_S와 4-bit 사이. 시스템 메모리 80 GB 이상이면 전문가 전체가 메모리에 들어갑니다"
+},
+"{0} 安裝 Strata（Qwen3.8-Flash-Next）": {
+"en": "{0}: install Strata (Qwen3.8-Flash-Next)",
+"ja": "{0}：Strata をインストール（Qwen3.8-Flash-Next）",
+"ko": "{0}: Strata 설치(Qwen3.8-Flash-Next)"
+},
+"這台：系統記憶體 {0} GiB": {
+"en": "This machine: {0} GiB system memory",
+"ja": "このマシン：システムメモリ {0} GiB",
+"ko": "이 머신: 시스템 메모리 {0} GiB"
+},
+"＋顯存 {0} GiB": {
+"en": " + {0} GiB VRAM",
+"ja": "＋VRAM {0} GiB",
+"ko": " + VRAM {0} GiB"
+},
+"（統一記憶體或沒有獨立顯卡）": {
+"en": " (unified memory or no discrete GPU)",
+"ja": "（統合メモリまたは独立 GPU なし）",
+"ko": " (통합 메모리 또는 독립 GPU 없음)"
+},
+"（取不到）": {
+"en": "(unavailable)",
+"ja": "（取得できません）",
+"ko": "(가져올 수 없음)"
+},
+"（推薦）": {
+"en": " (recommended)",
+"ja": "（推奨）",
+"ko": " (추천)"
+},
+"128K（建議）": {
+"en": "128K (recommended)",
+"ja": "128K（推奨）",
+"ko": "128K(권장)"
+},
+"不看圖": {
+"en": "No vision",
+"ja": "画像なし",
+"ko": "이미지 없음"
+},
+"用顯示卡算（要多約 1 GB 顯存）": {
+"en": "On the GPU (about 1 GB more VRAM)",
+"ja": "GPU で処理（VRAM が約 1 GB 増）",
+"ko": "GPU에서 처리(VRAM 약 1 GB 추가)"
+},
+"用 CPU 算（顯存留給專家）": {
+"en": "On the CPU (keeps VRAM for experts)",
+"ja": "CPU で処理（VRAM はエキスパート用に残す）",
+"ko": "CPU에서 처리(VRAM은 전문가용으로 유지)"
+},
+"新增一個欄位": {
+"en": "Add a new slot",
+"ja": "新しいスロットを追加",
+"ko": "새 슬롯 추가"
+},
+"現在跑 {0}，換成 Strata（同一個埠）": {
+"en": "now running {0}; switch to Strata (same port)",
+"ja": "現在 {0} を実行中、Strata に切替（同じポート）",
+"ko": "현재 {0} 실행 중, Strata로 전환(같은 포트)"
+},
+"重裝這個 Strata（{0}）": {
+"en": "reinstall this Strata ({0})",
+"ja": "この Strata を再インストール（{0}）",
+"ko": "이 Strata 재설치({0})"
+},
+"模型大小": {
+"en": "Model size",
+"ja": "モデルサイズ",
+"ko": "모델 크기"
+},
+"接到哪個欄位": {
+"en": "Attach to slot",
+"ja": "接続先スロット",
+"ko": "연결할 슬롯"
+},
+"會下載云碩驗證過的 Strata 版本、模型（幾十 GB）與這台顯示卡用的引擎，裝好後接上欄位並啟動。": {
+"en": "Downloads the Strata version verified by xCloudinfo, the model (tens of GB) and the engine for this GPU, then attaches it to the slot and starts it.",
+"ja": "xCloudinfo が検証した Strata、モデル（数十 GB）、この GPU 用エンジンをダウンロードし、スロットに接続して起動します。",
+"ko": "xCloudinfo가 검증한 Strata 버전, 모델(수십 GB), 이 GPU용 엔진을 다운로드한 뒤 슬롯에 연결하고 시작합니다."
+},
+"下載中斷或取消後，再按「繼續安裝」會從斷掉的地方接著下載。換到跑 llama.cpp 的欄位時用同一個埠，載入失敗會整組換回原本的模型。": {
+"en": "If the download stops or is cancelled, \"Resume install\" continues where it left off. A slot running llama.cpp keeps its port, and if loading fails everything switches back to the original model.",
+"ja": "ダウンロードが中断・キャンセルされても「インストールを再開」で途中から続けます。llama.cpp を実行中のスロットは同じポートを使い、読み込みに失敗すると元のモデルにまとめて戻します。",
+"ko": "다운로드가 중단되거나 취소되어도 「설치 계속」을 누르면 끊긴 곳부터 이어받습니다. llama.cpp를 실행 중인 슬롯은 같은 포트를 쓰며, 로드에 실패하면 원래 모델로 통째로 되돌립니다."
+},
+"安裝中：{0}{1}": {
+"en": "Installing: {0}{1}",
+"ja": "インストール中：{0}{1}",
+"ko": "설치 중: {0}{1}"
+},
+"裝好了：欄位 {0} 已改用 Strata（{1}）": {
+"en": "Done: slot {0} now runs Strata ({1})",
+"ja": "完了：スロット {0} は Strata（{1}）に切り替わりました",
+"ko": "완료: 슬롯 {0}이 Strata({1})로 전환됨"
+},
+"沒有完成：{0}": {
+"en": "Not completed: {0}",
+"ja": "完了しませんでした：{0}",
+"ko": "완료되지 않음: {0}"
+},
+"繼續安裝": {
+"en": "Resume install",
+"ja": "インストールを再開",
+"ko": "설치 계속"
+},
+"開始安裝": {
+"en": "Start install",
+"ja": "インストール開始",
+"ko": "설치 시작"
+},
+"開始安裝 Strata，可以關掉這個視窗，之後再回來看進度": {
+"en": "Strata install started. You can close this window and check progress later.",
+"ja": "Strata のインストールを開始しました。このウィンドウを閉じて後で進捗を確認できます",
+"ko": "Strata 설치를 시작했습니다. 창을 닫고 나중에 진행 상황을 확인할 수 있습니다"
+},
+"取消安裝": {
+"en": "Cancel install",
+"ja": "インストールを中止",
+"ko": "설치 취소"
+},
+"「{0}」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖。": {
+"en": "\"{0}\" runs on the Strata engine and was installed without vision, so it cannot read images.",
+"ja": "「{0}」は Strata エンジンで動いており、インストール時に画像認識を選んでいないため画像を読めません。",
+"ko": "「{0}」은 Strata 엔진에서 실행되며 설치 시 이미지 인식을 선택하지 않아 이미지를 읽을 수 없습니다."
+},
+"管理員可以在「模型庫」的存放區按「再裝一顆」，選同一個大小、看圖改成「用顯示卡算」或「用 CPU 算」，接到這個欄位重裝（模型已經下載過，不會重抓）；或在上面換一顆標了「看圖」的模型。": {
+"en": "An administrator can click \"Install another\" under Storage in the Model library, pick the same size, set vision to GPU or CPU and reinstall into this slot (the model is already downloaded and is not fetched again), or switch above to a model marked \"Vision\".",
+"ja": "管理者は「モデルライブラリ」の保存先で「もう 1 つインストール」を押し、同じサイズを選んで画像認識を GPU または CPU に変え、このスロットに再インストールできます（モデルはダウンロード済みで再取得しません）。または上で「画像」付きのモデルに切り替えてください。",
+"ko": "관리자는 「모델 라이브러리」 저장소에서 「하나 더 설치」를 눌러 같은 크기를 고르고 이미지 인식을 GPU 또는 CPU로 바꿔 이 슬롯에 재설치할 수 있습니다(모델은 이미 받았으므로 다시 받지 않음). 또는 위에서 「이미지」 표시 모델로 바꾸세요."
+},
+"Windows 的分頁檔太小，Strata 配置專家快取時要不到記憶體。請到「設定 → 系統 → 系統資訊 → 進階系統設定 → 效能的設定 → 進階 → 虛擬記憶體的變更」，把系統磁碟的分頁檔改成「系統管理大小」（或至少 {gb} GB），重新開機後再按「重新安裝」或啟動": {
+"en": "The Windows page file is too small, so Strata cannot get memory for its expert cache. Go to Settings > System > About > Advanced system settings > Performance Settings > Advanced > Virtual memory Change, set the system drive's page file to \"System managed size\" (or at least {gb} GB), restart, then reinstall or start again",
+"ja": "Windows のページファイルが小さすぎて、Strata がエキスパートキャッシュ用のメモリを確保できません。「設定 → システム → バージョン情報 → システムの詳細設定 → パフォーマンスの設定 → 詳細設定 → 仮想メモリの変更」でシステムドライブのページファイルを「システム管理サイズ」（または {gb} GB 以上）にし、再起動してから再インストールまたは起動してください",
+"ko": "Windows 페이징 파일이 너무 작아 Strata가 전문가 캐시용 메모리를 확보하지 못합니다. 「설정 → 시스템 → 정보 → 고급 시스템 설정 → 성능 설정 → 고급 → 가상 메모리 변경」에서 시스템 드라이브의 페이징 파일을 「시스템이 관리하는 크기」(또는 {gb} GB 이상)로 바꾸고 재부팅한 뒤 다시 설치하거나 시작하세요"
+},
+"Strata 安裝程式結束碼 {0}，詳細原因請看下方記錄": {
+"en": "The Strata installer exited with code {0}; see the log below for details",
+"ja": "Strata インストーラーが終了コード {0} で終了しました。詳細は下のログを見てください",
+"ko": "Strata 설치 프로그램이 종료 코드 {0}로 끝났습니다. 자세한 원인은 아래 로그를 보세요"
+},
+"第 {0} 步：{1}": {
+"en": "Step {0}: {1}",
+"ja": "ステップ {0}：{1}",
+"ko": "{0}단계: {1}"
+},
+"這台的 Python 缺 venv 模組，Strata 建不了自己的環境。請管理者在這台執行 sudo apt install python3-venv，再按「繼續安裝」": {
+"en": "Python on this machine lacks the venv module, so Strata cannot create its environment. Ask an administrator to run sudo apt install python3-venv, then click \"Resume install\"",
+"ja": "このマシンの Python に venv モジュールがなく、Strata が環境を作れません。管理者に sudo apt install python3-venv を実行してもらい、「インストールを再開」を押してください",
+"ko": "이 머신의 Python에 venv 모듈이 없어 Strata가 환경을 만들 수 없습니다. 관리자가 sudo apt install python3-venv를 실행한 뒤 「설치 계속」을 누르세요"
+},
+"磁碟空間不夠了。清出空間後按「繼續安裝」，已經下載的部分不會重下": {
+"en": "Out of disk space. Free some space and click \"Resume install\"; what is already downloaded is kept",
+"ja": "ディスク容量が足りません。空きを作って「インストールを再開」を押してください。ダウンロード済みの部分は再取得しません",
+"ko": "디스크 공간이 부족합니다. 공간을 확보한 뒤 「설치 계속」을 누르세요. 이미 받은 부분은 다시 받지 않습니다"
+},
+"這台沒有 Python 3.10 以上，自動安裝也沒成功。請安裝 64 位元的 Python 3.12（勾選加入 PATH）後按「繼續安裝」": {
+"en": "This machine has no Python 3.10 or later and the automatic install failed. Install 64-bit Python 3.12 (tick Add to PATH), then click \"Resume install\"",
+"ja": "このマシンに Python 3.10 以上がなく、自動インストールも失敗しました。64 ビット版 Python 3.12 を（PATH に追加をチェックして）インストールし、「インストールを再開」を押してください",
+"ko": "이 머신에 Python 3.10 이상이 없고 자동 설치도 실패했습니다. 64비트 Python 3.12를(PATH에 추가 체크) 설치한 뒤 「설치 계속」을 누르세요"
+},
+"下載中斷（連不上下載站或網路斷了）。按「繼續安裝」會從斷掉的地方接著下載": {
+"en": "The download stopped (the server was unreachable or the network dropped). \"Resume install\" continues where it left off",
+"ja": "ダウンロードが中断しました（サーバーに接続できないかネットワークが切れました）。「インストールを再開」で途中から続けます",
+"ko": "다운로드가 중단되었습니다(서버에 연결할 수 없거나 네트워크가 끊김). 「설치 계속」을 누르면 끊긴 곳부터 이어받습니다"
+},
+"下載 Strata 程式": {
+"en": "Download Strata",
+"ja": "Strata をダウンロード",
+"ko": "Strata 다운로드"
+},
+"下載模型與引擎": {
+"en": "Download model and engine",
+"ja": "モデルとエンジンをダウンロード",
+"ko": "모델과 엔진 다운로드"
+},
+"接上欄位並啟動": {
+"en": "Attach to slot and start",
+"ja": "スロットに接続して起動",
+"ko": "슬롯에 연결하고 시작"
+},
+"；記錄最後一行：{0}": {
+"en": "; last log line: {0}",
+"ja": "；ログの最終行：{0}",
+"ko": "; 로그 마지막 줄: {0}"
+},
+"{0} 不是完整的 Strata 安裝（找不到它的 Python 環境或 serve/server.py），請重新安裝": {
+"en": "{0} is not a complete Strata install (its Python environment or serve/server.py is missing); please reinstall",
+"ja": "{0} は完全な Strata インストールではありません（Python 環境または serve/server.py が見つかりません）。再インストールしてください",
+"ko": "{0}은(는) 완전한 Strata 설치가 아닙니다(Python 환경 또는 serve/server.py를 찾을 수 없음). 다시 설치하세요"
+},
+"family 只能是 {0}": {
+"en": "family must be one of {0}",
+"ja": "family は {0} のいずれかです",
+"ko": "family는 {0} 중 하나여야 합니다"
+},
+"model 格式不對": {
+"en": "model has the wrong format",
+"ja": "model の形式が正しくありません",
+"ko": "model 형식이 올바르지 않습니다"
+},
+"context 要在 {0} 到 {1} 之間": {
+"en": "context must be between {0} and {1}",
+"ja": "context は {0}～{1} の範囲です",
+"ko": "context는 {0}에서 {1} 사이여야 합니다"
+},
+"vision 只能是 {0}": {
+"en": "vision must be one of {0}",
+"ja": "vision は {0} のいずれかです",
+"ko": "vision은 {0} 중 하나여야 합니다"
+},
+"context 要是整數": {
+"en": "context must be an integer",
+"ja": "context は整数です",
+"ko": "context는 정수여야 합니다"
+},
+"Strata {0} 的程式已經在 {1}，不必再下載": {
+"en": "Strata {0} is already at {1}; no download needed",
+"ja": "Strata {0} はすでに {1} にあります。ダウンロード不要です",
+"ko": "Strata {0}이(가) 이미 {1}에 있어 다시 받을 필요가 없습니다"
+},
+"下載的 Strata 程式裡找不到 terminal/setup.py，上游的檔案結構可能改了，請回報云碩": {
+"en": "terminal/setup.py is missing from the downloaded Strata; the upstream layout may have changed. Please report it to xCloudinfo",
+"ja": "ダウンロードした Strata に terminal/setup.py がありません。上流の構成が変わった可能性があります。xCloudinfo に報告してください",
+"ko": "받은 Strata에 terminal/setup.py가 없습니다. 상위 구조가 바뀌었을 수 있으니 xCloudinfo에 알려 주세요"
+},
+"Strata 安裝程式回報：{0}": {
+"en": "The Strata installer reported: {0}",
+"ja": "Strata インストーラーの報告：{0}",
+"ko": "Strata 설치 프로그램 보고: {0}"
+},
+"完成：欄位 {0} 已改用 Strata（{1}）": {
+"en": "Done: slot {0} now runs Strata ({1})",
+"ja": "完了：スロット {0} は Strata（{1}）に切り替わりました",
+"ko": "완료: 슬롯 {0}이 Strata({1})로 전환됨"
+},
+"代理重新啟動過，安裝中斷了；按「繼續安裝」會從斷掉的地方接著下載": {
+"en": "The agent restarted and the install was interrupted; \"Resume install\" continues where it left off",
+"ja": "エージェントが再起動しインストールが中断しました。「インストールを再開」で途中から続けます",
+"ko": "에이전트가 재시작되어 설치가 중단되었습니다. 「설치 계속」을 누르면 끊긴 곳부터 이어받습니다"
+},
+"這個欄位跑的是另外手動裝的 Strata，xConsole 不改它；請選「新增欄位」": {
+"en": "This slot runs a Strata installed by hand; xConsole leaves it alone. Choose \"Add a new slot\"",
+"ja": "このスロットは手動でインストールした Strata を実行しており、xConsole は変更しません。「新しいスロットを追加」を選んでください",
+"ko": "이 슬롯은 수동으로 설치한 Strata를 실행하므로 xConsole이 바꾸지 않습니다. 「새 슬롯 추가」를 선택하세요"
+},
+"這個欄位是登記進來的服務，不能換成 Strata": {
+"en": "This slot is a registered existing service and cannot be switched to Strata",
+"ja": "このスロットは登録された既存サービスのため Strata に切り替えられません",
+"ko": "이 슬롯은 등록된 기존 서비스라 Strata로 바꿀 수 없습니다"
+},
+"取不到云碩驗證過的 Strata 版本清單（engines.json），請確認代理是最新版": {
+"en": "Cannot get the verified Strata version list (engines.json); make sure the agent is up to date",
+"ja": "検証済み Strata のバージョン一覧（engines.json）を取得できません。エージェントが最新か確認してください",
+"ko": "검증된 Strata 버전 목록(engines.json)을 가져올 수 없습니다. 에이전트가 최신인지 확인하세요"
+},
+"；建議：{0}": {
+"en": "; suggestion: {0}",
+"ja": "；提案：{0}",
+"ko": "; 제안: {0}"
+},
+"已取消；再按「繼續安裝」會從斷掉的地方接著下載": {
+"en": "Cancelled; \"Resume install\" continues where it left off",
+"ja": "キャンセルしました。「インストールを再開」で途中から続けます",
+"ko": "취소했습니다. 「설치 계속」을 누르면 끊긴 곳부터 이어받습니다"
+},
+"setup 回報的設定檔不在這次安裝的資料夾裡：{0}": {
+"en": "The config file reported by setup is outside this install folder: {0}",
+"ja": "setup が報告した設定ファイルが今回のインストールフォルダ外にあります：{0}",
+"ko": "setup이 보고한 설정 파일이 이번 설치 폴더 밖에 있습니다: {0}"
+},
+"setup 寫的設定檔裡沒有 --pack／--native，無法接上欄位": {
+"en": "The config written by setup has no --pack/--native, so it cannot be attached to a slot",
+"ja": "setup が書いた設定に --pack／--native がないため、スロットに接続できません",
+"ko": "setup이 쓴 설정에 --pack/--native가 없어 슬롯에 연결할 수 없습니다"
+},
+"{0} 起不來（{1}）": {
+"en": "{0} failed to start ({1})",
+"ja": "{0} が起動しません（{1}）",
+"ko": "{0}이(가) 시작되지 않습니다({1})"
+},
+"這台記憶體放不下整份專家，回答時會一直從硬碟讀，會慢很多": {
+"en": "This machine cannot hold all experts in memory, so answers will keep reading from disk and be much slower",
+"ja": "このマシンはエキスパート全体をメモリに置けず、回答中にディスクから読み続けるため大幅に遅くなります",
+"ko": "이 머신은 전문가 전체를 메모리에 둘 수 없어 답변 중 계속 디스크에서 읽으므로 훨씬 느려집니다"
+},
+"建立不了 Strata 的安裝資料夾 {0}：{1}": {
+"en": "Cannot create the Strata install folder {0}: {1}",
+"ja": "Strata のインストールフォルダ {0} を作成できません：{1}",
+"ko": "Strata 설치 폴더 {0}을(를) 만들 수 없습니다: {1}"
+},
+"目前沒有在安裝 Strata": {
+"en": "Strata is not being installed right now",
+"ja": "現在 Strata はインストールされていません",
+"ko": "현재 Strata를 설치하고 있지 않습니다"
+},
+"接上欄位失敗": {
+"en": "Attaching to the slot failed",
+"ja": "スロットへの接続に失敗しました",
+"ko": "슬롯 연결에 실패했습니다"
+},
+"Strata 已經在安裝了": {
+"en": "Strata is already being installed",
+"ja": "Strata はすでにインストール中です",
+"ko": "Strata가 이미 설치 중입니다"
+},
+"注意：": {
+"en": "Note: ",
+"ja": "注意：",
+"ko": "주의: "
+},
+"錯誤：{0}": {
+"en": "Error: {0}",
+"ja": "エラー：{0}",
+"ko": "오류: {0}"
+},
+"。Strata 版本 {0}，裝在 {1}（剩 {2} GiB）。": {
+"en": ". Strata {0}, installed to {1} ({2} GiB free).",
+"ja": "。Strata {0}、インストール先 {1}（空き {2} GiB）。",
+"ko": ". Strata {0}, 설치 위치 {1}(남은 공간 {2} GiB)."
+},
+"整份專家放進記憶體要約 {0} GiB": {
+"en": "Holding all experts in memory needs about {0} GiB",
+"ja": "エキスパート全体をメモリに置くには約 {0} GiB 必要",
+"ko": "전문가 전체를 메모리에 두려면 약 {0} GiB 필요"
+},
+"{0} 所在的磁碟只剩 {1} GiB，這顆要下載約 {2} GiB；請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟": {
+"en": "The disk holding {0} has only {1} GiB free and this model needs about {2} GiB; free some space or move the Strata install location to another disk in this machine's settings",
+"ja": "{0} のディスクの空きは {1} GiB で、このモデルは約 {2} GiB 必要です。空きを作るか、このマシンの設定で Strata のインストール先を別のディスクに変えてください",
+"ko": "{0}이(가) 있는 디스크에 {1} GiB만 남았고 이 모델은 약 {2} GiB가 필요합니다. 공간을 확보하거나 이 머신 설정에서 Strata 설치 위치를 다른 디스크로 바꾸세요"
+},
+"下載約 {0} GiB": {
+"en": "About {0} GiB download",
+"ja": "ダウンロード約 {0} GiB",
+"ko": "다운로드 약 {0} GiB"
 }
 }

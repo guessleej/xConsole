@@ -42,6 +42,8 @@ jobs:
         run: python agent/test_platform.py
       - name: 准入試算
         run: python agent/test_admit.py
+      - name: Strata 引擎（固定版本、推薦大小、setup 參數、重新套用設定，用假原始碼樹走完安裝、啟動、重裝、失敗、移除）
+        run: python agent/test_strata.py
       - name: 代理主動連回（代理這一側：釘憑證、分片、串流、去重、取消）
         run: python agent/test_link.py
       - name: 群組設定對齊（代理這一側）
