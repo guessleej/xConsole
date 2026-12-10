@@ -265,9 +265,9 @@ def main():
     pw = A.sd_check_defaults({"width": 832, "height": 480, "steps": 10, "cfg": 3.5, "frames": 33, "fps": 16, "frame_step": 4,
                               "flow_shift": 3, "high_steps": 8, "high_cfg": 3.5, "needs_image": True}, "video")
     aw = A.sd_argv("/bin/sd-cli", wa, root, {**pw, "prompt": "x", "negative": "", "seed": 1, "init": "/in.png"}, "/o.webm", {"offload": False})
-    case("Wan 2.2 A14B：高雜訊模型與它的步數、引導強度、取樣方法；起始畫面走 -i",
-         ("--high-noise-diffusion-model" in aw, aw[aw.index("--high-noise-steps") + 1], aw[aw.index("--high-noise-cfg-scale") + 1],
-          aw[aw.index("--high-noise-sampling-method") + 1], "-i" in aw), (True, "8", "3.5", "euler", True))
+    case("Wan 2.2 A14B：高雜訊模型與它的步數，不帶 sd-cli 沒有的高雜訊引導強度與取樣方法；起始畫面走 -i",
+         ("--high-noise-diffusion-model" in aw, aw[aw.index("--high-noise-steps") + 1], "--high-noise-cfg-scale" in aw,
+          "--high-noise-sampling-method" in aw, "-i" in aw), (True, "8", False, False, True))
     case("影格 4n+1：31 格不收", "4 的倍數加 1" in _err(lambda: A.sd_check_defaults({"frames": 31, "frame_step": 4}, "video")), True)
     # ---- 進度
     log = ("|####| 196/196 -   1.13GB/s\r|==>  | 1/4 -   2.10s/it\r|====>| 3/4 -   1.64s/it\n"
