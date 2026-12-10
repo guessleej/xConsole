@@ -10791,9 +10791,8 @@ def sd_argv(exe, m, root, prm, out, plan):
     if prm.get("model_args"):
         a += ["--model-args", prm["model_args"]]
     if prm.get("high_steps"):
-        # Wan 2.2 A14B：高雜訊專家自己的步數與引導強度，取樣方法跟主體一樣
-        a += ["--high-noise-steps", prm["high_steps"], "--high-noise-cfg-scale", prm["high_cfg"],
-              "--high-noise-sampling-method", prm["sampler"]]
+        # Wan 2.2 A14B：sd-cli 只能另給高雜訊專家的步數，引導強度與取樣方法沿用主體；多給它不認得的參數會整個不跑
+        a += ["--high-noise-steps", prm["high_steps"]]
     if prm.get("init") and prm.get("image") == "ref":
         # 改圖（Qwen-Image-Edit、FLUX.2 klein）與多圖參考（MiniMax-H3 Ref2VA）：圖片當參考，不是起始畫面；
         # 一次多張就重複給-r，第一張決定構圖
