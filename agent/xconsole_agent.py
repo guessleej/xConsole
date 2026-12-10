@@ -147,19 +147,33 @@ def tail_lines(path, n, cap=8 * 1024 * 1024):
 
 
 def load_json(path, default):
-    try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except Exception:  # noqa: BLE001
-        return default
+    # Windows：別的執行緒正用 os.replace 換掉這個檔的那一瞬間，開檔會被拒（共用違規），不能當成檔案不存在
+    for i in range(20):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        except PermissionError:
+            if OS != "windows" or i == 19:
+                return default
+            time.sleep(0.05)
+        except Exception:  # noqa: BLE001
+            return default
 
 
 def save_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = f"{path}.{threading.get_ident()}.tmp"     # 兩個執行緒同時寫同一個檔時不共用暫存檔
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(obj, fh, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    for i in range(20):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if OS != "windows" or i == 19:
+                os.remove(tmp)
+                raise
+            time.sleep(0.05)
 
 
 def ensure_token():
