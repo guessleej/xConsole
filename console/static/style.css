@@ -1618,9 +1618,11 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .nav-dot { display: inline-block; margin-left: 6px; vertical-align: middle; }
 .run-dot.busy { background: var(--warn); animation-duration: .9s; }
 .mon-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.mon-card { display: flex; flex-direction: column; gap: 4px; }
-.mon-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.mon-head b { white-space: nowrap; flex: none; }
+.mon-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mon-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+/* 長的顯示卡名稱截斷成刪節號（全名在滑鼠提示），右邊的數值永遠留在同一行 */
+.mon-head b { white-space: nowrap; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mon-head .mon-v { flex: none; white-space: nowrap; }
 .mon-v { font-size: 22px; font-weight: 700; min-width: 0; text-align: right; overflow-wrap: anywhere; }
 .mon-v.warn { color: var(--warn-t); }
 .mon-v.bad { color: var(--bad); }

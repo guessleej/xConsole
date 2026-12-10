@@ -2591,6 +2591,7 @@ function monCard(title) {
   const c = el("section", "card mon-card");
   const h = el("div", "mon-head");
   const t = el("b", null, title);
+  t.title = title;
   const v = el("span", "mon-v mono", "—");
   h.append(t, v);
   const bar = el("div", "plan-bar");
@@ -2601,7 +2602,7 @@ function monCard(title) {
   c.append(h, bar, spark, sub);
   const hist = [];
   c.set = ({ pct, value, sub: s, level, title: tt }) => {
-    if (tt && t.textContent !== tt) t.textContent = tt;
+    if (tt && t.textContent !== tt) { t.textContent = tt; t.title = tt; }
     const text = value ?? (pct != null ? `${fmt(pct, 0)}%` : "讀不到");
     if (v.textContent !== text) v.textContent = text;
     v.className = "mon-v mono " + (level || "");
