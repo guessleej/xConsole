@@ -268,7 +268,10 @@ def guard_tests():
     tier = fn_body(app, "function tierBar(")
     check("容量尺：最右邊有硬碟段", "硬碟・兜底" in tier and "TIER_DISK_PCT" in tier and "rec.store?.free_gib" in fn_body(app, "function hwCard("))
     check("  窄到放不下標籤的段只留數字、標籤放提示", "ResizeObserver" in tier and '"tight"' in tier and ".tier-seg.tight b" in css)
-    check("監測卡標題不被數值擠成一字一行", ".mon-head b { white-space: nowrap; flex: none; }" in css)
+    head_b = re.search(r"\.mon-head b \{([^}]*)\}", css)
+    check("監測卡標題不被數值擠成一字一行：標題不換行、太長截成刪節號，數值不縮",
+          bool(head_b) and "white-space: nowrap" in head_b.group(1) and "text-overflow: ellipsis" in head_b.group(1)
+          and ".mon-head .mon-v { flex: none; white-space: nowrap; }" in css)
     check("偵測不到顯示卡：給管理員「手動指定」", "有顯示卡？手動指定" in fn_body(app, "function hwCard(") and "openMachineSettings" in fn_body(app, "function hwCard("))
     check("  首選主卡概覽與推薦分頁同一個來源", "|| top[0]" not in fn_body(app, "function recTop(")
           and "rec.items.find((x) => x.repo === rec.featured)" in fn_body(app, "function recList("))
