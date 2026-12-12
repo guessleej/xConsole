@@ -144,5 +144,12 @@
    "size": 53735048,
    "sha256": "ae410010d8eec6157e40fc097fb0c8194c828f21da46466521b3e0cdcf845cf8"
   }
+ },
+ "comfyui": {
+  "release": "engines-comfyui-v0.48.0-t2.14.1",
+  "manifest": {
+   "size": 7216,
+   "sha256": "04788661d6c288cc46e3d46ca59802b07af0022f6d8d8ebf6d316abf02da8121"
+  }
  }
 }
