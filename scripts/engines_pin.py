@@ -91,6 +91,8 @@ def bump(want):
         pins["strata"] = strata_entry(want["strata"], (old.get("strata") or {}).get("repo") or A.STRATA_REPO)
     elif old.get("strata"):
         pins["strata"] = old["strata"]
+    if old.get("comfyui"):
+        pins["comfyui"] = old["comfyui"]              # ComfyUI離線套件由 comfyui 工作流程建置與固定，這裡只沿用
     for kind in A.ENGINES:
         rels = [gh_json(f"repos/{upstream(kind)}/releases/tags/{want[kind]}")] if want.get(kind) \
             else gh_json(A.ENGINES[kind]["gh"].lstrip("/"))
@@ -197,6 +199,19 @@ def check():
     owner = (p.get("repo") or A.STRATA_REPO).split("github.com/", 1)[1]
     latest = gh("api", f"repos/{owner}/releases/latest", "--jq", ".tag_name", check=False).stdout.strip()
     print(f"strata：固定在 {p['tag']}，官方最新正式版是 {latest or '（查不到）'}（換版要指定 bump --strata，三平台安裝驗收後再合併）")
+    c = pins.get("comfyui")
+    if c:
+        have = mirror_assets({"mirror": c["release"]})
+        mf = (have or {}).get(A.COMFY_MANIFEST) or {}
+        if mf.get("digest") != "sha256:" + c["manifest"]["sha256"]:
+            bad.append(f"comfyui：xConsole 上 {c['release']} 沒有固定的套件說明檔，或內容跟清單不一致")
+        else:
+            m = A.comfy_check_manifest(urllib.request.urlopen(A.comfy_url(c, A.COMFY_MANIFEST), timeout=60).read(), c)
+            off = [f["name"] for t in m["targets"].values() for f in t["parts"]
+                   if (have.get(f["name"]) or {}).get("digest") != "sha256:" + f["sha256"]]
+            if off:
+                bad.append(f"comfyui：{c['release']} 缺分割檔或內容不對：{', '.join(off[:5])}")
+            print(f"comfyui：{c['release']}，{len(m['targets'])} 個版本")
     for b in bad:
         print("問題：" + b)
     sys.exit(1 if bad else 0)

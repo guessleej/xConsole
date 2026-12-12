@@ -1,0 +1,116 @@
+# 內建ComfyUI的離線套件（scripts/comfy_bundle.json 固定的 ComfyUI、Python、PyTorch 版本）：
+# - 套件清單或建置程式一改，就在 .50 把每個版本建好（照目標平台挑預先編好的套件，不在建置機上編譯），
+#   切成不超過 1900 MiB 的分割檔附到 engines-comfyui-<ComfyUI版本>-t<PyTorch版本> 預先發行版；已經附上的版本跳過。
+# - 全部建完產生套件說明檔，雜湊寫進這次的摘要：把它寫進 agent/engines.json 的 comfyui 段、三平台安裝驗收後再合併。
+name: comfyui
+on:
+  push:
+    paths: [scripts/comfy_bundle.json, scripts/comfy_bundle.py, .github/workflows/comfyui.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: comfyui-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  GH_VERSION: 2.103.3
+  UV_VERSION: 0.13.13
+jobs:
+  plan:
+    runs-on: [self-hosted, xconsole]
+    outputs:
+      release: ${{ steps.p.outputs.release }}
+      todo: ${{ steps.p.outputs.todo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 自建 runner 沒有 gh：裝到這次的暫存目錄（核對官方 checksum）
+        run: |
+          command -v gh >/dev/null && exit 0
+          base=https://github.com/cli/cli/releases/download/v${GH_VERSION}
+          f=gh_${GH_VERSION}_linux_amd64.tar.gz
+          cd "$RUNNER_TEMP" && curl -sSfLO "$base/$f"
+          curl -sSfL "$base/gh_${GH_VERSION}_checksums.txt" | grep " $f\$" | sha256sum -c -
+          tar xzf "$f" && mkdir -p bin && mv "gh_${GH_VERSION}_linux_amd64/bin/gh" bin/ && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: 決定預先發行版、列出還沒附上的版本
+        id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rel=$(python3 -c "import json;d=json.load(open('scripts/comfy_bundle.json'));print(f\"engines-comfyui-{d['comfyui']['tag']}-t{d['torch']}\")")
+          if ! gh release view "$rel" >/dev/null 2>&1; then
+            gh release create "$rel" --prerelease --latest=false --target "$GITHUB_SHA" --title "ComfyUI離線套件 ${rel#engines-comfyui-}" \
+              --notes "xConsole「內建ComfyUI」用的離線套件：ComfyUI、Python、PyTorch與所有相依套件，依作業系統與顯示卡分版，切成分割檔。
+          版本與來源固定在scripts/comfy_bundle.json，由comfyui工作流程建置。ComfyUI以GPL-3.0授權散布，原始碼：https://github.com/comfyanonymous/ComfyUI；
+          PyTorch與其他套件依各自的授權條款散布（NVIDIA CUDA執行階段依NVIDIA的授權條款）。"
+          fi
+          have=$(gh release view "$rel" --json assets --jq '[.assets[].name]')
+          todo=$(python3 -c "import json,sys;d=json.load(open('scripts/comfy_bundle.json'));tag=d['comfyui']['tag'];have=set(json.loads(sys.argv[1]))
+          print(json.dumps([t for t in d['targets'] if f'xconsole-comfyui-{tag}-{t}.json' not in have]))" "$have")
+          echo "release=$rel" >> "$GITHUB_OUTPUT"
+          echo "todo=$todo" >> "$GITHUB_OUTPUT"
+          echo "要建：$todo"
+  build:
+    needs: plan
+    if: needs.plan.outputs.todo != '[]'
+    runs-on: [self-hosted, xconsole]
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.todo) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 自建 runner 沒有 gh：裝到這次的暫存目錄（核對官方 checksum）
+        run: |
+          command -v gh >/dev/null && exit 0
+          base=https://github.com/cli/cli/releases/download/v${GH_VERSION}
+          f=gh_${GH_VERSION}_linux_amd64.tar.gz
+          cd "$RUNNER_TEMP" && curl -sSfLO "$base/$f"
+          curl -sSfL "$base/gh_${GH_VERSION}_checksums.txt" | grep " $f\$" | sha256sum -c -
+          tar xzf "$f" && mkdir -p bin && mv "gh_${GH_VERSION}_linux_amd64/bin/gh" bin/ && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: 裝 uv（核對官方 checksum）
+        run: |
+          base=https://github.com/astral-sh/uv/releases/download/${UV_VERSION}
+          f=uv-x86_64-unknown-linux-gnu.tar.gz
+          mkdir -p "$RUNNER_TEMP/uv" && cd "$RUNNER_TEMP/uv" && curl -sSfLO "$base/$f"
+          curl -sSfL "$base/$f.sha256" | awk '{print $1"  '"$f"'"}' | sha256sum -c -
+          tar xzf "$f" --strip-components=1 && echo "$RUNNER_TEMP/uv" >> "$GITHUB_PATH"
+      - name: 建置 ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: python3 scripts/comfy_bundle.py build "$TARGET" --out "$RUNNER_TEMP/comfy"
+      - name: 附到預先發行版（說明檔最後附：有它才算這個版本建好了）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REL: ${{ needs.plan.outputs.release }}
+        run: |
+          cd "$RUNNER_TEMP/comfy"
+          gh release upload "$REL" xconsole-comfyui-*.tar.xz.* --clobber
+          gh release upload "$REL" xconsole-comfyui-*.json --clobber
+      - name: 清掉這次的建置目錄
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/comfy"
+  manifest:
+    needs: [plan, build]
+    if: always() && needs.plan.result == 'success' && needs.build.result != 'failure' && needs.build.result != 'cancelled'
+    runs-on: [self-hosted, xconsole]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 自建 runner 沒有 gh：裝到這次的暫存目錄（核對官方 checksum）
+        run: |
+          command -v gh >/dev/null && exit 0
+          base=https://github.com/cli/cli/releases/download/v${GH_VERSION}
+          f=gh_${GH_VERSION}_linux_amd64.tar.gz
+          cd "$RUNNER_TEMP" && curl -sSfLO "$base/$f"
+          curl -sSfL "$base/gh_${GH_VERSION}_checksums.txt" | grep " $f\$" | sha256sum -c -
+          tar xzf "$f" && mkdir -p bin && mv "gh_${GH_VERSION}_linux_amd64/bin/gh" bin/ && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: 產生套件說明檔、附上，雜湊寫進摘要
+        env:
+          GH_TOKEN: ${{ github.token }}
+          rel: ${{ needs.plan.outputs.release }}
+        run: |
+          d="$RUNNER_TEMP/manifest" && rm -rf "$d" && mkdir -p "$d"
+          gh release download "$rel" --pattern 'xconsole-comfyui-*-*.json' --dir "$d"
+          python3 scripts/comfy_bundle.py manifest "$d" --release "$rel" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload "$rel" "$d/xconsole-comfyui-manifest.json" --clobber

@@ -82,6 +82,7 @@ xConsole是AI主機與工作站（AMD Ryzen AI 395、Jetson／MIC-743、DGX Spar
 | B19 | 主控台 → 推送管道（定時任務的結果） | 主控台 ↔ Telegram、自訂Webhook、中國的推送服務（Server醬、PushPlus、企業微信、Qmsg醬、釘釘、飛書）與自架OneBot | 中國的服務標出所在地與「中國來源」；固定主機寫死，使用者貼的Webhook網址驗官方網域、https、443埠後只取金鑰重組；能放標頭或本文的金鑰就不放網址，放在網址的不進記錄、稽核與錯誤；金鑰AES-256-GCM加密落地；一律驗憑證、不跟轉址；OneBot與Webhook一般帳號只准https與網際網路位址 |
 | B20 | 代理 ↔ 第三方程式碼與模型（對口型影片） | 管理者一鍵準備的機器 ↔ GitHub、PyPI、download.pytorch.org、Hugging Face | 只有管理員能準備；來源、版本與revision寫死在代理裡，每個檔核對大小與sha256；套件釘版本；子行程不經shell；解壓縮與落地路徑驗證在資料夾內；中國來源元件照列標示 |
 | B21 | 主控台 → 推薦清單的線上更新 | 主控台 ↔ GitHub（固定repo的main） | 每天與管理員按「立即檢查」時取回；只連`raw.githubusercontent.com`的固定路徑、驗憑證、不經代理伺服器、上限4 MB；每一列過與網頁新增相同的檢查，檔名擋`..`，認不得的欄位丟掉，有一列不合格整份不收；只會多出新模型，管理者改過、移除過的照舊；匯入清單檔、開關與檢查只限管理員並寫稽核 |
+| B22 | 代理 ↔ 內建ComfyUI | 代理 ↔ 這台的ComfyUI服務；主控台 → 代理的 `/comfyui/` | 離線套件的說明檔雜湊固定在 `engines.json`、每個分割檔核對sha256；解壓縮只收一般檔與套件內的硬連結、路徑留在目的資料夾；ComfyUI只聽本機、以 `--offline` 啟動；代理轉送只到本機那個埠、要代理權杖與HTTPS、本文上限512 MB；只有管理員能安裝與控制，全部寫稽核 |
 
 工作站規劃文件（`docs/WORKSTATION_FLEET.md`第六節）的B5～B9與本表編號的對照，見威脅模型的圖例。
 

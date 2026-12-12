@@ -1646,6 +1646,8 @@ class Supervisor:
             raise ValueError(f"讀不到 {m['cfg']}")
         if m.get("kind") == "strata":
             argv, env, cwd = strata_launch(m["cfg"])
+        elif m.get("kind") == "comfyui":
+            argv, env, cwd = comfy_launch(m["cfg"])
         else:
             reg = registry()
             argv = llama_argv(raw, reg)
@@ -7135,6 +7137,12 @@ def check_pins(d):
         for kind, p in d.items():
             if kind == "version":
                 continue
+            if kind == "comfyui":
+                f = p["manifest"]
+                if not (re.fullmatch(r"engines-comfyui-[\w.-]{1,80}", p["release"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
+                        and isinstance(f["size"], int) and f["size"] > 0):
+                    return None
+                continue
             if kind == "strata":
                 f = p["source"]
                 if not (re.fullmatch(STRATA_TAG_RX, p["tag"]) and re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"])
@@ -9200,7 +9208,9 @@ def comfy_models_dir(full):
 
 
 def comfy_roots():
-    return [*browse_roots(), *(d for d in data_bases() if os.path.isdir(d))]
+    """另外裝的ComfyUI只能在家目錄與資料磁碟；內建ComfyUI的資料夾跟著模型存放區走，也收。"""
+    st = comfy_installed()
+    return [*browse_roots(), *(d for d in data_bases() if os.path.isdir(d)), *([st["data"]] if st and os.path.isdir(st["data"]) else [])]
 
 
 def comfy_browse(path=""):
@@ -9238,6 +9248,519 @@ def comfy_scan(path):
                 count += 1
         folders[sub] = rows
     return 200, {"root": root, "models": models, "folders": folders, "truncated": count >= COMFY_SCAN_MAX}
+
+
+# ---------------------------------------------------------------- 內建ComfyUI
+# 依這台的作業系統與顯示卡挑一份離線套件（ComfyUI、Python、PyTorch與所有相依套件都在裡面，云碩建置並固定雜湊），
+# 從xConsole的正式版附件下載（可接續）或從本機資料夾的檔案安裝，不在這台另外抓任何套件。
+# ComfyUI本身沒有登入，只聽本機；主控台在同一台直接連，在別台經代理的 /comfyui/（要代理權杖、走HTTPS）。
+COMFY_MANIFEST = "xconsole-comfyui-manifest.json"
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")          # ComfyUI的記錄帶終端機顏色碼，網頁上顯示成亂碼
+COMFY_PART_RX = re.compile(r"xconsole-comfyui-[\w.+-]{1,120}\.tar\.xz\.\d{3}")
+COMFY_STATE = os.path.join(STATE_DIR, "comfyui.json")
+COMFY_UNIT = "xc-comfyui.service"
+COMFY_PORTS = range(8188, 8289)
+COMFY_UP_MAX = 512 << 20
+COMFY_LABELS = {
+    "nvidia": "NVIDIA顯示卡（CUDA 13，驅動580以上、RTX 20系列以後）",
+    "nvidia-cu126": "NVIDIA顯示卡（CUDA 12.6，驅動560以上，較舊的卡與驅動）",
+    "amd": "AMD顯示卡（ROCm 7.2）",
+    "intel": "Intel顯示卡（Arc與Core Ultra內建，XPU）",
+    "cpu": "不用顯示卡（只用處理器，慢但每台都能跑）",
+    "arm64": "Apple晶片（Metal）",
+}
+_COMFY = {"job": None}
+_COMFY_LOCK = threading.Lock()
+
+
+def comfy_home(reg=None):
+    """跟文字模型（GGUF存放區）同一層的comfyui資料夾：套件解開約5～10 GiB，換存放區時跟著換。"""
+    g = gguf_root(reg).rstrip("/")
+    return os.path.join(os.path.dirname(g) or HOME, "comfyui")
+
+
+def comfy_base():
+    """這台對應的套件名稱前段（例linux-x64）；不支援回 None。"""
+    arch = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(platform_machine().lower())
+    name = {"windows": "windows", "linux": "linux", "darwin": "macos"}[OS]
+    if not arch or (name == "macos" and arch != "arm64") or (name == "windows" and arch != "x64"):
+        return None
+    return f"{name}-{arch}"
+
+
+def comfy_label(target):
+    return COMFY_LABELS.get(target.split("-", 2)[-1] if not target.startswith("macos") else "arm64", target)
+
+
+def comfy_pick(targets):
+    """回 (建議的版本, 理由)。targets＝這份套件說明裡有的版本（None＝還不知道，不檢查）；選不出來回 (None, 理由)。"""
+    base = comfy_base()
+    if not base:
+        return None, "這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows x64、Linux x64與arm64、Apple晶片的Mac）"
+    if base == "macos-arm64":
+        return base, "Apple晶片，用Metal跑"
+    cpu = f"{base}-cpu"
+
+    def pick(t, why):
+        return (t, why) if targets is None or t in targets else (cpu, why + "；這個平台沒有對應的套件，先用處理器跑")
+    if gpu_override() == "cpu":
+        return cpu, "這台的設定是不用顯示卡"
+    nv = lip_gpus() if has_nvidia() else []
+    if nv:
+        best = max(nv, key=lambda g: (g["vram_gib"] or 0, g["cc"] or 0))
+        tegra = _lip_tegra()
+        if tegra is not None and tegra <= 36:
+            return cpu, f"Jetson Orin（L4T R{tegra}）沒有PyTorch官方的CUDA版，先用處理器跑"
+        drv, cc = best["driver"] or 0, best["cc"] or 0
+        if drv >= 580 and (cc >= 7.5 or not cc):
+            return pick(f"{base}-nvidia", f"{best['name']}，驅動{drv}")
+        if drv >= 560:
+            return pick(f"{base}-nvidia-cu126", f"{best['name']}，驅動{drv}" + ("、運算能力" + f"{cc:g}" if cc else "")
+                        + "，用CUDA 12.6的版本")
+        return cpu, f"NVIDIA驅動{drv or '查不到版本'}太舊（要560以上），先用處理器跑；更新驅動後可以重裝成顯示卡版"
+    gpus = probe_gpus()
+    names = " ".join(str(g.get("name") or "") for g in gpus)
+    if OS == "linux" and probe_amd_sysfs():
+        return pick(f"{base}-amd", "AMD顯示卡，用ROCm跑")
+    if re.search(r"AMD|Radeon", names, re.I):
+        return cpu, "Windows上的AMD顯示卡沒有PyTorch官方的加速版本，先用處理器跑"
+    if any(g.get("vendor") == "intel" for g in gpus) or re.search(r"Intel|Arc", names, re.I):
+        return pick(f"{base}-intel", "Intel顯示卡，用XPU跑")
+    return cpu, "沒有偵測到能加速的顯示卡，用處理器跑"
+
+
+def comfy_pin():
+    """線上main的清單沒有comfyui段（這版代理比main新）時，用隨附的那一份。"""
+    pins, src = engine_pins()
+    p = (pins or {}).get("comfyui")
+    if not p and src == "online":
+        try:
+            with open(PIN_FILE, encoding="utf-8") as fh:
+                p = (check_pins(json.load(fh)) or {}).get("comfyui")
+        except (OSError, ValueError):
+            p = None
+    return p if isinstance(p, dict) and p.get("release") else None
+
+
+def comfy_url(p, name):
+    return f"https://github.com/{XC_REPO}/releases/download/{p['release']}/{name}"
+
+
+def comfy_check_manifest(raw, p):
+    """說明檔要跟云碩固定的雜湊一致，才信裡面每個檔的雜湊。回說明或丟ValueError。"""
+    if hashlib.sha256(raw).hexdigest() != p["manifest"]["sha256"]:
+        raise ValueError("套件說明檔跟這一版xConsole固定的不一致（版本不對或檔案被改過）。請下載跟這一版xConsole同一組的ComfyUI套件")
+    m = json.loads(raw)
+    for t, d in m["targets"].items():
+        if not (re.fullmatch(r"[a-z0-9-]{3,40}", t) and isinstance(d["size"], int) and d["parts"]):
+            raise ValueError("套件說明檔格式不對")
+        for f in d["parts"]:
+            if not (COMFY_PART_RX.fullmatch(f["name"]) and isinstance(f["size"], int) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])):
+                raise ValueError("套件說明檔格式不對")
+    return m
+
+
+def comfy_manifest(p, local=None, timeout=30):
+    """先看本機資料夾（指定了就一定要用它），再看上次存的，最後從正式版附件抓。回說明或丟ValueError／OSError。"""
+    if local:
+        with open(os.path.join(local, COMFY_MANIFEST), "rb") as fh:
+            return comfy_check_manifest(fh.read(1 << 20), p)
+    cache = os.path.join(comfy_home(), COMFY_MANIFEST)
+    for d in [os.path.dirname(cache)] + comfy_local_dirs():
+        try:
+            with open(os.path.join(d, COMFY_MANIFEST), "rb") as fh:
+                return comfy_check_manifest(fh.read(1 << 20), p)
+        except (OSError, ValueError):
+            pass
+    req = urllib.request.Request(comfy_url(p, COMFY_MANIFEST), headers={"User-Agent": "xconsole-agent"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw = r.read(1 << 20)
+    except urllib.error.HTTPError as ex:
+        raise ValueError(f"下載站回{ex.code}，找不到這一版的套件說明檔") from None
+    m = comfy_check_manifest(raw, p)
+    os.makedirs(os.path.dirname(cache), mode=0o700, exist_ok=True)
+    with open(cache, "wb") as fh:
+        fh.write(raw)
+    return m
+
+
+def comfy_local_dirs(extra=None):
+    """可能放著離線套件的資料夾：使用者指定的、下載、桌面、家目錄。"""
+    cands = [extra] if extra else []
+    cands += [os.path.join(HOME, d) for d in ("Downloads", "下載", "Desktop", "桌面")] + [HOME]
+    out = []
+    for d in cands:
+        if d and os.path.isfile(os.path.join(d, COMFY_MANIFEST)) and d not in out:
+            out.append(d)
+    return out
+
+
+def comfy_python(app):
+    return os.path.join(app, "python", "python.exe") if OS == "windows" else os.path.join(app, "python", "bin", "python3")
+
+
+def comfy_installed():
+    st = load_json(COMFY_STATE, {}) or {}
+    return st if st.get("app") and os.path.isfile(comfy_python(st["app"])) else None
+
+
+def comfy_free_port(skip=()):
+    used = {int(s["port"]) for s in registry()["slots"] if str(s.get("port") or "").isdigit()} | set(skip)
+    for port in COMFY_PORTS:
+        if port in used:
+            continue
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    raise OSError("8188～8288都被佔用了，找不到給ComfyUI用的埠")
+
+
+def comfy_job_public(job):
+    return {k: v for k, v in job.items() if not k.startswith("_")} if job else None
+
+
+def comfy_status():
+    reg = registry()
+    p = comfy_pin()
+    st = comfy_installed()
+    job = _COMFY["job"]
+    out = {"supported": bool(comfy_base()), "pin": p["release"] if p else None, "home": comfy_home(reg),
+           "installed": None, "service": None, "enabled": False, "job": comfy_job_public(job), "local": [],
+           "choices": [], "pick": None, "pick_why": "", "free_gib": None}
+    os.makedirs(out["home"], mode=0o700, exist_ok=True)
+    out["free_gib"] = disk_free(out["home"])[0]
+    if st:
+        out["installed"] = {k: st.get(k) for k in ("target", "comfyui", "torch", "device", "device_name", "port", "at", "data")}
+        out["installed"]["models"] = os.path.join(st["data"], "models")
+        out["service"] = unit_state(COMFY_UNIT)
+        out["enabled"] = unit_enabled(COMFY_UNIT)
+    if p:
+        try:
+            m = comfy_manifest(p, timeout=10)
+            out["comfyui"], out["torch"] = m["comfyui"], m["torch"]
+            out["pick"], out["pick_why"] = comfy_pick(list(m["targets"]))
+            base = comfy_base() or "-"
+            out["choices"] = [{"target": t, "label": comfy_label(t), "gib": round(d["size"] / GIB, 2),
+                               "unpacked_gib": round(d["unpacked"] / GIB, 1)}
+                              for t, d in m["targets"].items() if t.startswith(base + "-") or t == base]
+        except (OSError, ValueError) as ex:
+            out["manifest_error"] = str(ex)[:200]
+    if not out["pick"]:
+        out["pick"], out["pick_why"] = comfy_pick(None)
+    out["pick_label"] = comfy_label(out["pick"]) if out["pick"] else ""
+    for d in comfy_local_dirs() if p else []:            # 只列跟這一版固定的套件同一組的資料夾
+        try:
+            with open(os.path.join(d, COMFY_MANIFEST), "rb") as fh:
+                comfy_check_manifest(fh.read(1 << 20), p)
+            out["local"].append(d)
+        except (OSError, ValueError):
+            pass
+    return 200, out
+
+
+def _comfy_cat(paths, job):
+    """把分割的檔依序接成一條資料流（不另外合併成一個大檔，省一份磁碟空間）。"""
+    class Cat(io.RawIOBase):
+        def __init__(self):
+            self.i, self.fh = 0, None
+
+        def readable(self):
+            return True
+
+        def readinto(self, b):
+            while True:
+                if job["_cancel"]:
+                    raise _LipCancel()
+                if self.fh is None:
+                    if self.i >= len(paths):
+                        return 0
+                    self.fh = open(paths[self.i], "rb")
+                n = self.fh.readinto(b)
+                if n:
+                    job["done_bytes"] += n
+                    return n
+                self.fh.close()
+                self.fh, self.i = None, self.i + 1
+
+        def close(self):
+            if self.fh:
+                self.fh.close()
+            super().close()
+    return io.BufferedReader(Cat(), 1 << 20)
+
+
+def _comfy_untar(job, paths, dest):
+    """解開：只收一般檔、資料夾與指向套件內已解開檔案的硬連結（複製一份，Windows也能用），路徑要留在dest裡
+    （擋絕對路徑、..、符號連結）。套件建置時已把符號連結換成檔案，同一個檔的多個名字存成硬連結以縮小套件。"""
+    import lzma
+    import tarfile
+    base = os.path.realpath(dest)
+    os.makedirs(base, mode=0o700, exist_ok=True)
+    with _comfy_cat(paths, job) as raw, lzma.open(raw) as xz, tarfile.open(fileobj=xz, mode="r|") as tf:
+        for mem in tf:
+            target = os.path.realpath(os.path.join(base, mem.name))
+            if not target.startswith(base + os.sep) or not (mem.isfile() or mem.isdir() or mem.islnk()):
+                continue
+            if mem.isdir():
+                os.makedirs(target, mode=0o700, exist_ok=True)
+                continue
+            os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+            if mem.islnk():
+                src = os.path.realpath(os.path.join(base, mem.linkname))
+                if src.startswith(base + os.sep) and os.path.isfile(src):
+                    shutil.copyfile(src, target)
+                    os.chmod(target, os.stat(src).st_mode & 0o700)
+                continue
+            with tf.extractfile(mem) as src, open(target, "wb") as fh:
+                shutil.copyfileobj(src, fh, 1 << 20)
+            os.chmod(target, 0o700 if mem.mode & 0o100 else 0o600)
+
+
+COMFY_PROBE = ("import json,torch\n"
+               "d={'torch':torch.__version__,'device':'cpu','name':''}\n"
+               "if torch.cuda.is_available():d.update(device='cuda',name=torch.cuda.get_device_name(0))\n"
+               "elif hasattr(torch,'xpu') and torch.xpu.is_available():d.update(device='xpu',name=torch.xpu.get_device_name(0))\n"
+               "elif torch.backends.mps.is_available():d.update(device='mps',name='Apple GPU')\n"
+               "print(json.dumps(d))")
+
+
+def comfy_probe(app):
+    """裝好的PyTorch拿不拿得到顯示卡。回{"torch","device","name"}；import失敗丟RuntimeError。"""
+    rc, out, err = sh([comfy_python(app), "-I", "-c", COMFY_PROBE], timeout=600)
+    try:
+        return json.loads((out or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        raise RuntimeError("ComfyUI的Python環境起不來：" + ((err or out or "").strip()[-240:] or f"結束碼{rc}")) from None
+
+
+COMFY_YAML = """xconsole:
+  base_path: {app}
+  custom_nodes: custom_nodes/
+xconsole_models:
+  base_path: {sd}
+  diffusion_models: .
+  text_encoders: .
+  vae: .
+  loras: lora
+"""
+
+
+def comfy_write_data(app, data):
+    """使用者的模型、輸入、產出放在data（換版不動）；套件自帶的自訂節點從套件資料夾載入；
+    在xConsole「下載畫圖模型」下載的模型也列進ComfyUI的模型選單，同一份檔兩邊都能用。"""
+    for d in ("models", "input", "output", "user", "temp", "custom_nodes"):
+        os.makedirs(os.path.join(data, d), mode=0o700, exist_ok=True)
+    for d in ("checkpoints", "diffusion_models", "text_encoders", "vae", "loras", "unet", "clip"):
+        os.makedirs(os.path.join(data, "models", d), mode=0o700, exist_ok=True)
+    with open(os.path.join(data, "extra_model_paths.yaml"), "w", encoding="utf-8") as fh:
+        fh.write(COMFY_YAML.format(app=json.dumps(app), sd=json.dumps(sd_root())))
+
+
+def comfy_launch(cfg_path):
+    st = load_json(cfg_path, None)
+    if not st or not st.get("app"):
+        raise ValueError("ComfyUI還沒裝好")
+    app, data = st["app"], st["data"]
+    comfy_write_data(app, data)                          # 模型存放區換過時，ComfyUI找模型的位置跟著換
+    argv = [comfy_python(app), "-s", os.path.join(app, "ComfyUI", "main.py"), "--listen", "127.0.0.1", "--port", str(int(st["port"])),
+            "--base-directory", data, "--extra-model-paths-config", os.path.join(data, "extra_model_paths.yaml"),
+            "--disable-auto-launch", "--offline", "--preview-method", "auto"]
+    if st.get("device") == "cpu":
+        argv.append("--cpu")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    env.update(PYTHONNOUSERSITE="1", PYTHONUTF8="1", HF_HUB_DISABLE_TELEMETRY="1", DO_NOT_TRACK="1")
+    return argv, env, os.path.join(app, "ComfyUI")
+
+
+def launch_comfyui(cfg_path):
+    """systemd服務的進入點：exec成ComfyUI本人。"""
+    argv, env, cwd = comfy_launch(cfg_path)
+    os.chdir(cwd)
+    os.execve(argv[0], argv, env)
+
+
+def ensure_comfy_unit():
+    log = engine_file("comfyui", ".log")
+    if not SYSTEMD:
+        SUP.define(COMFY_UNIT, COMFY_STATE, log, kind="comfyui")
+        return
+    write_user_unit(COMFY_UNIT, f"[Unit]\nDescription=xConsole：ComfyUI\nAfter=network.target\n\n"
+                                f"[Service]\nType=simple\nEnvironment=\"HOME={HOME}\"\n"
+                                f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-comfyui {COMFY_STATE}\n"
+                                f"Restart=on-failure\nRestartSec=10\nTimeoutStopSec=60\n"
+                                f"StandardOutput=append:{log}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n")
+
+
+def _comfy_install(job, home, m, target, local, p):
+    t = m["targets"][target]
+    try:
+        paths = []
+        for f in t["parts"]:
+            src = os.path.join(local, f["name"]) if local else None
+            if src and os.path.isfile(src):
+                job.update(phase="verify", file=f["name"])
+                if os.path.getsize(src) != f["size"] or not _lip_hash_ok(src, f["sha256"]):
+                    raise RuntimeError(f"{f['name']}的大小或雜湊對不上（檔案不完整或被改過），請重新下載這個檔")
+                job["done_bytes"] += f["size"]
+                paths.append(src)
+                continue
+            dest = os.path.join(home, "dl", f["name"])
+            job.update(phase="download", file=f["name"])
+            if not (os.path.isfile(dest) and os.path.getsize(dest) == f["size"]):
+                _lip_fetch(job, comfy_url(p, f["name"]), dest, f["size"], f["sha256"], False)
+            else:
+                job["done_bytes"] += f["size"]
+            paths.append(dest)
+            job["files_done"] += 1
+        job.update(phase="extract", file=None, done_bytes=0, total_bytes=t["size"], speed=None, eta=None, _speed=[])
+        key = t["sha256"][:12]
+        app = os.path.join(home, "app", key)
+        tmp = os.path.join(home, "app", ".new-" + key)
+        shutil.rmtree(tmp, ignore_errors=True)
+        _comfy_untar(job, paths, tmp)
+        shutil.rmtree(app, ignore_errors=True)
+        move_dir(os.path.join(tmp, "comfyui"), app)
+        shutil.rmtree(tmp, ignore_errors=True)
+        job["phase"] = "check"
+        got = comfy_probe(app)
+        if got["device"] == "cpu" and not target.endswith("-cpu"):
+            job["warnings"].append(f"PyTorch用不到顯示卡（{got['torch']}），先用處理器跑。請確認顯示卡驅動，或改裝符合這台的版本")
+        data = os.path.join(home, "data")
+        comfy_write_data(app, data)
+        old = comfy_installed()
+        if old:
+            sysctl(COMFY_UNIT, "stop")
+        port = (old or {}).get("port") or comfy_free_port()
+        save_json(COMFY_STATE, {"app": app, "data": data, "target": target, "port": port, "comfyui": m["comfyui"],
+                                "torch": got["torch"], "device": got["device"], "device_name": got.get("name") or "",
+                                "release": p["release"], "at": int(time.time())})
+        ensure_comfy_unit()
+        sysctl(COMFY_UNIT, "enable")
+        sysctl(COMFY_UNIT, "restart")
+        job["phase"] = "ready"
+        comfy_wait_ready(job, port)
+        for d in os.listdir(os.path.join(home, "app")):
+            if d != key:
+                shutil.rmtree(os.path.join(home, "app", d), ignore_errors=True)
+        shutil.rmtree(os.path.join(home, "dl"), ignore_errors=True)
+        job.update(state="done", phase="done", file=None, ended=int(time.time()))
+    except _LipCancel:
+        job.update(state="cancelled", error=None, ended=int(time.time()))
+    except Exception as ex:  # noqa: BLE001
+        msg = explain_oserror(ex) if isinstance(ex, OSError) else str(ex)
+        job.update(state="failed", error=msg[:400], ended=int(time.time()))
+
+
+def comfy_wait_ready(job, port, limit=240):
+    """裝好後等ComfyUI真的接得了連線才算完成，主控台接著就要連它。服務掛了當失敗；只是慢就留一句提醒。"""
+    end = time.time() + limit
+    while time.time() < end:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/system_stats", timeout=5):
+                return
+        except OSError:
+            pass
+        if unit_state(COMFY_UNIT) == "failed":
+            raise ValueError("ComfyUI起不來，請按「看記錄」看原因")
+        time.sleep(2)
+    job["warnings"].append("ComfyUI還在啟動，第一次開啟要多等一下")
+
+
+def comfy_install(body):
+    """一鍵安裝或換版：body {"target": 版本或"auto", "local": 放離線套件的資料夾（選填）}。可以取消，重按會接著下載。"""
+    p = comfy_pin()
+    if not p:
+        return 409, {"error": "這一版xConsole沒有附ComfyUI套件的固定版本，請先更新xConsole"}
+    local = str(body.get("local") or "").strip() or None
+    if local:
+        local = in_browse_roots(local) if "\x00" not in local else None
+        if not local or not os.path.isfile(os.path.join(local, COMFY_MANIFEST)):
+            return 400, {"error": f"這個資料夾裡沒有{COMFY_MANIFEST}；離線安裝要把說明檔和所有分割檔放在同一個資料夾"}
+    try:
+        m = comfy_manifest(p, local)
+    except (OSError, ValueError) as ex:
+        return 502, {"error": "拿不到ComfyUI套件的說明檔：" + (str(ex)[:200] if isinstance(ex, ValueError) else explain_oserror(ex))
+                     + "。沒有網路的機器請把整組離線檔放進同一個資料夾再選它"}
+    want = str(body.get("target") or "auto")
+    target = comfy_pick(list(m["targets"]))[0] if want == "auto" else want
+    base = comfy_base()
+    if not target or target not in m["targets"] or not (target.startswith(f"{base}-") or target == base):
+        return 400, {"error": "這台不能裝這個版本"}
+    t = m["targets"][target]
+    home = comfy_home()
+    os.makedirs(home, mode=0o700, exist_ok=True)
+    have = 0
+    for f in t["parts"]:
+        for d in ([local] if local else []) + [os.path.join(home, "dl")]:
+            fp = os.path.join(d, f["name"])
+            if os.path.isfile(fp):
+                have += os.path.getsize(fp) if d != local else f["size"]
+                break
+            if os.path.isfile(fp + ".part"):
+                have += os.path.getsize(fp + ".part")
+                break
+    need = (t["size"] - have if not local else 0) + t["unpacked"] + 2 * GIB
+    free = disk_free(home)[0] * GIB
+    if need > free:
+        return 409, {"error": f"磁碟空間不夠：ComfyUI要下載與解開約{need / GIB:.1f} GiB，這裡只剩{free / GIB:.1f} GiB（{home}）。"
+                              "請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，ComfyUI的資料夾會跟著搬過去",
+                     "need_gib": round(need / GIB, 1), "free_gib": round(free / GIB, 1)}
+    with _COMFY_LOCK:
+        if _COMFY["job"] and _COMFY["job"]["state"] == "running":
+            return 409, {"error": "已經在安裝了"}
+        job = {"id": secrets.token_hex(4), "state": "running", "phase": "start", "target": target, "local": local,
+               "started": int(time.time()), "total_bytes": t["size"], "done_bytes": 0, "speed": None, "eta": None,
+               "files": len(t["parts"]), "files_done": 0, "file": None, "warnings": [], "error": None,
+               "_cancel": False, "_speed": []}
+        _COMFY["job"] = job
+    threading.Thread(target=_comfy_install, args=(job, home, m, target, local, p), daemon=True).start()
+    return 200, {"ok": True, "id": job["id"], "target": target}
+
+
+def comfy_cancel():
+    with _COMFY_LOCK:
+        job = _COMFY["job"]
+        if not job or job["state"] != "running":
+            return 409, {"error": "沒有在安裝"}
+        job["_cancel"] = True
+    return 200, {"ok": True}
+
+
+def comfy_ctl(body):
+    """start／stop／restart／enable（開機自動啟動）／disable／uninstall（模型與產出留著，purge才一起刪）。"""
+    act = str(body.get("action") or "")
+    st = comfy_installed()
+    if not st:
+        return 409, {"error": "這台還沒裝ComfyUI"}
+    if act not in ("start", "stop", "restart", "enable", "disable", "uninstall"):
+        return 400, {"error": "不認得的動作"}
+    if act == "uninstall":
+        if _COMFY["job"] and _COMFY["job"]["state"] == "running":
+            return 409, {"error": "正在安裝，等它完成或取消"}
+        sysctl(COMFY_UNIT, "stop")
+        sysctl(COMFY_UNIT, "disable")
+        shutil.rmtree(os.path.dirname(st["app"]), ignore_errors=True)
+        if body.get("purge") is True:
+            shutil.rmtree(st["data"], ignore_errors=True)
+        try:
+            os.remove(COMFY_STATE)
+        except OSError:
+            pass
+        return 200, {"ok": True}
+    ensure_comfy_unit()
+    rc, _, err = sysctl(COMFY_UNIT, act)
+    if rc:
+        return 500, {"error": (err or "").strip()[:300] or f"{act}失敗"}
+    return 200, {"ok": True, "service": unit_state(COMFY_UNIT)}
+
+
+def comfy_log():
+    path = engine_file("comfyui", ".log")
+    return 200, {"lines": [mask_keys(ANSI.sub("", ln)) for ln in tail_lines(path, 80)] if os.path.isfile(path) else []}
 
 
 def browse_dirs(path, denied, allowed=None, extra_roots=()):
@@ -12641,6 +13164,95 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(chunk)
         return None
 
+    def _comfy_proxy(self):
+        """主控台在別台時，經這裡連本機的ComfyUI（它只聽127.0.0.1、沒有登入）：一般請求原樣轉送、本文分塊轉，
+        WebSocket握手後兩邊直接對接。只開放ComfyUI本身的網址，不能拿來連這台其他的埠。"""
+        st = comfy_installed()
+        if not st or unit_state(COMFY_UNIT) != "active":
+            return self._send(503, {"error": "這台的ComfyUI沒有在執行"})
+        port = int(st["port"])
+        sub = self.path[len("/comfyui"):] or "/"
+        if not sub.startswith("/"):
+            return self._send(404, {"error": "找不到"})
+        if "websocket" in (self.headers.get("Upgrade") or "").lower():
+            return self._comfy_ws(port, sub)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if not 0 <= n <= COMFY_UP_MAX:
+            return self._send(413, {"error": "一次最多送512 MB"})
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=600)
+        try:
+            conn.putrequest(self.command, sub, skip_accept_encoding=True)
+            for h in ("Content-Type", "Accept"):
+                if self.headers.get(h):
+                    conn.putheader(h, self.headers[h])
+            conn.putheader("Content-Length", str(n))
+            conn.endheaders()
+            left = n
+            while left > 0:
+                chunk = self.rfile.read(min(left, 1 << 20))
+                if not chunk:
+                    break
+                conn.send(chunk)
+                left -= len(chunk)
+            resp = conn.getresponse()
+            self.send_response(resp.status)
+            for h in ("Content-Type", "Content-Disposition", "Content-Length"):
+                if resp.getheader(h):
+                    self.send_header(h, resp.getheader(h))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if not resp.getheader("Content-Length"):
+                self.send_header("Connection", "close")
+                self.close_connection = True
+            self.end_headers()
+            while chunk := resp.read(1 << 20):
+                self.wfile.write(chunk)
+        except (OSError, http.client.HTTPException) as ex:
+            self.close_connection = True
+            try:
+                self._send(502, {"error": f"連不到這台的ComfyUI：{str(ex)[:120]}"})
+            except OSError:
+                pass
+        finally:
+            conn.close()
+        return None
+
+    def _comfy_ws(self, port, sub):
+        try:
+            up = socket.create_connection(("127.0.0.1", port), timeout=10)
+        except OSError:
+            return self._send(502, {"error": "連不到這台的ComfyUI"})
+        hdr = {"Host": f"127.0.0.1:{port}", "Upgrade": "websocket", "Connection": "Upgrade",
+               "Sec-WebSocket-Key": self.headers.get("Sec-WebSocket-Key") or "", "Sec-WebSocket-Version": "13"}
+        up.sendall((f"GET {sub} HTTP/1.1\r\n" + "".join(f"{k}: {v}\r\n" for k, v in hdr.items()) + "\r\n").encode("latin-1"))
+        self.close_connection = True
+        up.settimeout(None)
+        self.connection.settimeout(None)
+
+        def pump_in():
+            try:
+                while chunk := self.rfile.read1(1 << 16):
+                    up.sendall(chunk)
+            except OSError:
+                pass
+            finally:
+                try:
+                    up.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+        threading.Thread(target=pump_in, daemon=True).start()
+        try:
+            while chunk := up.recv(1 << 16):
+                self.wfile.write(chunk)
+        except OSError:
+            pass
+        finally:
+            up.close()
+        return None
+
     def _body(self):
         try:
             n = int(self.headers.get("Content-Length") or 0)
@@ -12656,6 +13268,8 @@ class Handler(BaseHTTPRequestHandler):
                                     **({"disabled_by_admin": True} if safety_disabled() else {})})
         if not self._auth():
             return None
+        if path == "/comfyui" or path.startswith("/comfyui/"):
+            return self._comfy_proxy()
         if path in ("/", "/state"):
             return self._send(200, full_state())
         if path == "/group/state":
@@ -12696,6 +13310,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*strata_recommend())
         if path == "/strata/install/progress":
             return self._send(*strata_progress())
+        if path == "/comfy/bundle":
+            return self._send(*comfy_status())
+        if path == "/comfy/bundle/log":
+            return self._send(*comfy_log())
         if path == "/sd/library":
             return self._send(200, sd_library())
         if path == "/sd/jobs":
@@ -12758,6 +13376,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0].rstrip("/") or "/"
         if not self._auth():
             return None
+        if path == "/comfyui" or path.startswith("/comfyui/"):
+            return self._comfy_proxy()
         if safety_disabled() and re.fullmatch(r"/library/upload|/(llama|sd)/import|/sd/upload", path):
             return self._send(423, dict(DISABLED))
         if path == "/library/upload":
@@ -12997,6 +13617,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*start_strata_install(body))
         if path == "/strata/install/cancel":
             return self._send(*cancel_strata_install())
+        if path == "/comfy/bundle/install":
+            return self._send(*comfy_install(body))
+        if path == "/comfy/bundle/cancel":
+            return self._send(*comfy_cancel())
+        if path == "/comfy/bundle/ctl":
+            return self._send(*comfy_ctl(body))
         if path == "/library/hf/tree":
             return self._send(*hf_tree(str(body.get("repo") or "").strip(), str(body.get("token") or "")))
         if path == "/sd/download":
@@ -16130,6 +16756,8 @@ if __name__ == "__main__":
         launch_llama(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-strata":
         launch_strata(sys.argv[2])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-comfyui":
+        launch_comfyui(sys.argv[2])
     elif "--desktop-helper" in sys.argv:
         run_desktop_helper()
     else:

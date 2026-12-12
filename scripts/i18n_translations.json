@@ -44373,5 +44373,735 @@
 "en": "About {0} GiB download",
 "ja": "ダウンロード約 {0} GiB",
 "ko": "다운로드 약 {0} GiB"
+},
+"裝在": {
+"en": "Installed in",
+"ja": "インストール先",
+"ko": "설치 위치"
+},
+"內建ComfyUI・{0}": {
+"en": "Built-in ComfyUI · {0}",
+"ja": "内蔵ComfyUI・{0}",
+"ko": "내장 ComfyUI · {0}"
+},
+"內建ComfyUI": {
+"en": "Built-in ComfyUI",
+"ja": "内蔵ComfyUI",
+"ko": "내장 ComfyUI"
+},
+"裝系統內建的ComfyUI（一鍵、離線套件），或填另外裝好的ComfyUI網址": {
+"en": "Install the built-in ComfyUI (one click, offline bundle), or enter the URL of a ComfyUI you installed separately",
+"ja": "内蔵ComfyUIをインストール（ワンクリック、オフラインパッケージ）するか、別途インストールしたComfyUIのURLを入力",
+"ko": "내장 ComfyUI를 설치(원클릭, 오프라인 패키지)하거나 따로 설치한 ComfyUI의 URL을 입력"
+},
+"另外裝好的ComfyUI": {
+"en": "Separately installed ComfyUI",
+"ja": "別途インストールしたComfyUI",
+"ko": "따로 설치한 ComfyUI"
+},
+"改連另外裝好的ComfyUI": {
+"en": "Connect to a separately installed ComfyUI instead",
+"ja": "別途インストールしたComfyUIに接続する",
+"ko": "따로 설치한 ComfyUI에 연결"
+},
+"下載套件": {
+"en": "Downloading bundle",
+"ja": "パッケージをダウンロード中",
+"ko": "패키지 다운로드 중"
+},
+"核對檔案": {
+"en": "Verifying files",
+"ja": "ファイルを照合中",
+"ko": "파일 확인 중"
+},
+"解開套件": {
+"en": "Unpacking bundle",
+"ja": "パッケージを展開中",
+"ko": "패키지 압축 해제 중"
+},
+"檢查顯示卡": {
+"en": "Checking GPU",
+"ja": "GPUを確認中",
+"ko": "GPU 확인 중"
+},
+"啟動失敗": {
+"en": "Failed to start",
+"ja": "起動に失敗",
+"ko": "시작 실패"
+},
+"不用另外安裝：ComfyUI、Python、PyTorch與所有相依套件都包在云碩的離線套件裡，依這台的顯示卡挑對應版本": {
+"en": "Nothing else to install: ComfyUI, Python, PyTorch and every dependency come in xCloudinfo's offline bundle, matched to this machine's GPU",
+"ja": "追加インストール不要：ComfyUI、Python、PyTorchとすべての依存パッケージがxCloudinfoのオフラインパッケージに含まれ、このマシンのGPUに合った版を選びます",
+"ko": "따로 설치할 필요 없음: ComfyUI, Python, PyTorch와 모든 의존 패키지가 xCloudinfo 오프라인 패키지에 들어 있으며 이 컴퓨터의 GPU에 맞는 버전을 고릅니다"
+},
+"沒有連得上的機器。": {
+"en": "No reachable machines.",
+"ja": "接続できるマシンがありません。",
+"ko": "연결 가능한 컴퓨터가 없습니다."
+},
+"裝在哪台": {
+"en": "Install on",
+"ja": "インストールするマシン",
+"ko": "설치할 컴퓨터"
+},
+"ComfyUI要裝在有顯示卡、跑模型的那台；在別台時主控台經那台的代理連進去（加密、要權杖）": {
+"en": "Install ComfyUI on the machine with the GPU that runs models; if it is another machine, the console connects through that machine's agent (encrypted, token required)",
+"ja": "ComfyUIはGPUがありモデルを動かすマシンにインストールします。別のマシンの場合、コンソールはそのマシンのエージェント経由で接続します（暗号化、トークン必須）",
+"ko": "ComfyUI는 GPU가 있고 모델을 실행하는 컴퓨터에 설치하세요. 다른 컴퓨터이면 콘솔이 그 컴퓨터의 에이전트를 통해 연결합니다(암호화, 토큰 필요)"
+},
+"這一版xConsole沒有附ComfyUI套件的版本資訊，請先更新xConsole。": {
+"en": "This xConsole version has no ComfyUI bundle information. Update xConsole first.",
+"ja": "このバージョンのxConsoleにはComfyUIパッケージの情報がありません。先にxConsoleを更新してください。",
+"ko": "이 xConsole 버전에는 ComfyUI 패키지 정보가 없습니다. 먼저 xConsole을 업데이트하세요."
+},
+"只用處理器": {
+"en": "CPU only",
+"ja": "CPUのみ",
+"ko": "CPU만 사용"
+},
+"主控台正在用這台": {
+"en": "Console is using this one",
+"ja": "コンソールが使用中",
+"ko": "콘솔이 사용 중"
+},
+"PyTorch用不到這台的顯示卡，現在只用處理器跑（很慢）。請確認顯示卡驅動，或在下面換成符合這台的版本重裝。": {
+"en": "PyTorch cannot use this machine's GPU and is running on the CPU (very slow). Check the GPU driver, or reinstall below with the version that matches this machine.",
+"ja": "PyTorchがこのマシンのGPUを使えず、CPUのみで動いています（非常に遅い）。GPUドライバーを確認するか、下でこのマシンに合う版に入れ直してください。",
+"ko": "PyTorch가 이 컴퓨터의 GPU를 쓰지 못해 CPU로만 실행 중입니다(매우 느림). GPU 드라이버를 확인하거나 아래에서 이 컴퓨터에 맞는 버전으로 다시 설치하세요."
+},
+"模型放在": {
+"en": "Models go in",
+"ja": "モデルの置き場所",
+"ko": "모델 위치"
+},
+"checkpoints、diffusion_models、vae、loras…各自的子資料夾）；產出與上傳的圖片也在": {
+"en": "checkpoints, diffusion_models, vae, loras… each in its own subfolder); outputs and uploaded images are in",
+"ja": "checkpoints、diffusion_models、vae、loras…それぞれのサブフォルダー）。出力とアップロード画像の場所",
+"ko": "checkpoints, diffusion_models, vae, loras… 각 하위 폴더); 출력과 업로드한 이미지 위치"
+},
+"換版、重裝都不會動到": {
+"en": "changing versions or reinstalling leaves them untouched",
+"ja": "版の変更や再インストールでは変更されません",
+"ko": "버전 변경이나 재설치 시에도 그대로입니다"
+},
+" 開機時自動啟動": {
+"en": " Start automatically at boot",
+"ja": " 起動時に自動開始",
+"ko": " 부팅 시 자동 시작"
+},
+"主控台改用這台的ComfyUI": {
+"en": "Use this machine's ComfyUI in the console",
+"ja": "コンソールでこのマシンのComfyUIを使う",
+"ko": "콘솔에서 이 컴퓨터의 ComfyUI 사용"
+},
+"看記錄": {
+"en": "View log",
+"ja": "ログを見る",
+"ko": "로그 보기"
+},
+"解除安裝": {
+"en": "Uninstall",
+"ja": "アンインストール",
+"ko": "제거"
+},
+"ComfyUI啟動中，第一次要載入約半分鐘": {
+"en": "ComfyUI is starting; the first load takes about half a minute",
+"ja": "ComfyUIを起動中です。初回の読み込みは約30秒かかります",
+"ko": "ComfyUI 시작 중입니다. 처음 로드는 약 30초 걸립니다"
+},
+"主控台已改用內建的ComfyUI": {
+"en": "The console now uses the built-in ComfyUI",
+"ja": "コンソールは内蔵ComfyUIを使うようになりました",
+"ko": "콘솔이 이제 내장 ComfyUI를 사용합니다"
+},
+"（還沒有記錄）": {
+"en": "(no log yet)",
+"ja": "（まだログはありません）",
+"ko": "(아직 로그 없음)"
+},
+" 連模型、上傳與產出的檔案一起刪掉（不能復原）": {
+"en": " Also delete models, uploads and outputs (cannot be undone)",
+"ja": " モデル、アップロード、出力ファイルも削除する（元に戻せません）",
+"ko": " 모델, 업로드, 출력 파일도 함께 삭제(되돌릴 수 없음)"
+},
+"停止並移除ComfyUI程式與執行環境。模型與產出預設留著，之後重裝會接著用。": {
+"en": "Stops and removes the ComfyUI program and its runtime. Models and outputs are kept by default and reused if you reinstall.",
+"ja": "ComfyUI本体と実行環境を停止して削除します。モデルと出力は既定で残り、再インストール時にそのまま使えます。",
+"ko": "ComfyUI 프로그램과 실행 환경을 중지하고 제거합니다. 모델과 출력은 기본적으로 남아 있어 다시 설치하면 그대로 사용합니다."
+},
+"解除安裝內建ComfyUI": {
+"en": "Uninstall built-in ComfyUI",
+"ja": "内蔵ComfyUIをアンインストール",
+"ko": "내장 ComfyUI 제거"
+},
+"{0}・下載{1} GiB": {
+"en": "{0} · {1} GiB download",
+"ja": "{0}・ダウンロード{1} GiB",
+"ko": "{0} · 다운로드 {1} GiB"
+},
+"建議：{0}（{1}）": {
+"en": "Recommended: {0} ({1})",
+"ja": "推奨：{0}（{1}）",
+"ko": "권장: {0} ({1})"
+},
+"從網路下載（在背景下載，可以關掉這頁）": {
+"en": "Download from the internet (runs in the background; you can close this page)",
+"ja": "インターネットからダウンロード（バックグラウンドで実行、このページを閉じても可）",
+"ko": "인터넷에서 다운로드(백그라운드에서 진행, 이 페이지를 닫아도 됨)"
+},
+"從這台的資料夾安裝（沒有網路的機器）": {
+"en": "Install from a folder on this machine (for machines without internet)",
+"ja": "このマシンのフォルダーからインストール（ネットワークのないマシン向け）",
+"ko": "이 컴퓨터의 폴더에서 설치(인터넷이 없는 컴퓨터용)"
+},
+"放著離線套件的資料夾": {
+"en": "Folder containing the offline bundle",
+"ja": "オフラインパッケージのあるフォルダー",
+"ko": "오프라인 패키지가 있는 폴더"
+},
+"離線套件的資料夾": {
+"en": "Offline bundle folder",
+"ja": "オフラインパッケージのフォルダー",
+"ko": "오프라인 패키지 폴더"
+},
+"這台找到：{0}": {
+"en": "Found on this machine: {0}",
+"ja": "このマシンで見つかったもの：{0}",
+"ko": "이 컴퓨터에서 찾음: {0}"
+},
+"這台找到": {
+"en": "Found on this machine",
+"ja": "このマシンで見つかったもの",
+"ko": "이 컴퓨터에서 찾음"
+},
+"GiB、解開後約": {
+"en": "GiB, about",
+"ja": "GiB、展開後約",
+"ko": "GiB, 압축 해제 후 약"
+},
+"還剩": {
+"en": "free:",
+"ja": "空き",
+"ko": "남은 공간"
+},
+"拿不到套件清單：{0}。沒有網路的機器請選「從這台的資料夾安裝」。": {
+"en": "Could not get the bundle list: {0}. On machines without internet, choose \"Install from a folder on this machine\".",
+"ja": "パッケージ一覧を取得できません：{0}。ネットワークのないマシンでは「このマシンのフォルダーからインストール」を選んでください。",
+"ko": "패키지 목록을 가져올 수 없습니다: {0}. 인터넷이 없는 컴퓨터에서는 \"이 컴퓨터의 폴더에서 설치\"를 선택하세요."
+},
+"拿不到套件清單": {
+"en": "Could not get the bundle list",
+"ja": "パッケージ一覧を取得できません",
+"ko": "패키지 목록을 가져올 수 없습니다"
+},
+"沒有網路的機器請選「從這台的資料夾安裝」": {
+"en": "On machines without internet, choose \"Install from a folder on this machine\"",
+"ja": "ネットワークのないマシンでは「このマシンのフォルダーからインストール」を選んでください",
+"ko": "인터넷이 없는 컴퓨터에서는 \"이 컴퓨터의 폴더에서 설치\"를 선택하세요"
+},
+"換版本或重裝": {
+"en": "Change version or reinstall",
+"ja": "版の変更または再インストール",
+"ko": "버전 변경 또는 재설치"
+},
+"重新安裝": {
+"en": "Reinstall",
+"ja": "再インストール",
+"ko": "다시 설치"
+},
+"換版本或重新安裝": {
+"en": "Change version or reinstall",
+"ja": "版の変更または再インストール",
+"ko": "버전 변경 또는 재설치"
+},
+"安裝失敗：{0}": {
+"en": "Installation failed: {0}",
+"ja": "インストール失敗：{0}",
+"ko": "설치 실패: {0}"
+},
+"安裝失敗": {
+"en": "Installation failed",
+"ja": "インストール失敗",
+"ko": "설치 실패"
+},
+"：第{0}／{1}個檔": {
+"en": ": file {0}/{1}",
+"ja": "：{0}／{1}個目のファイル",
+"ko": ": 파일 {0}/{1}"
+},
+"讀不到進度：{0}": {
+"en": "Cannot read progress: {0}",
+"ja": "進捗を読み取れません：{0}",
+"ko": "진행 상황을 읽을 수 없음: {0}"
+},
+"ComfyUI裝好了": {
+"en": "ComfyUI is installed",
+"ja": "ComfyUIのインストールが完了しました",
+"ko": "ComfyUI 설치 완료"
+},
+"設定成用內建ComfyUI的那台機器已經不在納管清單裡，請重新選一台": {
+"en": "The machine set to run the built-in ComfyUI is no longer managed. Choose another one.",
+"ja": "内蔵ComfyUIを使う設定のマシンは管理対象から外れています。別のマシンを選んでください",
+"ko": "내장 ComfyUI로 설정된 컴퓨터가 더 이상 관리 대상이 아닙니다. 다른 컴퓨터를 선택하세요"
+},
+"{0}是主動連回主控台的工作站，主控台連不進它的ComfyUI；請改用伺服器或主控台這台的內建ComfyUI": {
+"en": "{0} is a workstation that connects back to the console, so the console cannot reach its ComfyUI. Use the built-in ComfyUI on a server or on the console machine.",
+"ja": "{0}はコンソールへ接続しに来るワークステーションのため、コンソールからそのComfyUIに接続できません。サーバーかコンソールのマシンの内蔵ComfyUIを使ってください",
+"ko": "{0}은(는) 콘솔로 접속해 오는 워크스테이션이라 콘솔이 그 ComfyUI에 연결할 수 없습니다. 서버나 콘솔 컴퓨터의 내장 ComfyUI를 사용하세요"
+},
+"是主動連回主控台的工作站，主控台連不進它的ComfyUI；請改用伺服器或主控台這台的內建ComfyUI": {
+"en": " is a workstation that connects back to the console, so the console cannot reach its ComfyUI. Use the built-in ComfyUI on a server or on the console machine.",
+"ja": "はコンソールへ接続しに来るワークステーションのため、コンソールからそのComfyUIに接続できません。サーバーかコンソールのマシンの内蔵ComfyUIを使ってください",
+"ko": "은(는) 콘솔로 접속해 오는 워크스테이션이라 콘솔이 그 ComfyUI에 연결할 수 없습니다. 서버나 콘솔 컴퓨터의 내장 ComfyUI를 사용하세요"
+},
+"{0}還沒裝ComfyUI，請到「畫圖 › ComfyUI › 內建ComfyUI」安裝": {
+"en": "{0} does not have ComfyUI yet. Install it under \"Draw › ComfyUI › Built-in ComfyUI\".",
+"ja": "{0}にはまだComfyUIがありません。「画像生成 › ComfyUI › 内蔵ComfyUI」でインストールしてください",
+"ko": "{0}에 아직 ComfyUI가 없습니다. \"그리기 › ComfyUI › 내장 ComfyUI\"에서 설치하세요"
+},
+"還沒裝ComfyUI，請到「畫圖 › ComfyUI › 內建ComfyUI」安裝": {
+"en": " does not have ComfyUI yet. Install it under \"Draw › ComfyUI › Built-in ComfyUI\".",
+"ja": "にはまだComfyUIがありません。「画像生成 › ComfyUI › 内蔵ComfyUI」でインストールしてください",
+"ko": "에 아직 ComfyUI가 없습니다. \"그리기 › ComfyUI › 내장 ComfyUI\"에서 설치하세요"
+},
+"{0}的ComfyUI沒有在執行（{1}），請到「畫圖 › ComfyUI › 內建ComfyUI」按啟動": {
+"en": "ComfyUI on {0} is not running ({1}). Start it under \"Draw › ComfyUI › Built-in ComfyUI\".",
+"ja": "{0}のComfyUIが動いていません（{1}）。「画像生成 › ComfyUI › 内蔵ComfyUI」で起動してください",
+"ko": "{0}의 ComfyUI가 실행 중이 아닙니다({1}). \"그리기 › ComfyUI › 내장 ComfyUI\"에서 시작하세요"
+},
+"的ComfyUI沒有在執行": {
+"en": "'s ComfyUI is not running",
+"ja": "のComfyUIが動いていません",
+"ko": "의 ComfyUI가 실행 중이 아닙니다"
+},
+"請到「畫圖 › ComfyUI › 內建ComfyUI」按啟動": {
+"en": "Start it under \"Draw › ComfyUI › Built-in ComfyUI\"",
+"ja": "「画像生成 › ComfyUI › 内蔵ComfyUI」で起動してください",
+"ko": "\"그리기 › ComfyUI › 내장 ComfyUI\"에서 시작하세요"
+},
+"的ComfyUI沒有在執行（": {
+"en": "'s ComfyUI is not running (",
+"ja": "のComfyUIが動いていません（",
+"ko": "의 ComfyUI가 실행 중이 아닙니다("
+},
+"），請到「畫圖 › ComfyUI › 內建ComfyUI」按啟動": {
+"en": "). Start it under \"Draw › ComfyUI › Built-in ComfyUI\".",
+"ja": "）。「画像生成 › ComfyUI › 内蔵ComfyUI」で起動してください",
+"ko": "). \"그리기 › ComfyUI › 내장 ComfyUI\"에서 시작하세요"
+},
+"還沒信任{0}的代理憑證，主控台不連；請在「設定 › 機器」重新取回該機憑證": {
+"en": "{0}'s agent certificate is not trusted yet, so the console will not connect. Fetch that machine's certificate again under \"Settings › Machines\".",
+"ja": "{0}のエージェント証明書をまだ信頼していないため、コンソールは接続しません。「設定 › マシン」でそのマシンの証明書を取得し直してください",
+"ko": "{0}의 에이전트 인증서를 아직 신뢰하지 않아 콘솔이 연결하지 않습니다. \"설정 › 컴퓨터\"에서 그 컴퓨터의 인증서를 다시 가져오세요"
+},
+"的代理憑證，主控台不連；請在「設定 › 機器」重新取回該機憑證": {
+"en": "'s agent certificate is not trusted yet, so the console will not connect. Fetch that machine's certificate again under \"Settings › Machines\".",
+"ja": "のエージェント証明書をまだ信頼していないため、コンソールは接続しません。「設定 › マシン」でそのマシンの証明書を取得し直してください",
+"ko": "의 에이전트 인증서를 아직 신뢰하지 않아 콘솔이 연결하지 않습니다. \"설정 › 컴퓨터\"에서 그 컴퓨터의 인증서를 다시 가져오세요"
+},
+"這台還沒裝ComfyUI": {
+"en": "ComfyUI is not installed on this machine",
+"ja": "このマシンにはまだComfyUIがありません",
+"ko": "이 컴퓨터에 아직 ComfyUI가 없습니다"
+},
+"問不到這台的ComfyUI狀態（HTTP {0}）": {
+"en": "Could not get this machine's ComfyUI status (HTTP {0})",
+"ja": "このマシンのComfyUIの状態を取得できません（HTTP {0}）",
+"ko": "이 컴퓨터의 ComfyUI 상태를 가져올 수 없음(HTTP {0})"
+},
+"問不到這台的ComfyUI狀態（HTTP": {
+"en": "Could not get this machine's ComfyUI status (HTTP",
+"ja": "このマシンのComfyUIの状態を取得できません（HTTP",
+"ko": "이 컴퓨터의 ComfyUI 상태를 가져올 수 없음(HTTP"
+},
+"問不到這台的ComfyUI狀態（HTTP ": {
+"en": "Could not get this machine's ComfyUI status (HTTP ",
+"ja": "このマシンのComfyUIの状態を取得できません（HTTP ",
+"ko": "이 컴퓨터의 ComfyUI 상태를 가져올 수 없음(HTTP "
+},
+"這台的代理版本太舊，還不會裝ComfyUI；請先更新代理": {
+"en": "This machine's agent is too old to install ComfyUI. Update the agent first.",
+"ja": "このマシンのエージェントは古いため、ComfyUIをインストールできません。先にエージェントを更新してください",
+"ko": "이 컴퓨터의 에이전트가 오래되어 ComfyUI를 설치할 수 없습니다. 먼저 에이전트를 업데이트하세요"
+},
+"NVIDIA顯示卡（CUDA 13，驅動580以上、RTX 20系列以後）": {
+"en": "NVIDIA GPU (CUDA 13, driver 580+, RTX 20 series or newer)",
+"ja": "NVIDIA GPU（CUDA 13、ドライバー580以上、RTX 20シリーズ以降）",
+"ko": "NVIDIA GPU(CUDA 13, 드라이버 580 이상, RTX 20 시리즈 이후)"
+},
+"NVIDIA顯示卡（CUDA 12.6，驅動560以上，較舊的卡與驅動）": {
+"en": "NVIDIA GPU (CUDA 12.6, driver 560+, older cards and drivers)",
+"ja": "NVIDIA GPU（CUDA 12.6、ドライバー560以上、古いカードとドライバー向け）",
+"ko": "NVIDIA GPU(CUDA 12.6, 드라이버 560 이상, 오래된 카드와 드라이버용)"
+},
+"AMD顯示卡（ROCm 7.2）": {
+"en": "AMD GPU (ROCm 7.2)",
+"ja": "AMD GPU（ROCm 7.2）",
+"ko": "AMD GPU(ROCm 7.2)"
+},
+"Intel顯示卡（Arc與Core Ultra內建，XPU）": {
+"en": "Intel GPU (Arc and Core Ultra integrated, XPU)",
+"ja": "Intel GPU（ArcとCore Ultra内蔵、XPU）",
+"ko": "Intel GPU(Arc 및 Core Ultra 내장, XPU)"
+},
+"不用顯示卡（只用處理器，慢但每台都能跑）": {
+"en": "No GPU (CPU only; slow, but runs on any machine)",
+"ja": "GPUなし（CPUのみ。遅いがどのマシンでも動く）",
+"ko": "GPU 없음(CPU만 사용, 느리지만 어느 컴퓨터에서나 실행)"
+},
+"Apple晶片（Metal）": {
+"en": "Apple silicon (Metal)",
+"ja": "Appleシリコン（Metal）",
+"ko": "Apple 실리콘(Metal)"
+},
+"沒有偵測到能加速的顯示卡，用處理器跑": {
+"en": "No usable GPU detected; running on the CPU",
+"ja": "使えるGPUが見つからないため、CPUで動かします",
+"ko": "사용 가능한 GPU가 없어 CPU로 실행합니다"
+},
+"8188～8288都被佔用了，找不到給ComfyUI用的埠": {
+"en": "Ports 8188–8288 are all in use; no port is free for ComfyUI",
+"ja": "8188～8288がすべて使用中で、ComfyUI用のポートがありません",
+"ko": "8188~8288이 모두 사용 중이라 ComfyUI용 포트가 없습니다"
+},
+"這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows x64、Linux x64與arm64、Apple晶片的Mac）": {
+"en": "There is no ComfyUI bundle for this operating system or CPU architecture (supported: Windows x64, Linux x64 and arm64, Macs with Apple silicon)",
+"ja": "このOSまたはCPUアーキテクチャに対応するComfyUIパッケージはありません（対応：Windows x64、Linux x64とarm64、Appleシリコン搭載Mac）",
+"ko": "이 운영 체제나 CPU 아키텍처용 ComfyUI 패키지가 없습니다(지원: Windows x64, Linux x64 및 arm64, Apple 실리콘 Mac)"
+},
+"Apple晶片，用Metal跑": {
+"en": "Apple silicon, runs on Metal",
+"ja": "Appleシリコン、Metalで動作",
+"ko": "Apple 실리콘, Metal로 실행"
+},
+"這台的設定是不用顯示卡": {
+"en": "This machine is set not to use the GPU",
+"ja": "このマシンはGPUを使わない設定です",
+"ko": "이 컴퓨터는 GPU를 쓰지 않도록 설정되어 있습니다"
+},
+"NVIDIA驅動{0}太舊（要560以上），先用處理器跑；更新驅動後可以重裝成顯示卡版": {
+"en": "NVIDIA driver {0} is too old (560+ required); running on the CPU for now. After updating the driver you can reinstall the GPU version.",
+"ja": "NVIDIAドライバー{0}は古すぎます（560以上が必要）。当面CPUで動かします。ドライバー更新後にGPU版へ入れ直せます",
+"ko": "NVIDIA 드라이버 {0}이(가) 너무 오래되었습니다(560 이상 필요). 우선 CPU로 실행하며, 드라이버 업데이트 후 GPU 버전으로 다시 설치할 수 있습니다"
+},
+"NVIDIA驅動": {
+"en": "NVIDIA driver",
+"ja": "NVIDIAドライバー",
+"ko": "NVIDIA 드라이버"
+},
+"太舊（要560以上），先用處理器跑；更新驅動後可以重裝成顯示卡版": {
+"en": " is too old (560+ required); running on the CPU for now. After updating the driver you can reinstall the GPU version.",
+"ja": "は古すぎます（560以上が必要）。当面CPUで動かします。ドライバー更新後にGPU版へ入れ直せます",
+"ko": "이(가) 너무 오래되었습니다(560 이상 필요). 우선 CPU로 실행하며, 드라이버 업데이트 후 GPU 버전으로 다시 설치할 수 있습니다"
+},
+"AMD顯示卡，用ROCm跑": {
+"en": "AMD GPU, runs on ROCm",
+"ja": "AMD GPU、ROCmで動作",
+"ko": "AMD GPU, ROCm으로 실행"
+},
+"Windows上的AMD顯示卡沒有PyTorch官方的加速版本，先用處理器跑": {
+"en": "PyTorch has no official accelerated build for AMD GPUs on Windows; running on the CPU",
+"ja": "Windows上のAMD GPU向けにPyTorch公式の高速版はないため、CPUで動かします",
+"ko": "Windows의 AMD GPU용 PyTorch 공식 가속 버전이 없어 CPU로 실행합니다"
+},
+"Intel顯示卡，用XPU跑": {
+"en": "Intel GPU, runs on XPU",
+"ja": "Intel GPU、XPUで動作",
+"ko": "Intel GPU, XPU로 실행"
+},
+"套件說明檔跟這一版xConsole固定的不一致（版本不對或檔案被改過）。請下載跟這一版xConsole同一組的ComfyUI套件": {
+"en": "The bundle manifest does not match the one pinned by this xConsole version (wrong version or modified file). Download the ComfyUI bundle set that matches this xConsole version.",
+"ja": "パッケージ説明ファイルがこのxConsoleで固定されたものと一致しません（版の違いまたは改変）。このxConsoleと同じ組のComfyUIパッケージをダウンロードしてください",
+"ko": "패키지 설명 파일이 이 xConsole 버전에 고정된 것과 다릅니다(버전 불일치 또는 변조). 이 xConsole 버전과 같은 묶음의 ComfyUI 패키지를 다운로드하세요"
+},
+"ComfyUI還沒裝好": {
+"en": "ComfyUI is not installed yet",
+"ja": "ComfyUIはまだインストールされていません",
+"ko": "ComfyUI가 아직 설치되지 않았습니다"
+},
+" 下載": {
+"en": " download",
+"ja": " ダウンロード",
+"ko": " 다운로드"
+},
+"Jetson Orin（L4T R{0}）沒有PyTorch官方的CUDA版，先用處理器跑": {
+"en": "Jetson Orin (L4T R{0}) has no official PyTorch CUDA build; running on the CPU",
+"ja": "Jetson Orin（L4T R{0}）にはPyTorch公式のCUDA版がないため、CPUで動かします",
+"ko": "Jetson Orin(L4T R{0})에는 PyTorch 공식 CUDA 버전이 없어 CPU로 실행합니다"
+},
+"沒有PyTorch官方的CUDA版，先用處理器跑": {
+"en": "has no official PyTorch CUDA build; running on the CPU",
+"ja": "にはPyTorch公式のCUDA版がないため、CPUで動かします",
+"ko": "에는 PyTorch 공식 CUDA 버전이 없어 CPU로 실행합니다"
+},
+"{0}，驅動{1}": {
+"en": "{0}, driver {1}",
+"ja": "{0}、ドライバー{1}",
+"ko": "{0}, 드라이버 {1}"
+},
+"套件說明檔格式不對": {
+"en": "The bundle manifest format is invalid",
+"ja": "パッケージ説明ファイルの形式が正しくありません",
+"ko": "패키지 설명 파일 형식이 올바르지 않습니다"
+},
+"PyTorch用不到顯示卡（{0}），先用處理器跑。請確認顯示卡驅動，或改裝符合這台的版本": {
+"en": "PyTorch cannot use the GPU ({0}); running on the CPU for now. Check the GPU driver, or install the version that matches this machine.",
+"ja": "PyTorchがGPUを使えません（{0}）。当面CPUで動かします。GPUドライバーを確認するか、このマシンに合う版をインストールしてください",
+"ko": "PyTorch가 GPU를 쓰지 못합니다({0}). 우선 CPU로 실행합니다. GPU 드라이버를 확인하거나 이 컴퓨터에 맞는 버전을 설치하세요"
+},
+"PyTorch用不到顯示卡": {
+"en": "PyTorch cannot use the GPU",
+"ja": "PyTorchがGPUを使えません",
+"ko": "PyTorch가 GPU를 쓰지 못합니다"
+},
+"先用處理器跑。請確認顯示卡驅動，或改裝符合這台的版本": {
+"en": "running on the CPU for now. Check the GPU driver, or install the version that matches this machine.",
+"ja": "当面CPUで動かします。GPUドライバーを確認するか、このマシンに合う版をインストールしてください",
+"ko": "우선 CPU로 실행합니다. GPU 드라이버를 확인하거나 이 컴퓨터에 맞는 버전을 설치하세요"
+},
+"這一版xConsole沒有附ComfyUI套件的固定版本，請先更新xConsole": {
+"en": "This xConsole version has no pinned ComfyUI bundle. Update xConsole first.",
+"ja": "このバージョンのxConsoleにはComfyUIパッケージの固定版がありません。先にxConsoleを更新してください",
+"ko": "이 xConsole 버전에는 고정된 ComfyUI 패키지가 없습니다. 먼저 xConsole을 업데이트하세요"
+},
+"這台不能裝這個版本": {
+"en": "This version cannot be installed on this machine",
+"ja": "このマシンにはこの版をインストールできません",
+"ko": "이 컴퓨터에는 이 버전을 설치할 수 없습니다"
+},
+"磁碟空間不夠：ComfyUI要下載與解開約": {
+"en": "Not enough disk space: ComfyUI needs about",
+"ja": "ディスク容量が足りません：ComfyUIのダウンロードと展開に約",
+"ko": "디스크 공간 부족: ComfyUI 다운로드와 압축 해제에 약"
+},
+"請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，ComfyUI的資料夾會跟著搬過去": {
+"en": "Free up space, or move the model storage to a larger disk under \"This machine's settings\"; the ComfyUI folder moves with it",
+"ja": "空きを作るか、「このマシンの設定」でモデル保存先を容量の大きいディスクに変更してください。ComfyUIのフォルダーも一緒に移ります",
+"ko": "공간을 확보하거나 \"이 컴퓨터 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. ComfyUI 폴더도 함께 옮겨집니다"
+},
+"不認得的動作": {
+"en": "Unknown action",
+"ja": "不明な操作",
+"ko": "알 수 없는 동작"
+},
+"起不來": {
+"en": "failed to start",
+"ja": "起動できません",
+"ko": "시작할 수 없음"
+},
+"；這個平台沒有對應的套件，先用處理器跑": {
+"en": "; there is no bundle for this platform, so it runs on the CPU for now",
+"ja": "。このプラットフォーム向けのパッケージがないため、当面CPUで動かします",
+"ko": "; 이 플랫폼용 패키지가 없어 우선 CPU로 실행합니다"
+},
+"）沒有PyTorch官方的CUDA版，先用處理器跑": {
+"en": ") has no official PyTorch CUDA build; running on the CPU",
+"ja": "）にはPyTorch公式のCUDA版がないため、CPUで動かします",
+"ko": ")에는 PyTorch 공식 CUDA 버전이 없어 CPU로 실행합니다"
+},
+"，驅動": {
+"en": ", driver ",
+"ja": "、ドライバー",
+"ko": ", 드라이버 "
+},
+"，用CUDA 12.6的版本": {
+"en": ", using the CUDA 12.6 build",
+"ja": "、CUDA 12.6版を使用",
+"ko": ", CUDA 12.6 버전 사용"
+},
+"桌面": {
+"en": "Desktop",
+"ja": "デスクトップ",
+"ko": "바탕 화면"
+},
+"ComfyUI的Python環境起不來：": {
+"en": "ComfyUI's Python environment failed to start: ",
+"ja": "ComfyUIのPython環境が起動できません：",
+"ko": "ComfyUI의 Python 환경을 시작할 수 없음: "
+},
+"PyTorch用不到顯示卡（": {
+"en": "PyTorch cannot use the GPU (",
+"ja": "PyTorchがGPUを使えません（",
+"ko": "PyTorch가 GPU를 쓰지 못합니다("
+},
+"），先用處理器跑。請確認顯示卡驅動，或改裝符合這台的版本": {
+"en": "); running on the CPU for now. Check the GPU driver, or install the version that matches this machine.",
+"ja": "）。当面CPUで動かします。GPUドライバーを確認するか、このマシンに合う版をインストールしてください",
+"ko": "). 우선 CPU로 실행합니다. GPU 드라이버를 확인하거나 이 컴퓨터에 맞는 버전을 설치하세요"
+},
+"這個資料夾裡沒有{0}；離線安裝要把說明檔和所有分割檔放在同一個資料夾": {
+"en": "This folder has no {0}. For an offline install, put the manifest and all part files in the same folder.",
+"ja": "このフォルダーに{0}がありません。オフラインインストールでは説明ファイルとすべての分割ファイルを同じフォルダーに置いてください",
+"ko": "이 폴더에 {0}이(가) 없습니다. 오프라인 설치는 설명 파일과 모든 분할 파일을 같은 폴더에 두어야 합니다"
+},
+"這個資料夾裡沒有": {
+"en": "This folder has no ",
+"ja": "このフォルダーにないもの：",
+"ko": "이 폴더에 없음: "
+},
+"離線安裝要把說明檔和所有分割檔放在同一個資料夾": {
+"en": "For an offline install, put the manifest and all part files in the same folder",
+"ja": "オフラインインストールでは説明ファイルとすべての分割ファイルを同じフォルダーに置いてください",
+"ko": "오프라인 설치는 설명 파일과 모든 분할 파일을 같은 폴더에 두어야 합니다"
+},
+"沒有在安裝": {
+"en": "Nothing is being installed",
+"ja": "インストール中ではありません",
+"ko": "설치 중이 아닙니다"
+},
+"正在安裝，等它完成或取消": {
+"en": "Installation in progress; wait for it to finish or cancel it",
+"ja": "インストール中です。完了するまで待つか取り消してください",
+"ko": "설치 중입니다. 완료될 때까지 기다리거나 취소하세요"
+},
+"{0}失敗": {
+"en": "{0} failed",
+"ja": "{0}に失敗",
+"ko": "{0} 실패"
+},
+"這台的ComfyUI沒有在執行": {
+"en": "ComfyUI is not running on this machine",
+"ja": "このマシンのComfyUIは動いていません",
+"ko": "이 컴퓨터의 ComfyUI가 실행 중이 아닙니다"
+},
+"查不到版本": {
+"en": "unknown version",
+"ja": "バージョン不明",
+"ko": "버전 알 수 없음"
+},
+"結束碼{0}": {
+"en": "exit code {0}",
+"ja": "終了コード{0}",
+"ko": "종료 코드 {0}"
+},
+"{0}的大小或雜湊對不上（檔案不完整或被改過），請重新下載這個檔": {
+"en": "The size or hash of {0} does not match (incomplete or modified file). Download this file again.",
+"ja": "{0}のサイズまたはハッシュが一致しません（不完全または改変されたファイル）。このファイルをダウンロードし直してください",
+"ko": "{0}의 크기나 해시가 일치하지 않습니다(불완전하거나 변조된 파일). 이 파일을 다시 다운로드하세요"
+},
+"的大小或雜湊對不上（檔案不完整或被改過），請重新下載這個檔": {
+"en": ": size or hash does not match (incomplete or modified file). Download this file again.",
+"ja": "のサイズまたはハッシュが一致しません（不完全または改変されたファイル）。このファイルをダウンロードし直してください",
+"ko": "의 크기나 해시가 일치하지 않습니다(불완전하거나 변조된 파일). 이 파일을 다시 다운로드하세요"
+},
+"；離線安裝要把說明檔和所有分割檔放在同一個資料夾": {
+"en": ". For an offline install, put the manifest and all part files in the same folder",
+"ja": "。オフラインインストールでは説明ファイルとすべての分割ファイルを同じフォルダーに置いてください",
+"ko": ". 오프라인 설치는 설명 파일과 모든 분할 파일을 같은 폴더에 두어야 합니다"
+},
+"。沒有網路的機器請把整組離線檔放進同一個資料夾再選它": {
+"en": ". On machines without internet, put the whole offline file set in one folder and choose it.",
+"ja": "。ネットワークのないマシンでは、オフラインファイル一式を同じフォルダーに置いて選んでください",
+"ko": ". 인터넷이 없는 컴퓨터에서는 오프라인 파일 전체를 한 폴더에 넣고 선택하세요"
+},
+"連不到這台的ComfyUI": {
+"en": "Cannot reach ComfyUI on this machine",
+"ja": "このマシンのComfyUIに接続できません",
+"ko": "이 컴퓨터의 ComfyUI에 연결할 수 없습니다"
+},
+"拿不到ComfyUI套件的說明檔：": {
+"en": "Could not get the ComfyUI bundle manifest: ",
+"ja": "ComfyUIパッケージの説明ファイルを取得できません：",
+"ko": "ComfyUI 패키지 설명 파일을 가져올 수 없음: "
+},
+"連不到這台的ComfyUI：{0}": {
+"en": "Cannot reach ComfyUI on this machine: {0}",
+"ja": "このマシンのComfyUIに接続できません：{0}",
+"ko": "이 컴퓨터의 ComfyUI에 연결할 수 없음: {0}"
+},
+"、運算能力": {
+"en": ", compute capability ",
+"ja": "、演算能力",
+"ko": ", 연산 능력 "
+},
+"連不到這台的ComfyUI：": {
+"en": "Cannot reach ComfyUI on this machine: ",
+"ja": "このマシンのComfyUIに接続できません：",
+"ko": "이 컴퓨터의 ComfyUI에 연결할 수 없음: "
+},
+"一次最多送512 MB": {
+"en": "At most 512 MB per request",
+"ja": "一度に送れるのは最大512 MBです",
+"ko": "한 번에 최대 512 MB까지 보낼 수 있습니다"
+},
+"模型放在{0}（checkpoints、diffusion_models、vae、loras…各自的子資料夾）；產出與上傳的圖片也在{1}，換版、重裝都不會動到。": {
+"en": "Models go in {0} (checkpoints, diffusion_models, vae, loras… each in its own subfolder); outputs and uploaded images are in {1}. Changing versions or reinstalling leaves them untouched.",
+"ja": "モデルは {0}（checkpoints、diffusion_models、vae、loras…それぞれのサブフォルダー）に置きます。出力とアップロード画像は {1} にあり、版の変更や再インストールでは変更されません。",
+"ko": "모델은 {0}(checkpoints, diffusion_models, vae, loras… 각 하위 폴더)에 둡니다. 출력과 업로드한 이미지는 {1}에 있으며 버전 변경이나 재설치 시에도 그대로입니다."
+},
+"把xconsole-comfyui-manifest.json和這個版本的所有.tar.xz.001、.002…放在同一個資料夾。": {
+"en": "Put xconsole-comfyui-manifest.json and every .tar.xz.001, .002… file of this version in the same folder.",
+"ja": "xconsole-comfyui-manifest.json とこの版のすべての .tar.xz.001、.002… を同じフォルダーに置いてください。",
+"ko": "xconsole-comfyui-manifest.json과 이 버전의 모든 .tar.xz.001, .002… 파일을 같은 폴더에 두세요."
+},
+"下載{0} GiB、解開後約{1} GiB；{2}還剩{3} GiB。": {
+"en": "{0} GiB download, about {1} GiB unpacked; {2} has {3} GiB free.",
+"ja": "ダウンロード{0} GiB、展開後約{1} GiB。{2} の空きは {3} GiB です。",
+"ko": "다운로드 {0} GiB, 압축 해제 후 약 {1} GiB. {2}의 남은 공간 {3} GiB."
+},
+"磁碟空間不夠：ComfyUI要下載與解開約{0} GiB，這裡只剩{1} GiB（{2}）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，ComfyUI的資料夾會跟著搬過去": {
+"en": "Not enough disk space: ComfyUI needs about {0} GiB to download and unpack, but only {1} GiB is free ({2}). Free up space, or move the model storage to a larger disk under \"This machine's settings\"; the ComfyUI folder moves with it",
+"ja": "ディスク容量が足りません：ComfyUIのダウンロードと展開に約{0} GiB必要ですが、空きは{1} GiBです（{2}）。空きを作るか、「このマシンの設定」でモデル保存先を容量の大きいディスクに変更してください。ComfyUIのフォルダーも一緒に移ります",
+"ko": "디스크 공간 부족: ComfyUI 다운로드와 압축 해제에 약 {0} GiB가 필요하지만 남은 공간은 {1} GiB입니다({2}). 공간을 확보하거나 \"이 컴퓨터 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. ComfyUI 폴더도 함께 옮겨집니다"
+},
+"）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，ComfyUI的資料夾會跟著搬過去": {
+"en": "). Free up space, or move the model storage to a larger disk under \"This machine's settings\"; the ComfyUI folder moves with it",
+"ja": "）。空きを作るか、「このマシンの設定」でモデル保存先を容量の大きいディスクに変更してください。ComfyUIのフォルダーも一緒に移ります",
+"ko": "). 공간을 확보하거나 \"이 컴퓨터 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. ComfyUI 폴더도 함께 옮겨집니다"
+},
+"啟動ComfyUI": {
+"en": "Starting ComfyUI",
+"ja": "ComfyUIを起動中",
+"ko": "ComfyUI 시작 중"
+},
+"內建ComfyUI可能還在啟動，稍等再按重新整理；一直這樣請按「看記錄」": {
+"en": "The built-in ComfyUI may still be starting. Wait a moment and refresh; if it persists, click \"View log\"",
+"ja": "内蔵ComfyUIはまだ起動中かもしれません。少し待ってから再読み込みしてください。続く場合は「ログを見る」を押してください",
+"ko": "내장 ComfyUI가 아직 시작 중일 수 있습니다. 잠시 후 새로 고침하세요. 계속되면 \"로그 보기\"를 누르세요"
+},
+"確認ComfyUI有啟動；給別台連要加 --listen": {
+"en": "Make sure ComfyUI is running; to allow other machines to connect, start it with --listen",
+"ja": "ComfyUIが起動しているか確認してください。他のマシンから接続するには --listen を付けて起動します",
+"ko": "ComfyUI가 실행 중인지 확인하세요. 다른 컴퓨터에서 연결하려면 --listen으로 시작하세요"
+},
+"連不到 {0}：對方沒有在這個埠服務。{1}": {
+"en": "Cannot connect to {0}: nothing is listening on that port. {1}",
+"ja": "{0}に接続できません：そのポートで待ち受けていません。{1}",
+"ko": "{0}에 연결할 수 없습니다: 해당 포트에서 서비스하고 있지 않습니다. {1}"
+},
+"對方沒有在這個埠服務": {
+"en": "Nothing is listening on that port",
+"ja": "そのポートで待ち受けていません",
+"ko": "해당 포트에서 서비스하고 있지 않습니다"
+},
+"：對方沒有在這個埠服務。": {
+"en": ": nothing is listening on that port. ",
+"ja": "：そのポートで待ち受けていません。",
+"ko": ": 해당 포트에서 서비스하고 있지 않습니다. "
+},
+"ComfyUI還在啟動，第一次開啟要多等一下": {
+"en": "ComfyUI is still starting; the first launch takes a little longer",
+"ja": "ComfyUIはまだ起動中です。初回は少し時間がかかります",
+"ko": "ComfyUI가 아직 시작 중입니다. 처음 실행은 조금 더 걸립니다"
+},
+"ComfyUI起不來，請按「看記錄」看原因": {
+"en": "ComfyUI failed to start. Click \"View log\" to see why",
+"ja": "ComfyUIが起動できません。「ログを見る」で原因を確認してください",
+"ko": "ComfyUI를 시작할 수 없습니다. \"로그 보기\"에서 원인을 확인하세요"
+},
+"下載站回{0}，找不到這一版的套件說明檔": {
+"en": "The download site returned {0}; the package manifest for this version was not found",
+"ja": "ダウンロードサイトが{0}を返しました。このバージョンのパッケージ説明ファイルが見つかりません",
+"ko": "다운로드 사이트가 {0}을(를) 반환했습니다. 이 버전의 패키지 설명 파일을 찾을 수 없습니다"
+},
+"找不到這一版的套件說明檔": {
+"en": "The package manifest for this version was not found",
+"ja": "このバージョンのパッケージ説明ファイルが見つかりません",
+"ko": "이 버전의 패키지 설명 파일을 찾을 수 없습니다"
+},
+"，找不到這一版的套件說明檔": {
+"en": "; the package manifest for this version was not found",
+"ja": "。このバージョンのパッケージ説明ファイルが見つかりません",
+"ko": ". 이 버전의 패키지 설명 파일을 찾을 수 없습니다"
 }
 }

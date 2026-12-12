@@ -4134,8 +4134,50 @@ def comfy_cfg():
     return fleet().get("comfy") or {}
 
 
+_COMFY_BUNDLE = {}                 # 機器id → (時間, 代理回的內建ComfyUI狀態)
+
+
+def comfy_bundle_state(nid, fresh=False):
+    at, st = _COMFY_BUNDLE.get(nid) or (0.0, None)
+    if fresh or not st or time.time() - at > 30:
+        code, out = call_node(nid, "/comfy/bundle", timeout=30)
+        if code != 200:
+            raise comfy.ComfyError(out.get("error") or f"問不到這台的ComfyUI狀態（HTTP {code}）")
+        st = out
+        _COMFY_BUNDLE[nid] = (time.time(), st)
+    return st
+
+
+def comfy_bundled_conn(nid, timeout):
+    """內建ComfyUI：主控台在同一台就直接連本機的埠；在別台經那台代理的 /comfyui/（代理權杖＋部署時取回的憑證）。"""
+    node = next((n for n in fleet()["nodes"] if n["id"] == nid), None)
+    if not node:
+        raise comfy.ComfyError("設定成用內建ComfyUI的那台機器已經不在納管清單裡，請重新選一台", 400)
+    if node.get("link") in ("push", "user"):
+        raise comfy.ComfyError(f"{node['name']}是主動連回主控台的工作站，主控台連不進它的ComfyUI；請改用伺服器或主控台這台的內建ComfyUI", 400)
+    st = comfy_bundle_state(nid)
+    inst = st.get("installed")
+    if not inst:
+        raise comfy.ComfyError(f"{node['name']}還沒裝ComfyUI，請到「畫圖 › ComfyUI › 內建ComfyUI」安裝", 400)
+    if st.get("service") != "active":
+        _COMFY_BUNDLE.pop(nid, None)
+        raise comfy.ComfyError(f"{node['name']}的ComfyUI沒有在執行（{st.get('service') or '未啟動'}），請到「畫圖 › ComfyUI › 內建ComfyUI」按啟動")
+    if node_on_this_machine(node["host"]):
+        conn = comfy.Conn(f"http://127.0.0.1:{int(inst['port'])}", "", "", timeout)
+        conn.refused = "內建ComfyUI可能還在啟動，稍等再按重新整理；一直這樣請按「看記錄」"
+        return conn
+    try:
+        with open(trust_file(nid), encoding="utf-8") as fh:
+            pem = fh.read()
+    except OSError:
+        raise comfy.ComfyError(f"還沒信任{node['name']}的代理憑證，主控台不連；請在「設定 › 機器」重新取回該機憑證") from None
+    return comfy.Conn(node_url(node, "/comfyui"), node_token(node), pem, timeout)
+
+
 def comfy_conn(timeout=30):
     c = comfy_cfg()
+    if c.get("bundled"):
+        return comfy_bundled_conn(c["bundled"], timeout)
     if not c.get("url"):
         raise comfy.ComfyError("還沒設定ComfyUI的網址，請管理員到「畫圖 › ComfyUI › 連線與資料夾」設定", 400)
     k = c.get("key") or ""
@@ -4156,11 +4198,11 @@ def _comfy_cached(slot, sig, ttl, fn):
 def comfy_status(fresh=False, admin=True):
     """連線狀態給畫面：設定、線上與否、版本、裝置。15秒內重複問用快取。網址只給管理員看。"""
     c = comfy_cfg()
-    out = {"configured": bool(c.get("url")), "key_set": bool(c.get("key")), "ca_set": bool(c.get("ca_pem")),
-           "online": False, "error": "", "version": ""}
+    out = {"configured": bool(c.get("url") or c.get("bundled")), "key_set": bool(c.get("key")), "ca_set": bool(c.get("ca_pem")),
+           "online": False, "error": "", "version": "", "bundled": c.get("bundled") or None}
     if admin:
         out.update(url=c.get("url") or "", folder=c.get("folder") or None)
-    if not c.get("url"):
+    if not out["configured"]:
         return out
 
     def probe():
@@ -4168,8 +4210,20 @@ def comfy_status(fresh=False, admin=True):
             return {"online": True, "error": "", **comfy.system_info(comfy_conn(timeout=5))}
         except comfy.ComfyError as exc:
             return {"online": False, "error": exc.msg}
-    sig = (c.get("url"), c.get("key"), c.get("ca_pem"))
+    sig = (c.get("url"), c.get("key"), c.get("ca_pem"), c.get("bundled"))
     return {**out, **_comfy_cached("stat", sig, 0 if fresh else 15, probe)}
+
+
+def comfy_use_bundled(nid):
+    """主控台改用這台的內建ComfyUI：連線與模型資料夾一起設好（原本手動填的網址與金鑰清掉，免得兩邊打架）。"""
+    st = comfy_bundle_state(nid, fresh=True)
+    inst = st.get("installed")
+    if not inst:
+        return 409, {"error": "這台還沒裝ComfyUI"}
+    folder = {"node": nid, "path": inst["data"], "root": inst["data"], "models": inst["models"]}
+    update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "url": "", "key": "", "ca_pem": "",
+                                                   "bundled": nid, "folder": folder}))
+    return 200, {"ok": True, **comfy_status(fresh=True)}
 
 
 def comfy_info(conn, fresh=False):
@@ -4734,7 +4788,7 @@ def comfy_settings(body):
     cur = comfy_cfg()
     url = str(body.get("url") or "").strip()
     if not url:
-        update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "url": "", "key": "", "ca_pem": ""}))
+        update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "url": "", "key": "", "ca_pem": "", "bundled": None}))
         return 200, {"ok": True, **comfy_status(fresh=True)}, {"cleared": True}
     url, err = comfy.check_url(url)
     if err:
@@ -4754,7 +4808,7 @@ def comfy_settings(body):
         if not r.get("ok"):
             return 400, {"error": "CA 憑證讀不出來：" + "；".join(r.get("errors") or [])}, None
         ca = pem.decode()
-    update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "url": url, "key": key, "ca_pem": ca}))
+    update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "url": url, "key": key, "ca_pem": ca, "bundled": None}))
     return 200, {"ok": True, **comfy_status(fresh=True)}, {"url": url, "credential": change, "ca": bool(ca)}
 
 
@@ -8426,6 +8480,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/strata/install(/progress)?", path)
         if m:
             return self._json(*call_node(m.group(1), f"/strata/install{m.group(2) or ''}", timeout=60))
+        m = re.fullmatch(r"/api/node/([\w.-]+)/comfy/bundle(/log)?", path)
+        if m:
+            code, out = call_node(m.group(1), f"/comfy/bundle{m.group(2) or ''}", timeout=60)
+            if code == 404 and "找不到" in str(out.get("error")):
+                code, out = 409, {"error": "這台的代理版本太舊，還不會裝ComfyUI；請先更新代理", "old_agent": True}
+            return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/apiinfo/([\w.-]+)(/brief)?", path)
         if m:
             code, out = (apiinfo_brief(m.group(1), m.group(2), timeout=60) if m.group(3)
@@ -9031,6 +9091,25 @@ class Handler(BaseHTTPRequestHandler):
             if act != "status":
                 self._audit(f"{kind}.import.{act}", f"{nid}/{want['name']}", code == 200,
                             {"sha256": want.get("sha256") or None} | ({"message": out.get("error")} if code != 200 else {}))
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/comfy/bundle/(install|cancel|ctl)", path)
+        if m:
+            nid, act = m.groups()
+            want = {k: body[k] for k in ("target", "local", "action", "purge") if k in body}
+            code, out = call_node(nid, f"/comfy/bundle/{act}", "POST", want, timeout=120)
+            _COMFY_BUNDLE.pop(nid, None)
+            if act == "ctl" and code == 200 and want.get("action") == "uninstall" and comfy_cfg().get("bundled") == nid:
+                update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "bundled": None, "folder": None}))
+            self._audit("comfy.bundle." + (want.get("action") or act if act == "ctl" else act), nid, code == 200,
+                        {k: want.get(k) for k in ("target", "local", "purge") if k in want} | ({"message": out.get("error")} if code != 200 else {}))
+            return self._json(code, out)
+        if path == "/api/comfy/bundle/use":
+            nid = str(body.get("node") or "")
+            try:
+                code, out = comfy_use_bundled(nid)
+            except comfy.ComfyError as exc:
+                code, out = exc.code, {"error": exc.msg}
+            self._audit("comfy.bundle.use", nid, code == 200, {"message": out.get("error")} if code != 200 else {})
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel)", path)
         if m:

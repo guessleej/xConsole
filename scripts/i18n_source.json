@@ -14364,11 +14364,19 @@
 "pattern": false
 },
 {
+"zh": "內建ComfyUI・{0}",
+"pattern": true
+},
+{
+"zh": "內建ComfyUI",
+"pattern": false
+},
+{
 "zh": "連上ComfyUI",
 "pattern": false
 },
 {
-"zh": "填ComfyUI的網址（或讓系統找本機的），存起來會先驗證對方真的是ComfyUI",
+"zh": "裝系統內建的ComfyUI（一鍵、離線套件），或填另外裝好的ComfyUI網址",
 "pattern": false
 },
 {
@@ -14409,6 +14417,10 @@
 },
 {
 "zh": "去產生",
+"pattern": false
+},
+{
+"zh": "另外裝好的ComfyUI",
 "pattern": false
 },
 {
@@ -14520,23 +14532,235 @@
 "pattern": false
 },
 {
-"zh": "ComfyUI是另外一套程式，xConsole不會幫你安裝，也不會幫你啟動：先到官網裝好ComfyUI並把它打開，再回來按「找本機的ComfyUI」。",
-"pattern": false
-},
-{
-"zh": "在xConsole「下載畫圖模型」下載的模型是給內建引擎用的，ComfyUI看不到；不想另外裝ComfyUI，直接切回「內建引擎」就能畫。",
-"pattern": false
-},
-{
-"zh": "ComfyUI官網下載",
-"pattern": false
-},
-{
 "zh": "ComfyUI預設是 8188 埠；ComfyUI桌面版是 8000。網際網路上的ComfyUI一律用https",
 "pattern": false
 },
 {
 "zh": "只放在 Authorization 標頭送出，不會出現在網址；存的時候加密",
+"pattern": false
+},
+{
+"zh": "改連另外裝好的ComfyUI",
+"pattern": false
+},
+{
+"zh": "下載套件",
+"pattern": false
+},
+{
+"zh": "核對檔案",
+"pattern": false
+},
+{
+"zh": "解開套件",
+"pattern": false
+},
+{
+"zh": "檢查顯示卡",
+"pattern": false
+},
+{
+"zh": "啟動ComfyUI",
+"pattern": false
+},
+{
+"zh": "啟動中",
+"pattern": false
+},
+{
+"zh": "啟動失敗",
+"pattern": false
+},
+{
+"zh": "停止中",
+"pattern": false
+},
+{
+"zh": "不用另外安裝：ComfyUI、Python、PyTorch與所有相依套件都包在云碩的離線套件裡，依這台的顯示卡挑對應版本",
+"pattern": false
+},
+{
+"zh": "沒有連得上的機器。",
+"pattern": false
+},
+{
+"zh": "裝在哪台",
+"pattern": false
+},
+{
+"zh": "ComfyUI要裝在有顯示卡、跑模型的那台；在別台時主控台經那台的代理連進去（加密、要權杖）",
+"pattern": false
+},
+{
+"zh": "這一版xConsole沒有附ComfyUI套件的版本資訊，請先更新xConsole。",
+"pattern": false
+},
+{
+"zh": "只用處理器",
+"pattern": false
+},
+{
+"zh": "主控台正在用這台",
+"pattern": false
+},
+{
+"zh": "PyTorch用不到這台的顯示卡，現在只用處理器跑（很慢）。請確認顯示卡驅動，或在下面換成符合這台的版本重裝。",
+"pattern": false
+},
+{
+"zh": "模型放在{0}（checkpoints、diffusion_models、vae、loras…各自的子資料夾）；產出與上傳的圖片也在{1}，換版、重裝都不會動到。",
+"pattern": true
+},
+{
+"zh": "模型放在",
+"pattern": false
+},
+{
+"zh": "checkpoints、diffusion_models、vae、loras…各自的子資料夾）；產出與上傳的圖片也在",
+"pattern": false
+},
+{
+"zh": "換版、重裝都不會動到",
+"pattern": false
+},
+{
+"zh": " 開機時自動啟動",
+"pattern": false
+},
+{
+"zh": "主控台改用這台的ComfyUI",
+"pattern": false
+},
+{
+"zh": "看記錄",
+"pattern": false
+},
+{
+"zh": "解除安裝",
+"pattern": false
+},
+{
+"zh": "ComfyUI啟動中，第一次要載入約半分鐘",
+"pattern": false
+},
+{
+"zh": "主控台已改用內建的ComfyUI",
+"pattern": false
+},
+{
+"zh": "（還沒有記錄）",
+"pattern": false
+},
+{
+"zh": " 連模型、上傳與產出的檔案一起刪掉（不能復原）",
+"pattern": false
+},
+{
+"zh": "停止並移除ComfyUI程式與執行環境。模型與產出預設留著，之後重裝會接著用。",
+"pattern": false
+},
+{
+"zh": "解除安裝內建ComfyUI",
+"pattern": false
+},
+{
+"zh": "{0}・下載{1} GiB",
+"pattern": true
+},
+{
+"zh": "建議：{0}（{1}）",
+"pattern": true
+},
+{
+"zh": "從網路下載（在背景下載，可以關掉這頁）",
+"pattern": false
+},
+{
+"zh": "從這台的資料夾安裝（沒有網路的機器）",
+"pattern": false
+},
+{
+"zh": "放著離線套件的資料夾",
+"pattern": false
+},
+{
+"zh": "離線套件的資料夾",
+"pattern": false
+},
+{
+"zh": "把xconsole-comfyui-manifest.json和這個版本的所有.tar.xz.001、.002…放在同一個資料夾。",
+"pattern": false
+},
+{
+"zh": "這台找到：{0}",
+"pattern": true
+},
+{
+"zh": "這台找到",
+"pattern": false
+},
+{
+"zh": "下載{0} GiB、解開後約{1} GiB；{2}還剩{3} GiB。",
+"pattern": true
+},
+{
+"zh": "GiB、解開後約",
+"pattern": false
+},
+{
+"zh": "還剩",
+"pattern": false
+},
+{
+"zh": "拿不到套件清單：{0}。沒有網路的機器請選「從這台的資料夾安裝」。",
+"pattern": true
+},
+{
+"zh": "拿不到套件清單",
+"pattern": false
+},
+{
+"zh": "沒有網路的機器請選「從這台的資料夾安裝」",
+"pattern": false
+},
+{
+"zh": "換版本或重裝",
+"pattern": false
+},
+{
+"zh": "重新安裝",
+"pattern": false
+},
+{
+"zh": "換版本或重新安裝",
+"pattern": false
+},
+{
+"zh": "安裝失敗：{0}",
+"pattern": true
+},
+{
+"zh": "安裝失敗",
+"pattern": false
+},
+{
+"zh": "已取消；再按一次會接著下載",
+"pattern": false
+},
+{
+"zh": "：第{0}／{1}個檔",
+"pattern": true
+},
+{
+"zh": "讀不到進度：{0}",
+"pattern": true
+},
+{
+"zh": "讀不到進度",
+"pattern": false
+},
+{
+"zh": "ComfyUI裝好了",
 "pattern": false
 },
 {
@@ -16416,10 +16640,6 @@
 "pattern": false
 },
 {
-"zh": "已取消；再按一次會接著下載",
-"pattern": false
-},
-{
 "zh": "下載模型：第 {0}／{1} 個（{2}）",
 "pattern": true
 },
@@ -16445,10 +16665,6 @@
 },
 {
 "zh": "sage-attention裝不起來，產生時會用一般注意力（慢一些）",
-"pattern": false
-},
-{
-"zh": "讀不到進度",
 "pattern": false
 },
 {
@@ -17100,6 +17316,10 @@
 "pattern": false
 },
 {
+"zh": "內建ComfyUI可能還在啟動，稍等再按重新整理；一直這樣請按「看記錄」",
+"pattern": false
+},
+{
 "zh": "送到遠端服務",
 "pattern": false
 },
@@ -17673,6 +17893,38 @@
 },
 {
 "zh": "換新",
+"pattern": false
+},
+{
+"zh": "設定成用內建ComfyUI的那台機器已經不在納管清單裡，請重新選一台",
+"pattern": false
+},
+{
+"zh": "{0}是主動連回主控台的工作站，主控台連不進它的ComfyUI；請改用伺服器或主控台這台的內建ComfyUI",
+"pattern": true
+},
+{
+"zh": "是主動連回主控台的工作站，主控台連不進它的ComfyUI；請改用伺服器或主控台這台的內建ComfyUI",
+"pattern": false
+},
+{
+"zh": "{0}還沒裝ComfyUI，請到「畫圖 › ComfyUI › 內建ComfyUI」安裝",
+"pattern": true
+},
+{
+"zh": "還沒裝ComfyUI，請到「畫圖 › ComfyUI › 內建ComfyUI」安裝",
+"pattern": false
+},
+{
+"zh": "{0}的ComfyUI沒有在執行（{1}），請到「畫圖 › ComfyUI › 內建ComfyUI」按啟動",
+"pattern": true
+},
+{
+"zh": "的ComfyUI沒有在執行",
+"pattern": false
+},
+{
+"zh": "請到「畫圖 › ComfyUI › 內建ComfyUI」按啟動",
 "pattern": false
 },
 {
@@ -18621,6 +18873,26 @@
 },
 {
 "zh": "預設模型名稱只能用英數與 . _ : / @ + -，最多 120 字",
+"pattern": false
+},
+{
+"zh": "的ComfyUI沒有在執行（",
+"pattern": false
+},
+{
+"zh": "），請到「畫圖 › ComfyUI › 內建ComfyUI」按啟動",
+"pattern": false
+},
+{
+"zh": "還沒信任{0}的代理憑證，主控台不連；請在「設定 › 機器」重新取回該機憑證",
+"pattern": true
+},
+{
+"zh": "的代理憑證，主控台不連；請在「設定 › 機器」重新取回該機憑證",
+"pattern": false
+},
+{
+"zh": "這台還沒裝ComfyUI",
 "pattern": false
 },
 {
@@ -19616,6 +19888,14 @@
 "pattern": false
 },
 {
+"zh": "問不到這台的ComfyUI狀態（HTTP {0}）",
+"pattern": true
+},
+{
+"zh": "問不到這台的ComfyUI狀態（HTTP",
+"pattern": false
+},
+{
 "zh": "工作流最多 ",
 "pattern": false
 },
@@ -20336,6 +20616,14 @@
 "pattern": false
 },
 {
+"zh": "問不到這台的ComfyUI狀態（HTTP ",
+"pattern": false
+},
+{
+"zh": "未啟動",
+"pattern": false
+},
+{
 "zh": "要先連上ComfyUI才能匯入（讀節點定義）：",
 "pattern": false
 },
@@ -20709,6 +20997,10 @@
 },
 {
 "zh": "沒有這個加入碼",
+"pattern": false
+},
+{
+"zh": "這台的代理版本太舊，還不會裝ComfyUI；請先更新代理",
 "pattern": false
 },
 {
@@ -23192,6 +23484,10 @@
 "pattern": false
 },
 {
+"zh": "確認ComfyUI有啟動；給別台連要加 --listen",
+"pattern": false
+},
+{
 "zh": "沒有說明",
 "pattern": false
 },
@@ -23308,11 +23604,11 @@
 "pattern": false
 },
 {
-"zh": "連不到 {0}：對方沒有在這個埠服務。確認ComfyUI有啟動；給別台連要加 --listen",
+"zh": "連不到 {0}：對方沒有在這個埠服務。{1}",
 "pattern": true
 },
 {
-"zh": "對方沒有在這個埠服務。確認ComfyUI有啟動；給別台連要加 --listen",
+"zh": "對方沒有在這個埠服務",
 "pattern": false
 },
 {
@@ -23456,7 +23752,7 @@
 "pattern": false
 },
 {
-"zh": "：對方沒有在這個埠服務。確認ComfyUI有啟動；給別台連要加 --listen",
+"zh": "：對方沒有在這個埠服務。",
 "pattern": false
 },
 {
@@ -27700,18 +27996,6 @@
 "pattern": false
 },
 {
-"zh": "啟動中",
-"pattern": false
-},
-{
-"zh": "停止中",
-"pattern": false
-},
-{
-"zh": "未啟動",
-"pattern": false
-},
-{
 "zh": "逾時",
 "pattern": false
 },
@@ -27820,6 +28104,30 @@
 "pattern": false
 },
 {
+"zh": "NVIDIA顯示卡（CUDA 13，驅動580以上、RTX 20系列以後）",
+"pattern": false
+},
+{
+"zh": "NVIDIA顯示卡（CUDA 12.6，驅動560以上，較舊的卡與驅動）",
+"pattern": false
+},
+{
+"zh": "AMD顯示卡（ROCm 7.2）",
+"pattern": false
+},
+{
+"zh": "Intel顯示卡（Arc與Core Ultra內建，XPU）",
+"pattern": false
+},
+{
+"zh": "不用顯示卡（只用處理器，慢但每台都能跑）",
+"pattern": false
+},
+{
+"zh": "Apple晶片（Metal）",
+"pattern": false
+},
+{
 "zh": "先停掉一個模型、改小尺寸，或換小一級的量化",
 "pattern": false
 },
@@ -27889,6 +28197,18 @@
 },
 {
 "zh": "已用新身分重新加入",
+"pattern": false
+},
+{
+"zh": "登錄檔內容損壞，已另存為 {0} 並改用預設值重建",
+"pattern": true
+},
+{
+"zh": "登錄檔內容損壞，已另存為",
+"pattern": false
+},
+{
+"zh": "並改用預設值重建",
 "pattern": false
 },
 {
@@ -28168,6 +28488,18 @@
 "pattern": false
 },
 {
+"zh": "沒有偵測到能加速的顯示卡，用處理器跑",
+"pattern": false
+},
+{
+"zh": "8188～8288都被佔用了，找不到給ComfyUI用的埠",
+"pattern": false
+},
+{
+"zh": "ComfyUI還在啟動，第一次開啟要多等一下",
+"pattern": false
+},
+{
 "zh": "MeiGen-AI（美團）",
 "pattern": false
 },
@@ -28365,6 +28697,14 @@
 },
 {
 "zh": "跟當初加入時不同，判定是複製出來的另一台：已丟掉舊身分，請重新加入主控台",
+"pattern": false
+},
+{
+"zh": "登錄檔內容損壞，已另存為 ",
+"pattern": false
+},
+{
+"zh": " 並改用預設值重建",
 "pattern": false
 },
 {
@@ -28936,6 +29276,50 @@
 "pattern": false
 },
 {
+"zh": "這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows x64、Linux x64與arm64、Apple晶片的Mac）",
+"pattern": false
+},
+{
+"zh": "Apple晶片，用Metal跑",
+"pattern": false
+},
+{
+"zh": "這台的設定是不用顯示卡",
+"pattern": false
+},
+{
+"zh": "NVIDIA驅動{0}太舊（要560以上），先用處理器跑；更新驅動後可以重裝成顯示卡版",
+"pattern": true
+},
+{
+"zh": "NVIDIA驅動",
+"pattern": false
+},
+{
+"zh": "太舊（要560以上），先用處理器跑；更新驅動後可以重裝成顯示卡版",
+"pattern": false
+},
+{
+"zh": "AMD顯示卡，用ROCm跑",
+"pattern": false
+},
+{
+"zh": "Windows上的AMD顯示卡沒有PyTorch官方的加速版本，先用處理器跑",
+"pattern": false
+},
+{
+"zh": "Intel顯示卡，用XPU跑",
+"pattern": false
+},
+{
+"zh": "套件說明檔跟這一版xConsole固定的不一致（版本不對或檔案被改過）。請下載跟這一版xConsole同一組的ComfyUI套件",
+"pattern": false
+},
+{
+"zh": "ComfyUI還沒裝好",
+"pattern": false
+},
+{
 "zh": "家目錄",
 "pattern": false
 },
@@ -29501,6 +29885,14 @@
 },
 {
 "zh": "作業系統識別碼變了（同一台重灌過），身分保留",
+"pattern": false
+},
+{
+"zh": "登錄檔暫時讀不到，請稍後再試：{0}",
+"pattern": true
+},
+{
+"zh": "登錄檔暫時讀不到，請稍後再試",
 "pattern": false
 },
 {
@@ -30512,6 +30904,82 @@
 "pattern": false
 },
 {
+"zh": "Jetson Orin（L4T R{0}）沒有PyTorch官方的CUDA版，先用處理器跑",
+"pattern": true
+},
+{
+"zh": "沒有PyTorch官方的CUDA版，先用處理器跑",
+"pattern": false
+},
+{
+"zh": "{0}，驅動{1}",
+"pattern": true
+},
+{
+"zh": "驅動",
+"pattern": false
+},
+{
+"zh": "套件說明檔格式不對",
+"pattern": false
+},
+{
+"zh": "下載站回{0}，找不到這一版的套件說明檔",
+"pattern": true
+},
+{
+"zh": "下載站回",
+"pattern": false
+},
+{
+"zh": "找不到這一版的套件說明檔",
+"pattern": false
+},
+{
+"zh": "PyTorch用不到顯示卡（{0}），先用處理器跑。請確認顯示卡驅動，或改裝符合這台的版本",
+"pattern": true
+},
+{
+"zh": "PyTorch用不到顯示卡",
+"pattern": false
+},
+{
+"zh": "先用處理器跑。請確認顯示卡驅動，或改裝符合這台的版本",
+"pattern": false
+},
+{
+"zh": "ComfyUI起不來，請按「看記錄」看原因",
+"pattern": false
+},
+{
+"zh": "這一版xConsole沒有附ComfyUI套件的固定版本，請先更新xConsole",
+"pattern": false
+},
+{
+"zh": "這台不能裝這個版本",
+"pattern": false
+},
+{
+"zh": "磁碟空間不夠：ComfyUI要下載與解開約{0} GiB，這裡只剩{1} GiB（{2}）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，ComfyUI的資料夾會跟著搬過去",
+"pattern": true
+},
+{
+"zh": "磁碟空間不夠：ComfyUI要下載與解開約",
+"pattern": false
+},
+{
+"zh": "GiB，這裡只剩",
+"pattern": false
+},
+{
+"zh": "請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，ComfyUI的資料夾會跟著搬過去",
+"pattern": false
+},
+{
+"zh": "不認得的動作",
+"pattern": false
+},
+{
 "zh": "路徑不對",
 "pattern": false
 },
@@ -30937,10 +31405,6 @@
 },
 {
 "zh": "磁碟空間不夠：還要下載與安裝約",
-"pattern": false
-},
-{
-"zh": "GiB，這裡只剩",
 "pattern": false
 },
 {
@@ -31381,6 +31845,10 @@
 },
 {
 "zh": "只開放使用者層操作，稽核在",
+"pattern": false
+},
+{
+"zh": "登錄檔暫時讀不到，請稍後再試：",
 "pattern": false
 },
 {
@@ -31840,10 +32308,6 @@
 "pattern": false
 },
 {
-"zh": "驅動",
-"pattern": false
-},
-{
 "zh": "NVIDIA 顯示卡，用 Vulkan 加速",
 "pattern": false
 },
@@ -32126,6 +32590,78 @@
 {
 "zh": "關鍵服務，略過（要動它請單獨操作）",
 "pattern": false
+},
+{
+"zh": "；這個平台沒有對應的套件，先用處理器跑",
+"pattern": false
+},
+{
+"zh": "）沒有PyTorch官方的CUDA版，先用處理器跑",
+"pattern": false
+},
+{
+"zh": "，驅動",
+"pattern": false
+},
+{
+"zh": "，用CUDA 12.6的版本",
+"pattern": false
+},
+{
+"zh": "，找不到這一版的套件說明檔",
+"pattern": false
+},
+{
+"zh": "桌面",
+"pattern": false
+},
+{
+"zh": "ComfyUI的Python環境起不來：",
+"pattern": false
+},
+{
+"zh": "PyTorch用不到顯示卡（",
+"pattern": false
+},
+{
+"zh": "），先用處理器跑。請確認顯示卡驅動，或改裝符合這台的版本",
+"pattern": false
+},
+{
+"zh": "這個資料夾裡沒有{0}；離線安裝要把說明檔和所有分割檔放在同一個資料夾",
+"pattern": true
+},
+{
+"zh": "這個資料夾裡沒有",
+"pattern": false
+},
+{
+"zh": "離線安裝要把說明檔和所有分割檔放在同一個資料夾",
+"pattern": false
+},
+{
+"zh": " GiB，這裡只剩",
+"pattern": false
+},
+{
+"zh": "）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，ComfyUI的資料夾會跟著搬過去",
+"pattern": false
+},
+{
+"zh": "已經在安裝了",
+"pattern": false
+},
+{
+"zh": "沒有在安裝",
+"pattern": false
+},
+{
+"zh": "正在安裝，等它完成或取消",
+"pattern": false
+},
+{
+"zh": "{0}失敗",
+"pattern": true
 },
 {
 "zh": "打不開這個資料夾：{0}",
@@ -32452,10 +32988,6 @@
 "pattern": false
 },
 {
-"zh": " GiB，這裡只剩",
-"pattern": false
-},
-{
 "zh": "）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去",
 "pattern": false
 },
@@ -32533,6 +33065,14 @@
 },
 {
 "zh": "這台沒有編好的推理引擎包",
+"pattern": false
+},
+{
+"zh": "這台的ComfyUI沒有在執行",
+"pattern": false
+},
+{
+"zh": "一次最多送512 MB",
 "pattern": false
 },
 {
@@ -33132,10 +33672,6 @@
 "pattern": false
 },
 {
-"zh": "已經在安裝了",
-"pattern": false
-},
-{
 "zh": "這台正在安裝 {0}，等它裝完再裝",
 "pattern": true
 },
@@ -33229,6 +33765,30 @@
 },
 {
 "zh": " 不是這台可以登記的服務（要是使用者層、還沒登記過的 systemd 服務）",
+"pattern": false
+},
+{
+"zh": "查不到版本",
+"pattern": false
+},
+{
+"zh": "結束碼{0}",
+"pattern": true
+},
+{
+"zh": "{0}的大小或雜湊對不上（檔案不完整或被改過），請重新下載這個檔",
+"pattern": true
+},
+{
+"zh": "的大小或雜湊對不上（檔案不完整或被改過），請重新下載這個檔",
+"pattern": false
+},
+{
+"zh": "；離線安裝要把說明檔和所有分割檔放在同一個資料夾",
+"pattern": false
+},
+{
+"zh": "。沒有網路的機器請把整組離線檔放進同一個資料夾再選它",
 "pattern": false
 },
 {
@@ -33473,6 +34033,10 @@
 },
 {
 "zh": "連不到模型服務",
+"pattern": false
+},
+{
+"zh": "連不到這台的ComfyUI",
 "pattern": false
 },
 {
@@ -33820,6 +34384,10 @@
 "pattern": false
 },
 {
+"zh": "拿不到ComfyUI套件的說明檔：",
+"pattern": false
+},
+{
 "zh": "匯入的檔名不合法：",
 "pattern": false
 },
@@ -33910,6 +34478,10 @@
 {
 "zh": "連不到模型服務：",
 "pattern": false
+},
+{
+"zh": "連不到這台的ComfyUI：{0}",
+"pattern": true
 },
 {
 "zh": "after 要是整數",
@@ -34036,6 +34608,10 @@
 "pattern": false
 },
 {
+"zh": "、運算能力",
+"pattern": false
+},
+{
 "zh": "記憶體不夠：產這一件要約 ",
 "pattern": false
 },
@@ -34069,6 +34645,10 @@
 },
 {
 "zh": "模型服務回",
+"pattern": false
+},
+{
+"zh": "連不到這台的ComfyUI：",
 "pattern": false
 },
 {

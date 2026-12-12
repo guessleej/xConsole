@@ -325,6 +325,30 @@ Stable Diffusion 1.5、LTX-2.3 影片（蒸餾版，文字編碼器是 Google Ge
 實測（.27 AI 395，網頁編譯的 sd-cli master-1030／ROCm）：FLUX.1 schnell Q8_0 1024×1024 四步 53 秒，試算 20.1 GiB、實測最高 20.9 GiB；
 LTX-2.3 蒸餾 Q2_K 512×320、17 格、八步 48 秒（webm，含聲音），試算 19.9 GiB、實測最高 19.3 GiB。
 
+### 內建ComfyUI（離線套件，依顯示卡分版）
+
+畫圖、影片頁切到「ComfyUI」，第一步「內建ComfyUI」選一台機器按「一鍵安裝」。ComfyUI、Python、PyTorch與所有相依套件包成一份離線套件，
+不在那台另外抓任何套件；下載在背景跑、可接續可取消，沒有網路的機器把整組檔放進同一個資料夾從資料夾裝。
+
+| 版本 | 給誰 |
+|---|---|
+| `windows-x64-nvidia`、`linux-x64-nvidia`、`linux-arm64-nvidia` | NVIDIA，CUDA 13（驅動580以上、RTX 20系列以後；DGX Spark用arm64） |
+| `windows-x64-nvidia-cu126`、`linux-x64-nvidia-cu126` | NVIDIA較舊的卡（Pascal）或驅動560～579 |
+| `linux-x64-amd` | AMD，ROCm 7.2 |
+| `windows-x64-intel`、`linux-x64-intel` | Intel Arc與Core Ultra內建顯示卡（XPU） |
+| `windows-x64-cpu`、`linux-x64-cpu`、`linux-arm64-cpu` | 沒有能加速的顯示卡，也是Windows上的AMD與Jetson Orin的建議版本 |
+| `macos-arm64` | Apple晶片（Metal） |
+
+- **版本與來源固定**：`scripts/comfy_bundle.json`固定ComfyUI與GGUF自訂節點的commit、Python（python-build-standalone）的檔案雜湊、
+  torch／torchvision／torchaudio三件的版本與索引。`.github/workflows/comfyui.yml`在.50用uv依目標平台挑預先編好的套件建置
+  （`scripts/comfy_bundle.py build <版本>`），切成1900 MiB以內的分割檔附到`engines-comfyui-<ComfyUI版本>-t<PyTorch版本>`預先發行版，
+  最後產生套件說明檔`xconsole-comfyui-manifest.json`；它的sha256寫進`agent/engines.json`的`comfyui`段，代理只裝跟這份一致的套件。
+- **在機器上**：放在模型存放區同一層的`comfyui/`，程式（`app/<雜湊>`）與資料（`data/`：models、input、output）分開，換版只換程式。
+  ComfyUI只聽`127.0.0.1`、以`--offline`啟動；主控台在同一台直接連，在別台經那台代理的`/comfyui/`轉送（代理權杖＋HTTPS，含WebSocket）。
+  xConsole下載的畫圖模型（`sd/`）也列進ComfyUI的模型選單。
+- **授權**：ComfyUI是GPL-3.0，預先發行版的說明寫明授權與原始碼位置，套件保留原授權檔；xConsole不修改ComfyUI。
+- 測試：`agent/test_comfy_bundle.py`（假套件走完安裝、轉送、WebSocket、換版、解除安裝；挑版本、解壓縮擋路徑跳脫）。
+
 ### 網頁對話、助理、執行設定、匯入與搜尋
 
 | 功能 | 在哪 | 做法 |
@@ -451,6 +475,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `agent/test_platform.py` | Linux／macOS／Windows | 32 | 硬體讀數、代理自己看管模型服務（帶起來、掛了重開、停掉、代理重開後認回、起不來停在失敗） |
 | `test/e2e_install.py` | 裝好的機器 | 16 | 經網頁 API 走完：登入 → 確認架構 → 推薦 → 裝推理引擎 → 下載模型 → 換上 → 問一句話 → 停掉 |
 | `agent/test_engine_pins.py` | 任何機器 | 37 | 推理引擎固定版本：隨附清單每一種都齊、格式檢查擋得住的、線上與隨附的取用順序、Windows顯示卡與驅動的退版順序、清單沒有時改用官方最新版、兩個下載來源（備份不在或內容不對改官方）、Linux編譯釘版本 |
+| `agent/test_comfy_bundle.py` | 任何機器 | 57 | 內建ComfyUI：固定版本清單、依顯示卡挑版本、說明檔雜湊、解壓縮擋路徑跳脫與硬連結、從資料夾安裝、起服務、代理轉送（一般請求、本文、WebSocket、權杖）、換版留模型、解除安裝 |
 | `console/test_sd.py` | 任何機器 | 69 | 畫圖與影片：挑檔與量化、元件跟著主體、三種記憶體架構的准入與`--max-vram`、中國來源（含文字編碼器與VAE）、`sd-cli`參數、進度解析、共用檔刪除、看門狗中止、啟動失敗不卡住、macOS／Windows預編譯版挑檔 |
 | `agent/test_platform.py` 裡的匯入、搜尋、思考模式 | 三個系統 | 12 | 分塊、續傳位置、同名不覆蓋、不是 GGUF 刪掉、路徑穿越；搜尋字元；新舊版思考模式旗標 |
 | `console/test_recommend.py` | 任何機器 | 77 | 推薦：容量、等級、速度、挑量化、與代理同一條公式（KV、自動分層層數、資料夾名）、GGUF 張量剖析、中國來源標示、推薦清單增改刪 |

@@ -47,7 +47,8 @@ function comfyStatusLine(st) {
   if (!st.configured) { d.appendChild(el("span", "chip", "還沒串接ComfyUI")); return d; }
   d.appendChild(el("span", "chip " + (st.online ? "ok" : "bad"), st.online ? "已連線" : "連不上"));
   if (st.version) d.appendChild(el("span", null, `ComfyUI ${st.version}`));
-  if (st.url) d.appendChild(el("span", "mono", st.url));
+  if (st.bundled) d.appendChild(el("span", null, `內建ComfyUI・${(S.fleet?.nodes || []).find((n) => n.id === st.bundled)?.name || st.bundled}`));
+  else if (st.url) d.appendChild(el("span", "mono", st.url));
   const dev = (st.devices || [])[0];
   if (dev?.name) d.appendChild(el("span", "muted", dev.name + (dev.vram_gib ? `・${fmt(dev.vram_gib)} GiB` : "")));
   if (!st.online && st.error) d.appendChild(el("span", "bad-t", st.error));
@@ -56,7 +57,7 @@ function comfyStatusLine(st) {
 
 function comfySteps(st, kind, paint) {
   const steps = [
-    { t: "連上ComfyUI", why: "填ComfyUI的網址（或讓系統找本機的），存起來會先驗證對方真的是ComfyUI", done: !!st.online,
+    { t: "連上ComfyUI", why: "裝系統內建的ComfyUI（一鍵、離線套件），或填另外裝好的ComfyUI網址", done: !!st.online,
       go: ["去設定", () => paint("conn")] },
     { t: "指定ComfyUI資料夾", why: "選了才看得到它有哪些模型，缺模型時也會講清楚要放進哪個資料夾", done: !!st.folder, optional: true,
       go: ["去指定", () => paint("conn")] },
@@ -77,7 +78,7 @@ function comfySteps(st, kind, paint) {
 /* ---------------------------------------------------------------- 1 連線與資料夾 */
 
 function comfyConn(body, st, reload) {
-  const c = card("連線", "ComfyUI可以在這台，也可以在別台；在別台要用 --listen 啟動");
+  const c = card("另外裝好的ComfyUI", "ComfyUI可以在這台，也可以在別台；在別台要用 --listen 啟動");
   c.classList.add("rv");
   const fUrl = textInput(st.url || "", "例：http://127.0.0.1:8188");
   const fKey = el("input");
@@ -150,21 +151,200 @@ function comfyConn(body, st, reload) {
     } });
   const acts = el("div", "slot-actions");
   acts.append(find, el("span", "spacer"), disconnect, test, save);
-  if (!st.online) {
-    const intro = el("div", "note");
-    intro.appendChild(el("p", null, "ComfyUI是另外一套程式，xConsole不會幫你安裝，也不會幫你啟動：先到官網裝好ComfyUI並把它打開，再回來按「找本機的ComfyUI」。"
-      + "在xConsole「下載畫圖模型」下載的模型是給內建引擎用的，ComfyUI看不到；不想另外裝ComfyUI，直接切回「內建引擎」就能畫。"));
-    const a = el("a", "btn sm", "ComfyUI官網下載");
-    a.href = "https://www.comfy.org/download";
-    a.target = "_blank";
-    a.rel = "noopener";
-    intro.appendChild(a);
-    c.appendChild(intro);
-  }
   c.append(fieldBox("網址", fUrl, "ComfyUI預設是 8188 埠；ComfyUI桌面版是 8000。網際網路上的ComfyUI一律用https"),
     found, fieldBox("金鑰", fKey, "只放在 Authorization 標頭送出，不會出現在網址；存的時候加密"), clearKey, caBox, err, result, acts);
-  body.appendChild(c);
-  body.appendChild(comfyFolder(st, reload));
+  body.appendChild(comfyBundle(st, reload));
+  // 已經在用內建的：另外裝的ComfyUI與資料夾收起來（內建的資料夾自動設好）
+  const other = el("details", "comfy-other");
+  other.appendChild(el("summary", null, "改連另外裝好的ComfyUI"));
+  other.append(c, comfyFolder(st, reload));
+  other.open = !!st.url;
+  body.appendChild(other);
+}
+
+/* ---- 內建ComfyUI：ComfyUI、Python、PyTorch與所有套件包成一份離線套件，依顯示卡分版；
+   下載在背景跑（可以關掉頁面、可以取消、重按接著下載），沒有網路的機器從資料夾裝。 */
+const COMFY_PHASE = { start: "準備中", download: "下載套件", verify: "核對檔案", extract: "解開套件", check: "檢查顯示卡", ready: "啟動ComfyUI", done: "裝好了" };
+const COMFY_SERVICE = { active: "執行中", activating: "啟動中", inactive: "已停止", failed: "啟動失敗", deactivating: "停止中" };
+
+function comfyBundle(st, reload) {
+  const c = card("內建ComfyUI", "不用另外安裝：ComfyUI、Python、PyTorch與所有相依套件都包在云碩的離線套件裡，依這台的顯示卡挑對應版本");
+  c.classList.add("rv");
+  const nodes = (S.fleet?.nodes || []).filter((n) => n.online && !n.managed);
+  if (!nodes.length) { c.appendChild(el("p", "note warn", "沒有連得上的機器。")); return c; }
+  const fNode = selectInput(nodes.map((n) => [n.id, n.name]), st.bundled || nodes[0].id);
+  const inner = el("div");
+  c.append(fieldBox("裝在哪台", fNode, "ComfyUI要裝在有顯示卡、跑模型的那台；在別台時主控台經那台的代理連進去（加密、要權杖）"), inner);
+  let timer = null;
+  const draw = async () => {
+    clearTimeout(timer);
+    loading(inner);
+    let b;
+    try { b = await api(`/api/node/${fNode.value}/comfy/bundle`); } catch (ex) { inner.textContent = ""; errNote(inner, ex.message); return; }
+    if (!inner.isConnected) return;
+    inner.textContent = "";
+    comfyBundleBody(inner, b, fNode.value, st, reload, draw, (t) => { timer = t; });
+  };
+  fNode.onchange = draw;
+  draw();
+  return c;
+}
+
+function comfyBundleBody(inner, b, nid, st, reload, redraw, setTimer) {
+  const job = b.job && b.job.state !== "done" ? b.job : null;
+  const using = st.bundled === nid;
+  if (!b.supported) { inner.appendChild(el("p", "note warn", b.pick_why)); return; }
+  if (!b.pin) { inner.appendChild(el("p", "note warn", "這一版xConsole沒有附ComfyUI套件的版本資訊，請先更新xConsole。")); return; }
+  const inst = b.installed;
+  if (inst) {
+    const line = el("div", "comfy-status small");
+    const svc = el("span", "chip " + (b.service === "active" ? "ok" : b.service === "failed" ? "bad" : ""), COMFY_SERVICE[b.service] || b.service || "");
+    line.append(svc, el("span", null, `ComfyUI ${inst.comfyui}・PyTorch ${inst.torch}`),
+      el("span", "muted", inst.device === "cpu" ? "只用處理器" : `${inst.device_name || inst.device}`),
+      el("span", "muted", comfyTargetLabel(b, inst.target)));
+    if (using) line.appendChild(el("span", "chip ok", "主控台正在用這台"));
+    inner.appendChild(line);
+    if (inst.device === "cpu" && !String(inst.target).endsWith("-cpu")) {
+      inner.appendChild(el("p", "note warn", "PyTorch用不到這台的顯示卡，現在只用處理器跑（很慢）。請確認顯示卡驅動，或在下面換成符合這台的版本重裝。"));
+    }
+    inner.appendChild(el("p", "assume", `模型放在${inst.models}（checkpoints、diffusion_models、vae、loras…各自的子資料夾）；產出與上傳的圖片也在${inst.data}，換版、重裝都不會動到。`));
+    const acts = el("div", "slot-actions");
+    const run = b.service === "active";
+    const bStart = el("button", "btn " + (run ? "" : "primary"), run ? "重新啟動" : "啟動");
+    const bStop = el("button", "btn", "停止");
+    bStop.hidden = !run;
+    const auto = el("label", "small");
+    const ck = el("input");
+    ck.type = "checkbox";
+    ck.checked = !!b.enabled;
+    auto.append(ck, document.createTextNode(" 開機時自動啟動"));
+    const bUse = el("button", "btn primary", "主控台改用這台的ComfyUI");
+    bUse.hidden = using;
+    const bLog = el("button", "btn sm", "看記錄");
+    const bDel = el("button", "btn danger sm", "解除安裝");
+    const ctl = async (action, extra = {}) => {
+      try { await api(`/api/node/${nid}/comfy/bundle/ctl`, { method: "POST", body: { action, ...extra } }); } catch (ex) { toast(ex.message, "bad"); return false; }
+      return true;
+    };
+    bStart.onclick = async () => { bStart.disabled = true; if (await ctl(run ? "restart" : "start")) { toast("ComfyUI啟動中，第一次要載入約半分鐘"); setTimeout(() => reload("conn"), 8000); } bStart.disabled = false; };
+    bStop.onclick = async () => { if (await ctl("stop")) reload("conn"); };
+    ck.onchange = async (e) => {
+      const on = e.target.checked;
+      if (!(await ctl(on ? "enable" : "disable"))) e.target.checked = !on;
+    };
+    bUse.onclick = async () => {
+      bUse.disabled = true;
+      try { await api("/api/comfy/bundle/use", { method: "POST", body: { node: nid } }); } catch (ex) { toast(ex.message, "bad"); bUse.disabled = false; return; }
+      toast("主控台已改用內建的ComfyUI", "ok");
+      reload("conn");
+    };
+    const logBox = el("pre", "log build-log");
+    logBox.hidden = true;
+    bLog.onclick = async () => {
+      if (!logBox.hidden) { logBox.hidden = true; return; }
+      try { logBox.textContent = (await api(`/api/node/${nid}/comfy/bundle/log`)).lines.join("\n") || "（還沒有記錄）"; } catch (ex) { logBox.textContent = ex.message; }
+      logBox.hidden = false;
+    };
+    bDel.onclick = () => {
+      const purge = el("input");
+      purge.type = "checkbox";
+      const lb = el("label", "small");
+      lb.append(purge, document.createTextNode(" 連模型、上傳與產出的檔案一起刪掉（不能復原）"));
+      const bodyNode = el("div");
+      bodyNode.append(el("p", null, "停止並移除ComfyUI程式與執行環境。模型與產出預設留著，之後重裝會接著用。"), lb);
+      modal({ title: "解除安裝內建ComfyUI", danger: true, confirmText: "解除安裝", bodyNode, hasInput: true,
+        onConfirm: async () => { if (await ctl("uninstall", { purge: purge.checked })) reload("conn"); } });
+    };
+    acts.append(bStart, bStop, auto, el("span", "spacer"), bLog, bDel, bUse);
+    inner.append(acts, logBox);
+  }
+  // 安裝（或換版）：選版本與來源
+  const box = el("div", inst ? "comfy-reinstall" : "");
+  const choices = b.choices || [];
+  const fT = selectInput(choices.map((x) => [x.target, `${x.label}・下載${fmt(x.gib)} GiB`]), job?.target || inst?.target || b.pick);
+  const why = el("div", "assume", b.pick ? `建議：${comfyTargetLabel(b, b.pick)}（${b.pick_why}）` : b.pick_why);
+  const src = selectInput([["net", "從網路下載（在背景下載，可以關掉這頁）"], ["local", "從這台的資料夾安裝（沒有網路的機器）"]], b.local.length ? "local" : "net");
+  const fDir = textInput(b.local[0] || "", "放著離線套件的資料夾");
+  const dirBox = fieldBox("離線套件的資料夾", fDir,
+    "把xconsole-comfyui-manifest.json和這個版本的所有.tar.xz.001、.002…放在同一個資料夾。" + (b.local.length ? `這台找到：${b.local.join("、")}` : ""));
+  const need = el("div", "assume");
+  const sync = () => {
+    dirBox.hidden = src.value !== "local";
+    const x = choices.find((y) => y.target === fT.value);
+    need.textContent = x ? `下載${fmt(x.gib)} GiB、解開後約${fmt(x.unpacked_gib)} GiB；${b.home}還剩${fmt(b.free_gib)} GiB。` : "";
+    need.className = x && b.free_gib !== null && x.gib + x.unpacked_gib + 2 > b.free_gib ? "assume bad-t" : "assume";
+  };
+  fT.onchange = src.onchange = sync;
+  if (b.manifest_error && !choices.length) box.appendChild(el("p", "note warn", `拿不到套件清單：${b.manifest_error}。沒有網路的機器請選「從這台的資料夾安裝」。`));
+  if (choices.length) box.appendChild(fieldBox(inst ? "換版本或重裝" : "版本", fT, null));
+  box.append(why, fieldBox("來源", src, null), dirBox, need);
+  const prog = el("div", "dl");
+  const head = el("div", "small");
+  const bar = el("div", "bar");
+  const seg = el("div", "seg");
+  bar.appendChild(seg);
+  const meta = el("div", "small muted");
+  prog.append(head, bar, meta);
+  const go = el("button", "btn " + (inst ? "" : "primary"), inst ? "重新安裝" : "一鍵安裝");
+  const stop = el("button", "btn", "取消");
+  const acts = el("div", "slot-actions");
+  acts.append(go, stop, el("span", "spacer"));
+  box.append(acts, prog);
+  if (inst) {
+    const more = el("details");
+    more.appendChild(el("summary", "small", "換版本或重新安裝"));
+    more.appendChild(box);
+    more.open = !!job;
+    inner.appendChild(more);
+  } else inner.appendChild(box);
+  sync();
+  const paint = (j) => {
+    const running = j && j.state === "running";
+    go.hidden = running;
+    stop.hidden = !running;
+    fT.disabled = src.disabled = fDir.disabled = running;
+    prog.hidden = !j;
+    if (!j) return;
+    const pct = j.total_bytes ? Math.min(100, (j.done_bytes / j.total_bytes) * 100) : 0;
+    seg.style.width = `${pct.toFixed(1)}%`;
+    head.textContent = j.state === "failed" ? `安裝失敗：${j.error}` : j.state === "cancelled" ? "已取消；再按一次會接著下載"
+      : (COMFY_PHASE[j.phase] || j.phase) + (j.file && j.files > 1 ? `：第${Math.min(j.files_done + 1, j.files)}／${j.files}個檔` : "");
+    head.className = j.state === "failed" ? "small bad-t" : "small";
+    meta.textContent = [`${fmt(j.done_bytes / 1073741824)}／${fmt(j.total_bytes / 1073741824)} GiB`,
+      running && j.speed ? fmtSpeed(j.speed) : null, running ? etaText(j.eta) : null, ...(j.warnings || [])].filter(Boolean).join("・");
+  };
+  const poll = async () => {
+    if (!inner.isConnected) return;
+    let s;
+    try { s = await api(`/api/node/${nid}/comfy/bundle`); } catch (ex) { meta.textContent = `讀不到進度：${ex.message}`; setTimer(setTimeout(poll, 4000)); return; }
+    if (!inner.isConnected) return;
+    paint(s.job);
+    if (s.job && s.job.state === "running") { setTimer(setTimeout(poll, 2000)); return; }
+    if (s.job && s.job.state === "done") {
+      toast("ComfyUI裝好了", "ok");
+      if (!st.configured || st.bundled === nid) {
+        try { await api("/api/comfy/bundle/use", { method: "POST", body: { node: nid } }); } catch (ex) { toast(ex.message, "bad"); }
+      }
+      reload("conn");
+    }
+  };
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      await api(`/api/node/${nid}/comfy/bundle/install`, { method: "POST",
+        body: { target: fT.value || "auto", ...(src.value === "local" ? { local: fDir.value.trim() } : {}) } });
+      poll();
+    } catch (ex) { toast(ex.message, "bad"); } finally { go.disabled = false; }
+  };
+  stop.onclick = async () => {
+    try { await api(`/api/node/${nid}/comfy/bundle/cancel`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); }
+  };
+  paint(job);
+  if (job && job.state === "running") poll();
+}
+
+function comfyTargetLabel(b, t) {
+  return (b.choices || []).find((x) => x.target === t)?.label || (t === b.pick && b.pick_label) || t;
 }
 
 function comfyFolder(st, reload) {
