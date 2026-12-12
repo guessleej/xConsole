@@ -41,6 +41,12 @@ def sha256(path):
 
 
 def fetch(url, dest, size=None, want=None):
+    """有固定雜湊的檔放進 COMFY_DL_CACHE 重複用；快取裡的檔一樣重新核對。"""
+    cache = os.environ.get("COMFY_DL_CACHE")
+    keep = os.path.join(cache, want) if cache and want else None
+    if keep and os.path.isfile(keep) and sha256(keep) == want:
+        shutil.copyfile(keep, dest)
+        return want
     req = urllib.request.Request(url, headers={"User-Agent": "xconsole-ci"})
     for i in range(3):
         try:
@@ -56,6 +62,10 @@ def fetch(url, dest, size=None, want=None):
     got = sha256(dest)
     if want and got != want:
         raise SystemExit(f"{os.path.basename(dest)} 雜湊不對：{got}")
+    if keep:
+        os.makedirs(cache, exist_ok=True)
+        shutil.copyfile(dest, keep + ".part")
+        os.replace(keep + ".part", keep)
     return got
 
 
@@ -96,7 +106,7 @@ def build(target, out):
     tag = f"+{t['index']}" if t["index"] else ""
     want = [f"{k}=={p[k]}{tag}" for k in ("torch", "torchvision", "torchaudio")]
     cmd = ["uv", "pip", "install", "--no-config", "--target", site_packages(os.path.join(top, "python"), target),
-           "--python-platform", t["platform"], "--python-version", "3.12", "--only-binary", ":all:", "--no-cache",
+           "--python-platform", t["platform"], "--python-version", "3.12", "--only-binary", ":all:", "--link-mode", "copy",
            "--index-url", "https://pypi.org/simple"]
     if t["index"]:
         cmd += ["--extra-index-url", TORCH_INDEX + t["index"], "--index-strategy", "unsafe-best-match"]
