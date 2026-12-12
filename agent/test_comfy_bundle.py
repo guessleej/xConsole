@@ -308,6 +308,94 @@ code, out = A.comfy_install({"target": TARGET, "local": tmp})
 case("離線資料夾的說明檔跟固定版本不符→擋", (code, "不一致" in out.get("error", "")), (502, True))
 PIN.update(manifest={"size": len(mb2), "sha256": hashlib.sha256(mb2).hexdigest()})
 
+# ---- 學生自己的電腦（經本機使用者通道）：只看得到狀態、記錄與模型清單，安裝與啟動要老師在學校的主控台做
+case("使用者通道：看得到ComfyUI狀態、記錄、模型清單",
+     all(A.USER_GET.fullmatch(x) for x in ("/comfy/bundle", "/comfy/bundle/log", "/comfy/bundle/models")))
+case("使用者通道：不能安裝、下載入門模型、啟動停止、取消",
+     not any(A.USER_POST.fullmatch(x) for x in ("/comfy/bundle/install", "/comfy/bundle/starter", "/comfy/bundle/ctl",
+                                                 "/comfy/bundle/cancel", "/comfy/scan")))
+code, body = raw("GET", "/comfy/bundle/models")
+got = json.loads(body)
+case("內建ComfyUI的模型清單（不必能瀏覽資料夾）", (code, any("mine.safetensors" in json.dumps(x) for x in got["folders"]["checkpoints"])), (200, True))
+
+# ---- 教學入門模型與內部鏡像：假的Hugging Face、假的主控台鏡像、假的GitHub
+from http.server import BaseHTTPRequestHandler  # noqa: E402
+STARTER = os.urandom(300_000)
+PART = os.urandom(120_000)
+MIRROR_MODE = {"mode": "pending", "hits": 0}
+
+
+class Fake(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _bytes(self, data):
+        rng = self.headers.get("Range")
+        start = int(rng[6:-1]) if rng else 0
+        self.send_response(206 if start else 200)
+        self.send_header("Content-Length", str(len(data) - start))
+        self.end_headers()
+        self.wfile.write(data[start:])
+
+    def do_GET(self):  # noqa: N802
+        if self.path == f"/hf/{A.COMFY_STARTER['repo']}/resolve/main/{A.COMFY_STARTER['file']}":
+            return self._bytes(STARTER)
+        if self.path.startswith("/mirror/comfyui/"):
+            MIRROR_MODE["hits"] += 1
+            if self.headers.get("Authorization") != f"Bearer {A.TOKEN}":
+                self.send_response(401)
+                self.end_headers()
+                return
+            if MIRROR_MODE["mode"] == "pending" and MIRROR_MODE["hits"] == 1:
+                b = json.dumps({"error": "內部鏡像正在下載", "mirror_pending": True}).encode()
+                self.send_response(503)
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+                return
+            if MIRROR_MODE["mode"] == "missing":
+                self.send_response(404)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            return self._bytes(PART)
+        if self.path.startswith("/gh/"):
+            return self._bytes(PART)
+        self.send_response(404)
+        self.end_headers()
+
+
+fake = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+threading.Thread(target=fake.serve_forever, daemon=True).start()
+FB = f"http://127.0.0.1:{fake.server_address[1]}"
+A.COMFY_STARTER.update(size=len(STARTER), sha256=hashlib.sha256(STARTER).hexdigest())
+_hf = A.hf_base
+A.hf_base = lambda: FB + "/hf"
+code, _ = A.comfy_starter()
+j = wait_job()
+case("入門模型：下載、核對雜湊後放進checkpoints", (code, j["state"], j.get("kind")), (200, "done", "starter"))
+case("入門模型：狀態顯示已下載", A.comfy_status()[1]["starter"]["have"])
+case("入門模型：已經有就不再下載", A.comfy_starter()[1].get("have"))
+A.hf_base = _hf
+
+A.COMFY_MIRROR_WAIT = 1
+_mb, _url = A.mirror_base, A.comfy_url
+A.mirror_base = lambda: FB + "/mirror"
+A.GROUP_MIRROR["base"] = FB + "/mirror"
+A.comfy_url = lambda p, name: f"{FB}/gh/{name}"
+f = {"name": "xconsole-comfyui-v0-test.tar.xz.001", "size": len(PART), "sha256": hashlib.sha256(PART).hexdigest()}
+job = {"_cancel": False, "done_bytes": 0, "total_bytes": len(PART), "_speed": [], "phase": "download", "warnings": []}
+dest = os.path.join(tempfile.mkdtemp(), f["name"])
+A.comfy_fetch_part(job, {"release": "engines-comfyui-test"}, f, dest)
+case("內部鏡像還在下載：等一下再拿，拿到後雜湊相符", (MIRROR_MODE["hits"] >= 2, os.path.getsize(dest)), (True, len(PART)))
+os.remove(dest)
+MIRROR_MODE.update(mode="missing", hits=0)
+A.comfy_fetch_part(job, {"release": "engines-comfyui-test"}, f, dest)
+case("主控台沒有這一版：自己去GitHub拿", (MIRROR_MODE["hits"], os.path.getsize(dest)), (1, len(PART)))
+A.mirror_base, A.comfy_url = _mb, _url
+A.GROUP_MIRROR["base"] = ""
+fake.shutdown()
+
 # ---- 解除安裝：預設留模型
 code, _ = A.comfy_ctl({"action": "uninstall"})
 case("解除安裝：成功", code, 200)

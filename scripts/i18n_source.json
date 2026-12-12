@@ -5924,6 +5924,30 @@
 "pattern": true
 },
 {
+"zh": "ComfyUI離線套件（主控台下載一次、教室的機器直接拿）",
+"pattern": false
+},
+{
+"zh": "{0}個檔",
+"pattern": true
+},
+{
+"zh": "刪除ComfyUI套件 {0}",
+"pattern": true
+},
+{
+"zh": "刪除ComfyUI套件",
+"pattern": false
+},
+{
+"zh": "刪掉主控台上這一版的套件；已經裝好的機器不受影響，還沒裝的機器會改從網路下載。",
+"pattern": false
+},
+{
+"zh": "已刪除",
+"pattern": false
+},
+{
 "zh": "推理引擎（同機型編一次、其他台直接拿）",
 "pattern": false
 },
@@ -5949,10 +5973,6 @@
 },
 {
 "zh": "刪掉主控台上這一包；已經裝好的機器不受影響。同機型還沒裝的機器，會改由其中一台重新編一次。",
-"pattern": false
-},
-{
-"zh": "已刪除",
 "pattern": false
 },
 {
@@ -14544,7 +14564,7 @@
 "pattern": false
 },
 {
-"zh": "下載套件",
+"zh": "等主控台準備",
 "pattern": false
 },
 {
@@ -14593,6 +14613,10 @@
 },
 {
 "zh": "這一版xConsole沒有附ComfyUI套件的版本資訊，請先更新xConsole。",
+"pattern": false
+},
+{
+"zh": "這台由學校統一管理：ComfyUI由老師在學校的主控台替全班安裝，裝好後這裡就會出現「開啟ComfyUI編輯器」。",
 "pattern": false
 },
 {
@@ -14661,6 +14685,10 @@
 },
 {
 "zh": "解除安裝內建ComfyUI",
+"pattern": false
+},
+{
+"zh": "這台由學校統一管理：啟動、停止、換版由老師處理",
 "pattern": false
 },
 {
@@ -14736,11 +14764,7 @@
 "pattern": false
 },
 {
-"zh": "安裝失敗：{0}",
-"pattern": true
-},
-{
-"zh": "安裝失敗",
+"zh": "下載入門模型",
 "pattern": false
 },
 {
@@ -14760,7 +14784,59 @@
 "pattern": false
 },
 {
+"zh": "入門模型下載好了，打開ComfyUI編輯器就能直接產圖",
+"pattern": false
+},
+{
 "zh": "ComfyUI裝好了",
+"pattern": false
+},
+{
+"zh": "開啟ComfyUI編輯器",
+"pattern": false
+},
+{
+"zh": "在ComfyUI裡拉節點、接線、改參數；左側「範本」有文生圖、圖生圖、放大等內建範例",
+"pattern": false
+},
+{
+"zh": "ComfyUI啟動後，這裡會出現「開啟ComfyUI編輯器」",
+"pattern": false
+},
+{
+"zh": "ComfyUI編輯器只開在那台電腦上：請在那台打開xConsole，或用瀏覽器開http://127.0.0.1:{0}",
+"pattern": true
+},
+{
+"zh": "ComfyUI編輯器只開在那台電腦上：請在那台打開xConsole，或用瀏覽器開http://127.0.0.1:",
+"pattern": false
+},
+{
+"zh": "入門模型：{0}已下載",
+"pattern": true
+},
+{
+"zh": "入門模型",
+"pattern": false
+},
+{
+"zh": "入門模型（{0}）還沒下載，請老師在學校的主控台替全班下載",
+"pattern": true
+},
+{
+"zh": "還沒下載，請老師在學校的主控台替全班下載",
+"pattern": false
+},
+{
+"zh": "下載教學入門模型（{0}，{1} GiB）",
+"pattern": true
+},
+{
+"zh": "下載教學入門模型",
+"pattern": false
+},
+{
+"zh": "ComfyUI的預設工作流與內建文生圖範本用的就是這顆，下載後學生打開編輯器就能直接按「執行」",
 "pattern": false
 },
 {
@@ -15053,6 +15129,82 @@
 },
 {
 "zh": "這個工作流已經被刪掉了",
+"pattern": false
+},
+{
+"zh": "全班一起裝",
+"pattern": false
+},
+{
+"zh": "一次替整個群組（一間教室）安裝ComfyUI、下載入門模型、啟動或停止；每台依自己的顯示卡自動挑版本",
+"pattern": false
+},
+{
+"zh": "連不上：{0}",
+"pattern": true
+},
+{
+"zh": "未安裝",
+"pattern": false
+},
+{
+"zh": "・只用處理器",
+"pattern": false
+},
+{
+"zh": "{0}台中{1}台已裝好",
+"pattern": true
+},
+{
+"zh": "台中",
+"pattern": false
+},
+{
+"zh": "台已裝好",
+"pattern": false
+},
+{
+"zh": "；有機器正在處理，這張表每5秒自動更新",
+"pattern": false
+},
+{
+"zh": "請至少勾一台",
+"pattern": false
+},
+{
+"zh": "{0}台{1}；{2}",
+"pattern": true
+},
+{
+"zh": "{0}台{1}",
+"pattern": true
+},
+{
+"zh": "一鍵安裝到勾選的機器",
+"pattern": false
+},
+{
+"zh": "先把套件下載到主控台",
+"pattern": false
+},
+{
+"zh": "開始下載入門模型",
+"pattern": false
+},
+{
+"zh": "主控台開始下載{0}個檔；在群組設定勾「內部鏡像」後，教室的機器會跟主控台拿",
+"pattern": true
+},
+{
+"zh": "主控台開始下載",
+"pattern": false
+},
+{
+"zh": "個檔；在群組設定勾「內部鏡像」後，教室的機器會跟主控台拿",
+"pattern": false
+},
+{
+"zh": "全班同時從網路下載會佔滿學校的對外頻寬：先按「先把套件下載到主控台」，並在群組設定的「模型可以從哪裡取得」勾「內部鏡像」，套件就只由主控台下載一次，教室的機器改跟主控台拿（雜湊照樣核對）。",
 "pattern": false
 },
 {
@@ -21080,6 +21232,14 @@
 "pattern": false
 },
 {
+"zh": "不認得的動作",
+"pattern": false
+},
+{
+"zh": "請至少選一台機器",
+"pattern": false
+},
+{
 "zh": "沒有這則對話",
 "pattern": false
 },
@@ -21257,6 +21417,10 @@
 },
 {
 "zh": "寄件人要是 email",
+"pattern": false
+},
+{
+"zh": "這一版主控台沒有附ComfyUI套件的固定版本",
 "pattern": false
 },
 {
@@ -21549,6 +21713,10 @@
 },
 {
 "zh": " 碼",
+"pattern": false
+},
+{
+"zh": "請至少選一個版本",
 "pattern": false
 },
 {
@@ -27352,6 +27520,22 @@
 "pattern": false
 },
 {
+"zh": "內部鏡像正在下載ComfyUI套件{0}（{1}%），稍後再試",
+"pattern": true
+},
+{
+"zh": "內部鏡像正在下載ComfyUI套件",
+"pattern": false
+},
+{
+"zh": "套件說明檔裡沒有{0}",
+"pattern": true
+},
+{
+"zh": "套件說明檔裡沒有",
+"pattern": false
+},
+{
 "zh": "檔名不合法",
 "pattern": false
 },
@@ -27373,6 +27557,22 @@
 },
 {
 "zh": "內部鏡像正在從 Hugging Face 下載 ",
+"pattern": false
+},
+{
+"zh": "套件版本不合法",
+"pattern": false
+},
+{
+"zh": "主控台這一版沒有這個ComfyUI套件版本",
+"pattern": false
+},
+{
+"zh": "內部鏡像下載{0}沒成功（{1}），已重新排隊",
+"pattern": true
+},
+{
+"zh": "沒成功",
 "pattern": false
 },
 {
@@ -27424,6 +27624,18 @@
 "pattern": false
 },
 {
+"zh": "沒成功（",
+"pattern": false
+},
+{
+"zh": "SHA-256跟云碩固定的不同，已刪除，會重新下載",
+"pattern": false
+},
+{
+"zh": "這個套件還在下載，等下載完再刪",
+"pattern": false
+},
+{
 "zh": "這個模型還在下載，等下載完再刪",
 "pattern": false
 },
@@ -27445,6 +27657,10 @@
 },
 {
 "zh": "SHA-256 跟 Hugging Face 公布的不同，已刪除，會重新下載",
+"pattern": false
+},
+{
+"zh": "拿不到套件說明檔",
 "pattern": false
 },
 {
@@ -30924,18 +31140,6 @@
 "pattern": false
 },
 {
-"zh": "下載站回{0}，找不到這一版的套件說明檔",
-"pattern": true
-},
-{
-"zh": "下載站回",
-"pattern": false
-},
-{
-"zh": "找不到這一版的套件說明檔",
-"pattern": false
-},
-{
 "zh": "PyTorch用不到顯示卡（{0}），先用處理器跑。請確認顯示卡驅動，或改裝符合這台的版本",
 "pattern": true
 },
@@ -30976,7 +31180,15 @@
 "pattern": false
 },
 {
-"zh": "不認得的動作",
+"zh": "先裝好ComfyUI",
+"pattern": false
+},
+{
+"zh": "磁碟空間不夠：入門模型要約{0} GiB",
+"pattern": true
+},
+{
+"zh": "磁碟空間不夠：入門模型要約",
 "pattern": false
 },
 {
@@ -32608,7 +32820,15 @@
 "pattern": false
 },
 {
-"zh": "，找不到這一版的套件說明檔",
+"zh": "下載站回{0}，找不到這一版的套件說明檔",
+"pattern": true
+},
+{
+"zh": "下載站回",
+"pattern": false
+},
+{
+"zh": "找不到這一版的套件說明檔",
 "pattern": false
 },
 {
@@ -32649,6 +32869,10 @@
 },
 {
 "zh": "已經在安裝了",
+"pattern": false
+},
+{
+"zh": "正在安裝或下載中，等它做完",
 "pattern": false
 },
 {
@@ -33769,6 +33993,10 @@
 },
 {
 "zh": "查不到版本",
+"pattern": false
+},
+{
+"zh": "，找不到這一版的套件說明檔",
 "pattern": false
 },
 {

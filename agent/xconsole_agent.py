@@ -9218,8 +9218,9 @@ def comfy_browse(path=""):
                        comfy_roots(), [d for d in data_bases() if os.path.isdir(d)])
 
 
-def comfy_scan(path):
-    full = in_browse_roots(str(path or ""), comfy_roots()) if "\x00" not in str(path or "") else None
+def comfy_scan(path, trusted=False):
+    """trusted：內建ComfyUI自己的資料夾，路徑來自代理的狀態檔，不經使用者輸入。"""
+    full = path if trusted else (in_browse_roots(str(path or ""), comfy_roots()) if "\x00" not in str(path or "") else None)
     if full is None:
         return 400, {"error": "只能指定家目錄、資料磁碟或外接碟底下的資料夾"}
     if not os.path.isdir(full):
@@ -9372,12 +9373,21 @@ def comfy_manifest(p, local=None, timeout=30):
                 return comfy_check_manifest(fh.read(1 << 20), p)
         except (OSError, ValueError):
             pass
-    req = urllib.request.Request(comfy_url(p, COMFY_MANIFEST), headers={"User-Agent": "xconsole-agent"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            raw = r.read(1 << 20)
-    except urllib.error.HTTPError as ex:
-        raise ValueError(f"下載站回{ex.code}，找不到這一版的套件說明檔") from None
+    raw, mb = None, mirror_base()
+    if mb:
+        try:
+            with _mirror_get(f"{mb}/comfyui/{p['release']}/{COMFY_MANIFEST}", None, timeout) as r:
+                raw = r.read(1 << 20)
+            comfy_check_manifest(raw, p)
+        except (PeerWait, OSError, ValueError):
+            raw = None
+    if raw is None:
+        req = urllib.request.Request(comfy_url(p, COMFY_MANIFEST), headers={"User-Agent": "xconsole-agent"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw = r.read(1 << 20)
+        except urllib.error.HTTPError as ex:
+            raise ValueError(f"下載站回{ex.code}，找不到這一版的套件說明檔") from None
     m = comfy_check_manifest(raw, p)
     os.makedirs(os.path.dirname(cache), mode=0o700, exist_ok=True)
     with open(cache, "wb") as fh:
@@ -9438,6 +9448,8 @@ def comfy_status():
         out["installed"]["models"] = os.path.join(st["data"], "models")
         out["service"] = unit_state(COMFY_UNIT)
         out["enabled"] = unit_enabled(COMFY_UNIT)
+        out["starter"] = {"label": COMFY_STARTER["label"], "gib": round(COMFY_STARTER["size"] / GIB, 1),
+                          "have": os.path.isfile(comfy_starter_path(st))}
     if p:
         try:
             m = comfy_manifest(p, timeout=10)
@@ -9611,7 +9623,7 @@ def _comfy_install(job, home, m, target, local, p):
             dest = os.path.join(home, "dl", f["name"])
             job.update(phase="download", file=f["name"])
             if not (os.path.isfile(dest) and os.path.getsize(dest) == f["size"]):
-                _lip_fetch(job, comfy_url(p, f["name"]), dest, f["size"], f["sha256"], False)
+                comfy_fetch_part(job, p, f, dest)
             else:
                 job["done_bytes"] += f["size"]
             paths.append(dest)
@@ -9653,6 +9665,31 @@ def _comfy_install(job, home, m, target, local, p):
     except Exception as ex:  # noqa: BLE001
         msg = explain_oserror(ex) if isinstance(ex, OSError) else str(ex)
         job.update(state="failed", error=msg[:400], ended=int(time.time()))
+
+
+COMFY_MIRROR_WAIT = 15      # 主控台的內部鏡像還在下載時，隔幾秒再問一次
+
+
+def comfy_fetch_part(job, p, f, dest):
+    """群組開了內部鏡像就跟主控台拿（全班只有主控台連外下載一次）；主控台還在下載就等，主控台沒有這一版或連不上才自己去GitHub拿。
+    雜湊照樣核對，來源換成主控台也一樣。"""
+    while True:
+        mb = mirror_base()
+        if not mb:
+            break
+        try:
+            return _lip_fetch(job, f"{mb}/comfyui/{p['release']}/{f['name']}", dest, f["size"], f["sha256"], True)
+        except PeerWait as ex:
+            job.update(phase="mirror", note=str(ex)[:200])
+            for _ in range(COMFY_MIRROR_WAIT):
+                if job["_cancel"]:
+                    raise _LipCancel() from None
+                time.sleep(1)
+            job.update(phase="download", note=None)
+        except (urllib.error.HTTPError, OSError):
+            break
+    job["note"] = None
+    _lip_fetch(job, comfy_url(p, f["name"]), dest, f["size"], f["sha256"], False)
 
 
 def comfy_wait_ready(job, port, limit=240):
@@ -9719,6 +9756,59 @@ def comfy_install(body):
         _COMFY["job"] = job
     threading.Thread(target=_comfy_install, args=(job, home, m, target, local, p), daemon=True).start()
     return 200, {"ok": True, "id": job["id"], "target": target}
+
+
+# 教學入門模型：ComfyUI預設工作流與內建「文生圖」範本用的就是這顆，學生打開編輯器就能直接跑（美國來源，CreativeML OpenRAIL-M）
+COMFY_STARTER = {"repo": "Comfy-Org/stable-diffusion-1.5", "file": "v1-5-pruned-emaonly-fp16.safetensors", "dir": "checkpoints",
+                 "size": 2132696762, "sha256": "e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916",
+                 "label": "Stable Diffusion 1.5"}
+
+
+def comfy_starter_path(st):
+    return os.path.join(st["data"], "models", COMFY_STARTER["dir"], COMFY_STARTER["file"])
+
+
+def _comfy_starter(job, dest):
+    s = COMFY_STARTER
+    try:
+        while True:
+            try:
+                _lip_fetch(job, f"{hf_base()}/{s['repo']}/resolve/main/{s['file']}", dest, s["size"], s["sha256"], True)
+                break
+            except PeerWait as ex:                       # 主控台的內部鏡像還在下載：等一下再拿
+                job.update(phase="mirror", note=str(ex)[:200])
+                for _ in range(COMFY_MIRROR_WAIT):
+                    if job["_cancel"]:
+                        raise _LipCancel() from None
+                    time.sleep(1)
+                job.update(phase="download", note=None)
+        job.update(state="done", phase="done", file=None, ended=int(time.time()))
+    except _LipCancel:
+        job.update(state="cancelled", error=None, ended=int(time.time()))
+    except Exception as ex:  # noqa: BLE001
+        job.update(state="failed", error=(explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400], ended=int(time.time()))
+
+
+def comfy_starter():
+    """下載教學入門模型到ComfyUI的checkpoints；已經有就不再下載。跟安裝共用同一個工作（同時只做一件）。"""
+    st = comfy_installed()
+    if not st:
+        return 409, {"error": "先裝好ComfyUI"}
+    dest = comfy_starter_path(st)
+    if os.path.isfile(dest):
+        return 200, {"ok": True, "have": True}
+    if disk_free(os.path.dirname(st["data"]))[0] * GIB < COMFY_STARTER["size"] + GIB:
+        return 507, {"error": f"磁碟空間不夠：入門模型要約{COMFY_STARTER['size'] / GIB:.1f} GiB"}
+    with _COMFY_LOCK:
+        if _COMFY["job"] and _COMFY["job"]["state"] == "running":
+            return 409, {"error": "正在安裝或下載中，等它做完"}
+        job = {"id": secrets.token_hex(4), "kind": "starter", "state": "running", "phase": "download", "target": None,
+               "local": None, "started": int(time.time()), "total_bytes": COMFY_STARTER["size"], "done_bytes": 0,
+               "speed": None, "eta": None, "files": 1, "files_done": 0, "file": COMFY_STARTER["file"], "warnings": [],
+               "error": None, "_cancel": False, "_speed": []}
+        _COMFY["job"] = job
+    threading.Thread(target=_comfy_starter, args=(job, dest), daemon=True).start()
+    return 200, {"ok": True, "id": job["id"]}
 
 
 def comfy_cancel():
@@ -13312,6 +13402,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*strata_progress())
         if path == "/comfy/bundle":
             return self._send(*comfy_status())
+        if path == "/comfy/bundle/models":
+            st = comfy_installed()
+            return self._send(*(comfy_scan(st["data"], trusted=True) if st else (409, {"error": "這台還沒裝ComfyUI"})))
         if path == "/comfy/bundle/log":
             return self._send(*comfy_log())
         if path == "/sd/library":
@@ -13619,6 +13712,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*cancel_strata_install())
         if path == "/comfy/bundle/install":
             return self._send(*comfy_install(body))
+        if path == "/comfy/bundle/starter":
+            return self._send(*comfy_starter())
         if path == "/comfy/bundle/cancel":
             return self._send(*comfy_cancel())
         if path == "/comfy/bundle/ctl":
@@ -16426,7 +16521,7 @@ def _peer_fetch(st, spec):
 # 受管的機器上，坐在電腦前的學生或員工經這個通道跟系統代理說話：只開放使用者層的操作，不看權杖，
 # 連線者是誰由作業系統給（Linux SO_PEERCRED、macOS LOCAL_PEERCRED、Windows 具名管道的用戶端身分），每筆都寫稽核。
 # 換模型、改設定、解除群組鎖定一律只走主控台通道
-USER_GET = re.compile(r"/healthz|/|/state|/group/state|/library|/apiinfo/[\w.-]+/brief|/chats/clear|/signal")
+USER_GET = re.compile(r"/healthz|/|/state|/group/state|/library|/apiinfo/[\w.-]+/brief|/chats/clear|/signal|/comfy/bundle(/log|/models)?")
 USER_POST = re.compile(r"/chat/[\w.-]+|/chats/clear/[0-9a-f]{24}|/signal")
 USER_DRAIN_MAX = 1024 * 1024     # 拒絕前最多讀掉這麼多本文，超過的直接關
 # SYSTEM 與系統管理員全權；互動式登入的使用者（坐在電腦前或遠端桌面）可讀寫；網路上來的連線另由 PIPE_REJECT_REMOTE_CLIENTS 擋

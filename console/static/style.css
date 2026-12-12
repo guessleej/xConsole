@@ -1608,6 +1608,8 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .tabbar button[aria-current="true"] .tab-dot { background: #fff; }
 .comfy-found { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .scrollbox.comfy-models { max-height: 260px; }
+.scrollbox.comfy-class { max-height: 360px; }
+.comfy-learn { margin: 10px 0; }
 .comfy-model { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; overflow-wrap: anywhere; }
 .scrollbox.comfy-wf-list { max-height: 360px; }
 .comfy-fields textarea { margin-bottom: 2px; }

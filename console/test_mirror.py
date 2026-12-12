@@ -297,5 +297,80 @@ finally:
     cons.terminate()
     hf.shutdown()
 
+# ---- 四、ComfyUI離線套件：主控台向GitHub拿一次（核對云碩固定的說明檔與每個分割檔），教室的機器跟主控台拿
+PART = blob(700_000, "comfy-part")
+PNAME = "xconsole-comfyui-v0.48.0-linux-x64-cpu.tar.xz.001"
+MAN = json.dumps({"targets": {"linux-x64-cpu": {"parts": [{"name": PNAME, "size": len(PART),
+                                                            "sha256": hashlib.sha256(PART).hexdigest()}]}}}).encode()
+GH = {"part": PART, "auth": set()}
+
+
+class FakeGH(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):  # noqa: N802
+        GH["auth"].add(self.headers.get("Authorization", ""))
+        data = MAN if self.path.endswith("/" + mirror.COMFY_MANIFEST) else GH["part"] if self.path.endswith("/" + PNAME) else None
+        if data is None:
+            self.send_response(404)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+gh = ThreadingHTTPServer(("127.0.0.1", 0), FakeGH)
+threading.Thread(target=gh.serve_forever, daemon=True).start()
+GHB = f"http://127.0.0.1:{gh.server_address[1]}"
+cm = mirror.Mirror(tempfile.mkdtemp(prefix="xc-cmirror-"), "http://127.0.0.1:9", lambda: "hf_secret_token_should_not_leak")
+REL = "engines-comfyui-v0.48.0-t2.14.1"
+PIN = {"release": REL, "manifest": {"size": len(MAN), "sha256": hashlib.sha256(MAN).hexdigest()}}
+
+
+def pend(fn):
+    try:
+        fn()
+    except mirror.Pending:
+        return True
+    return False
+
+
+check("ComfyUI套件：還沒存的先回「準備中」並排進佇列", pend(lambda: cm.comfy_file(REL, PNAME, PIN, GHB)))
+cm._comfy_fetch(*cm.cq.pop(0))
+full = cm.comfy_file(REL, PNAME, PIN, GHB)
+check("ComfyUI套件：下載、核對後回存好的檔", open(full, "rb").read() == PART)
+check("ComfyUI套件：送GitHub不帶Hugging Face權杖", GH["auth"] == {""}, GH["auth"])
+for bad, why in (("engines-comfyui-other", "主控台沒有的版本"),):
+    try:
+        cm.comfy_file(bad, PNAME, PIN, GHB)
+        check(f"ComfyUI套件：{why}要擋", False)
+    except LookupError:
+        check(f"ComfyUI套件：{why}要擋", True)
+for name in ("../../etc/passwd", "xconsole-comfyui-x.tar.xz.001/../../a", "other.bin"):
+    try:
+        cm.comfy_file(REL, name, PIN, GHB)
+        check(f"ComfyUI套件：不合法的檔名「{name}」要擋", False)
+    except ValueError:
+        check(f"ComfyUI套件：不合法的檔名「{name}」要擋", True)
+cm2 = mirror.Mirror(tempfile.mkdtemp(prefix="xc-cmirror2-"), "http://127.0.0.1:9", lambda: "")
+GH["part"] = blob(700_000, "tampered")
+pend(lambda: cm2.comfy_file(REL, PNAME, PIN, GHB))
+cm2._comfy_fetch(*cm2.cq.pop(0))
+check("ComfyUI套件：分割檔被換過→不收、留下錯誤", "SHA-256" in (cm2.jobs[f"comfyui/{REL}/{PNAME}"].get("error") or "")
+      and pend(lambda: cm2.comfy_file(REL, PNAME, PIN, GHB)))
+cm3 = mirror.Mirror(tempfile.mkdtemp(prefix="xc-cmirror3-"), "http://127.0.0.1:9", lambda: "")
+bad_pin = {"release": REL, "manifest": {"size": len(MAN), "sha256": "0" * 64}}
+GH["part"] = PART
+pend(lambda: cm3.comfy_file(REL, PNAME, bad_pin, GHB))
+cm3._comfy_fetch(*cm3.cq.pop(0))
+check("ComfyUI套件：說明檔跟固定版本不符→分割檔也不收", not os.path.exists(os.path.join(cm3.root, "_comfyui", REL, PNAME)))
+check("ComfyUI套件：管理頁看得到", cm.status()["comfyui"][0]["release"] == REL)
+cm.comfy_delete(REL)
+check("ComfyUI套件：刪得掉", cm.status()["comfyui"] == [])
+gh.shutdown()
+
 print("\n全部通過" if OK else "\n有項目失敗")
 sys.exit(0 if OK else 1)
