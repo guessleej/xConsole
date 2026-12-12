@@ -76,21 +76,30 @@ jobs:
           mkdir -p "$RUNNER_TEMP/uv" && cd "$RUNNER_TEMP/uv" && curl -sSfLO "$base/$f"
           curl -sSfL "$base/$f.sha256" | awk '{print $1"  '"$f"'"}' | sha256sum -c -
           tar xzf "$f" --strip-components=1 && echo "$RUNNER_TEMP/uv" >> "$GITHUB_PATH"
+      # runner 的工作目錄是各專案共用的小碟，一個版本解開要好幾GB、三個並行就塞滿；建置目錄與暫存放到大碟的快取區
+      - name: 建置目錄放到大碟
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          root="${XDG_CACHE_HOME:-$RUNNER_TEMP}/comfy-build"
+          mkdir -p "$root" && find "$root" -mindepth 1 -maxdepth 1 -mmin +360 -exec rm -rf {} +
+          w="$root/${GITHUB_RUN_ID}-${TARGET}" && rm -rf "$w" && mkdir -p "$w/tmp"
+          echo "W=$w" >> "$GITHUB_ENV"
       - name: 建置 ${{ matrix.target }}
         env:
           TARGET: ${{ matrix.target }}
-        run: python3 scripts/comfy_bundle.py build "$TARGET" --out "$RUNNER_TEMP/comfy"
+        run: TMPDIR="$W/tmp" python3 scripts/comfy_bundle.py build "$TARGET" --out "$W/out"
       - name: 附到預先發行版（說明檔最後附：有它才算這個版本建好了）
         env:
           GH_TOKEN: ${{ github.token }}
           REL: ${{ needs.plan.outputs.release }}
         run: |
-          cd "$RUNNER_TEMP/comfy"
+          cd "$W/out"
           gh release upload "$REL" xconsole-comfyui-*.tar.xz.* --clobber
           gh release upload "$REL" xconsole-comfyui-*.json --clobber
       - name: 清掉這次的建置目錄
         if: always()
-        run: rm -rf "$RUNNER_TEMP/comfy"
+        run: rm -rf "${W:-/nonexistent}"
   manifest:
     needs: [plan, build]
     if: always() && needs.plan.result == 'success' && needs.build.result != 'failure' && needs.build.result != 'cancelled'
