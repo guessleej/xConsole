@@ -5974,7 +5974,7 @@ window.XC = Object.freeze({
     if (S.view.startsWith("group:")) render();
     return true;
   },
-  api: (path, opt) => api(path, opt), el, card, toast, cnChip,
+  api: (path, opt) => api(path, opt), el, card, toast, cnChip, originChips,
 });
 // 桌面版（一般人單機用）：只留會用到的，照先後排；機群、使用報告、品牌是管理一群機器才用的。
 // HTTPS 與憑證只在打開區網存取（別台電腦要連進來）時才有意義

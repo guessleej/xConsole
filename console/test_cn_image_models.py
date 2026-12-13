@@ -283,8 +283,8 @@ check("推薦清單的下載鈕走 sdModelDownload", "sdModelDownload(n, rec, it
 reg = re.search(r"const SD_REGION = \{([^}]*)\}", JS)
 check("畫面認得的地區代碼跟主控台一樣", reg and sorted(re.findall(r"(\w+):", reg.group(1))) == sorted(R.SD_REGIONS))
 row = re.search(r"function sdRow\(n, rec, it, redraw, toGen\) \{[\s\S]*?\n\}\n", JS).group(0)
-check("推薦清單列：中國來源標籤、引擎太舊標籤與說明、授權地區",
-      "cnChip()" in row and "it.engine_old" in row and "sdEngineNote(" in row and "sdRegionNote(it.excluded_regions)" in row)
+check("推薦清單列：來源標籤（國家・廠商，中國紅底）、引擎太舊標籤與說明、授權地區",
+      "originChips(it)" in row and "it.engine_old" in row and "sdEngineNote(" in row and "sdRegionNote(it.excluded_regions)" in row)
 dl = re.search(r"function sdModelDownload\(n, rec, it, p, redraw\) \{[\s\S]*?\n\}\n", JS).group(0)
 check("下載前的確認框也寫授權地區與引擎版本", "it.excluded_regions" in dl and "it.engine_old" in dl)
 check("畫圖頁下拉：中國來源與引擎太舊都寫在選項裡", "・中國來源" in JS and "・需要較新版畫圖引擎" in JS)
