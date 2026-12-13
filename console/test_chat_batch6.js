@@ -14,6 +14,7 @@ global.TOOL_LABEL = { current_time: "查時間" };
 global.refreshed = 0;
 global.refresh = async () => { global.refreshed++; };
 global.crashText = (n, s, cr) => `崩潰：${cr.action}`;
+global.originText = (m) => (m.cn_origin ? "中國來源" : "美國・OpenAI");
 global.imgDataUrl = async (ref) => (ref.startsWith("blob:") ? `data:image/png;base64,${ref.slice(5)}` : ref);
 global.TextEncoder = TextEncoder;
 eval(chat.slice(chat.indexOf("const CHAT_IMG_MAX"), chat.indexOf("// 第三方API提供的模型清單"))

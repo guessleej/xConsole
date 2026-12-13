@@ -18199,16 +18199,6 @@
 "ja": "{0} GB をダウンロード",
 "ko": "{0} GB 내려받기"
 },
-"{0}，產圖時要約 {1} GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列按「去畫圖」或「去產影片」。": {
-"en": "{0}; needs about {1} GiB while generating. The download runs in the background and resumes if you press again after an interruption; when done, press Make an image or Make a video on this row.",
-"ja": "{0}、生成時に約 {1} GiB 必要です。ダウンロードはバックグラウンドで行い、中断しても再度押すと続きから再開します。完了したらこの行の「画像を作る」または「動画を作る」を押してください。",
-"ko": "{0}, 생성 시 약 {1} GiB가 필요합니다. 다운로드는 백그라운드에서 진행되며 중단되면 다시 누르면 이어서 받습니다. 끝나면 이 행의 '이미지 만들기' 또는 '동영상 만들기'를 누르세요."
-},
-"GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列按「去畫圖」或「去產影片」": {
-"en": "GiB. The download runs in the background and resumes if you press again after an interruption; when done, press Make an image or Make a video on this row",
-"ja": "GiB。ダウンロードはバックグラウンドで行い、中断しても再度押すと続きから再開します。完了したらこの行の「画像を作る」または「動画を作る」を押してください",
-"ko": "GiB. 다운로드는 백그라운드에서 진행되며 중단되면 다시 누르면 이어서 받습니다. 끝나면 이 행의 '이미지 만들기' 또는 '동영상 만들기'를 누르세요"
-},
 "（選填）": {
 "en": " (optional)",
 "ja": "（任意）",
@@ -45988,5 +45978,160 @@
 "en": "Only the xConsole app window can open addresses in this computer's browser",
 "ja": "このパソコンのブラウザーでアドレスを開けるのは、xConsoleアプリのウィンドウだけです",
 "ko": "이 컴퓨터의 브라우저로 주소를 여는 것은 xConsole 앱 창에서만 가능합니다"
+},
+"越大越照提示詞畫；選模型時已填好這顆適合的值": {
+"en": "Higher follows the prompt more closely; picking a model fills in a good value for it",
+"ja": "大きいほどプロンプトに忠実に描きます。モデルを選ぶと合う値が自動で入ります",
+"ko": "클수록 프롬프트를 더 충실히 따릅니다. 모델을 고르면 알맞은 값이 자동으로 들어갑니다"
+},
+"記憶體夠：這次約要 {0} GiB{1}，產的時候最少還剩 {2} GiB，系統要留 {3} GiB": {
+"en": "Enough memory: this needs about {0} GiB{1}; at least {2} GiB stays free while generating, and the system needs {3} GiB",
+"ja": "メモリは足ります：今回は約{0} GiB{1}必要で、生成中も最低{2} GiB残ります（システムに{3} GiB必要）",
+"ko": "메모리 충분: 이번에 약 {0} GiB{1} 필요하며, 생성 중에도 최소 {2} GiB가 남습니다(시스템에 {3} GiB 필요)"
+},
+"記憶體夠：這次約要": {
+"en": "Enough memory: this needs about",
+"ja": "メモリは足ります：今回の必要量は約",
+"ko": "메모리 충분: 이번에 필요한 양은 약"
+},
+"這顆模型或它用到的元件（例如文字編碼器）來自中國：內部測試可以用，政府案不得使用": {
+"en": "This model or one of its parts (such as the text encoder) comes from China: fine for internal testing, not allowed in government projects",
+"ja": "このモデルまたは使用する部品（テキストエンコーダーなど）は中国製です。社内テストには使えますが、政府案件では使用できません",
+"ko": "이 모델 또는 사용하는 구성 요소(예: 텍스트 인코더)는 중국산입니다. 내부 테스트에는 쓸 수 있지만 정부 프로젝트에는 사용할 수 없습니다"
+},
+"台灣": {
+"en": "Taiwan",
+"ja": "台湾",
+"ko": "대만"
+},
+"云碩": {
+"en": "xCloudinfo",
+"ja": "xCloudinfo",
+"ko": "xCloudinfo"
+},
+"國科會 TAIDE": {
+"en": "NSTC TAIDE",
+"ja": "国科会 TAIDE",
+"ko": "국과회 TAIDE"
+},
+"中國": {
+"en": "China",
+"ja": "中国",
+"ko": "중국"
+},
+"阿里巴巴": {
+"en": "Alibaba",
+"ja": "アリババ",
+"ko": "알리바바"
+},
+"智譜": {
+"en": "Zhipu",
+"ja": "智譜",
+"ko": "즈푸"
+},
+"月之暗面": {
+"en": "Moonshot AI",
+"ja": "Moonshot AI",
+"ko": "문샷 AI"
+},
+"騰訊": {
+"en": "Tencent",
+"ja": "テンセント",
+"ko": "텐센트"
+},
+"百度": {
+"en": "Baidu",
+"ja": "百度",
+"ko": "바이두"
+},
+"字節跳動": {
+"en": "ByteDance",
+"ja": "バイトダンス",
+"ko": "바이트댄스"
+},
+"百川智能": {
+"en": "Baichuan",
+"ja": "百川智能",
+"ko": "바이촨"
+},
+"上海人工智慧實驗室": {
+"en": "Shanghai AI Lab",
+"ja": "上海人工知能研究所",
+"ko": "상하이 AI 연구소"
+},
+"法國": {
+"en": "France",
+"ja": "フランス",
+"ko": "프랑스"
+},
+"德國": {
+"en": "Germany",
+"ja": "ドイツ",
+"ko": "독일"
+},
+"以色列": {
+"en": "Israel",
+"ja": "イスラエル",
+"ko": "이스라엘"
+},
+"{0}・國家未標示": {
+"en": "{0} · country unknown",
+"ja": "{0}・国不明",
+"ko": "{0}・국가 미표시"
+},
+"國家未標示": {
+"en": "country unknown",
+"ja": "国不明",
+"ko": "국가 미표시"
+},
+"來源未標示": {
+"en": "Origin unknown",
+"ja": "出所不明",
+"ko": "출처 미표시"
+},
+"{0}的{1}開發的模型": {
+"en": "Made by {1} ({0})",
+"ja": "{0}の{1}が開発したモデル",
+"ko": "{0}의 {1}이(가) 개발한 모델"
+},
+"開發的模型": {
+"en": "made this model",
+"ja": "が開発したモデル",
+"ko": "이(가) 개발한 모델"
+},
+"查不到這顆模型是哪一國做的；用在政府案之前請先確認來源": {
+"en": "Couldn't find which country made this model; check its origin before using it in a government project",
+"ja": "このモデルがどの国で作られたか分かりません。政府案件で使う前に出所を確認してください",
+"ko": "이 모델을 어느 나라에서 만들었는지 찾을 수 없습니다. 정부 프로젝트에 쓰기 전에 출처를 확인하세요"
+},
+"記憶體勉強夠": {
+"en": "Barely enough memory",
+"ja": "メモリはぎりぎり足ります",
+"ko": "메모리가 겨우 충분합니다"
+},
+"{0}，產圖時要約 {1} GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列或模型頁的下載紀錄按「去畫圖」或「去產影片」。": {
+"en": "{0}; needs about {1} GiB while generating. The download runs in the background and resumes if you press again after an interruption; when done, press Make an image or Make a video on this row or in the download history on the Models page.",
+"ja": "{0}、生成時に約 {1} GiB 必要です。ダウンロードはバックグラウンドで行い、中断しても再度押すと続きから再開します。完了したらこの行またはモデルページのダウンロード履歴の「画像を作る」または「動画を作る」を押してください。",
+"ko": "{0}, 생성 시 약 {1} GiB가 필요합니다. 다운로드는 백그라운드에서 진행되며 중단되면 다시 누르면 이어서 받습니다. 끝나면 이 행이나 모델 페이지 다운로드 기록의 '이미지 만들기' 또는 '동영상 만들기'를 누르세요."
+},
+"GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列或模型頁的下載紀錄按「去畫圖」或「去產影片」": {
+"en": "GiB. The download runs in the background and resumes if you press again after an interruption; when done, press Make an image or Make a video on this row or in the download history on the Models page",
+"ja": "GiB。ダウンロードはバックグラウンドで行い、中断しても再度押すと続きから再開します。完了したらこの行またはモデルページのダウンロード履歴の「画像を作る」または「動画を作る」を押してください",
+"ko": "GiB. 다운로드는 백그라운드에서 진행되며 중단되면 다시 누르면 이어서 받습니다. 끝나면 이 행이나 모델 페이지 다운로드 기록의 '이미지 만들기' 또는 '동영상 만들기'를 누르세요"
+},
+"{0} 分 {1} 秒": {
+"en": "{0} min {1} s",
+"ja": "{0}分{1}秒",
+"ko": "{0}분 {1}초"
+},
+"，大約還要 {0} 分鐘": {
+"en": ", about {0} min left",
+"ja": "、残り約{0}分",
+"ko": ", 약 {0}분 남음"
+},
+"{0}×{1}{2}、種子 {3}{4}、已經 {5}{6}": {
+"en": "{0}×{1}{2}, seed {3}{4}, {5} elapsed{6}",
+"ja": "{0}×{1}{2}、シード {3}{4}、経過 {5}{6}",
+"ko": "{0}×{1}{2}, 시드 {3}{4}, {5} 경과{6}"
 }
 }

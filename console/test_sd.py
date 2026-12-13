@@ -240,6 +240,10 @@ def main():
     m2 = {**m, "measured": {"peak_gib": 20.0, "w": 1024, "h": 1024}}
     case("產過一次：改用實測的最高用量（比估算大時）", A.sd_need(m2, 1024, 1024)[0], 20.0)
     case("產過一次：尺寸更大照比例加上去", A.sd_need(m2, 2048, 1024)[0], round(20 + 2 * 1.048576, 1))
+    tp = ('"(PDH-CSV 4.0)","\\\\H\\GPU Process Memory(pid_7_luid_0x0_0x1_phys_0)\\Shared Usage","\\\\H\\GPU Process Memory(pid_7_luid_0x0_0x1_phys_0)\\Dedicated Usage"\n'
+          '"12/13/2026 16:11:51.165","1073741824.000000","536870912.000000"\nExiting, please wait...\n')
+    case("Windows：sd-cli在GPU上用的專用加共用都算（內顯的模型多半在共用那塊）", A.parse_typeperf_sum(tp) / A.GIB, 1.5)
+    case("  行程已結束、計數器讀不到：算 0", A.parse_typeperf_sum("Exiting, please wait...\n"), 0.0)
     # ---- sd-cli 參數
     mm = {"kind": "video", "parts": [{"role": "diffusion", "folder": "a", "file": "x.gguf"}, {"role": "llm", "folder": "b", "file": "g.gguf"}]}
     root = os.path.join(os.environ["HOME"], "sdroot")

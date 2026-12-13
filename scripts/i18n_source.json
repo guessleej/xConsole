@@ -4,7 +4,111 @@
 "pattern": false
 },
 {
+"zh": "這顆模型或它用到的元件（例如文字編碼器）來自中國：內部測試可以用，政府案不得使用",
+"pattern": false
+},
+{
+"zh": "台灣",
+"pattern": false
+},
+{
+"zh": "云碩",
+"pattern": false
+},
+{
+"zh": "國科會 TAIDE",
+"pattern": false
+},
+{
+"zh": "中國",
+"pattern": false
+},
+{
+"zh": "阿里巴巴",
+"pattern": false
+},
+{
+"zh": "智譜",
+"pattern": false
+},
+{
+"zh": "月之暗面",
+"pattern": false
+},
+{
+"zh": "騰訊",
+"pattern": false
+},
+{
+"zh": "百度",
+"pattern": false
+},
+{
+"zh": "字節跳動",
+"pattern": false
+},
+{
+"zh": "百川智能",
+"pattern": false
+},
+{
+"zh": "上海人工智慧實驗室",
+"pattern": false
+},
+{
+"zh": "美國",
+"pattern": false
+},
+{
+"zh": "法國",
+"pattern": false
+},
+{
+"zh": "德國",
+"pattern": false
+},
+{
+"zh": "英國",
+"pattern": false
+},
+{
+"zh": "以色列",
+"pattern": false
+},
+{
+"zh": "{0}・國家未標示",
+"pattern": true
+},
+{
+"zh": "國家未標示",
+"pattern": false
+},
+{
+"zh": "來源未標示",
+"pattern": false
+},
+{
+"zh": "・中國來源",
+"pattern": false
+},
+{
 "zh": "中國來源的模型：內部測試可以用，政府案不得使用",
+"pattern": false
+},
+{
+"zh": "{0}的{1}開發的模型",
+"pattern": true
+},
+{
+"zh": "的",
+"pattern": false
+},
+{
+"zh": "開發的模型",
+"pattern": false
+},
+{
+"zh": "查不到這顆模型是哪一國做的；用在政府案之前請先確認來源",
 "pattern": false
 },
 {
@@ -1468,6 +1572,14 @@
 "pattern": false
 },
 {
+"zh": "去產影片",
+"pattern": false
+},
+{
+"zh": "去畫圖",
+"pattern": false
+},
+{
 "zh": "每秒{0} MB",
 "pattern": true
 },
@@ -2668,15 +2780,7 @@
 "pattern": false
 },
 {
-"zh": "美國",
-"pattern": false
-},
-{
 "zh": "歐盟",
-"pattern": false
-},
-{
-"zh": "英國",
 "pattern": false
 },
 {
@@ -2740,14 +2844,6 @@
 "pattern": false
 },
 {
-"zh": "去產影片",
-"pattern": false
-},
-{
-"zh": "去畫圖",
-"pattern": false
-},
-{
 "zh": "請管理員下載",
 "pattern": false
 },
@@ -2796,7 +2892,7 @@
 "pattern": false
 },
 {
-"zh": "{0}，產圖時要約 {1} GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列按「去畫圖」或「去產影片」。",
+"zh": "{0}，產圖時要約 {1} GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列或模型頁的下載紀錄按「去畫圖」或「去產影片」。",
 "pattern": true
 },
 {
@@ -2804,7 +2900,7 @@
 "pattern": false
 },
 {
-"zh": "GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列按「去畫圖」或「去產影片」",
+"zh": "GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列或模型頁的下載紀錄按「去畫圖」或「去產影片」",
 "pattern": false
 },
 {
@@ -3020,11 +3116,7 @@
 "pattern": false
 },
 {
-"zh": "・中國來源",
-"pattern": false
-},
-{
-"zh": "{0}（遠端・{1}{2}）",
+"zh": "{0}（遠端・{1}・{2}）",
 "pattern": true
 },
 {
@@ -3192,7 +3284,7 @@
 "pattern": false
 },
 {
-"zh": "FLUX 類設 1",
+"zh": "越大越照提示詞畫；選模型時已填好這顆適合的值",
 "pattern": false
 },
 {
@@ -3348,6 +3440,14 @@
 "pattern": false
 },
 {
+"zh": "記憶體勉強夠",
+"pattern": false
+},
+{
+"zh": "記憶體夠",
+"pattern": false
+},
+{
 "zh": "（依實測）",
 "pattern": false
 },
@@ -3356,19 +3456,19 @@
 "pattern": false
 },
 {
-"zh": "夠：這次要約 {0} GiB{1}，產的時候最壞剩 {2} GiB（底線 {3}）{4}",
+"zh": "{0}：這次約要 {1} GiB{2}，產的時候最少還剩 {3} GiB，系統要留 {4} GiB{5}",
 "pattern": true
 },
 {
-"zh": "夠：這次要約",
+"zh": "這次約要",
 "pattern": false
 },
 {
-"zh": "產的時候最壞剩",
+"zh": "產的時候最少還剩",
 "pattern": false
 },
 {
-"zh": "GiB（底線",
+"zh": "GiB，系統要留",
 "pattern": false
 },
 {
@@ -3416,6 +3516,22 @@
 "pattern": true
 },
 {
+"zh": "{0} 分 {1} 秒",
+"pattern": true
+},
+{
+"zh": "分",
+"pattern": false
+},
+{
+"zh": "，大約還要 {0} 分鐘",
+"pattern": true
+},
+{
+"zh": "大約還要",
+"pattern": false
+},
+{
 "zh": "、每步 {0} 秒",
 "pattern": true
 },
@@ -3424,7 +3540,7 @@
 "pattern": false
 },
 {
-"zh": "{0}×{1}{2}、種子 {3}{4}、已經 {5} 秒",
+"zh": "{0}×{1}{2}、種子 {3}{4}、已經 {5}{6}",
 "pattern": true
 },
 {
@@ -6198,10 +6314,6 @@
 {
 "zh": "大約還要{0}秒",
 "pattern": true
-},
-{
-"zh": "大約還要",
-"pattern": false
 },
 {
 "zh": "大約還要{0}分鐘",
@@ -11300,10 +11412,6 @@
 "pattern": true
 },
 {
-"zh": "分",
-"pattern": false
-},
-{
 "zh": "主模型",
 "pattern": false
 },
@@ -11394,10 +11502,6 @@
 {
 "zh": "{0}的{1}意外退出，已自動重新啟動。剛才沒答完的問題請重新送出。",
 "pattern": true
-},
-{
-"zh": "的",
-"pattern": false
 },
 {
 "zh": "意外退出，已自動重新啟動。剛才沒答完的問題請重新送出",
@@ -11697,10 +11801,6 @@
 },
 {
 "zh": "本機",
-"pattern": false
-},
-{
-"zh": "（中國來源）",
 "pattern": false
 },
 {
@@ -13333,6 +13433,10 @@
 },
 {
 "zh": "對話紀錄",
+"pattern": false
+},
+{
+"zh": "（中國來源）",
 "pattern": false
 },
 {
@@ -15436,7 +15540,7 @@
 "pattern": false
 },
 {
-"zh": "第三方API・{0}・{1}{2}",
+"zh": "第三方API・{0}・{1}（{2}）",
 "pattern": true
 },
 {
@@ -28449,6 +28553,10 @@
 },
 {
 "zh": "這台的其他程式把系統記憶體用到只剩",
+"pattern": false
+},
+{
+"zh": "GiB（底線",
 "pattern": false
 },
 {

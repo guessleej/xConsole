@@ -1517,7 +1517,13 @@ input.switch:checked::after { transform: translateX(18px); }
 }
 .sd-engine b { display: block; color: var(--brand); margin-bottom: 4px; }
 h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
-.rec-list.sd-list { max-height: none; min-height: 0; overflow: visible; }
+.rec-list.sd-list { max-height: none; min-height: 0; overflow: visible; container-type: inline-size; }
+/* 畫圖、影片頁的推薦只占半個畫面：照清單本身的寬度換成兩列，模型名稱和說明才不會被擠成一行幾個字 */
+@container (max-width: 720px) {
+  .rec-row { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .rec-main { grid-column: 1 / -1; }
+  .rec-act { grid-column: 1 / -1; justify-content: flex-start; }
+}
 .sd-region { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: var(--warn-t); }
 .note.sd-region { color: var(--ink-2); }
 .sd-engine-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }

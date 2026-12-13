@@ -167,7 +167,7 @@ def login(pg, base):
 
 
 def test_cn_label(pg):
-    """清單 #27：正在執行的模型是中國來源，欄位卡上要有紅底「中國來源」標籤。"""
+    """清單 #27：正在執行的模型是中國來源，欄位卡上要有紅底的來源標籤（國家・廠商）。"""
     FLEET["slot"] = dict(SLOT, model="Qwen3-8B-Instruct", cn_origin=True)
     try:
         settle(pg, "refresh().then(() => go('node:local'))")
@@ -177,7 +177,8 @@ def test_cn_label(pg):
         got = str(e)[:120]
     finally:
         FLEET["slot"] = SLOT
-    check("中國來源：欄位卡上是紅底「中國來源」標籤", got == ["中國來源", "rgb(176, 16, 16)"], got)
+    check("中國來源：欄位卡上是紅底標籤，寫出國家與廠商（例：中國・阿里巴巴）",
+          isinstance(got, list) and got[0].startswith("中國") and got[1] == "rgb(176, 16, 16)", got)
     settle(pg, "refresh()")
 
 

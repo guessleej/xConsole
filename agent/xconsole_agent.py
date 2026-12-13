@@ -992,6 +992,21 @@ def _typeperf_read():
     return val
 
 
+def parse_typeperf_sum(out):
+    """typeperf -sc 1 的最後一列：各欄數值加總（位元組）；讀不到回 0。"""
+    rows = [ln for ln in out.splitlines() if ln.startswith('"') and "/" in ln[:15]]
+    if not rows:
+        return 0.0
+    return sum(float(x.strip().strip('"')) for x in rows[-1].split(",")[1:] if re.fullmatch(r'"[\d.]+"', x.strip()))
+
+
+def win_gpu_proc_gib(pid):
+    """這個行程在GPU上用了多少（專用＋共用，GiB）。內顯的模型大多放在共用的系統記憶體，只看專用會少算很多。"""
+    paths = [rf"\GPU Process Memory(pid_{int(pid)}_*)\{k} Usage" for k in ("Shared", "Dedicated")]
+    _, out, _ = sh(["typeperf", *paths, "-sc", "1"], timeout=15)
+    return parse_typeperf_sum(out) / GIB
+
+
 def _typeperf_refresh():
     try:
         val = _typeperf_read()
@@ -11365,7 +11380,7 @@ def sd_download(spec, token=""):
             return 409, {"error": "已經有一個下載在進行，一次只下載一個，避免把網路與磁碟塞滿"}
         jid = secrets.token_hex(4)
         _DL[jid] = {"id": jid, "repo": todo[0][0], "stem": spec["quant"] or spec["title"],
-                    "title": spec["title"], "folder": "sd", "files": todo, "sd_model": spec["id"], "dest": root,
+                    "title": spec["title"], "folder": "sd", "files": todo, "sd_model": spec["id"], "sd_kind": spec["kind"], "dest": root,
                     "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None,
                     "_token": token, "_cancel": False}
     threading.Thread(target=_download_job, args=(jid, root), daemon=True).start()
@@ -11591,6 +11606,14 @@ def _gen_run(j, argv, env, mm, fl):
             return
         with _GEN_LOCK:
             _GEN["proc"] = proc
+        # Windows：typeperf 一次要兩秒，放背景一直讀，不拖慢下面每秒一次的看門狗
+        gpu_proc = {"peak": 0.0}
+
+        def watch_gpu():
+            while proc.poll() is None:
+                gpu_proc["peak"] = max(gpu_proc["peak"], win_gpu_proc_gib(proc.pid))
+        if OS == "windows":
+            threading.Thread(target=watch_gpu, daemon=True).start()
         last_save = 0
         while proc.poll() is None:
             time.sleep(1)
@@ -11634,7 +11657,8 @@ def _gen_run(j, argv, env, mm, fl):
         hint = win_exit_hint(rc)
         j.update(state="failed", error=f"sd-cli 結束碼 {rc}：" + (hint or (tail[-1][-240:] if tail else "沒有輸出")))
     else:
-        peak = peak_r if mm == "unified_single" else peak_g if mm == "unified_split" else max(peak_g, 0.0)
+        # 內顯切給GPU的那塊不夠時（筆電常只切幾百MB），其餘放在系統記憶體：兩邊都算，取大的
+        peak = max(peak_r if mm == "unified_single" else max(peak_g, peak_r) if mm == "unified_split" else peak_g, gpu_proc["peak"])
         j["phase"] = "檢查產出中"         # 檢查完才改 done：網頁看到 done 就停止輪詢，要一起拿到 suspect
         bad = sd_output_check(j)
         if bad:

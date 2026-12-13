@@ -220,8 +220,8 @@ gen_fn = APP[APP.index("function sdGen("):APP.index("function sdOutIdle(")]
 check("產生鈕：這顆一定要圖、還沒選圖時停用並寫出原因",
       "needs_image && !picsA.list().length" in gen_fn and "go.disabled = gate.busy || !gate.admit || need" in gen_fn and "先選一張要修改的圖片" in gen_fn)
 check("  選了圖、拿掉圖都會重新判斷", "syncGo();" in gen_fn and "sdPicks(" in gen_fn)
-check("表單：輸入就記、進頁面先套模型預設再蓋上記住的值", 'left.addEventListener("input", remember)' in gen_fn
-      and gen_fn.index("if (saved) { restoreSaved(saved); applyDefaults(model()); }") > 0)
+check("表單：輸入就記、進頁面還原記住的值，只調整模型能力相關的欄位，步數與引導強度不被蓋回預設", 'left.addEventListener("input", remember)' in gen_fn
+      and gen_fn.index("if (saved) { restoreSaved(saved); applyDefaults(model(), true); }") > 0)
 check("  參考圖不進localStorage", "init" not in APP[APP.index("const SD_FORM_FIELDS"):APP.index("const sdFormKey")])
 check("作品資料夾按鈕：畫圖、影片頁首與對話作品都有", "head.appendChild(sdFolderButton(n.id))" in PAGES and "sdFolderButton(g.node" in CHAT)
 wall_fn = APP[APP.index("function sdWall("):APP.index("function sdViewer(")]
@@ -267,14 +267,21 @@ global.sdShot = (nid, jid, i) => Promise.resolve({ mime: jid.startsWith("v") ? "
 global.sdDownload = () => {};
 let store = {};
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
-eval(SRC + "; Object.assign(global, { sdViewer, sdWallSlice, sdWallPageList, sdFormLoad, sdFormSave, sdModelLabel, SD_WALL_PAGE });");
+eval(SRC + "; Object.assign(global, { sdViewer, sdWallSlice, sdWallPageList, sdFormLoad, sdFormSave, sdModelLabel, originText, SD_WALL_PAGE });");
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 (async () => {
   // ---- 2. 下拉標能力
   const lab = ["both", "only", "draw"].map((e) => sdModelLabel({ title: "M", kind: "image", edit: e }));
-  assert("下拉：能畫也能改圖／只能改圖／只能畫圖", lab[0] === "M（能畫也能改圖）" && lab[1] === "M（只能改圖）" && lab[2] === "M（只能畫圖）", lab);
+  assert("下拉：能畫也能改圖／只能改圖／只能畫圖", lab[0] === "M（能畫也能改圖・來源未標示）" && lab[1] === "M（只能改圖・來源未標示）" && lab[2] === "M（只能畫圖・來源未標示）", lab);
   assert("  影片模型照舊標影片、中國來源照舊標", sdModelLabel({ title: "W", kind: "video", cn_origin: true }) === "W（影片・中國來源）");
+  // 每個模型都標國家與廠商，不是只標中國
+  const og = [originText({ vendor: "Google", title: "Gemma 4" }), originText({ name: "Gemma-4-31B-xVITA-zhTW-Q6_K" }),
+    originText({ vendor: "Black Forest Labs", title: "FLUX.2 klein", cn_origin: true }), originText({ vendor: "SulphurAI", cn_origin: true }),
+    originText({ name: "swan-lake-v2" }), originText({ title: "Stable Diffusion 1.5 Q8_0" }), originText({ vendor: "阿里通義萬相", cn_origin: true })];
+  assert("來源：美國・Google／云碩微調的算台灣／外國廠商用了中國元件兩個都標／查不到國家不推定中國／名稱裡的swan不算Wan／SD 1.5是Runway／中國廠商",
+    JSON.stringify(og) === JSON.stringify(["美國・Google", "台灣・云碩", "德國・Black Forest Labs・中國來源", "SulphurAI・國家未標示・中國來源",
+      "來源未標示", "美國・Runway", "中國・阿里通義萬相"]), og);
 
   // ---- 3. 表單記憶
   sdFormSave("n1", "image", { model: "flux", prompt: "貓", steps: "4", init_image: "data:..." });
@@ -340,7 +347,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 """
 node = shutil.which("node")
 if node:
-    src_js = "\n".join([block("const SD_EDIT_LABEL", "function sdGen("),
+    src_js = "\n".join([block("const ORIGINS", "function originChips("), block("const SD_EDIT_LABEL", "function sdGen("),
                         block("const SD_WALL_PAGE", "function sdWall("),
                         block("function sdViewer(", "/* ---- 可拖曳的欄寬")])
     r = subprocess.run([node, "-e", "const SRC = " + json.dumps(src_js) + ";\nconst SD_KIND = { image: \"畫圖\", video: \"影片\" };\n" + JS],

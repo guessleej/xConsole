@@ -23,7 +23,7 @@ function schedTargets() {
     key: `local:${n.id}:${s.id}`, label: `${s.model || s.role}（${n.name}）${s.busy ? "" : "・沒在跑"}`,
     target: { kind: "local", node: n.id, slot: s.id } })));
   if (isAdmin()) (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push({
-    key: `provider:${p.id}`, label: `第三方API・${p.name}・${p.default_model || ""}${p.cn_origin ? "（中國來源）" : ""}`,
+    key: `provider:${p.id}`, label: `第三方API・${p.name}・${p.default_model || ""}（${originText(p)}）`,
     target: { kind: "provider", id: p.id } }));
   return out;
 }
