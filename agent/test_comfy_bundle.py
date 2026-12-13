@@ -39,7 +39,7 @@ def case(name, got, want=True):
 
 
 FAKE_MAIN = r'''
-import base64, hashlib, json, sys, time
+import base64, hashlib, json, socketserver, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 port = int(sys.argv[sys.argv.index("--port") + 1])
 
@@ -71,7 +71,13 @@ class H(BaseHTTPRequestHandler):
         data = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         self._json({"got": len(data), "ctype": self.headers.get("Content-Type"), "auth": self.headers.get("Authorization")})
 
-ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+class S(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer.server_bind會反查主機名稱，GitHub的Mac機器上要等很久才起得來
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", port
+
+S(("127.0.0.1", port), H).serve_forever()
 '''
 
 
