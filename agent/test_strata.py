@@ -21,6 +21,10 @@ sys.argv += ["--home", tempfile.mkdtemp()]
 sys.path.insert(0, HERE)
 import xconsole_agent as A  # noqa: E402
 
+# 同一台CI機器上幾個工作同時跑這支測試：各用自己的一段埠，不然會挑到同一個埠、問到別人的假服務
+_base = 30000 + os.getpid() % 3000 * 10
+A.MODEL_PORTS = (_base, _base + 10)
+
 FAILS = []
 
 
