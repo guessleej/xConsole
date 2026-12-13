@@ -1535,6 +1535,12 @@ function libJobsCard(entries) {
       c.onclick = async () => { try { await api(`/api/node/${n.id}/library/download/${j.id}/cancel`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); } };
       top.appendChild(c);
     } else {
+      // 畫圖、影片模型下載完：下載視窗說「完成後按去畫圖」，這裡就要有那顆鈕
+      if (j.state === "done" && !j.gone && j.sd_model && j.sd_kind) {
+        const use = el("button", "btn sm primary", j.sd_kind === "video" ? "去產影片" : "去畫圖");
+        use.onclick = () => { setNode(n.id); S.sdModel = j.sd_model; go(j.sd_kind === "video" ? "video" : "image"); };
+        top.appendChild(use);
+      }
       const r = el("button", "btn sm", "移除");
       r.onclick = () => confirmRemoveJobs(entries, [{ n, j }], jc);
       top.appendChild(r);
@@ -2561,7 +2567,7 @@ function sdModelDownload(n, rec, it, p, redraw) {
   const ul = el("ul", "small");
   p.parts.forEach((x) => ul.appendChild(el("li", null, `${SD_ROLE[x.role] || x.role}：${x.repo}/${x.path}（${fmt(x.size_gib, 2)} GiB）`)));
   d.appendChild(ul);
-  d.appendChild(el("p", "small muted", `${p.place}，產圖時要約 ${fmt(p.need_gib, 0)} GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列按「去畫圖」或「去產影片」。`));
+  d.appendChild(el("p", "small muted", `${p.place}，產圖時要約 ${fmt(p.need_gib, 0)} GiB。下載在背景進行，中斷了再按一次會接續；完成後在這一列或模型頁的下載紀錄按「去畫圖」或「去產影片」。`));
   if (it.excluded_regions?.length) {
     const w = sdRegionNote(it.excluded_regions, "note warn sd-region");
     w.appendChild(el("span", null, "受限地區需另行採購授權"));

@@ -11380,7 +11380,7 @@ def sd_download(spec, token=""):
             return 409, {"error": "已經有一個下載在進行，一次只下載一個，避免把網路與磁碟塞滿"}
         jid = secrets.token_hex(4)
         _DL[jid] = {"id": jid, "repo": todo[0][0], "stem": spec["quant"] or spec["title"],
-                    "title": spec["title"], "folder": "sd", "files": todo, "sd_model": spec["id"], "dest": root,
+                    "title": spec["title"], "folder": "sd", "files": todo, "sd_model": spec["id"], "sd_kind": spec["kind"], "dest": root,
                     "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None,
                     "_token": token, "_cancel": False}
     threading.Thread(target=_download_job, args=(jid, root), daemon=True).start()
