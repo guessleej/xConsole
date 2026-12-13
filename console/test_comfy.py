@@ -104,6 +104,7 @@ class Fake:
         self.interrupted, self.deleted = set(), []
         self.mode = {"stats": "ok", "ws": True, "output": "png", "ffmpeg": True}
         self.prompts = []
+        self.folders = None
         self.lock = threading.Lock()
 
 
@@ -149,6 +150,8 @@ def make_handler(fk):
                                         "devices": [{"name": "cpu", "type": "cpu", "vram_total": 0}]})
             if u.path == "/object_info":
                 return self._send(200, OBJECT_INFO)
+            if u.path == "/internal/folder_paths":
+                return self._send(200, fk.folders) if fk.folders else self._send(404, b"not found", "text/plain")
             if u.path.startswith("/history/"):
                 pid = u.path.rsplit("/", 1)[1]
                 with fk.lock:
@@ -698,6 +701,27 @@ def e2e():
         check("  重新掃描", adm.req("GET", "/api/comfy/models")[0] == 200)
         check("  反向：不是ComfyUI資料夾不存", adm.req("POST", "/api/comfy/folder", {"node": "n1", "path": TMP})[0] == 400)
         check("  清掉", adm.req("POST", "/api/comfy/folder", {"node": "n1", "path": ""})[0] == 200 and not x.comfy_cfg().get("folder"))
+
+        # 雙軌：接上本機自己裝的ComfyUI時問它模型放哪，自動設好資料夾；共用xConsole畫圖模型經代理改它的設定檔
+        own = os.path.join(os.path.realpath(TMP), "ComfyUI")
+        with open(os.path.join(own, "main.py"), "w") as fh:
+            fh.write("# ComfyUI\n")
+        fk.folders = {"checkpoints": [os.path.join(own, "models", "checkpoints")]}
+        st, out = adm.req("POST", "/api/comfy/settings", {"url": f"http://127.0.0.1:{port}"})
+        check("接上本機自己裝的ComfyUI：自動設好資料夾", st == 200 and (out.get("folder") or {}).get("models") == os.path.join(own, "models"), out)
+        routes = {"/comfy/scan": lambda b: A.comfy_scan(b.get("path")), "/comfy/share": A.comfy_share}
+        x.call_node = lambda nid, path, method="GET", body=None, timeout=40: routes[path](body or {})
+        st, out = adm.req("POST", "/api/comfy/share", {"on": True})
+        check("  共用畫圖模型：寫進它的extra_model_paths.yaml", st == 200 and out["file"] == os.path.join(own, "extra_model_paths.yaml")
+              and "xconsole_models:" in open(out["file"]).read(), out)
+        check("  掃描回報已共用、入門模型還沒下載", (lambda r: r["share"]["on"] and not r["starter"]["have"])(adm.req("GET", "/api/comfy/models")[1]))
+        check("  停止共用", adm.req("POST", "/api/comfy/share", {"on": False})[0] == 200
+              and "xconsole_models:" not in open(os.path.join(own, "extra_model_paths.yaml")).read())
+        check("  有記稽核", any(r["action"] == "comfy.share" for r in x.STORE.audit_list(limit=50)))
+        st, out = adm.req("POST", "/api/comfy/prefs", {"hide_bundle": True})
+        check("隱藏內建版：存起來、狀態帶出", st == 200 and adm.req("GET", "/api/comfy")[1]["hide_bundle"] is True)
+        adm.req("POST", "/api/comfy/prefs", {"hide_bundle": False})
+        fk.folders = None
     finally:
         x.call_node = real
 

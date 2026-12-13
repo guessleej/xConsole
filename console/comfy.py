@@ -114,6 +114,7 @@ class Conn:
         self.scheme, self.host, self.netloc = u.scheme, u.hostname, u.netloc
         self.port = u.port or (443 if u.scheme == "https" else 80)
         self.base = (u.path or "").rstrip("/")
+        self.refused = "確認ComfyUI有啟動；給別台連要加 --listen"
 
     def _ctx(self):
         ctx = ssl.create_default_context()
@@ -145,7 +146,7 @@ class Conn:
         if isinstance(exc, ssl.SSLError):
             return ComfyError(f"{self.host} 的憑證驗證不過（{exc.reason or exc}）。自建CA的ComfyUI請在連線設定匯入對方的CA憑證")
         if isinstance(exc, ConnectionRefusedError):
-            return ComfyError(f"連不到 {self.netloc}：對方沒有在這個埠服務。確認ComfyUI有啟動；給別台連要加 --listen")
+            return ComfyError(f"連不到 {self.netloc}：對方沒有在這個埠服務。{self.refused}")
         if isinstance(exc, (socket.timeout, TimeoutError)):
             return ComfyError(f"連 {self.netloc} 逾時：確認位址、防火牆，以及ComfyUI有沒有卡住")
         return ComfyError(f"連不到 {self.netloc}：{mask(exc, self.key)[:160]}")

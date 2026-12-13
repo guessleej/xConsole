@@ -325,6 +325,42 @@ Stable Diffusion 1.5、LTX-2.3 影片（蒸餾版，文字編碼器是 Google Ge
 實測（.27 AI 395，網頁編譯的 sd-cli master-1030／ROCm）：FLUX.1 schnell Q8_0 1024×1024 四步 53 秒，試算 20.1 GiB、實測最高 20.9 GiB；
 LTX-2.3 蒸餾 Q2_K 512×320、17 格、八步 48 秒（webm，含聲音），試算 19.9 GiB、實測最高 19.3 GiB。
 
+### 內建ComfyUI（離線套件，依顯示卡分版）
+
+畫圖、影片頁切到「ComfyUI」。第一步先找已經裝好的ComfyUI（本機與納管機器的8188、8000、8189埠），找到就直接接上；
+沒有的話挑一種裝法：到ComfyUI官網自己裝，或按「一鍵安裝內建ComfyUI」。內建版是選配，管理員可以勾「不提供一鍵安裝的內建ComfyUI」整個收起來。
+
+自己裝的ComfyUI跟內建版有一樣的整合：「開啟ComfyUI編輯器」、下載教學入門模型到它的`checkpoints`、
+讓它看得到xConsole下載的畫圖模型（管理員同意後在它的`extra_model_paths.yaml`最後加一段，原檔先備份、按「停止共用」拿掉；
+桌面版改它設定資料夾的`extra_models_config.yaml`）。接上本機或納管機器上的ComfyUI時，系統問它的`/internal/folder_paths`自動設好資料夾。
+
+內建版把ComfyUI、Python、PyTorch與所有相依套件包成一份離線套件，
+不在那台另外抓任何套件；下載在背景跑、可接續可取消，沒有網路的機器把整組檔放進同一個資料夾從資料夾裝。
+
+| 版本 | 給誰 |
+|---|---|
+| `windows-x64-nvidia`、`linux-x64-nvidia`、`linux-arm64-nvidia` | NVIDIA，CUDA 13（驅動580以上、RTX 20系列以後；DGX Spark用arm64） |
+| `windows-x64-nvidia-cu126`、`linux-x64-nvidia-cu126` | NVIDIA較舊的卡（Pascal）或驅動560～579 |
+| `linux-x64-amd` | AMD，ROCm 7.2 |
+| `windows-x64-intel`、`linux-x64-intel` | Intel Arc與Core Ultra內建顯示卡（XPU） |
+| `windows-x64-cpu`、`linux-x64-cpu`、`linux-arm64-cpu` | 沒有能加速的顯示卡，也是Windows上的AMD與Jetson Orin的建議版本 |
+| `macos-arm64` | Apple晶片（Metal） |
+
+- **版本與來源固定**：`scripts/comfy_bundle.json`固定ComfyUI與GGUF自訂節點的commit、Python（python-build-standalone）的檔案雜湊、
+  torch／torchvision／torchaudio三件的版本與索引。`.github/workflows/comfyui.yml`在.50用uv依目標平台挑預先編好的套件建置
+  （`scripts/comfy_bundle.py build <版本>`），切成1900 MiB以內的分割檔附到`engines-comfyui-<ComfyUI版本>-t<PyTorch版本>`預先發行版，
+  最後產生套件說明檔`xconsole-comfyui-manifest.json`；它的sha256寫進`agent/engines.json`的`comfyui`段，代理只裝跟這份一致的套件。
+- **在機器上**：放在模型存放區同一層的`comfyui/`，程式（`app/<雜湊>`）與資料（`data/`：models、input、output）分開，換版只換程式。
+  ComfyUI只聽`127.0.0.1`、以`--offline`啟動；主控台在同一台直接連，在別台經那台代理的`/comfyui/`轉送（代理權杖＋HTTPS，含WebSocket）。
+  xConsole下載的畫圖模型（`sd/`）也列進ComfyUI的模型選單。
+- **授權**：ComfyUI是GPL-3.0，預先發行版的說明寫明授權與原始碼位置，套件保留原授權檔；xConsole不修改ComfyUI。
+- **上課用**：每位學生在自己的電腦用內建ComfyUI。老師在主控台的「全班一起裝」選群組（一間教室），一次安裝（每台依自己的顯示卡挑版本）、
+  下載教學入門模型（Stable Diffusion 1.5，ComfyUI預設工作流與內建範本用的就是它）、啟動或停止。先按「先把套件下載到主控台」，
+  並在群組的下載來源勾「內部鏡像」，套件只由主控台從GitHub下載一次，教室的機器改跟主控台拿（`console/mirror.py`，兩邊都核對雜湊）。
+  學生在自己電腦的xConsole看到「開啟ComfyUI編輯器」，直接在ComfyUI拉節點、用內建範本；被學校納管的電腦只能看狀態與記錄，安裝與啟動由老師做。
+- 測試：`agent/test_comfy_bundle.py`（假套件走完安裝、轉送、WebSocket、換版、解除安裝；挑版本、解壓縮擋路徑跳脫；入門模型、使用者通道、內部鏡像與退回GitHub）、
+  `console/test_mirror.py`的第四段（主控台鏡像的核對、佇列、擋檔名與版本、刪除）。
+
 ### 網頁對話、助理、執行設定、匯入與搜尋
 
 | 功能 | 在哪 | 做法 |
@@ -451,6 +487,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `agent/test_platform.py` | Linux／macOS／Windows | 32 | 硬體讀數、代理自己看管模型服務（帶起來、掛了重開、停掉、代理重開後認回、起不來停在失敗） |
 | `test/e2e_install.py` | 裝好的機器 | 16 | 經網頁 API 走完：登入 → 確認架構 → 推薦 → 裝推理引擎 → 下載模型 → 換上 → 問一句話 → 停掉 |
 | `agent/test_engine_pins.py` | 任何機器 | 37 | 推理引擎固定版本：隨附清單每一種都齊、格式檢查擋得住的、線上與隨附的取用順序、Windows顯示卡與驅動的退版順序、清單沒有時改用官方最新版、兩個下載來源（備份不在或內容不對改官方）、Linux編譯釘版本 |
+| `agent/test_comfy_bundle.py` | 任何機器 | 75 | 內建ComfyUI：固定版本清單、依顯示卡挑版本、說明檔雜湊、解壓縮擋路徑跳脫與硬連結、從資料夾安裝、起服務、代理轉送（一般請求、本文、WebSocket、權杖）、換版留模型、解除安裝、教學入門模型、學生電腦只能看、內部鏡像與退回GitHub；自己裝的ComfyUI下載入門模型、共用畫圖模型只動xConsole那一段 |
 | `console/test_sd.py` | 任何機器 | 69 | 畫圖與影片：挑檔與量化、元件跟著主體、三種記憶體架構的准入與`--max-vram`、中國來源（含文字編碼器與VAE）、`sd-cli`參數、進度解析、共用檔刪除、看門狗中止、啟動失敗不卡住、macOS／Windows預編譯版挑檔 |
 | `agent/test_platform.py` 裡的匯入、搜尋、思考模式 | 三個系統 | 12 | 分塊、續傳位置、同名不覆蓋、不是 GGUF 刪掉、路徑穿越；搜尋字元；新舊版思考模式旗標 |
 | `console/test_recommend.py` | 任何機器 | 77 | 推薦：容量、等級、速度、挑量化、與代理同一條公式（KV、自動分層層數、資料夾名）、GGUF 張量剖析、中國來源標示、推薦清單增改刪 |
@@ -486,7 +523,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `agent/test_peer.py` | Linux／macOS／Windows（要cryptography） | 25 | 工作站互傳：送方另起一支行程開互傳埠，收方照主控台發的票證拿檔；票證過期、用過、給別的檔、不是送方權杖簽的一律拒絕，路徑跳不出存放區、沒核對過sha256的檔不送、只收同網段、同時最多送2份、續傳、sha256對不上丟掉；試連只試私有位址且一定驗送方憑證；主控台排程的種子、等待、樹狀、送方忙、連不到改走網路 |
 | `agent/test_userfirst.py` | 任何機器 | 10 | 工作站准入：群組的保留記憶體加在系統記憶體底線上；使用者優先：瞬間尖峰不卸、連續低於底線才卸、一次只卸最大的那顆、留下說明但不取消開機自啟、群組選「不動」不卸、沒加入群組的機器不卸；群組設定的選項檢查 |
 | `agent/test_laptop.py` | 任何機器 | 21 | 筆電：macOS、Linux、Windows的電池狀態判讀，NetworkManager與Windows的計費網路判讀；群組的筆電省電開著時用電池不下載、不換上大模型（小模型照換）、計費網路不下載，都只是先等不算失敗；關掉省電照常；群組設定檢查 |
-| `console/test_mirror.py` | Linux／macOS／Windows（要cryptography） | 29 | 內部鏡像與下載限速：照轉檔案清單並存一份（上游斷了回存的那份）、還沒存的檔回準備中、核對sha256、續傳、檔名跳不出存放區、先下載只挑那個量化連同mmproj、下載中不能刪；主控台要帶加入的機器的代理權杖、503準備中、206續傳、管理頁增刪；代理一定驗主控台憑證、走鏡像不送Hugging Face權杖；限速與時段含跨午夜 |
+| `console/test_mirror.py` | Linux／macOS／Windows（要cryptography） | 40 | 內部鏡像與下載限速：照轉檔案清單並存一份（上游斷了回存的那份）、還沒存的檔回準備中、核對sha256、續傳、檔名跳不出存放區、先下載只挑那個量化連同mmproj、下載中不能刪；主控台要帶加入的機器的代理權杖、503準備中、206續傳、管理頁增刪；代理一定驗主控台憑證、走鏡像不送Hugging Face權杖；限速與時段含跨午夜；ComfyUI離線套件經主控台鏡像（核對說明檔與分割檔、擋版本與檔名、刪除） |
 | `console/test_hwplan.py` | 任何Linux（要cryptography） | 20 | 混合機型自動挑版本：機型依記憶體架構、顯示卡或CPU與可放模型的記憶體分開；寫auto或沒寫量化才挑、挑的跟推薦清單一致、同機型挑到一樣的；寫明的量化放不下給替代、清單外又沒寫量化講清楚、中國來源照標；依機型覆寫只影響那一種；讀不到硬體不送設定；檢視看得到機型表、使用者看不到 |
 | `console/test_engine_dist.py` | Linux／macOS（Windows略過實裝那段） | 21 | 推理引擎一次編譯分發：主控台收包sha256對得上才收、同平台新包換舊包、名稱跳不出資料夾；同機型只讓第一台編、其他等，主控台收好了同機型直接拿，不同機型各自排，官方預編譯版與已有引擎的不排，第一台出錯換下一台；代理打包編好的那一層、從主控台拿包經手動匯入那一套核對並裝上，sha256不對不裝 |
 | `console/test_rejoin.py` | Linux／macOS（要cryptography） | 22 | 還原卡接回：join.py存接回憑證的位置與權限、只送識別碼雜湊；代理把模型與接回憑證放到群組的存放位置、寫不進去講清楚；主控台加入時發一次性接回憑證（只存雜湊、清單不給）、拿它接回原來那一格並當場換新、用過作廢、識別碼一樣的列進待核准、核准或當成新機器、識別碼同時跟兩格一樣不列、群組沒開允許接回時都不算數 |

@@ -385,6 +385,8 @@ input::placeholder, textarea::placeholder { color: var(--idle); opacity: 1; }
   font-weight: 600;
   font-size: 14.5px;
   white-space: nowrap;            /* 卡片窄的時候整顆換行，不要擠成一個字一行（「重／啟」） */
+  text-decoration: none;          /* 開新視窗的連結（ComfyUI編輯器、官網下載）也做成按鈕 */
+  display: inline-block;
   transition: background .15s ease;
 }
 /* 深色模式只換一般按鈕的底；主要／危險按鈕要保留自己的顏色（以前這兩條權重較高，把「下載」「開始」都蓋成灰色） */
@@ -1608,6 +1610,8 @@ h3.sd-sec { margin: 24px 0 10px; font-size: 17px; }
 .tabbar button[aria-current="true"] .tab-dot { background: #fff; }
 .comfy-found { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .scrollbox.comfy-models { max-height: 260px; }
+.scrollbox.comfy-class { max-height: 360px; }
+.comfy-learn { margin: 10px 0; }
 .comfy-model { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; overflow-wrap: anywhere; }
 .scrollbox.comfy-wf-list { max-height: 360px; }
 .comfy-fields textarea { margin-bottom: 2px; }

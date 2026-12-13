@@ -6070,6 +6070,29 @@ async function settingsMirror(wrap) {
       });
       list.appendChild(t);
     }
+    if ((st.comfyui || []).length) {
+      list.appendChild(el("h3", null, "ComfyUI離線套件（主控台下載一次、教室的機器直接拿）"));
+      const ct = el("table", "tbl");
+      st.comfyui.forEach((r) => {
+        const tr = el("tr");
+        const nm = el("td");
+        nm.appendChild(el("div", "mono", r.release));
+        nm.appendChild(el("div", "small muted", `${r.files.length}個檔`));
+        tr.append(nm, el("td", "num", `${fmt(r.size / 2 ** 30)} GiB`));
+        const td = el("td", "row-acts");
+        const del = el("button", "btn sm danger", "刪除");
+        del.onclick = () => modal({ title: `刪除ComfyUI套件 ${r.release}`, bodyNode: el("p", "note bad",
+          "刪掉主控台上這一版的套件；已經裝好的機器不受影響，還沒裝的機器會改從網路下載。"),
+          confirmText: "刪除", danger: true, onConfirm: async () => {
+            try { await api("/api/mirror/comfyui/delete", { method: "POST", body: { release: r.release } }); toast("已刪除", "ok"); } catch (ex) { toast(ex.message, "bad"); return; }
+            load();
+          } });
+        td.appendChild(del);
+        tr.appendChild(td);
+        ct.appendChild(tr);
+      });
+      list.appendChild(ct);
+    }
     if ((st.engines || []).length) {
       list.appendChild(el("h3", null, "推理引擎（同機型編一次、其他台直接拿）"));
       const et = el("table", "tbl");

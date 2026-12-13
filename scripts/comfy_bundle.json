@@ -1,0 +1,37 @@
+{
+ "comfyui": {
+  "tag": "v0.48.0",
+  "commit": "96489a738aa2b10cf8505d63348543d5d9e0595a"
+ },
+ "gguf_node": {
+  "repo": "city96/ComfyUI-GGUF",
+  "commit": "6ea2651e7df66d7585f6ffee804b20e92fb38b8a"
+ },
+ "python": {
+  "version": "3.12.16",
+  "release": "20261211",
+  "files": {
+   "x86_64-pc-windows-msvc": ["cpython-3.12.16+20261211-x86_64-pc-windows-msvc-install_only.tar.gz", 47531873, "f9dad5bbd14035202bf9598e2032ac15d3036b6ab3e1acaaa13d3f9986168b82"],
+   "x86_64-unknown-linux-gnu": ["cpython-3.12.16+20261211-x86_64-unknown-linux-gnu-install_only.tar.gz", 59874132, "cd959f38722c05b785b263c2514ef9fae32ee0f216de415986e673d6af73dda7"],
+   "aarch64-unknown-linux-gnu": ["cpython-3.12.16+20261211-aarch64-unknown-linux-gnu-install_only.tar.gz", 47456490, "8a128b065cf47c8bc1a1d2174b590e5a0243f0d9fb70387b006d78129f4934a1"],
+   "aarch64-apple-darwin": ["cpython-3.12.16+20261211-aarch64-apple-darwin-install_only.tar.gz", 22866976, "d23c2f686408b109ed02e3ad3aa23cbd7dcc2da2cc98b52a7992f1b368a74d97"]
+  }
+ },
+ "torch": "2.14.1",
+ "torchvision": "0.29.1",
+ "torchaudio": "2.11.0",
+ "targets": {
+  "windows-x64-nvidia": {"python": "x86_64-pc-windows-msvc", "platform": "x86_64-pc-windows-msvc", "index": "cu130"},
+  "windows-x64-nvidia-cu126": {"python": "x86_64-pc-windows-msvc", "platform": "x86_64-pc-windows-msvc", "index": "cu126"},
+  "windows-x64-intel": {"python": "x86_64-pc-windows-msvc", "platform": "x86_64-pc-windows-msvc", "index": "xpu"},
+  "windows-x64-cpu": {"python": "x86_64-pc-windows-msvc", "platform": "x86_64-pc-windows-msvc", "index": "cpu"},
+  "linux-x64-nvidia": {"python": "x86_64-unknown-linux-gnu", "platform": "x86_64-manylinux_2_28", "index": "cu130"},
+  "linux-x64-nvidia-cu126": {"python": "x86_64-unknown-linux-gnu", "platform": "x86_64-manylinux_2_28", "index": "cu126"},
+  "linux-x64-amd": {"python": "x86_64-unknown-linux-gnu", "platform": "x86_64-manylinux_2_28", "index": "rocm7.2"},
+  "linux-x64-intel": {"python": "x86_64-unknown-linux-gnu", "platform": "x86_64-manylinux_2_28", "index": "xpu"},
+  "linux-x64-cpu": {"python": "x86_64-unknown-linux-gnu", "platform": "x86_64-manylinux_2_28", "index": "cpu"},
+  "linux-arm64-nvidia": {"python": "aarch64-unknown-linux-gnu", "platform": "aarch64-manylinux_2_28", "index": "cu130"},
+  "linux-arm64-cpu": {"python": "aarch64-unknown-linux-gnu", "platform": "aarch64-manylinux_2_28", "index": "cpu"},
+  "macos-arm64": {"python": "aarch64-apple-darwin", "platform": "aarch64-apple-darwin", "index": null}
+ }
+}
