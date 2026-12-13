@@ -160,8 +160,11 @@ fn random_key() -> String {
 }
 
 /// 想要的埠空著就用，被占了（例如這台另外裝了伺服器版）就讓系統給一個空的。
+/// 用連線測有沒有人在聽，不去開0.0.0.0：在Windows上開對外的埠會跳出防火牆詢問。
 fn pick_port(want: u16) -> u16 {
-    if want != 0 && TcpListener::bind(("127.0.0.1", want)).is_ok() && TcpListener::bind(("0.0.0.0", want)).is_ok() {
+    let here = std::net::SocketAddr::from(([127, 0, 0, 1], want));
+    if want != 0 && TcpStream::connect_timeout(&here, std::time::Duration::from_millis(300)).is_err()
+        && TcpListener::bind(here).is_ok() {
         return want;
     }
     TcpListener::bind(("127.0.0.1", 0)).and_then(|l| l.local_addr()).map(|a| a.port()).unwrap_or(want)
@@ -358,6 +361,7 @@ fn show(app: &AppHandle) {
     };
     let app_port = rt.ports.app;
     let opener = app.clone();
+    let popup = app.clone();
     let _ = WebviewWindowBuilder::new(app, MAIN, url)
         .title("xConsole")
         .inner_size(1360.0, 880.0)
@@ -372,6 +376,13 @@ fn show(app: &AppHandle) {
                 let _ = tauri_plugin_opener::OpenerExt::opener(&opener).open_url(u.as_str(), None::<&str>);
             }
             mine
+        })
+        .on_new_window(move |u, _| {
+            // 開新視窗的連結（ComfyUI、官網下載、說明文件）一律交給系統的瀏覽器；不處理的話會什麼都沒發生
+            if u.scheme() == "https" || u.scheme() == "http" {
+                let _ = tauri_plugin_opener::OpenerExt::opener(&popup).open_url(u.as_str(), None::<&str>);
+            }
+            tauri::webview::NewWindowResponse::Deny
         })
         .build();
 }
