@@ -9248,7 +9248,77 @@ def comfy_scan(path, trusted=False):
                 rows.append({"name": os.path.relpath(p, d).replace(os.sep, "/"), "gib": round(size / 2**30, 2)})
                 count += 1
         folders[sub] = rows
-    return 200, {"root": root, "models": models, "folders": folders, "truncated": count >= COMFY_SCAN_MAX}
+    out = {"root": root, "models": models, "folders": folders, "truncated": count >= COMFY_SCAN_MAX}
+    if not trusted:
+        out["starter"] = {"label": COMFY_STARTER["label"], "gib": round(COMFY_STARTER["size"] / GIB, 1),
+                          "have": os.path.isfile(os.path.join(models, COMFY_STARTER["dir"], COMFY_STARTER["file"]))}
+        f = comfy_share_file(root)
+        out["share"] = {"file": f, "on": bool(f) and COMFY_SHARE_BEGIN in _read_text(f)}
+    return 200, out
+
+
+# ---- 自己裝的ComfyUI：跟內建版一樣能下入門模型、看得到xConsole下載的畫圖模型（改它的設定檔前要管理員同意）
+COMFY_SHARE_BEGIN = "# >>> xconsole：讓這個ComfyUI也看得到xConsole下載的畫圖模型（在xConsole關掉就會拿掉這一段）"
+COMFY_SHARE_END = "# <<< xconsole"
+
+
+def _read_text(f):
+    try:
+        with open(f, encoding="utf-8") as fh:
+            return fh.read(1 << 20)
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def comfy_own(path):
+    """管理員選的那份自己裝的ComfyUI：要在允許的根目錄底下、像ComfyUI，而且不是內建的那份。回 ((根目錄, models), None) 或 (None, 錯誤)。"""
+    full = in_browse_roots(str(path or ""), comfy_roots()) if "\x00" not in str(path or "") else None
+    got = comfy_models_dir(full) if full and os.path.isdir(full) else None
+    if not got:
+        return None, (400, {"error": "先在上面指定這個ComfyUI的資料夾"})
+    st = comfy_installed()
+    if st and os.path.realpath(got[0]) == os.path.realpath(st["data"]):
+        return None, (400, {"error": "這是內建的ComfyUI，請在「內建ComfyUI」那一塊操作"})
+    return got, None
+
+
+def comfy_share_file(root):
+    """ComfyUI讀額外模型路徑的檔：可攜版與自己用git裝的在main.py旁邊；桌面版在它的設定資料夾（打開過一次才有）。"""
+    if os.path.isfile(os.path.join(root, "main.py")):
+        return os.path.join(root, "extra_model_paths.yaml")
+    homes = dict.fromkeys((HOME, os.path.expanduser("~")))
+    cands = [os.environ.get("APPDATA") or ""] + [os.path.join(h, *sub) for h in homes
+                                                 for sub in (("AppData", "Roaming"), ("Library", "Application Support"), (".config",))]
+    return next((f for f in (os.path.join(d, "ComfyUI", "extra_models_config.yaml") for d in cands if d) if os.path.isfile(f)), None)
+
+
+def comfy_share_text(text, sd):
+    """拿掉舊的xConsole段落；sd不是None就在最後補一段。使用者自己寫的其他設定原封不動。"""
+    keep = re.sub(rf"\n*{re.escape(COMFY_SHARE_BEGIN)}.*?{re.escape(COMFY_SHARE_END)}\n?", "\n", text, flags=re.S).rstrip("\n")
+    if sd is None:
+        return keep + "\n" if keep else ""
+    block = f"{COMFY_SHARE_BEGIN}\n{COMFY_SD_YAML.format(sd=json.dumps(sd))}{COMFY_SHARE_END}\n"
+    return (keep + "\n\n" if keep else "") + block
+
+
+def comfy_share(body):
+    got, err = comfy_own(body.get("path"))
+    if err:
+        return err
+    f = comfy_share_file(got[0])
+    if not f:
+        return 409, {"error": "找不到這個ComfyUI的模型路徑設定檔：可攜版、自己用git裝的會放在main.py旁邊；桌面版要先打開過一次ComfyUI"}
+    on = body.get("on") is True
+    old = _read_text(f)
+    new = comfy_share_text(old, sd_root() if on else None)
+    if new != old:
+        if old and not os.path.exists(f + ".xconsole-bak"):
+            shutil.copy2(f, f + ".xconsole-bak")
+        tmp = f + ".xconsole-tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(new)
+        os.replace(tmp, f)
+    return 200, {"ok": True, "file": f, "on": on}
 
 
 # ---------------------------------------------------------------- 內建ComfyUI
@@ -9549,16 +9619,17 @@ def comfy_probe(app):
         raise RuntimeError("ComfyUI的Python環境起不來：" + ((err or out or "").strip()[-240:] or f"結束碼{rc}")) from None
 
 
-COMFY_YAML = """xconsole:
-  base_path: {app}
-  custom_nodes: custom_nodes/
-xconsole_models:
+COMFY_SD_YAML = """xconsole_models:
   base_path: {sd}
   diffusion_models: .
   text_encoders: .
   vae: .
   loras: lora
 """
+COMFY_YAML = """xconsole:
+  base_path: {app}
+  custom_nodes: custom_nodes/
+""" + COMFY_SD_YAML
 
 
 def comfy_write_data(app, data):
@@ -9789,15 +9860,23 @@ def _comfy_starter(job, dest):
         job.update(state="failed", error=(explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400], ended=int(time.time()))
 
 
-def comfy_starter():
-    """下載教學入門模型到ComfyUI的checkpoints；已經有就不再下載。跟安裝共用同一個工作（同時只做一件）。"""
-    st = comfy_installed()
-    if not st:
-        return 409, {"error": "先裝好ComfyUI"}
-    dest = comfy_starter_path(st)
+def comfy_starter(path=None):
+    """下載教學入門模型到ComfyUI的checkpoints；已經有就不再下載。跟安裝共用同一個工作（同時只做一件）。
+    path：自己裝的ComfyUI資料夾；沒給就是內建的那份。"""
+    if path is None:
+        st = comfy_installed()
+        if not st:
+            return 409, {"error": "先裝好ComfyUI"}
+        dest = comfy_starter_path(st)
+    else:
+        got, err = comfy_own(path)
+        if err:
+            return err
+        dest = os.path.join(got[1], COMFY_STARTER["dir"], COMFY_STARTER["file"])
     if os.path.isfile(dest):
         return 200, {"ok": True, "have": True}
-    if disk_free(os.path.dirname(st["data"]))[0] * GIB < COMFY_STARTER["size"] + GIB:
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    if disk_free(os.path.dirname(dest))[0] * GIB < COMFY_STARTER["size"] + GIB:
         return 507, {"error": f"磁碟空間不夠：入門模型要約{COMFY_STARTER['size'] / GIB:.1f} GiB"}
     with _COMFY_LOCK:
         if _COMFY["job"] and _COMFY["job"]["state"] == "running":
@@ -13628,6 +13707,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*set_model_dirs(body))
         if path == "/comfy/scan":
             return self._send(*comfy_scan(body.get("path")))
+        if path == "/comfy/starter":
+            return self._send(*comfy_starter(str(body.get("path") or "")))
+        if path == "/comfy/share":
+            return self._send(*comfy_share(body))
         if path == "/library/delete":
             return self._send(*delete_model(str(body.get("id") or "")))
         m = re.fullmatch(r"/apiinfo/([\w.-]+)/settings", path)

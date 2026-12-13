@@ -327,7 +327,14 @@ LTX-2.3 蒸餾 Q2_K 512×320、17 格、八步 48 秒（webm，含聲音），�
 
 ### 內建ComfyUI（離線套件，依顯示卡分版）
 
-畫圖、影片頁切到「ComfyUI」，第一步「內建ComfyUI」選一台機器按「一鍵安裝」。ComfyUI、Python、PyTorch與所有相依套件包成一份離線套件，
+畫圖、影片頁切到「ComfyUI」。第一步先找已經裝好的ComfyUI（本機與納管機器的8188、8000、8189埠），找到就直接接上；
+沒有的話挑一種裝法：到ComfyUI官網自己裝，或按「一鍵安裝內建ComfyUI」。內建版是選配，管理員可以勾「不提供一鍵安裝的內建ComfyUI」整個收起來。
+
+自己裝的ComfyUI跟內建版有一樣的整合：「開啟ComfyUI編輯器」、下載教學入門模型到它的`checkpoints`、
+讓它看得到xConsole下載的畫圖模型（管理員同意後在它的`extra_model_paths.yaml`最後加一段，原檔先備份、按「停止共用」拿掉；
+桌面版改它設定資料夾的`extra_models_config.yaml`）。接上本機或納管機器上的ComfyUI時，系統問它的`/internal/folder_paths`自動設好資料夾。
+
+內建版把ComfyUI、Python、PyTorch與所有相依套件包成一份離線套件，
 不在那台另外抓任何套件；下載在背景跑、可接續可取消，沒有網路的機器把整組檔放進同一個資料夾從資料夾裝。
 
 | 版本 | 給誰 |
@@ -480,7 +487,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `agent/test_platform.py` | Linux／macOS／Windows | 32 | 硬體讀數、代理自己看管模型服務（帶起來、掛了重開、停掉、代理重開後認回、起不來停在失敗） |
 | `test/e2e_install.py` | 裝好的機器 | 16 | 經網頁 API 走完：登入 → 確認架構 → 推薦 → 裝推理引擎 → 下載模型 → 換上 → 問一句話 → 停掉 |
 | `agent/test_engine_pins.py` | 任何機器 | 37 | 推理引擎固定版本：隨附清單每一種都齊、格式檢查擋得住的、線上與隨附的取用順序、Windows顯示卡與驅動的退版順序、清單沒有時改用官方最新版、兩個下載來源（備份不在或內容不對改官方）、Linux編譯釘版本 |
-| `agent/test_comfy_bundle.py` | 任何機器 | 65 | 內建ComfyUI：固定版本清單、依顯示卡挑版本、說明檔雜湊、解壓縮擋路徑跳脫與硬連結、從資料夾安裝、起服務、代理轉送（一般請求、本文、WebSocket、權杖）、換版留模型、解除安裝、教學入門模型、學生電腦只能看、內部鏡像與退回GitHub |
+| `agent/test_comfy_bundle.py` | 任何機器 | 75 | 內建ComfyUI：固定版本清單、依顯示卡挑版本、說明檔雜湊、解壓縮擋路徑跳脫與硬連結、從資料夾安裝、起服務、代理轉送（一般請求、本文、WebSocket、權杖）、換版留模型、解除安裝、教學入門模型、學生電腦只能看、內部鏡像與退回GitHub；自己裝的ComfyUI下載入門模型、共用畫圖模型只動xConsole那一段 |
 | `console/test_sd.py` | 任何機器 | 69 | 畫圖與影片：挑檔與量化、元件跟著主體、三種記憶體架構的准入與`--max-vram`、中國來源（含文字編碼器與VAE）、`sd-cli`參數、進度解析、共用檔刪除、看門狗中止、啟動失敗不卡住、macOS／Windows預編譯版挑檔 |
 | `agent/test_platform.py` 裡的匯入、搜尋、思考模式 | 三個系統 | 12 | 分塊、續傳位置、同名不覆蓋、不是 GGUF 刪掉、路徑穿越；搜尋字元；新舊版思考模式旗標 |
 | `console/test_recommend.py` | 任何機器 | 77 | 推薦：容量、等級、速度、挑量化、與代理同一條公式（KV、自動分層層數、資料夾名）、GGUF 張量剖析、中國來源標示、推薦清單增改刪 |

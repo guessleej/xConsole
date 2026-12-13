@@ -4244,7 +4244,7 @@ def comfy_status(fresh=False, admin=True):
     out = {"configured": bool(c.get("url") or c.get("bundled")), "key_set": bool(c.get("key")), "ca_set": bool(c.get("ca_pem")),
            "online": False, "error": "", "version": "", "bundled": c.get("bundled") or None}
     if admin:
-        out.update(url=c.get("url") or "", folder=c.get("folder") or None)
+        out.update(url=c.get("url") or "", folder=c.get("folder") or None, hide_bundle=bool(c.get("hide_bundle")))
     if not out["configured"]:
         return out
 
@@ -4267,6 +4267,33 @@ def comfy_use_bundled(nid):
     update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "url": "", "key": "", "ca_pem": "",
                                                    "bundled": nid, "folder": folder}))
     return 200, {"ok": True, **comfy_status(fresh=True)}
+
+
+def comfy_auto_folder():
+    """剛接上自己裝的ComfyUI：問它模型放哪（/internal/folder_paths），它在納管的某台上就順手把資料夾設好。設好回True。"""
+    c = comfy_cfg()
+    if c.get("folder") or not c.get("url"):
+        return False
+    host = urlparse(c["url"]).hostname or ""
+    loop = host in ("127.0.0.1", "localhost", "::1")
+    node = next((n for n in fleet()["nodes"] if not n.get("revoked") and n.get("link") not in ("push", "user")
+                 and (comfy_local_node(n) if loop else str(n.get("host") or "") == host)), None)
+    if not node:
+        return False
+    try:
+        d = comfy_conn(timeout=5).json("GET", "/internal/folder_paths")
+    except (comfy.ComfyError, ValueError):
+        return False
+    ck = (d.get("checkpoints") or [None])[0] if isinstance(d, dict) else None
+    if not isinstance(ck, str) or not ck:
+        return False
+    models = re.sub(r"[\\/]+[^\\/]+[\\/]*$", "", ck)
+    code, out = call_node(node["id"], "/comfy/scan", "POST", {"path": models}, timeout=30)
+    if code != 200:
+        return False
+    update_fleet(lambda x: x.__setitem__("comfy", {**(x.get("comfy") or {}), "folder": {
+        "node": node["id"], "path": models, "root": out.get("root"), "models": out.get("models")}}))
+    return True
 
 
 def comfy_info(conn, fresh=False):
@@ -4851,8 +4878,14 @@ def comfy_settings(body):
         if not r.get("ok"):
             return 400, {"error": "CA 憑證讀不出來：" + "；".join(r.get("errors") or [])}, None
         ca = pem.decode()
-    update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "url": url, "key": key, "ca_pem": ca, "bundled": None}))
-    return 200, {"ok": True, **comfy_status(fresh=True)}, {"url": url, "credential": change, "ca": bool(ca)}
+    # 從內建版改接自己裝的：內建那份的資料夾一起清掉，免得列錯模型
+    folder = None if cur.get("bundled") else cur.get("folder")
+    update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "url": url, "key": key, "ca_pem": ca, "bundled": None,
+                                                   "folder": folder}))
+    st = comfy_status(fresh=True)
+    if st["online"] and comfy_auto_folder():
+        st = comfy_status()
+    return 200, {"ok": True, **st}, {"url": url, "credential": change, "ca": bool(ca)}
 
 
 # ---------------------------------------------------------------- 加密入口的金鑰（/v1）
@@ -9711,6 +9744,24 @@ class Handler(BaseHTTPRequestHandler):
                     "node": node_id, "path": fpath, "root": out.get("root"), "models": out.get("models")}}))
             self._audit("comfy.folder", f"{node_id}:{fpath}", code == 200, {"message": out.get("error")})
             return self._json(code, out)
+        if path in ("/api/comfy/starter", "/api/comfy/share"):
+            c = comfy_cfg()
+            f = c.get("folder")
+            if not f or c.get("bundled"):
+                return self._json(409, {"error": "先指定自己裝的ComfyUI資料夾"})
+            act = path.rsplit("/", 1)[1]
+            payload = {"path": f["path"]} | ({"on": body.get("on") is True} if act == "share" else {})
+            code, out = call_node(f["node"], f"/comfy/{act}", "POST", payload, timeout=60)
+            if code == 404 and "找不到" in str(out.get("error")):
+                code, out = 409, {"error": "這台的代理版本太舊，請先更新代理"}
+            self._audit("comfy." + act, f"{f['node']}:{f['path']}", code == 200,
+                        {k: v for k, v in payload.items() if k == "on"} | ({"message": out.get("error")} if code != 200 else {}))
+            return self._json(code, out)
+        if path == "/api/comfy/prefs":
+            hide = body.get("hide_bundle") is True
+            update_fleet(lambda c: c.__setitem__("comfy", {**(c.get("comfy") or {}), "hide_bundle": hide}))
+            self._audit("comfy.prefs", "", True, {"hide_bundle": hide})
+            return self._json(200, {"ok": True, "hide_bundle": hide})
         if path == "/api/comfy/workflows/import":
             code, out = comfy_import(body, self.user)
             self._audit("comfy.workflow.import", (out.get("workflow") or {}).get("id") or "", code == 200,

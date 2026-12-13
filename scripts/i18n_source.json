@@ -14396,7 +14396,7 @@
 "pattern": false
 },
 {
-"zh": "裝系統內建的ComfyUI（一鍵、離線套件），或填另外裝好的ComfyUI網址",
+"zh": "先接這台已經裝好的ComfyUI；沒有的話自己到官網裝，或一鍵裝云碩打包的內建版",
 "pattern": false
 },
 {
@@ -14440,7 +14440,219 @@
 "pattern": false
 },
 {
-"zh": "另外裝好的ComfyUI",
+"zh": "改接自己裝的ComfyUI",
+"pattern": false
+},
+{
+"zh": "改網址、金鑰或CA憑證",
+"pattern": false
+},
+{
+"zh": "改用一鍵安裝的內建ComfyUI",
+"pattern": false
+},
+{
+"zh": "先找已經裝好的ComfyUI",
+"pattern": false
+},
+{
+"zh": "自己裝過ComfyUI的話直接接上：模型、自訂節點、工作流照舊用，不用重裝",
+"pattern": false
+},
+{
+"zh": "再找一次",
+"pattern": false
+},
+{
+"zh": "沒連上：{0}",
+"pattern": true
+},
+{
+"zh": "沒連上",
+"pattern": false
+},
+{
+"zh": "已接上ComfyUI {0}",
+"pattern": true
+},
+{
+"zh": "已接上ComfyUI",
+"pattern": false
+},
+{
+"zh": "找找看這台的8188、8000、8189埠，以及納管的每台機器…",
+"pattern": false
+},
+{
+"zh": "沒找到正在執行的ComfyUI。已經裝了的話要先把它打開（桌面版用8000埠、可攜版執行run_*.bat用8188埠），再按「再找一次」；還沒裝就從下面挑一種裝法。",
+"pattern": false
+},
+{
+"zh": "接上：{0}{1}",
+"pattern": true
+},
+{
+"zh": "接上",
+"pattern": false
+},
+{
+"zh": "自己裝ComfyUI",
+"pattern": false
+},
+{
+"zh": "到ComfyUI官網下載桌面版或可攜版，裝好、打開後回到這裡按「再找一次」",
+"pattern": false
+},
+{
+"zh": "ComfyUI官網下載",
+"pattern": false
+},
+{
+"zh": "接上後一樣能從這裡開ComfyUI編輯器、下載教學入門模型，並讓它看得到xConsole下載的畫圖模型。",
+"pattern": false
+},
+{
+"zh": "ComfyUI在別台，或要填金鑰、CA憑證：手動填網址",
+"pattern": false
+},
+{
+"zh": "一鍵安裝內建ComfyUI",
+"pattern": false
+},
+{
+"zh": "云碩打包的離線版：ComfyUI、Python、PyTorch都在裡面，依顯示卡挑版本，不用自己處理相依套件",
+"pattern": false
+},
+{
+"zh": "選這個",
+"pattern": false
+},
+{
+"zh": "學校全班一起裝、沒有網路的教室用這個",
+"pattern": false
+},
+{
+"zh": "自己裝的ComfyUI",
+"pattern": false
+},
+{
+"zh": "xConsole不改它的程式；下載入門模型、共用模型都要你按了才做",
+"pattern": false
+},
+{
+"zh": "開啟ComfyUI編輯器",
+"pattern": false
+},
+{
+"zh": "網址是127.0.0.1，只在ComfyUI那台電腦上打得開",
+"pattern": false
+},
+{
+"zh": "在ComfyUI裡拉節點、接線、改參數；左側「範本」有內建範例",
+"pattern": false
+},
+{
+"zh": "在下面指定這個ComfyUI的資料夾後，這裡就能下載教學入門模型、讓它看得到xConsole下載的畫圖模型。",
+"pattern": false
+},
+{
+"zh": "入門模型：{0}已在checkpoints",
+"pattern": true
+},
+{
+"zh": "入門模型",
+"pattern": false
+},
+{
+"zh": "已在checkpoints",
+"pattern": false
+},
+{
+"zh": "下載教學入門模型（{0}，{1} GiB）",
+"pattern": true
+},
+{
+"zh": "下載教學入門模型",
+"pattern": false
+},
+{
+"zh": "放進這個ComfyUI的checkpoints；內建的文生圖範本用的就是這顆",
+"pattern": false
+},
+{
+"zh": "讀不到進度：{0}",
+"pattern": true
+},
+{
+"zh": "讀不到進度",
+"pattern": false
+},
+{
+"zh": "入門模型下載好了，ComfyUI按重新整理就看得到",
+"pattern": false
+},
+{
+"zh": "入門模型下載失敗：{0}",
+"pattern": true
+},
+{
+"zh": "入門模型下載失敗",
+"pattern": false
+},
+{
+"zh": "找不到這個ComfyUI的模型路徑設定檔，沒辦法共用xConsole下載的畫圖模型（可攜版、自己用git裝的會在main.py旁邊；桌面版要先打開過一次）",
+"pattern": false
+},
+{
+"zh": "加好了：重新打開ComfyUI就會讀到",
+"pattern": false
+},
+{
+"zh": "已拿掉：重新打開ComfyUI就不再列出",
+"pattern": false
+},
+{
+"zh": "停止共用",
+"pattern": false
+},
+{
+"zh": "ComfyUI看得到xConsole下載的畫圖模型",
+"pattern": false
+},
+{
+"zh": "讓ComfyUI也看得到xConsole下載的畫圖模型",
+"pattern": false
+},
+{
+"zh": "會在這個檔的最後加一段設定，其他內容不動；原檔先備份成同名的 .xconsole-bak：",
+"pattern": false
+},
+{
+"zh": "之後ComfyUI的模型選單也會列出在xConsole「下載畫圖模型」下載的模型，同一份檔兩邊用，不用重複下載。ComfyUI要重新打開才會讀到；按「停止共用」會把這一段拿掉。",
+"pattern": false
+},
+{
+"zh": "改ComfyUI的模型路徑設定",
+"pattern": false
+},
+{
+"zh": "同意並加入",
+"pattern": false
+},
+{
+"zh": "省掉重複下載同一個模型",
+"pattern": false
+},
+{
+"zh": " 不提供一鍵安裝的內建ComfyUI（只接自己裝的）",
+"pattern": false
+},
+{
+"zh": "正在用內建版，要先改接自己裝的才能關掉",
+"pattern": false
+},
+{
+"zh": "自己裝的ComfyUI網址",
 "pattern": false
 },
 {
@@ -14528,14 +14740,6 @@
 "pattern": false
 },
 {
-"zh": "沒連上：{0}",
-"pattern": true
-},
-{
-"zh": "沒連上",
-"pattern": false
-},
-{
 "zh": "已連上 ComfyUI {0}",
 "pattern": true
 },
@@ -14557,10 +14761,6 @@
 },
 {
 "zh": "只放在 Authorization 標頭送出，不會出現在網址；存的時候加密",
-"pattern": false
-},
-{
-"zh": "改連另外裝好的ComfyUI",
 "pattern": false
 },
 {
@@ -14776,23 +14976,11 @@
 "pattern": true
 },
 {
-"zh": "讀不到進度：{0}",
-"pattern": true
-},
-{
-"zh": "讀不到進度",
-"pattern": false
-},
-{
 "zh": "入門模型下載好了，打開ComfyUI編輯器就能直接產圖",
 "pattern": false
 },
 {
 "zh": "ComfyUI裝好了",
-"pattern": false
-},
-{
-"zh": "開啟ComfyUI編輯器",
 "pattern": false
 },
 {
@@ -14816,23 +15004,11 @@
 "pattern": true
 },
 {
-"zh": "入門模型",
-"pattern": false
-},
-{
 "zh": "入門模型（{0}）還沒下載，請老師在學校的主控台替全班下載",
 "pattern": true
 },
 {
 "zh": "還沒下載，請老師在學校的主控台替全班下載",
-"pattern": false
-},
-{
-"zh": "下載教學入門模型（{0}，{1} GiB）",
-"pattern": true
-},
-{
-"zh": "下載教學入門模型",
 "pattern": false
 },
 {
@@ -21277,6 +21453,14 @@
 },
 {
 "zh": "這台的代理版本太舊，不認得ComfyUI資料夾；請先更新代理",
+"pattern": false
+},
+{
+"zh": "先指定自己裝的ComfyUI資料夾",
+"pattern": false
+},
+{
+"zh": "這台的代理版本太舊，請先更新代理",
 "pattern": false
 },
 {
@@ -28196,6 +28380,10 @@
 "pattern": false
 },
 {
+"zh": "# >>> xconsole：讓這個ComfyUI也看得到xConsole下載的畫圖模型（在xConsole關掉就會拿掉這一段）",
+"pattern": false
+},
+{
 "zh": "xConsole：管理者排定一分鐘後關機，請儲存手邊的工作",
 "pattern": false
 },
@@ -31120,6 +31308,10 @@
 "pattern": false
 },
 {
+"zh": "找不到這個ComfyUI的模型路徑設定檔：可攜版、自己用git裝的會放在main.py旁邊；桌面版要先打開過一次ComfyUI",
+"pattern": false
+},
+{
 "zh": "Jetson Orin（L4T R{0}）沒有PyTorch官方的CUDA版，先用處理器跑",
 "pattern": true
 },
@@ -31177,10 +31369,6 @@
 },
 {
 "zh": "請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，ComfyUI的資料夾會跟著搬過去",
-"pattern": false
-},
-{
-"zh": "先裝好ComfyUI",
 "pattern": false
 },
 {
@@ -32804,6 +32992,14 @@
 "pattern": false
 },
 {
+"zh": "先在上面指定這個ComfyUI的資料夾",
+"pattern": false
+},
+{
+"zh": "這是內建的ComfyUI，請在「內建ComfyUI」那一塊操作",
+"pattern": false
+},
+{
 "zh": "；這個平台沒有對應的套件，先用處理器跑",
 "pattern": false
 },
@@ -32869,6 +33065,10 @@
 },
 {
 "zh": "已經在安裝了",
+"pattern": false
+},
+{
+"zh": "先裝好ComfyUI",
 "pattern": false
 },
 {

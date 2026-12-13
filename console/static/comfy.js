@@ -38,8 +38,6 @@ async function comfyPane(holder, kind) {
   };
   const want = admin && ["conn", "wf", "gen"].includes(S.comfyTab) ? S.comfyTab : "gen";
   paint(admin && !st.configured ? "conn" : want);
-  // 還沒串接：開頁就先找一次本機的ComfyUI，找到了直接給「用這個」
-  if (admin && !st.configured) body.querySelector(".comfy-find")?.click();
 }
 
 function comfyStatusLine(st) {
@@ -57,7 +55,7 @@ function comfyStatusLine(st) {
 
 function comfySteps(st, kind, paint) {
   const steps = [
-    { t: "連上ComfyUI", why: "裝系統內建的ComfyUI（一鍵、離線套件），或填另外裝好的ComfyUI網址", done: !!st.online,
+    { t: "連上ComfyUI", why: "先接這台已經裝好的ComfyUI；沒有的話自己到官網裝，或一鍵裝云碩打包的內建版", done: !!st.online,
       go: ["去設定", () => paint("conn")] },
     { t: "指定ComfyUI資料夾", why: "選了才看得到它有哪些模型，缺模型時也會講清楚要放進哪個資料夾", done: !!st.folder, optional: true,
       go: ["去指定", () => paint("conn")] },
@@ -77,8 +75,210 @@ function comfySteps(st, kind, paint) {
 
 /* ---------------------------------------------------------------- 1 連線與資料夾 */
 
+/* 雙軌：先接已經裝好的ComfyUI，沒有才挑「自己裝」或「一鍵裝內建版」；兩種都有編輯器、入門模型、共用xConsole的畫圖模型 */
 function comfyConn(body, st, reload) {
-  const c = card("另外裝好的ComfyUI", "ComfyUI可以在這台，也可以在別台；在別台要用 --listen 啟動");
+  const many = (S.fleet?.nodes || []).filter((n) => n.online && !n.managed).length > 1;
+  const showBundle = !st.hide_bundle || !!st.bundled;
+  if (st.bundled) {
+    body.appendChild(comfyBundle(st, reload));
+    if (many) body.appendChild(comfyClass());
+    body.appendChild(comfyFold("改接自己裝的ComfyUI", [comfyUrlCard(st, reload)], false));
+  } else if (st.url) {
+    body.append(comfyOwn(st, reload), comfyFolder(st, reload), comfyFold("改網址、金鑰或CA憑證", [comfyUrlCard(st, reload)], false));
+    if (showBundle) body.appendChild(comfyFold("改用一鍵安裝的內建ComfyUI", [comfyBundle(st, reload)], false));
+  } else body.appendChild(comfyStart(st, reload, showBundle, many));
+  body.appendChild(comfyPrefs(st, reload));
+}
+
+function comfyFold(label, nodes, open) {
+  const d = el("details", "comfy-other");
+  d.appendChild(el("summary", null, label));
+  d.append(...nodes);
+  d.open = open;
+  return d;
+}
+
+function comfyStart(st, reload, showBundle, many) {
+  const wrap = el("div");
+  const c = card("先找已經裝好的ComfyUI", "自己裝過ComfyUI的話直接接上：模型、自訂節點、工作流照舊用，不用重裝");
+  c.classList.add("rv");
+  const out = el("div", "comfy-found");
+  const again = el("button", "btn sm", "再找一次");
+  const use = async (url, b) => {
+    b.disabled = true;
+    let r;
+    try { r = await api("/api/comfy/settings", { method: "POST", body: { url } }); } catch (ex) { toast(ex.message, "bad"); b.disabled = false; return; }
+    if (!r.online) { toast(`沒連上：${r.error}`, "bad"); b.disabled = false; return; }
+    S.comfyModels = null;
+    toast(`已接上ComfyUI ${r.version || ""}`, "ok");
+    reload("conn");
+  };
+  const run = async () => {
+    again.disabled = true;
+    out.textContent = "找找看這台的8188、8000、8189埠，以及納管的每台機器…";
+    let r;
+    try { r = await api("/api/comfy/detect"); } catch (ex) { out.textContent = ex.message; again.disabled = false; return; }
+    if (!out.isConnected) return;
+    again.disabled = false;
+    out.textContent = "";
+    if (!r.found.length) {
+      out.appendChild(el("p", "small muted", "沒找到正在執行的ComfyUI。已經裝了的話要先把它打開（桌面版用8000埠、可攜版執行run_*.bat用8188埠），再按「再找一次」；還沒裝就從下面挑一種裝法。"));
+      return;
+    }
+    r.found.forEach((f) => {
+      const b = el("button", "btn primary", `接上：${f.url}${f.version ? `（ComfyUI ${f.version}）` : ""}`);
+      b.onclick = () => use(f.url, b);
+      out.appendChild(b);
+    });
+  };
+  again.onclick = run;
+  const acts = el("div", "slot-actions");
+  acts.append(el("span", "spacer"), again);
+  c.append(out, acts);
+  wrap.appendChild(c);
+
+  const own = card("自己裝ComfyUI", "到ComfyUI官網下載桌面版或可攜版，裝好、打開後回到這裡按「再找一次」");
+  own.classList.add("rv");
+  const dl = el("a", "btn", "ComfyUI官網下載");
+  dl.href = "https://www.comfy.org/download";
+  dl.target = "_blank";
+  dl.rel = "noopener";
+  const r1 = el("div", "slot-actions");
+  r1.append(dl);
+  own.append(el("p", "small muted", "接上後一樣能從這裡開ComfyUI編輯器、下載教學入門模型，並讓它看得到xConsole下載的畫圖模型。"),
+    r1, comfyFold("ComfyUI在別台，或要填金鑰、CA憑證：手動填網址", [comfyUrlCard(st, reload)], false));
+  wrap.appendChild(own);
+
+  if (showBundle) {
+    const bc = card("一鍵安裝內建ComfyUI", "云碩打包的離線版：ComfyUI、Python、PyTorch都在裡面，依顯示卡挑版本，不用自己處理相依套件");
+    bc.classList.add("rv");
+    const pick = el("button", "btn", "選這個");
+    const holder = el("div");
+    const open = () => {
+      S.comfyPickBundle = true;
+      pick.hidden = true;
+      holder.appendChild(comfyBundle(st, reload));
+      if (many) holder.appendChild(comfyClass());
+    };
+    pick.onclick = open;
+    const r2 = el("div", "slot-actions");
+    r2.append(el("span", "small muted", "學校全班一起裝、沒有網路的教室用這個"), el("span", "spacer"), pick);
+    bc.append(r2);
+    wrap.append(bc, holder);
+    if (S.comfyPickBundle) open();
+  }
+  run();
+  return wrap;
+}
+
+/* 接上的是自己裝的ComfyUI：編輯器、入門模型、共用xConsole的畫圖模型（改它的設定檔前先問） */
+function comfyOwn(st, reload) {
+  const c = card("自己裝的ComfyUI", "xConsole不改它的程式；下載入門模型、共用模型都要你按了才做");
+  c.classList.add("rv");
+  const r1 = el("div", "slot-actions");
+  const a = el("a", "btn primary", "開啟ComfyUI編輯器");
+  a.href = st.url;
+  a.target = "_blank";
+  a.rel = "noopener";
+  const loop = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(st.url);
+  r1.append(a, el("span", "small muted", loop ? "網址是127.0.0.1，只在ComfyUI那台電腦上打得開" : "在ComfyUI裡拉節點、接線、改參數；左側「範本」有內建範例"));
+  const more = el("div");
+  c.append(r1, more);
+  if (!st.folder) {
+    more.appendChild(el("p", "small muted", "在下面指定這個ComfyUI的資料夾後，這裡就能下載教學入門模型、讓它看得到xConsole下載的畫圖模型。"));
+    return c;
+  }
+  const draw = (r) => {
+    more.textContent = "";
+    if (r.starter) more.appendChild(comfyOwnStarter(r.starter, st, () => refresh()));
+    if (r.share) more.appendChild(comfyOwnShare(r.share, () => refresh()));
+  };
+  const refresh = async () => {
+    try { S.comfyModels = await api("/api/comfy/models"); } catch (ex) { more.textContent = ""; errNote(more, ex.message); return; }
+    if (more.isConnected) draw(S.comfyModels);
+  };
+  if (S.comfyModels?.starter) draw(S.comfyModels); else refresh();
+  return c;
+}
+
+function comfyOwnStarter(s, st, done) {
+  const row = el("div", "slot-actions");
+  if (s.have) { row.appendChild(el("span", "chip ok", `入門模型：${s.label}已在checkpoints`)); return row; }
+  const go = el("button", "btn", `下載教學入門模型（${s.label}，${fmt(s.gib)} GiB）`);
+  const info = el("span", "small muted", "放進這個ComfyUI的checkpoints；內建的文生圖範本用的就是這顆");
+  const nid = st.folder.node;
+  const poll = async () => {
+    if (!row.isConnected) return;
+    let b;
+    try { b = await api(`/api/node/${nid}/comfy/bundle`); } catch (ex) { info.textContent = `讀不到進度：${ex.message}`; setTimeout(poll, 4000); return; }
+    const j = b.job;
+    if (!j || j.kind !== "starter") { done(); return; }
+    if (j.state === "running") {
+      info.textContent = `${COMFY_PHASE[j.phase] || j.phase}：${fmt(j.done_bytes / 1073741824)}／${fmt(j.total_bytes / 1073741824)} GiB${j.speed ? `・${fmtSpeed(j.speed)}` : ""}${j.note ? `・${j.note}` : ""}`;
+      setTimeout(poll, 2000);
+      return;
+    }
+    if (j.state === "done") toast("入門模型下載好了，ComfyUI按重新整理就看得到", "ok");
+    else if (j.state === "failed") toast(`入門模型下載失敗：${j.error}`, "bad");
+    done();
+  };
+  go.onclick = async () => {
+    go.disabled = true;
+    try { await api("/api/comfy/starter", { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); go.disabled = false; return; }
+    poll();
+  };
+  row.append(go, info);
+  return row;
+}
+
+function comfyOwnShare(sh, done) {
+  const row = el("div", "slot-actions");
+  if (!sh.file) {
+    row.appendChild(el("span", "small muted", "找不到這個ComfyUI的模型路徑設定檔，沒辦法共用xConsole下載的畫圖模型（可攜版、自己用git裝的會在main.py旁邊；桌面版要先打開過一次）"));
+    return row;
+  }
+  const set = async (on) => {
+    try { await api("/api/comfy/share", { method: "POST", body: { on } }); } catch (ex) { toast(ex.message, "bad"); return; }
+    toast(on ? "加好了：重新打開ComfyUI就會讀到" : "已拿掉：重新打開ComfyUI就不再列出", "ok");
+    done();
+  };
+  if (sh.on) {
+    const off = el("button", "btn sm", "停止共用");
+    off.onclick = () => set(false);
+    row.append(el("span", "chip ok", "ComfyUI看得到xConsole下載的畫圖模型"), el("span", "spacer"), off);
+    return row;
+  }
+  const on = el("button", "btn", "讓ComfyUI也看得到xConsole下載的畫圖模型");
+  on.onclick = () => {
+    const bodyNode = el("div");
+    bodyNode.append(el("p", null, "會在這個檔的最後加一段設定，其他內容不動；原檔先備份成同名的 .xconsole-bak："),
+      el("p", "mono small", sh.file),
+      el("p", null, "之後ComfyUI的模型選單也會列出在xConsole「下載畫圖模型」下載的模型，同一份檔兩邊用，不用重複下載。ComfyUI要重新打開才會讀到；按「停止共用」會把這一段拿掉。"));
+    modal({ title: "改ComfyUI的模型路徑設定", confirmText: "同意並加入", bodyNode, onConfirm: () => set(true) });
+  };
+  row.append(on, el("span", "small muted", "省掉重複下載同一個模型"));
+  return row;
+}
+
+function comfyPrefs(st, reload) {
+  const row = el("div", "slot-actions comfy-prefs");
+  const lb = el("label", "small");
+  const ck = el("input");
+  ck.type = "checkbox";
+  ck.checked = !!st.hide_bundle;
+  ck.disabled = !!st.bundled;
+  lb.append(ck, document.createTextNode(" 不提供一鍵安裝的內建ComfyUI（只接自己裝的）"));
+  ck.onchange = async (e) => {
+    const hide = e.target.checked;
+    try { await api("/api/comfy/prefs", { method: "POST", body: { hide_bundle: hide } }); } catch (ex) { toast(ex.message, "bad"); e.target.checked = !hide; return; }
+    reload("conn");
+  };
+  row.append(lb, ...(st.bundled ? [el("span", "small muted", "正在用內建版，要先改接自己裝的才能關掉")] : []));
+  return row;
+}
+
+function comfyUrlCard(st, reload) {
+  const c = card("自己裝的ComfyUI網址", "ComfyUI可以在這台，也可以在別台；在別台要用 --listen 啟動");
   c.classList.add("rv");
   const fUrl = textInput(st.url || "", "例：http://127.0.0.1:8188");
   const fKey = el("input");
@@ -93,7 +293,7 @@ function comfyConn(body, st, reload) {
   const fCa = el("textarea", "short mono");
   fCa.placeholder = "-----BEGIN CERTIFICATE-----\n（選填）對方是https且用自建CA或自簽憑證時，貼上對方的CA憑證";
   const caBox = fieldBox("對方的CA憑證", fCa, st.ca_set ? "已匯入一張；貼新的會換掉，空白＝保留" : "不提供關閉憑證驗證的選項：匯入對方的CA才是正確做法");
-  const find = el("button", "btn sm comfy-find", "找本機的ComfyUI");
+  const find = el("button", "btn sm", "找本機的ComfyUI");
   const found = el("div", "comfy-found");
   find.onclick = async () => {
     find.disabled = true;
@@ -136,6 +336,7 @@ function comfyConn(body, st, reload) {
     } catch (ex) { errNote(err, ex.message); save.disabled = false; return; }
     save.disabled = false;
     fKey.value = "";
+    S.comfyModels = null;
     if (r.online) { toast(`已連上 ComfyUI ${r.version || ""}`, "ok"); reload("conn"); } else showResult(r);
   };
   test.onclick = async () => {
@@ -153,14 +354,7 @@ function comfyConn(body, st, reload) {
   acts.append(find, el("span", "spacer"), disconnect, test, save);
   c.append(fieldBox("網址", fUrl, "ComfyUI預設是 8188 埠；ComfyUI桌面版是 8000。網際網路上的ComfyUI一律用https"),
     found, fieldBox("金鑰", fKey, "只放在 Authorization 標頭送出，不會出現在網址；存的時候加密"), clearKey, caBox, err, result, acts);
-  body.appendChild(comfyBundle(st, reload));
-  if ((S.fleet?.nodes || []).filter((n) => n.online && !n.managed).length > 1) body.appendChild(comfyClass());
-  // 已經在用內建的：另外裝的ComfyUI與資料夾收起來（內建的資料夾自動設好）
-  const other = el("details", "comfy-other");
-  other.appendChild(el("summary", null, "改連另外裝好的ComfyUI"));
-  other.append(c, comfyFolder(st, reload));
-  other.open = !!st.url;
-  body.appendChild(other);
+  return c;
 }
 
 /* ---- 內建ComfyUI：ComfyUI、Python、PyTorch與所有套件包成一份離線套件，依顯示卡分版；
@@ -436,7 +630,7 @@ function comfyFolder(st, reload) {
     let r;
     try { r = await api("/api/comfy/folder", { method: "POST", body: { node: fNode.value, path: p } }); } catch (ex) { errNote(err, ex.message); return; }
     toast(p ? "已指定ComfyUI資料夾" : "已改成不指定", "ok");
-    if (p) S.comfyModels = r;
+    S.comfyModels = p ? r : null;
     reload("conn");
   };
   pick.onclick = () => {

@@ -376,6 +376,35 @@ j = wait_job()
 case("入門模型：下載、核對雜湊後放進checkpoints", (code, j["state"], j.get("kind")), (200, "done", "starter"))
 case("入門模型：狀態顯示已下載", A.comfy_status()[1]["starter"]["have"])
 case("入門模型：已經有就不再下載", A.comfy_starter()[1].get("have"))
+
+# ---- 自己裝的ComfyUI：入門模型下到它的checkpoints、共用xConsole畫圖模型要改它的設定檔（只動xConsole那一段）
+own = os.path.join(A.HOME, "ComfyUI")
+os.makedirs(os.path.join(own, "models", "checkpoints"), exist_ok=True)
+with open(os.path.join(own, "main.py"), "w") as fh:
+    fh.write("# ComfyUI\n")
+yml = os.path.join(own, "extra_model_paths.yaml")
+with open(yml, "w") as fh:
+    fh.write("mine:\n  base_path: /data/models\n")
+code, sc = A.comfy_scan(own)
+case("自己裝的：掃描帶入門模型與設定檔狀態", (code, sc["starter"]["have"], sc["share"]), (200, False, {"file": yml, "on": False}))
+case("自己裝的：資料夾不在允許的範圍不下載", A.comfy_starter("/etc")[0], 400)
+case("自己裝的：內建那份不能當成自己裝的", A.comfy_starter(A.comfy_installed()["data"])[0], 400)
+code, _ = A.comfy_starter(own)
+j = wait_job()
+case("自己裝的：入門模型下到它的checkpoints", (code, j["state"], A.comfy_scan(own)[1]["starter"]["have"]), (200, "done", True))
+code, r = A.comfy_share({"path": own, "on": True})
+txt = open(yml).read()
+case("共用模型：加上xConsole段落、原本的設定留著、先備份",
+     (code, A.COMFY_SHARE_BEGIN in txt, "mine:" in txt, A.sd_root() in txt, os.path.isfile(yml + ".xconsole-bak")), (200, True, True, True, True))
+A.comfy_share({"path": own, "on": True})
+case("共用模型：重按不會加兩段", open(yml).read().count("xconsole_models:"), 1)
+case("共用模型：掃描顯示已共用", A.comfy_scan(own)[1]["share"]["on"])
+A.comfy_share({"path": own, "on": False})
+case("停止共用：拿掉xConsole段落、原本的設定原封不動", open(yml).read(), "mine:\n  base_path: /data/models\n")
+bare = os.path.join(A.HOME, "OtherComfy")
+os.makedirs(os.path.join(bare, "models", "vae"), exist_ok=True)
+case("找不到設定檔：不亂寫別的地方", (A.comfy_scan(bare)[1]["share"]["file"], A.comfy_share({"path": bare, "on": True})[0]), (None, 409))
+case("使用者通道：不能替自己裝的ComfyUI下載或改設定", not any(A.USER_POST.fullmatch(x) for x in ("/comfy/starter", "/comfy/share")))
 A.hf_base = _hf
 
 A.COMFY_MIRROR_WAIT = 1

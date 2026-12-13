@@ -45358,5 +45358,215 @@
 "en": "Not enough disk space: the starter model needs about ",
 "ja": "ディスク容量が足りません：入門モデルに必要な容量は約",
 "ko": "디스크 공간 부족: 입문 모델에 필요한 용량 약 "
+},
+"先接這台已經裝好的ComfyUI；沒有的話自己到官網裝，或一鍵裝云碩打包的內建版": {
+"en": "Connect a ComfyUI that is already installed; if there is none, install it from the official site or one-click install the built-in version packaged by xCloudinfo",
+"ja": "インストール済みのComfyUIにまず接続します。なければ公式サイトからインストールするか、xCloudinfoがパッケージ化した内蔵版をワンクリックでインストールします",
+"ko": "이미 설치된 ComfyUI에 먼저 연결합니다. 없으면 공식 사이트에서 설치하거나 xCloudinfo가 패키징한 내장 버전을 원클릭으로 설치합니다"
+},
+"改接自己裝的ComfyUI": {
+"en": "Switch to a ComfyUI you installed yourself",
+"ja": "自分でインストールしたComfyUIに切り替え",
+"ko": "직접 설치한 ComfyUI로 전환"
+},
+"改用一鍵安裝的內建ComfyUI": {
+"en": "Switch to the one-click built-in ComfyUI",
+"ja": "ワンクリックの内蔵ComfyUIに切り替え",
+"ko": "원클릭 내장 ComfyUI로 전환"
+},
+"先找已經裝好的ComfyUI": {
+"en": "First, look for an installed ComfyUI",
+"ja": "まずインストール済みのComfyUIを探す",
+"ko": "먼저 설치된 ComfyUI 찾기"
+},
+"自己裝過ComfyUI的話直接接上：模型、自訂節點、工作流照舊用，不用重裝": {
+"en": "If you already installed ComfyUI, connect it directly: your models, custom nodes and workflows keep working, no reinstall needed",
+"ja": "ComfyUIをインストール済みならそのまま接続できます。モデル、カスタムノード、ワークフローはそのまま使え、再インストールは不要です",
+"ko": "ComfyUI를 이미 설치했다면 바로 연결하세요. 모델, 사용자 노드, 워크플로를 그대로 쓰며 다시 설치할 필요가 없습니다"
+},
+"再找一次": {
+"en": "Search again",
+"ja": "もう一度探す",
+"ko": "다시 찾기"
+},
+"已接上ComfyUI {0}": {
+"en": "Connected to ComfyUI {0}",
+"ja": "ComfyUI {0}に接続しました",
+"ko": "ComfyUI {0}에 연결했습니다"
+},
+"已接上ComfyUI": {
+"en": "Connected to ComfyUI",
+"ja": "ComfyUIに接続しました",
+"ko": "ComfyUI에 연결했습니다"
+},
+"沒找到正在執行的ComfyUI。已經裝了的話要先把它打開（桌面版用8000埠、可攜版執行run_*.bat用8188埠），再按「再找一次」；還沒裝就從下面挑一種裝法。": {
+"en": "No running ComfyUI was found. If it is installed, open it first (the desktop app uses port 8000; the portable version runs run_*.bat on port 8188), then click \"Search again\". If it is not installed, pick an installation method below.",
+"ja": "実行中のComfyUIが見つかりません。インストール済みなら先に起動し（デスクトップ版は8000番ポート、ポータブル版はrun_*.batを実行して8188番ポート）、「もう一度探す」を押してください。未インストールなら下からインストール方法を選んでください。",
+"ko": "실행 중인 ComfyUI를 찾지 못했습니다. 설치되어 있다면 먼저 실행한 뒤(데스크톱 버전은 8000번 포트, 포터블 버전은 run_*.bat 실행 시 8188번 포트) \"다시 찾기\"를 누르세요. 설치하지 않았다면 아래에서 설치 방법을 고르세요."
+},
+"自己裝ComfyUI": {
+"en": "Install ComfyUI yourself",
+"ja": "ComfyUIを自分でインストール",
+"ko": "ComfyUI 직접 설치"
+},
+"到ComfyUI官網下載桌面版或可攜版，裝好、打開後回到這裡按「再找一次」": {
+"en": "Download the desktop or portable version from the ComfyUI website, install and open it, then come back and click \"Search again\"",
+"ja": "ComfyUI公式サイトからデスクトップ版またはポータブル版をダウンロードし、インストールして起動したら、ここに戻って「もう一度探す」を押してください",
+"ko": "ComfyUI 공식 사이트에서 데스크톱 버전이나 포터블 버전을 내려받아 설치하고 실행한 뒤, 여기로 돌아와 \"다시 찾기\"를 누르세요"
+},
+"接上後一樣能從這裡開ComfyUI編輯器、下載教學入門模型，並讓它看得到xConsole下載的畫圖模型。": {
+"en": "Once connected, you can still open the ComfyUI editor from here, download the starter model for teaching, and let it see the image models downloaded in xConsole.",
+"ja": "接続後も、ここからComfyUIエディターを開いたり、教材用の入門モデルをダウンロードしたり、xConsoleでダウンロードした画像モデルを見えるようにしたりできます。",
+"ko": "연결 후에도 여기에서 ComfyUI 편집기를 열고, 교육용 입문 모델을 내려받고, xConsole에서 내려받은 이미지 모델이 보이게 할 수 있습니다."
+},
+"ComfyUI在別台，或要填金鑰、CA憑證：手動填網址": {
+"en": "ComfyUI on another machine, or need a key or CA certificate: enter the URL manually",
+"ja": "ComfyUIが別のマシンにある、またはキーやCA証明書が必要な場合：URLを手動で入力",
+"ko": "ComfyUI가 다른 컴퓨터에 있거나 키·CA 인증서가 필요한 경우: 주소 직접 입력"
+},
+"一鍵安裝內建ComfyUI": {
+"en": "One-click install the built-in ComfyUI",
+"ja": "内蔵ComfyUIをワンクリックでインストール",
+"ko": "내장 ComfyUI 원클릭 설치"
+},
+"云碩打包的離線版：ComfyUI、Python、PyTorch都在裡面，依顯示卡挑版本，不用自己處理相依套件": {
+"en": "An offline package by xCloudinfo: ComfyUI, Python and PyTorch are all included, the version is picked by graphics card, and you don't handle dependencies yourself",
+"ja": "xCloudinfoがパッケージ化したオフライン版：ComfyUI、Python、PyTorchがすべて含まれ、グラフィックカードに合わせて版を選ぶので、依存パッケージを自分で扱う必要はありません",
+"ko": "xCloudinfo가 패키징한 오프라인 버전: ComfyUI, Python, PyTorch가 모두 들어 있고 그래픽 카드에 맞춰 버전을 고르므로 의존 패키지를 직접 다룰 필요가 없습니다"
+},
+"自己裝的ComfyUI": {
+"en": "Your own ComfyUI",
+"ja": "自分でインストールしたComfyUI",
+"ko": "직접 설치한 ComfyUI"
+},
+"xConsole不改它的程式；下載入門模型、共用模型都要你按了才做": {
+"en": "xConsole does not modify its program; downloading the starter model and sharing models only happen when you click",
+"ja": "xConsoleはプログラムを変更しません。入門モデルのダウンロードやモデルの共有は、ボタンを押したときだけ行います",
+"ko": "xConsole은 프로그램을 수정하지 않습니다. 입문 모델 다운로드와 모델 공유는 버튼을 눌렀을 때만 합니다"
+},
+"網址是127.0.0.1，只在ComfyUI那台電腦上打得開": {
+"en": "The URL is 127.0.0.1, so it only opens on the computer running ComfyUI",
+"ja": "URLが127.0.0.1なので、ComfyUIが動いているコンピューターでしか開けません",
+"ko": "주소가 127.0.0.1이라 ComfyUI가 실행 중인 컴퓨터에서만 열립니다"
+},
+"在ComfyUI裡拉節點、接線、改參數；左側「範本」有內建範例": {
+"en": "In ComfyUI, drag nodes, connect them and change parameters; \"Templates\" on the left has built-in examples",
+"ja": "ComfyUIでノードを配置し、接続し、パラメーターを変更します。左側の「テンプレート」に内蔵の例があります",
+"ko": "ComfyUI에서 노드를 끌어다 놓고 연결하고 매개변수를 바꿉니다. 왼쪽 \"템플릿\"에 내장 예제가 있습니다"
+},
+"在下面指定這個ComfyUI的資料夾後，這裡就能下載教學入門模型、讓它看得到xConsole下載的畫圖模型。": {
+"en": "After you set this ComfyUI's folder below, you can download the starter model for teaching here and let it see the image models downloaded in xConsole.",
+"ja": "下でこのComfyUIのフォルダーを指定すると、ここで教材用の入門モデルをダウンロードしたり、xConsoleでダウンロードした画像モデルを見えるようにしたりできます。",
+"ko": "아래에서 이 ComfyUI의 폴더를 지정하면 여기에서 교육용 입문 모델을 내려받고 xConsole에서 내려받은 이미지 모델이 보이게 할 수 있습니다."
+},
+"入門模型：{0}已在checkpoints": {
+"en": "Starter model: {0} is in checkpoints",
+"ja": "入門モデル：{0}はcheckpointsにあります",
+"ko": "입문 모델: {0}이(가) checkpoints에 있습니다"
+},
+"已在checkpoints": {
+"en": "is in checkpoints",
+"ja": "checkpointsにあります",
+"ko": "checkpoints에 있습니다"
+},
+"放進這個ComfyUI的checkpoints；內建的文生圖範本用的就是這顆": {
+"en": "Goes into this ComfyUI's checkpoints; the built-in text-to-image template uses this model",
+"ja": "このComfyUIのcheckpointsに入れます。内蔵のテキストから画像を生成するテンプレートはこのモデルを使います",
+"ko": "이 ComfyUI의 checkpoints에 넣습니다. 내장 텍스트-이미지 템플릿이 이 모델을 씁니다"
+},
+"入門模型下載好了，ComfyUI按重新整理就看得到": {
+"en": "The starter model is downloaded; refresh ComfyUI to see it",
+"ja": "入門モデルのダウンロードが完了しました。ComfyUIで再読み込みすると表示されます",
+"ko": "입문 모델을 내려받았습니다. ComfyUI에서 새로 고침하면 보입니다"
+},
+"入門模型下載失敗：{0}": {
+"en": "Starter model download failed: {0}",
+"ja": "入門モデルのダウンロードに失敗しました：{0}",
+"ko": "입문 모델 다운로드 실패: {0}"
+},
+"入門模型下載失敗": {
+"en": "Starter model download failed",
+"ja": "入門モデルのダウンロードに失敗しました",
+"ko": "입문 모델 다운로드 실패"
+},
+"找不到這個ComfyUI的模型路徑設定檔，沒辦法共用xConsole下載的畫圖模型（可攜版、自己用git裝的會在main.py旁邊；桌面版要先打開過一次）": {
+"en": "Can't find this ComfyUI's model path config file, so the image models downloaded in xConsole can't be shared (for the portable version or a git install it sits next to main.py; the desktop app must have been opened once)",
+"ja": "このComfyUIのモデルパス設定ファイルが見つからないため、xConsoleでダウンロードした画像モデルを共有できません（ポータブル版やgitでのインストールはmain.pyの隣、デスクトップ版は一度起動しておく必要があります）",
+"ko": "이 ComfyUI의 모델 경로 설정 파일을 찾지 못해 xConsole에서 내려받은 이미지 모델을 공유할 수 없습니다(포터블 버전이나 git 설치는 main.py 옆에 있고, 데스크톱 버전은 한 번 실행해 두어야 합니다)"
+},
+"加好了：重新打開ComfyUI就會讀到": {
+"en": "Added: reopen ComfyUI to load it",
+"ja": "追加しました：ComfyUIを起動し直すと読み込まれます",
+"ko": "추가했습니다: ComfyUI를 다시 열면 읽어 들입니다"
+},
+"已拿掉：重新打開ComfyUI就不再列出": {
+"en": "Removed: after reopening ComfyUI they are no longer listed",
+"ja": "削除しました：ComfyUIを起動し直すと表示されなくなります",
+"ko": "제거했습니다: ComfyUI를 다시 열면 더 이상 표시되지 않습니다"
+},
+"停止共用": {
+"en": "Stop sharing",
+"ja": "共有をやめる",
+"ko": "공유 중지"
+},
+"ComfyUI看得到xConsole下載的畫圖模型": {
+"en": "ComfyUI can see the image models downloaded in xConsole",
+"ja": "ComfyUIからxConsoleでダウンロードした画像モデルが見えます",
+"ko": "ComfyUI에서 xConsole이 내려받은 이미지 모델이 보입니다"
+},
+"讓ComfyUI也看得到xConsole下載的畫圖模型": {
+"en": "Let ComfyUI see the image models downloaded in xConsole",
+"ja": "xConsoleでダウンロードした画像モデルをComfyUIからも見えるようにする",
+"ko": "xConsole이 내려받은 이미지 모델이 ComfyUI에서도 보이게 하기"
+},
+"會在這個檔的最後加一段設定，其他內容不動；原檔先備份成同名的 .xconsole-bak：": {
+"en": "A section will be added at the end of this file and nothing else changes; the original is first backed up as .xconsole-bak with the same name:",
+"ja": "このファイルの末尾に設定を1つ追加し、他の内容は変更しません。元のファイルは同じ名前の.xconsole-bakにバックアップします：",
+"ko": "이 파일 끝에 설정 한 단락을 추가하고 다른 내용은 건드리지 않습니다. 원본은 같은 이름의 .xconsole-bak으로 먼저 백업합니다:"
+},
+"之後ComfyUI的模型選單也會列出在xConsole「下載畫圖模型」下載的模型，同一份檔兩邊用，不用重複下載。ComfyUI要重新打開才會讀到；按「停止共用」會把這一段拿掉。": {
+"en": "After that, ComfyUI's model menus also list the models downloaded under \"Download image models\" in xConsole, so both use the same files with no duplicate downloads. ComfyUI must be reopened to load it; \"Stop sharing\" removes this section.",
+"ja": "その後、ComfyUIのモデルメニューにもxConsoleの「画像モデルのダウンロード」でダウンロードしたモデルが表示され、同じファイルを両方で使えるので重複ダウンロードは不要です。ComfyUIを起動し直すと読み込まれます。「共有をやめる」を押すとこの設定を削除します。",
+"ko": "이후 ComfyUI의 모델 메뉴에도 xConsole \"이미지 모델 다운로드\"에서 내려받은 모델이 표시되어 같은 파일을 양쪽에서 쓰므로 중복 다운로드가 필요 없습니다. ComfyUI를 다시 열어야 읽어 들이며, \"공유 중지\"를 누르면 이 단락을 제거합니다."
+},
+"改ComfyUI的模型路徑設定": {
+"en": "Change ComfyUI's model path settings",
+"ja": "ComfyUIのモデルパス設定を変更",
+"ko": "ComfyUI 모델 경로 설정 변경"
+},
+" 不提供一鍵安裝的內建ComfyUI（只接自己裝的）": {
+"en": " Don't offer the one-click built-in ComfyUI (only connect self-installed ones)",
+"ja": " ワンクリックの内蔵ComfyUIを提供しない（自分でインストールしたものだけ接続）",
+"ko": " 원클릭 내장 ComfyUI를 제공하지 않음(직접 설치한 것만 연결)"
+},
+"正在用內建版，要先改接自己裝的才能關掉": {
+"en": "The built-in version is in use; switch to a self-installed one before turning this off",
+"ja": "内蔵版を使用中です。オフにするには先に自分でインストールしたものへ切り替えてください",
+"ko": "내장 버전을 사용 중입니다. 끄려면 먼저 직접 설치한 것으로 전환하세요"
+},
+"自己裝的ComfyUI網址": {
+"en": "URL of your own ComfyUI",
+"ja": "自分でインストールしたComfyUIのURL",
+"ko": "직접 설치한 ComfyUI 주소"
+},
+"先指定自己裝的ComfyUI資料夾": {
+"en": "Set the folder of your own ComfyUI first",
+"ja": "先に自分でインストールしたComfyUIのフォルダーを指定してください",
+"ko": "먼저 직접 설치한 ComfyUI 폴더를 지정하세요"
+},
+"找不到這個ComfyUI的模型路徑設定檔：可攜版、自己用git裝的會放在main.py旁邊；桌面版要先打開過一次ComfyUI": {
+"en": "Can't find this ComfyUI's model path config file: for the portable version or a git install it sits next to main.py; for the desktop app, open ComfyUI once first",
+"ja": "このComfyUIのモデルパス設定ファイルが見つかりません：ポータブル版やgitでのインストールはmain.pyの隣にあります。デスクトップ版は先に一度ComfyUIを起動してください",
+"ko": "이 ComfyUI의 모델 경로 설정 파일을 찾지 못했습니다: 포터블 버전이나 git 설치는 main.py 옆에 있고, 데스크톱 버전은 먼저 ComfyUI를 한 번 실행하세요"
+},
+"先在上面指定這個ComfyUI的資料夾": {
+"en": "Set this ComfyUI's folder above first",
+"ja": "先に上でこのComfyUIのフォルダーを指定してください",
+"ko": "먼저 위에서 이 ComfyUI의 폴더를 지정하세요"
+},
+"這是內建的ComfyUI，請在「內建ComfyUI」那一塊操作": {
+"en": "This is the built-in ComfyUI; use the \"Built-in ComfyUI\" section",
+"ja": "これは内蔵ComfyUIです。「内蔵ComfyUI」の欄で操作してください",
+"ko": "이것은 내장 ComfyUI입니다. \"내장 ComfyUI\" 영역에서 조작하세요"
 }
 }
