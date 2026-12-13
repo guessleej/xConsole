@@ -9425,6 +9425,15 @@ async function refresh() {
   }
 }
 
+// 桌面版視窗開不出新視窗：開新視窗的連結改交給這台的預設瀏覽器
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest('a[target="_blank"]');
+  if (!a || e.defaultPrevented || !(S.me && S.me.app_window) || !/^https?:/i.test(a.href)) return;
+  e.preventDefault();
+  api("/api/desktop/open-url", { method: "POST", body: { url: a.href } })
+    .catch((ex) => toast(`沒辦法打開瀏覽器：${ex.message}`, "bad"));
+});
+
 async function start() {
   $("#login").hidden = true;
   $("#app").hidden = false;

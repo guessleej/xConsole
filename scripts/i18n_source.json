@@ -10364,6 +10364,14 @@
 "pattern": false
 },
 {
+"zh": "沒辦法打開瀏覽器：{0}",
+"pattern": true
+},
+{
+"zh": "沒辦法打開瀏覽器",
+"pattern": false
+},
+{
 "zh": "更新到v{0}",
 "pattern": true
 },
@@ -17652,7 +17660,7 @@
 "pattern": false
 },
 {
-"zh": "內建ComfyUI可能還在啟動，稍等再按重新整理；一直這樣請按「看記錄」",
+"zh": "ComfyUI還在啟動：剛開機或剛打開xConsole時要等一兩分鐘，好了這裡會自動變成「已連線」。等了五分鐘還是這樣，請按下面的「看記錄」",
 "pattern": false
 },
 {
@@ -19133,6 +19141,14 @@
 },
 {
 "zh": "只有Windows能從這裡叫出系統聽寫",
+"pattern": false
+},
+{
+"zh": "只能打開http或https開頭的網址",
+"pattern": false
+},
+{
+"zh": "這台找不到可以打開網址的瀏覽器",
 "pattern": false
 },
 {
@@ -21369,6 +21385,10 @@
 },
 {
 "zh": "只有xConsole應用程式的視窗能叫出這台的語音輸入",
+"pattern": false
+},
+{
+"zh": "只有xConsole應用程式的視窗能用這台的瀏覽器打開網址",
 "pattern": false
 },
 {
@@ -23960,14 +23980,6 @@
 "pattern": false
 },
 {
-"zh": "連不到 {0}：對方沒有在這個埠服務。{1}",
-"pattern": true
-},
-{
-"zh": "對方沒有在這個埠服務",
-"pattern": false
-},
-{
 "zh": "連 {0} 逾時：確認位址、防火牆，以及ComfyUI有沒有卡住",
 "pattern": true
 },
@@ -24108,7 +24120,11 @@
 "pattern": false
 },
 {
-"zh": "：對方沒有在這個埠服務。",
+"zh": "連不到 {0}：對方沒有在這個埠服務。{1}",
+"pattern": true
+},
+{
+"zh": "對方沒有在這個埠服務",
 "pattern": false
 },
 {
@@ -24201,6 +24217,10 @@
 },
 {
 "zh": " 分鐘它還在跑這件；請到ComfyUI確認",
+"pattern": false
+},
+{
+"zh": "：對方沒有在這個埠服務。",
 "pattern": false
 },
 {

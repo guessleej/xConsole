@@ -4673,7 +4673,8 @@ def load_text(path):
 MODEL_PORTS = (8090, 8290)     # 模型服務可以用的埠；Windows 安裝程式的防火牆規則開同一段（8090-8289）
 
 
-def _free_port(reg, start=MODEL_PORTS[0]):
+def _free_port(reg, start=None):
+    start = start or MODEL_PORTS[0]
     used = set()
     for sl in reg["slots"]:
         p = (slot_config(sl) or {}).get("port") or sl.get("port")
