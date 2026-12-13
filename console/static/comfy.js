@@ -159,6 +159,7 @@ function comfyStart(st, reload, showBundle, many) {
       pick.hidden = true;
       holder.appendChild(comfyBundle(st, reload));
       if (many) holder.appendChild(comfyClass());
+      reveal(holder);
     };
     pick.onclick = open;
     const r2 = el("div", "slot-actions");

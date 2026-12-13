@@ -385,6 +385,8 @@ input::placeholder, textarea::placeholder { color: var(--idle); opacity: 1; }
   font-weight: 600;
   font-size: 14.5px;
   white-space: nowrap;            /* 卡片窄的時候整顆換行，不要擠成一個字一行（「重／啟」） */
+  text-decoration: none;          /* 開新視窗的連結（ComfyUI編輯器、官網下載）也做成按鈕 */
+  display: inline-block;
   transition: background .15s ease;
 }
 /* 深色模式只換一般按鈕的底；主要／危險按鈕要保留自己的顏色（以前這兩條權重較高，把「下載」「開始」都蓋成灰色） */
