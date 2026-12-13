@@ -395,7 +395,7 @@ case("自己裝的：入門模型下到它的checkpoints", (code, j["state"], A.
 code, r = A.comfy_share({"path": own, "on": True})
 txt = open(yml).read()
 case("共用模型：加上xConsole段落、原本的設定留著、先備份",
-     (code, A.COMFY_SHARE_BEGIN in txt, "mine:" in txt, A.sd_root() in txt, os.path.isfile(yml + ".xconsole-bak")), (200, True, True, True, True))
+     (code, A.COMFY_SHARE_BEGIN in txt, "mine:" in txt, json.dumps(A.sd_root()) in txt, os.path.isfile(yml + ".xconsole-bak")), (200, True, True, True, True))
 A.comfy_share({"path": own, "on": True})
 case("共用模型：重按不會加兩段", open(yml).read().count("xconsole_models:"), 1)
 case("共用模型：掃描顯示已共用", A.comfy_scan(own)[1]["share"]["on"])

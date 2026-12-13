@@ -9218,11 +9218,16 @@ def comfy_browse(path=""):
                        comfy_roots(), [d for d in data_bases() if os.path.isdir(d)])
 
 
-def comfy_scan(path, trusted=False):
-    """trusted：內建ComfyUI自己的資料夾，路徑來自代理的狀態檔，不經使用者輸入。"""
-    full = path if trusted else (in_browse_roots(str(path or ""), comfy_roots()) if "\x00" not in str(path or "") else None)
+def comfy_scan(path):
+    """管理員指定的ComfyUI資料夾：先確認在允許的範圍內才看。"""
+    full = in_browse_roots(str(path or ""), comfy_roots()) if "\x00" not in str(path or "") else None
     if full is None:
         return 400, {"error": "只能指定家目錄、資料磁碟或外接碟底下的資料夾"}
+    return comfy_scan_dir(full)
+
+
+def comfy_scan_dir(full, trusted=False):
+    """trusted：內建ComfyUI自己的資料夾，路徑來自代理的狀態檔，不經使用者輸入。"""
     if not os.path.isdir(full):
         return 404, {"error": "沒有這個資料夾"}
     got = comfy_models_dir(full)
@@ -9783,9 +9788,9 @@ def comfy_install(body):
     p = comfy_pin()
     if not p:
         return 409, {"error": "這一版xConsole沒有附ComfyUI套件的固定版本，請先更新xConsole"}
-    local = str(body.get("local") or "").strip() or None
-    if local:
-        local = in_browse_roots(local) if "\x00" not in local else None
+    asked, local = str(body.get("local") or "").strip(), None
+    if asked:
+        local = in_browse_roots(asked) if "\x00" not in asked else None
         if not local or not os.path.isfile(os.path.join(local, COMFY_MANIFEST)):
             return 400, {"error": f"這個資料夾裡沒有{COMFY_MANIFEST}；離線安裝要把說明檔和所有分割檔放在同一個資料夾"}
     try:
@@ -13369,8 +13374,9 @@ class Handler(BaseHTTPRequestHandler):
             resp = conn.getresponse()
             self.send_response(resp.status)
             for h in ("Content-Type", "Content-Disposition", "Content-Length"):
-                if resp.getheader(h):
-                    self.send_header(h, resp.getheader(h))
+                v = resp.getheader(h)
+                if v:
+                    self.send_header(h, v.replace("\r", "").replace("\n", ""))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             if not resp.getheader("Content-Length"):
@@ -13483,7 +13489,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*comfy_status())
         if path == "/comfy/bundle/models":
             st = comfy_installed()
-            return self._send(*(comfy_scan(st["data"], trusted=True) if st else (409, {"error": "這台還沒裝ComfyUI"})))
+            return self._send(*(comfy_scan_dir(st["data"], trusted=True) if st else (409, {"error": "這台還沒裝ComfyUI"})))
         if path == "/comfy/bundle/log":
             return self._send(*comfy_log())
         if path == "/sd/library":

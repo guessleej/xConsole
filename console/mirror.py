@@ -215,7 +215,11 @@ class Mirror:
     def _cdir(self, release):
         if not COMFY_REL_RX.fullmatch(release or ""):
             raise ValueError("套件版本不合法")
-        return os.path.join(self.root, "_comfyui", release)
+        base = os.path.realpath(os.path.join(self.root, "_comfyui"))
+        d = os.path.realpath(os.path.join(base, release))
+        if not d.startswith(base + os.sep):
+            raise ValueError("套件版本不合法")
+        return d
 
     def comfy_file(self, release, name, pin, gh_base):
         """pin：主控台這一版固定的 {"release","manifest":{"size","sha256"}}。說明檔要跟固定的雜湊一致，
@@ -224,7 +228,10 @@ class Mirror:
             raise LookupError("主控台這一版沒有這個ComfyUI套件版本")
         if name != COMFY_MANIFEST and not COMFY_PART_RX.fullmatch(name or ""):
             raise ValueError("檔名不合法")
-        full = os.path.join(self._cdir(release), name)
+        d = self._cdir(release)
+        full = os.path.realpath(os.path.join(d, name))
+        if not full.startswith(d + os.sep):
+            raise ValueError("檔名不合法")
         if os.path.isfile(full):
             return full
         key = f"comfyui/{release}/{name}"
