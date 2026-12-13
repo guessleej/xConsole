@@ -2546,12 +2546,12 @@ function sdMine(n, rec, redraw) {
 // 畫幅：圖片＝比例×清晰度（1K≈100萬像素、2K≈400萬、4K≈1600萬），寬高取64的倍數；
 // 影片＝比例×480P／720P，寬高取32的倍數（Wan2.2 5B要32的倍數）；有參考圖時跟著參考圖的比例（約100萬像素、32的倍數：Qwen-Image 2.1、H3-Image要32）
 const IMG_SIZES = [["1:1", 1024, 1024], ["3:4", 896, 1152], ["4:3", 1152, 896], ["9:16", 768, 1344], ["16:9", 1344, 768]];
-const IMG_RES = [["1K", 1024 * 1024], ["2K", 2048 * 2048], ["4K", 4096 * 4096]];
+const IMG_RES = [["0.5K", 512 * 512], ["1K", 1024 * 1024], ["2K", 2048 * 2048], ["4K", 4096 * 4096]];
 const clampTo = (v, step, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v / step) * step));
 function imgDims(ratio, res, cw, ch) {
   if (res === "custom") return [clampTo(+cw || 1024, 64, 256, 4096), clampTo(+ch || 1024, 64, 256, 4096)];
   const [, bw, bh] = IMG_SIZES.find((x) => x[0] === ratio) || IMG_SIZES[0];
-  const area = (IMG_RES.find((x) => x[0] === res) || IMG_RES[0])[1];
+  const area = (IMG_RES.find((x) => x[0] === res) || IMG_RES[1])[1];
   return [clampTo(Math.sqrt((area * bw) / bh), 64, 256, 4096), clampTo(Math.sqrt((area * bh) / bw), 64, 256, 4096)];
 }
 const imgSlowNote = (w, h) => (w * h > 6e6 ? "4K比1K慢十倍以上、記憶體也吃很多；建議先用1K出滿意的圖，再用同樣的種子出4K"
@@ -2915,7 +2915,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
   const countBox = fieldBox("張數", fCount, "同一組設定一次產幾張，種子依序加一");
   const negBox = fieldBox("不要出現的內容", fNeg);
   const stepsBox = fieldBox("步數", fSteps, "清單的預設通常就是最佳值");
-  const cfgBox = fieldBox("引導強度", fCfg, "FLUX 類設 1");
+  const cfgBox = fieldBox("引導強度", fCfg, "越大越照提示詞畫；選模型時已填好這顆適合的值");
   const seedBox = fieldBox("種子", fSeed, "-1＝隨機；同種子同設定會產出同一張");
   const samplerBox = fieldBox("取樣方法", fSampler);
   const fr = el("div", "form-row");
@@ -2984,19 +2984,23 @@ function sdGen(n, rec, redraw, toRec, kind) {
   };
   left.addEventListener("input", remember);
   left.addEventListener("change", remember);
-  const applyDefaults = (m) => {
+  // keep：剛還原過上次的設定或「用同樣的設定」，只調欄位顯示，不把數值蓋回模型預設
+  const applyDefaults = (m, keep) => {
     if (!m) return;
     const d = m.defaults || {};
     const video = m.kind === "video";
     const remote = m.remote;
     const caps = m.caps || {};
-    fSteps.value = d.steps ?? 20;
-    fCfg.value = d.cfg ?? 1;
-    fSampler.value = d.sampler || "euler";
-    fFps.value = d.fps || 24;
+    if (!keep) {
+      fSteps.value = d.steps ?? 20;
+      fCfg.value = d.cfg ?? 1;
+      fSampler.value = d.sampler || "euler";
+      fFps.value = d.fps || 24;
+      if (video) fSecs.value = d.frames && d.fps ? Math.max(1, Math.round((d.frames - 1) / d.fps)) : 2;
+      // 照模型訓練的尺寸：SD 1.5這類512的小模型用1K會畫出重複、變形的圖
+      else if (!remote && d.width && d.height) fRes.value = d.width * d.height <= 512 * 512 ? "0.5K" : "1K";
+    }
     if (video) {
-      const secs = d.frames && d.fps ? Math.max(1, Math.round((d.frames - 1) / d.fps)) : 2;
-      fSecs.value = secs;
       [...fAspect.options].forEach((o) => { o.hidden = o.value === "orig" && !caps.i2v; });
       if (fAspect.value === "orig" && !caps.i2v) fAspect.value = "16:9";
       [...fVres.options].forEach((o) => { o.disabled = o.value === "720" && !hd(m); });
@@ -3076,7 +3080,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     const pool = r.pools.unified || r.pools.vram || r.pools.ram;
     admit.className = "sd-admit small " + (r.allow ? (r.warnings.length ? "warn-t" : "ok-t") : "bad-t");
     admit.textContent = r.allow
-      ? `夠：這次要約 ${fmt(r.need_gib, 0)} GiB${r.measured ? "（依實測）" : "（估算）"}，產的時候最壞剩 ${fmt(pool.worst)} GiB（底線 ${fmt(pool.floor, 0)}）${r.warnings.length ? "。" + r.warnings.join("；") : ""}`
+      ? `記憶體夠：這次約要 ${fmt(r.need_gib, 0)} GiB${r.measured ? "（依實測）" : "（估算）"}，產的時候最少還剩 ${fmt(pool.worst)} GiB，系統要留 ${fmt(pool.floor, 0)} GiB${r.warnings.length ? "。" + r.warnings.join("；") : ""}`
       : r.reasons.join("；");
     gate.admit = r.allow;
     syncGo();
@@ -3182,7 +3186,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     const firsts = await Promise.all([j.init ? get("/init") : null, ...(j.refs || []).map((_, k) => get(`/ref/${k}`))]);
     picsA.set(firsts.filter(Boolean));
     if (j.end) { const e = await get("/end"); if (e) picsB.set([e]); }
-    applyDefaults(m);
+    applyDefaults(m, true);
     remember();
     checkAdmit();
     toast("已帶入這件的全部設定（提示詞、畫幅、張數、步數、引導強度、種子、取樣方法、參考圖、LoRA）", "ok");
@@ -3190,7 +3194,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
   };
   if (choices.length) {
     applyDefaults(model());
-    if (saved) { restoreSaved(saved); applyDefaults(model()); }
+    if (saved) { restoreSaved(saved); applyDefaults(model(), true); }
     checkAdmit();
   }
 

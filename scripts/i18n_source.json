@@ -3192,7 +3192,7 @@
 "pattern": false
 },
 {
-"zh": "FLUX 類設 1",
+"zh": "越大越照提示詞畫；選模型時已填好這顆適合的值",
 "pattern": false
 },
 {
@@ -3356,19 +3356,19 @@
 "pattern": false
 },
 {
-"zh": "夠：這次要約 {0} GiB{1}，產的時候最壞剩 {2} GiB（底線 {3}）{4}",
+"zh": "記憶體夠：這次約要 {0} GiB{1}，產的時候最少還剩 {2} GiB，系統要留 {3} GiB{4}",
 "pattern": true
 },
 {
-"zh": "夠：這次要約",
+"zh": "記憶體夠：這次約要",
 "pattern": false
 },
 {
-"zh": "產的時候最壞剩",
+"zh": "產的時候最少還剩",
 "pattern": false
 },
 {
-"zh": "GiB（底線",
+"zh": "GiB，系統要留",
 "pattern": false
 },
 {
@@ -28449,6 +28449,10 @@
 },
 {
 "zh": "這台的其他程式把系統記憶體用到只剩",
+"pattern": false
+},
+{
+"zh": "GiB（底線",
 "pattern": false
 },
 {

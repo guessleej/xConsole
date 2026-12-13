@@ -45988,5 +45988,20 @@
 "en": "Only the xConsole app window can open addresses in this computer's browser",
 "ja": "このパソコンのブラウザーでアドレスを開けるのは、xConsoleアプリのウィンドウだけです",
 "ko": "이 컴퓨터의 브라우저로 주소를 여는 것은 xConsole 앱 창에서만 가능합니다"
+},
+"越大越照提示詞畫；選模型時已填好這顆適合的值": {
+"en": "Higher follows the prompt more closely; picking a model fills in a good value for it",
+"ja": "大きいほどプロンプトに忠実に描きます。モデルを選ぶと合う値が自動で入ります",
+"ko": "클수록 프롬프트를 더 충실히 따릅니다. 모델을 고르면 알맞은 값이 자동으로 들어갑니다"
+},
+"記憶體夠：這次約要 {0} GiB{1}，產的時候最少還剩 {2} GiB，系統要留 {3} GiB": {
+"en": "Enough memory: this needs about {0} GiB{1}; at least {2} GiB stays free while generating, and the system needs {3} GiB",
+"ja": "メモリは足ります：今回は約{0} GiB{1}必要で、生成中も最低{2} GiB残ります（システムに{3} GiB必要）",
+"ko": "메모리 충분: 이번에 약 {0} GiB{1} 필요하며, 생성 중에도 최소 {2} GiB가 남습니다(시스템에 {3} GiB 필요)"
+},
+"記憶體夠：這次約要": {
+"en": "Enough memory: this needs about",
+"ja": "メモリは足ります：今回の必要量は約",
+"ko": "메모리 충분: 이번에 필요한 양은 약"
 }
 }
