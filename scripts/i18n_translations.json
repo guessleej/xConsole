@@ -45958,5 +45958,35 @@
 "en": "(version unknown)",
 "ja": "（バージョン不明）",
 "ko": "(버전 확인 불가)"
+},
+"沒辦法打開瀏覽器：{0}": {
+"en": "Couldn't open the browser: {0}",
+"ja": "ブラウザーを開けませんでした：{0}",
+"ko": "브라우저를 열 수 없습니다: {0}"
+},
+"沒辦法打開瀏覽器": {
+"en": "Couldn't open the browser",
+"ja": "ブラウザーを開けませんでした",
+"ko": "브라우저를 열 수 없습니다"
+},
+"ComfyUI還在啟動：剛開機或剛打開xConsole時要等一兩分鐘，好了這裡會自動變成「已連線」。等了五分鐘還是這樣，請按下面的「看記錄」": {
+"en": "ComfyUI is still starting: right after the computer or xConsole starts, it takes a minute or two, and this will switch to \"Connected\" by itself. If it's still like this after five minutes, press \"View log\" below",
+"ja": "ComfyUIはまだ起動中です。パソコンやxConsoleを起動した直後は1〜2分かかり、準備ができると自動で「接続済み」に変わります。5分たってもこのままなら、下の「ログを見る」を押してください",
+"ko": "ComfyUI가 아직 시작 중입니다. 컴퓨터나 xConsole을 막 켰을 때는 1~2분 걸리며, 준비되면 자동으로 \"연결됨\"으로 바뀝니다. 5분이 지나도 그대로면 아래 \"로그 보기\"를 누르세요"
+},
+"只能打開http或https開頭的網址": {
+"en": "Only addresses starting with http or https can be opened",
+"ja": "http または https で始まるアドレスしか開けません",
+"ko": "http 또는 https로 시작하는 주소만 열 수 있습니다"
+},
+"這台找不到可以打開網址的瀏覽器": {
+"en": "No browser was found on this computer to open the address",
+"ja": "このパソコンにアドレスを開けるブラウザーが見つかりません",
+"ko": "이 컴퓨터에서 주소를 열 브라우저를 찾지 못했습니다"
+},
+"只有xConsole應用程式的視窗能用這台的瀏覽器打開網址": {
+"en": "Only the xConsole app window can open addresses in this computer's browser",
+"ja": "このパソコンのブラウザーでアドレスを開けるのは、xConsoleアプリのウィンドウだけです",
+"ko": "이 컴퓨터의 브라우저로 주소를 여는 것은 xConsole 앱 창에서만 가능합니다"
 }
 }

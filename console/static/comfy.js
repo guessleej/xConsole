@@ -5,6 +5,7 @@
 const COMFY_KIND = { image: "圖片", video: "影片" };
 
 async function comfyPane(holder, kind) {
+  clearInterval(holder._comfyWait);
   loading(holder);
   let st;
   try { st = await api("/api/comfy"); } catch (ex) { errNote(holder, ex.message); return; }
@@ -38,6 +39,18 @@ async function comfyPane(holder, kind) {
   };
   const want = admin && ["conn", "wf", "gen"].includes(S.comfyTab) ? S.comfyTab : "gen";
   paint(admin && !st.configured ? "conn" : want);
+  if (st.bundled && !st.online) comfyWaitOnline(holder, () => reload());
+}
+
+/* 內建ComfyUI剛開機要一兩分鐘才起得來：連上的那一刻重畫一次，不用使用者自己按重新整理 */
+function comfyWaitOnline(holder, reload) {
+  clearInterval(holder._comfyWait);          // 同一塊重畫過就只留最新的那一個
+  const t = holder._comfyWait = setInterval(async () => {
+    if (!holder.isConnected || holder._comfyWait !== t) { clearInterval(t); return; }
+    try {
+      if ((await api("/api/comfy")).online) { clearInterval(t); reload(); }
+    } catch (_) { /* 下一輪再看 */ }
+  }, 5000);
 }
 
 function comfyStatusLine(st) {

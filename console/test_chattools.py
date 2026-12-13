@@ -384,6 +384,21 @@ def batch6(admin, user):
     check("  /api/me 只有應用程式視窗才回作業系統", st == 200 and "host_os" not in me and me.get("app_window") is False, me)
     check("  作業系統判斷", x.host_os() in ("windows", "mac", "linux"))
 
+    # ---- 開新視窗的連結：只有桌面版應用程式的視窗能叫這台的瀏覽器打開
+    st, out = admin.req("POST", "/api/desktop/open-url", {"url": "https://example.com/"})
+    check("一般網頁不能叫主控台那台開瀏覽器", st == 403, out)
+    opened = []
+    import webbrowser
+    real_open = webbrowser.open
+    webbrowser.open = lambda u: opened.append(u) or True
+    try:
+        for bad in ("file:///etc/passwd", "javascript:alert(1)", "http://a b", "https://x\n", "", "http://" + "a" * 2100):
+            check(f"  網址擋下：{bad[:24]!r}", x.open_in_browser(bad)[0] == 400)
+        check("  http與https照開", [x.open_in_browser(u)[0] for u in ("http://127.0.0.1:8188/", "https://comfy.org/download")] == [200, 200]
+              and opened == ["http://127.0.0.1:8188/", "https://comfy.org/download"], opened)
+    finally:
+        webbrowser.open = real_open
+
 
 if __name__ == "__main__":
     sys.exit(main())

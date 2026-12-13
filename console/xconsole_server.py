@@ -3509,6 +3509,17 @@ def press_dictation():
     return 200, {"ok": True}
 
 
+def open_in_browser(url):
+    """桌面版的視窗是內嵌網頁，開新視窗的連結在Windows上按了沒反應：改由這台的預設瀏覽器打開。"""
+    url = str(url or "")
+    if len(url) > 2048 or not re.fullmatch(r"https?://[^\s\x00-\x1f\x7f]+", url):
+        return 400, {"error": "只能打開http或https開頭的網址"}
+    import webbrowser
+    if not webbrowser.open(url):
+        return 500, {"error": "這台找不到可以打開網址的瀏覽器"}
+    return 200, {"ok": True}
+
+
 def preview_put(sid, user, html):
     """回 (id, 錯誤)。"""
     if not isinstance(html, str) or not html.strip():
@@ -4207,7 +4218,7 @@ def comfy_bundled_conn(nid, timeout):
         raise comfy.ComfyError(f"{node['name']}的ComfyUI沒有在執行（{st.get('service') or '未啟動'}），請到「畫圖 › ComfyUI › 內建ComfyUI」按啟動")
     if comfy_local_node(node):
         conn = comfy.Conn(f"http://127.0.0.1:{int(inst['port'])}", "", "", timeout)
-        conn.refused = "內建ComfyUI可能還在啟動，稍等再按重新整理；一直這樣請按「看記錄」"
+        conn.refused_msg = "ComfyUI還在啟動：剛開機或剛打開xConsole時要等一兩分鐘，好了這裡會自動變成「已連線」。等了五分鐘還是這樣，請按下面的「看記錄」"
         return conn
     try:
         with open(trust_file(nid), encoding="utf-8") as fh:
@@ -9031,6 +9042,10 @@ class Handler(BaseHTTPRequestHandler):
             if not (DESKTOP and getattr(self, "loopback", False)):
                 return self._json(403, {"error": "只有xConsole應用程式的視窗能叫出這台的語音輸入"})
             return self._json(*press_dictation())
+        if path == "/api/desktop/open-url":
+            if not (DESKTOP and getattr(self, "loopback", False)):
+                return self._json(403, {"error": "只有xConsole應用程式的視窗能用這台的瀏覽器打開網址"})
+            return self._json(*open_in_browser(body.get("url")))
 
         # ---- 納管的機器：加入、改名與位址、移除
         if path == "/api/nodes/join-code":
