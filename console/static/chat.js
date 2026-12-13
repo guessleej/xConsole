@@ -89,7 +89,7 @@ async function whyCut(t, since) {
 function provTarget(p, model) {
   const mod = model || p.default_model || "";
   return { key: `prov:${p.id}` + (model && model !== p.default_model ? `|${encodeURIComponent(model)}` : ""), group: "第三方 API",
-    label: `${p.name}・${mod}`, prov: p, model: mod, local: false, url: `/api/providers/${p.id}/chat`, cn: p.cn_origin, ctx: 32768 };
+    label: `${p.name}・${mod}`, prov: p, model: mod, local: false, url: `/api/providers/${p.id}/chat`, cn: p.cn_origin, origin: originText({ ...p, model: mod }), ctx: 32768 };
 }
 
 // 看圖：欄位標了「看圖」，而且沒有因為兼容模式第4級以上被拿掉看圖元件
@@ -807,7 +807,7 @@ async function viewChat() {
   const grp = {};
   targets.forEach((t) => {
     if (!grp[t.group]) { grp[t.group] = el("optgroup"); grp[t.group].label = t.group; sel.appendChild(grp[t.group]); }
-    const o = el("option", null, t.label + (t.cn ? "（中國來源）" : ""));
+    const o = el("option", null, t.label + (t.origin ? `（${t.origin}）` : t.cn ? "（中國來源）" : ""));
     o.value = t.key;
     grp[t.group].appendChild(o);
   });

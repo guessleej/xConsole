@@ -24,8 +24,70 @@ const usableProviders = (r) => (r.items || []).filter((p) => !p.blocked);
 
 function cnChip() {
   const c = el("span", "chip cn", "中國來源");
-  c.title = "中國來源的模型：內部測試可以用，政府案不得使用";
+  c.title = "這顆模型或它用到的元件（例如文字編碼器）來自中國：內部測試可以用，政府案不得使用";
   return c;
+}
+
+// 模型是哪一國、哪一家做的：先比對廠商欄位，沒有再比對名稱。云碩排最前面（xVITA 等是云碩拿別家模型微調後發布的）。
+// 國家查不確定的廠商不放進來，畫面照實寫「國家未標示」
+const ORIGINS = [
+  [/云碩|xcloud|xvita|xreadable|xgemable/i, "台灣", "云碩"],
+  [/taide/i, "台灣", "國科會 TAIDE"],
+  [/qwen|阿里|通義|(?<![a-z])wan(?![a-z])|z[-_ ]?image/i, "中國", "阿里巴巴"],
+  [/deepseek/i, "中國", "DeepSeek"],
+  [/(?<![a-z])glm|智譜|z\.ai/i, "中國", "智譜"],
+  [/kimi|moonshot|月之暗面/i, "中國", "月之暗面"],
+  [/minimax|海螺/i, "中國", "MiniMax"],
+  [/hunyuan|騰訊/i, "中國", "騰訊"],
+  [/ernie|百度/i, "中國", "百度"],
+  [/doubao|seed-oss|seedream|seedance|字節/i, "中國", "字節跳動"],
+  [/baichuan|百川/i, "中國", "百川智能"],
+  [/internlm/i, "中國", "上海人工智慧實驗室"],
+  [/gemma|google|gemini/i, "美國", "Google"],
+  [/llama|(?<![a-z])meta(?![a-z])/i, "美國", "Meta"],
+  [/gpt-oss|openai|(?<![a-z])gpt-\d/i, "美國", "OpenAI"],
+  [/anthropic|claude/i, "美國", "Anthropic"],
+  [/nemotron|nvidia/i, "美國", "NVIDIA"],
+  [/granite|(?<![a-z])ibm(?![a-z])/i, "美國", "IBM"],
+  [/(?<![a-z])phi-?\d|microsoft/i, "美國", "Microsoft"],
+  [/liquid ai|(?<![a-z])lfm\d/i, "美國", "Liquid AI"],
+  [/thinking machines|inkling/i, "美國", "Thinking Machines"],
+  [/allen ?ai|olmo/i, "美國", "Allen AI"],
+  [/hugging ?face|smollm/i, "美國", "Hugging Face"],
+  [/mistral|magistral|devstral|ministral|pixtral|codestral/i, "法國", "Mistral AI"],
+  [/black forest|(?<![a-z])flux/i, "德國", "Black Forest Labs"],
+  [/runway|stable[-_ ]?diffusion[-_ ]?v?1[-._ ]5/i, "美國", "Runway"],
+  [/stability|stable[-_ ]?diffusion|sdxl|(?<![a-z])sd3/i, "英國", "Stability AI"],
+  [/lightricks|(?<![a-z])ltx/i, "以色列", "Lightricks"],
+];
+
+function originOf(m) {
+  const find = (t) => ORIGINS.find(([rx]) => rx.test(t || ""));
+  const names = [m.repo, m.title, m.name, m.model, m.unit, m.default_model, m.id].filter((x) => typeof x === "string").join(" ");
+  const hit = find(m.vendor) || find(names);
+  const country = hit ? hit[1] : m.cn_origin && !m.vendor ? "中國" : "";      // 有廠商名但查不到國家：不推定是中國公司
+  return { country, vendor: m.vendor || (hit ? hit[2] : ""), mixed: !!m.cn_origin && country !== "中國" };
+}
+
+const originMain = (o) => o.country && o.vendor ? `${o.country}・${o.vendor}` : o.vendor ? `${o.vendor}・國家未標示`
+  : o.country === "中國" ? "中國來源" : o.country || "來源未標示";
+
+// 選單文字用：「美國・Google」；混了中國元件的（例如文字編碼器）再加「・中國來源」
+function originText(m) {
+  const o = originOf(m);
+  return originMain(o) + (o.mixed ? "・中國來源" : "");
+}
+
+function originChips(m) {
+  const o = originOf(m);
+  const f = document.createDocumentFragment();
+  const cn = o.country === "中國";
+  const main = el("span", cn ? "chip cn" : "chip", originMain(o));
+  main.title = cn ? "中國來源的模型：內部測試可以用，政府案不得使用"
+    : o.country ? `${o.country}的${o.vendor}開發的模型` : "查不到這顆模型是哪一國做的；用在政府案之前請先確認來源";
+  f.appendChild(main);
+  if (o.mixed) f.appendChild(cnChip());
+  return f;
 }
 const fmt = (n, d = 1) => (n === null || n === undefined || Number.isNaN(n)) ? "—" : Number(n).toFixed(d);
 const int = (n) => (n === null || n === undefined) ? "—" : Math.round(n).toLocaleString(uiLocale());
@@ -569,7 +631,7 @@ function slotCard(node, s, unified) {
   if (s.quant) c.appendChild(el("div", "quant", s.quant));
 
   const chips = el("div", "chips");
-  if (s.unit && s.cn_origin) chips.appendChild(cnChip());
+  if (s.unit) chips.appendChild(originChips(s));
   (s.caps || []).forEach((cap) => chips.appendChild(el("span", "chip", cap)));
   if (s.port) chips.appendChild(el("span", "chip brand", ":" + s.port));
   if (s.gpu_ids?.length) chips.appendChild(el("span", "chip", "卡 " + s.gpu_ids.join("、")));
@@ -757,7 +819,7 @@ async function openSwap(node, s, pre) {
     r.appendChild(t);
     const chips = el("div", "chips");
     if (engine === "llama" && m.vision) chips.appendChild(el("span", "chip", "看圖"));
-    if (m.cn_origin) chips.appendChild(cnChip());
+    chips.appendChild(originChips(m));
     if (engine === "llama" && m.fits_total === false) chips.appendChild(el("span", "chip bad", "這台放不下"));
     if (engine === "llama" && m.auto_cpu_moe) chips.appendChild(el("span", "chip warn", `自動分層：${m.auto_cpu_moe} 層專家放系統記憶體`));
     if (engine === "strata" && !m.has_tokenizer) chips.appendChild(el("span", "chip", "缺 tokenizer"));
@@ -856,7 +918,19 @@ async function openSwap(node, s, pre) {
 /* ---------------------------------------------------------------- 模型
    目前這台機器的模型：推薦模型｜已安裝｜畫圖與影片模型｜搜尋 Hugging Face｜存放區，
    右上「匯入本機 GGUF」。每顆都標等級、預估速度與三色分層條；裝好的按「執行」帶到執行頁。 */
+// 模型頁上按了下載、換上、移除後原地重畫：留在原來捲到的位置，不跳回頂端（從別頁切過來才從頂端開始）
 async function viewLib() {
+  const main = $("#main");
+  const again = main.dataset.page === "models";
+  const y = window.scrollY;
+  if (again) main.style.minHeight = main.offsetHeight + "px";
+  try { await viewLibPage(); } finally { main.style.minHeight = ""; }
+  if (S.view !== "models") return;
+  main.dataset.page = "models";
+  if (again) window.scrollTo(0, y);
+}
+
+async function viewLibPage() {
   const v = S.view;
   const only = curNode()?.id || null;
   if (!only) { go("home"); return; }
@@ -994,7 +1068,7 @@ function libInstalledCard(ok, models, jobs) {
     nm.appendChild(el("div", null, `${m.name}${m.quant ? " " + m.quant : ""}`));
     if (m.just_imported) { nm.firstChild.append(" ", el("span", "chip brand", "剛匯入")); tr.classList.add("hl"); }
     else if (m.imported) nm.firstChild.append(" ", el("span", "chip idle", "匯入"));
-    if (m.cn_origin) nm.firstChild.append(" ", cnChip());
+    nm.firstChild.append(" ", originChips(m));
     nm.appendChild(el("div", "small muted", [m.engine === "llama" ? "llama.cpp" : "Strata",
       m.external ? `其他資料夾${m.external}` : null].filter(Boolean).join("・")));
     tr.appendChild(nm);
@@ -1234,7 +1308,7 @@ function libDownloadCard(ok, only) {
     r.results.forEach((x) => {
       const b = el("button", "hf-hit");
       b.appendChild(el("span", "mono", x.repo));
-      if (x.cn_origin) b.appendChild(cnChip());
+      b.appendChild(originChips(x));
       b.appendChild(el("span", "small muted", `下載 ${int(x.downloads)}・${x.updated || ""}`));
       b.onclick = () => { fRepo.value = x.repo; sOut.hidden = true; listBtn.click(); };
       sOut.appendChild(b);
@@ -1281,7 +1355,7 @@ function libDownloadCard(ok, only) {
       found.forEach((x) => {
         const b = el("button", "hf-hit");
         b.appendChild(el("span", "mono", x.repo));
-        if (x.cn_origin) b.appendChild(cnChip());
+        b.appendChild(originChips(x));
         b.appendChild(el("span", "small muted", `下載 ${int(x.downloads)}・${x.updated || ""}`));
         b.onclick = () => { fRepo.value = x.repo; listBtn.click(); };
         alt.appendChild(b);
@@ -1886,7 +1960,7 @@ function recRow(n, it, lib, ctx) {
     if (it.vision) t.appendChild(el("span", "chip info", "看圖"));
     if (isNew(it.released)) t.appendChild(el("span", "chip new", "新"));
     (it.tags || []).filter((x) => x === "自家" || x === "繁中").forEach((x) => t.appendChild(el("span", "chip" + (x === "自家" ? " brand" : ""), x)));
-    if (it.cn_origin) t.appendChild(cnChip());
+    t.appendChild(originChips(it));
     if (it.released) t.appendChild(el("span", "small muted", relLabel(it.released)));
     main.appendChild(t);
     const src = (it.repo || "").split("/")[0];
@@ -1975,7 +2049,7 @@ function recFeatured(n, it, lib, ctx) {
   t.appendChild(el("b", null, it.title));
   if (it.vision) t.appendChild(el("span", "chip info", "看圖"));
   if (isNew(it.released)) t.appendChild(el("span", "chip new", "新"));
-  if (it.cn_origin) t.appendChild(cnChip());
+  t.appendChild(originChips(it));
   head.appendChild(t);
   if (p) {
     const [lbl, cls] = levelOf(p);
@@ -2396,7 +2470,7 @@ function sdRow(n, rec, it, redraw, toGen) {
     t.appendChild(el("b", null, it.title));
     (it.tags || []).forEach((x) => t.appendChild(el("span", "chip " + (x === "畫圖" || x === "影片" ? "brand"
       : x === "帶聲音" ? "ok" : SD_TAG_INFO.has(x) ? "info" : "idle"), x)));
-    if (it.cn_origin) t.appendChild(cnChip());
+    t.appendChild(originChips(it));
     if (it.engine_old) t.appendChild(el("span", "chip warn", "需要較新版畫圖引擎"));
     if (it.released) t.appendChild(el("span", "small muted", relLabel(it.released)));
     main.appendChild(t);
@@ -2517,7 +2591,7 @@ function sdMine(n, rec, redraw) {
     const nm = el("td");
     nm.appendChild(el("div", null, m.title));
     if (m.internal) nm.appendChild(el("span", "chip", "手動組"));
-    if (m.cn_origin) nm.appendChild(cnChip());
+    nm.appendChild(originChips(m));
     tr.appendChild(nm);
     tr.appendChild(el("td", "small nowrap", SD_KIND[m.kind]));
     tr.appendChild(el("td", "num", `${fmt(m.size_gib)} GiB`));
@@ -2781,9 +2855,9 @@ function sdLoraBox(n, onChange) {
 const SD_EDIT_LABEL = { both: "能畫也能改圖", only: "只能改圖", draw: "只能畫圖" };
 
 function sdModelLabel(m) {
-  if (m.remote) return `${m.title}（遠端・${m.remote.kind_name}${m.cn_origin ? "・中國來源" : ""}）`;
+  if (m.remote) return `${m.title}（遠端・${m.remote.kind_name}・${originText(m)}）`;
   const what = m.kind === "image" && SD_EDIT_LABEL[m.edit] ? SD_EDIT_LABEL[m.edit] : SD_KIND[m.kind];
-  return `${m.title}（${what}${m.internal ? "・手動組" : ""}${m.cn_origin ? "・中國來源" : ""}${m.engine_old ? "・需要較新版畫圖引擎" : ""}）`;
+  return `${m.title}（${what}${m.internal ? "・手動組" : ""}・${originText(m)}${m.engine_old ? "・需要較新版畫圖引擎" : ""}）`;
 }
 
 // 遠端畫圖服務在模型選單裡長得跟本機模型一樣；只畫圖，A1111吃一張參考圖，OpenAI相容不吃
@@ -3080,7 +3154,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     const pool = r.pools.unified || r.pools.vram || r.pools.ram;
     admit.className = "sd-admit small " + (r.allow ? (r.warnings.length ? "warn-t" : "ok-t") : "bad-t");
     admit.textContent = r.allow
-      ? `記憶體夠：這次約要 ${fmt(r.need_gib, 0)} GiB${r.measured ? "（依實測）" : "（估算）"}，產的時候最少還剩 ${fmt(pool.worst)} GiB，系統要留 ${fmt(pool.floor, 0)} GiB${r.warnings.length ? "。" + r.warnings.join("；") : ""}`
+      ? `${r.warnings.length ? "記憶體勉強夠" : "記憶體夠"}：這次約要 ${fmt(r.need_gib, 0)} GiB${r.measured ? "（依實測）" : "（估算）"}，產的時候最少還剩 ${fmt(pool.worst)} GiB，系統要留 ${fmt(pool.floor, 0)} GiB${r.warnings.length ? "。" + r.warnings.join("；") : ""}`
       : r.reasons.join("；");
     gate.admit = r.allow;
     syncGo();
@@ -4059,7 +4133,7 @@ async function openSdRemote(after) {
       const t = el("div");
       const name = el("b", null, s.name);
       t.appendChild(name);
-      if (s.cn_origin) t.appendChild(cnChip());
+      t.appendChild(originChips(s));
       t.appendChild(el("div", "small muted mono", `${s.kind_name}・${s.url}${s.model ? `・${s.model}` : ""}`));
       t.appendChild(el("div", "small muted", `${s.key_set ? "金鑰：已設定" : "沒有金鑰"}${s.ca_set ? "・已匯入對方的 CA" : ""}`));
       const edit = el("button", "btn sm", "編輯");
@@ -5226,12 +5300,12 @@ function readyCard(n) {
   return c;
 }
 
-// 一排模型名稱，中國來源的後面接紅底標籤（群組總覽、群組設定共用）
+// 一排模型名稱，每個後面接它的來源（國家・廠商；中國來源紅底）。群組總覽、群組設定共用
 function modelChips(names, cn) {
   const box = el("div", "chips");
   names.forEach((m) => {
     box.appendChild(el("span", "chip idle mono", m));
-    if (cn.includes(m)) box.appendChild(cnChip());
+    box.appendChild(originChips({ name: m, cn_origin: cn.includes(m) }));
   });
   return box;
 }
@@ -6991,7 +7065,7 @@ function groupPlanBox(g, ovBoxes) {
         const nm = el("td");
         nm.appendChild(el("div", "mono small", x.model === "auto" ? "auto（依硬體挑）" : x.model));
         if (x.spec && x.spec !== x.model) nm.appendChild(el("div", "mono", `→ ${x.spec}`));
-        if (x.cn) nm.appendChild(cnChip());
+        if (x.model !== "auto") nm.appendChild(originChips({ model: x.spec || x.model, cn_origin: x.cn }));
         tr.appendChild(nm);
         tr.appendChild(el("td", "small nowrap " + (x.level === "no" || !x.spec ? "bad-t" : ""), x.spec ? x.level_name || "—" : "挑不出來"));
         tr.appendChild(el("td", "num small", x.tok_s ? `約 ${fmt(x.tok_s)} tok/s` : "—"));
@@ -8317,6 +8391,7 @@ function settingsBrand(wrap) {
 function render() {
   if (!S.fleet) return;
   S.live = null;                 // 換頁就清掉上一頁的局部更新
+  if (!S.quiet) $("#main").dataset.page = "";   // 定時的安靜重畫也算原地重畫
   renderNav();
   const v = S.view;
   if (v === "home" || v === "overview") viewHome();

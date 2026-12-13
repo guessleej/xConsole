@@ -46003,5 +46003,120 @@
 "en": "Enough memory: this needs about",
 "ja": "メモリは足ります：今回の必要量は約",
 "ko": "메모리 충분: 이번에 필요한 양은 약"
+},
+"這顆模型或它用到的元件（例如文字編碼器）來自中國：內部測試可以用，政府案不得使用": {
+"en": "This model or one of its parts (such as the text encoder) comes from China: fine for internal testing, not allowed in government projects",
+"ja": "このモデルまたは使用する部品（テキストエンコーダーなど）は中国製です。社内テストには使えますが、政府案件では使用できません",
+"ko": "이 모델 또는 사용하는 구성 요소(예: 텍스트 인코더)는 중국산입니다. 내부 테스트에는 쓸 수 있지만 정부 프로젝트에는 사용할 수 없습니다"
+},
+"台灣": {
+"en": "Taiwan",
+"ja": "台湾",
+"ko": "대만"
+},
+"云碩": {
+"en": "xCloudinfo",
+"ja": "xCloudinfo",
+"ko": "xCloudinfo"
+},
+"國科會 TAIDE": {
+"en": "NSTC TAIDE",
+"ja": "国科会 TAIDE",
+"ko": "국과회 TAIDE"
+},
+"中國": {
+"en": "China",
+"ja": "中国",
+"ko": "중국"
+},
+"阿里巴巴": {
+"en": "Alibaba",
+"ja": "アリババ",
+"ko": "알리바바"
+},
+"智譜": {
+"en": "Zhipu",
+"ja": "智譜",
+"ko": "즈푸"
+},
+"月之暗面": {
+"en": "Moonshot AI",
+"ja": "Moonshot AI",
+"ko": "문샷 AI"
+},
+"騰訊": {
+"en": "Tencent",
+"ja": "テンセント",
+"ko": "텐센트"
+},
+"百度": {
+"en": "Baidu",
+"ja": "百度",
+"ko": "바이두"
+},
+"字節跳動": {
+"en": "ByteDance",
+"ja": "バイトダンス",
+"ko": "바이트댄스"
+},
+"百川智能": {
+"en": "Baichuan",
+"ja": "百川智能",
+"ko": "바이촨"
+},
+"上海人工智慧實驗室": {
+"en": "Shanghai AI Lab",
+"ja": "上海人工知能研究所",
+"ko": "상하이 AI 연구소"
+},
+"法國": {
+"en": "France",
+"ja": "フランス",
+"ko": "프랑스"
+},
+"德國": {
+"en": "Germany",
+"ja": "ドイツ",
+"ko": "독일"
+},
+"以色列": {
+"en": "Israel",
+"ja": "イスラエル",
+"ko": "이스라엘"
+},
+"{0}・國家未標示": {
+"en": "{0} · country unknown",
+"ja": "{0}・国不明",
+"ko": "{0}・국가 미표시"
+},
+"國家未標示": {
+"en": "country unknown",
+"ja": "国不明",
+"ko": "국가 미표시"
+},
+"來源未標示": {
+"en": "Origin unknown",
+"ja": "出所不明",
+"ko": "출처 미표시"
+},
+"{0}的{1}開發的模型": {
+"en": "Made by {1} ({0})",
+"ja": "{0}の{1}が開発したモデル",
+"ko": "{0}의 {1}이(가) 개발한 모델"
+},
+"開發的模型": {
+"en": "made this model",
+"ja": "が開発したモデル",
+"ko": "이(가) 개발한 모델"
+},
+"查不到這顆模型是哪一國做的；用在政府案之前請先確認來源": {
+"en": "Couldn't find which country made this model; check its origin before using it in a government project",
+"ja": "このモデルがどの国で作られたか分かりません。政府案件で使う前に出所を確認してください",
+"ko": "이 모델을 어느 나라에서 만들었는지 찾을 수 없습니다. 정부 프로젝트에 쓰기 전에 출처를 확인하세요"
+},
+"記憶體勉強夠": {
+"en": "Barely enough memory",
+"ja": "メモリはぎりぎり足ります",
+"ko": "메모리가 겨우 충분합니다"
 }
 }

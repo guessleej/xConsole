@@ -4,7 +4,111 @@
 "pattern": false
 },
 {
+"zh": "這顆模型或它用到的元件（例如文字編碼器）來自中國：內部測試可以用，政府案不得使用",
+"pattern": false
+},
+{
+"zh": "台灣",
+"pattern": false
+},
+{
+"zh": "云碩",
+"pattern": false
+},
+{
+"zh": "國科會 TAIDE",
+"pattern": false
+},
+{
+"zh": "中國",
+"pattern": false
+},
+{
+"zh": "阿里巴巴",
+"pattern": false
+},
+{
+"zh": "智譜",
+"pattern": false
+},
+{
+"zh": "月之暗面",
+"pattern": false
+},
+{
+"zh": "騰訊",
+"pattern": false
+},
+{
+"zh": "百度",
+"pattern": false
+},
+{
+"zh": "字節跳動",
+"pattern": false
+},
+{
+"zh": "百川智能",
+"pattern": false
+},
+{
+"zh": "上海人工智慧實驗室",
+"pattern": false
+},
+{
+"zh": "美國",
+"pattern": false
+},
+{
+"zh": "法國",
+"pattern": false
+},
+{
+"zh": "德國",
+"pattern": false
+},
+{
+"zh": "英國",
+"pattern": false
+},
+{
+"zh": "以色列",
+"pattern": false
+},
+{
+"zh": "{0}・國家未標示",
+"pattern": true
+},
+{
+"zh": "國家未標示",
+"pattern": false
+},
+{
+"zh": "來源未標示",
+"pattern": false
+},
+{
+"zh": "・中國來源",
+"pattern": false
+},
+{
 "zh": "中國來源的模型：內部測試可以用，政府案不得使用",
+"pattern": false
+},
+{
+"zh": "{0}的{1}開發的模型",
+"pattern": true
+},
+{
+"zh": "的",
+"pattern": false
+},
+{
+"zh": "開發的模型",
+"pattern": false
+},
+{
+"zh": "查不到這顆模型是哪一國做的；用在政府案之前請先確認來源",
 "pattern": false
 },
 {
@@ -2668,15 +2772,7 @@
 "pattern": false
 },
 {
-"zh": "美國",
-"pattern": false
-},
-{
 "zh": "歐盟",
-"pattern": false
-},
-{
-"zh": "英國",
 "pattern": false
 },
 {
@@ -3020,11 +3116,7 @@
 "pattern": false
 },
 {
-"zh": "・中國來源",
-"pattern": false
-},
-{
-"zh": "{0}（遠端・{1}{2}）",
+"zh": "{0}（遠端・{1}・{2}）",
 "pattern": true
 },
 {
@@ -3348,6 +3440,14 @@
 "pattern": false
 },
 {
+"zh": "記憶體勉強夠",
+"pattern": false
+},
+{
+"zh": "記憶體夠",
+"pattern": false
+},
+{
 "zh": "（依實測）",
 "pattern": false
 },
@@ -3356,11 +3456,11 @@
 "pattern": false
 },
 {
-"zh": "記憶體夠：這次約要 {0} GiB{1}，產的時候最少還剩 {2} GiB，系統要留 {3} GiB{4}",
+"zh": "{0}：這次約要 {1} GiB{2}，產的時候最少還剩 {3} GiB，系統要留 {4} GiB{5}",
 "pattern": true
 },
 {
-"zh": "記憶體夠：這次約要",
+"zh": "這次約要",
 "pattern": false
 },
 {
@@ -11396,10 +11496,6 @@
 "pattern": true
 },
 {
-"zh": "的",
-"pattern": false
-},
-{
 "zh": "意外退出，已自動重新啟動。剛才沒答完的問題請重新送出",
 "pattern": false
 },
@@ -11697,10 +11793,6 @@
 },
 {
 "zh": "本機",
-"pattern": false
-},
-{
-"zh": "（中國來源）",
 "pattern": false
 },
 {
@@ -13333,6 +13425,10 @@
 },
 {
 "zh": "對話紀錄",
+"pattern": false
+},
+{
+"zh": "（中國來源）",
 "pattern": false
 },
 {
@@ -15436,7 +15532,7 @@
 "pattern": false
 },
 {
-"zh": "第三方API・{0}・{1}{2}",
+"zh": "第三方API・{0}・{1}（{2}）",
 "pattern": true
 },
 {

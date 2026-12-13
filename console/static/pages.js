@@ -271,7 +271,7 @@ function statusBar(n, s) {
   const dot = el("span", "run-dot");
   const name = el("div", "sb-name");
   name.append(dot, el("b", null, s.model || s.role));
-  if (s.cn_origin) name.appendChild(cnChip());
+  name.appendChild(originChips(s));
   name.appendChild(el("span", "small muted", `${s.role}・埠 ${s.port || "—"}`));
   const pool = n.state.pools?.unified || n.state.pools?.vram;
   const ram = n.state.pools?.ram;
@@ -1514,7 +1514,7 @@ function openFolderBrowser(n, done, opts = {}) {
 // Agent能用的模型：這台正在跑的對話模型，加上設好金鑰的第三方服務
 function agentModels(n) {
   const out = llmSlots(n).filter((s) => s.busy && s.unit && s.port).map((s) => [`slot:${n.id}:${s.id}`, `${s.model || s.role}（本機）`]);
-  (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push([`prov:${p.id}`, `${p.name}・${p.default_model || ""}${p.cn_origin ? "（中國來源）" : ""}`]));
+  (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push([`prov:${p.id}`, `${p.name}・${p.default_model || ""}（${originText(p)}）`]));
   return out;
 }
 
@@ -2438,7 +2438,7 @@ async function settingsProviders(wrap) {
     const t = el("div");
     const name = el("b", null, p.name);
     t.appendChild(name);
-    if (p.cn_origin) t.appendChild(cnChip());
+    t.appendChild(originChips(p));
     if (p.blocked) t.append(" ", el("span", "chip bad", "群組不允許"));
     t.appendChild(el("div", "small muted mono", `${p.base_url}・${p.default_model || "未設預設模型"}・金鑰${p.key_set ? "已設定" : "未設定"}`));
     if (p.blocked) t.appendChild(el("div", "small muted", p.blocked));
@@ -2541,7 +2541,7 @@ function openProvider(presets, p) {
       }
       const dl = el("datalist");
       dl.id = "prov-models";
-      (m.models || []).forEach((x) => { const o = el("option"); o.value = x.id; if (x.cn_origin) o.label = "中國來源"; dl.appendChild(o); });
+      (m.models || []).forEach((x) => { const o = el("option"); o.value = x.id; o.label = originText(x); dl.appendChild(o); });
       d.appendChild(dl);
       fModel.setAttribute("list", "prov-models");
       if (!fModel.value && m.models?.length) fModel.value = m.models[0].id;
