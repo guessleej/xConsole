@@ -285,8 +285,9 @@ ws.close()
 A.comfy_ctl({"action": "stop"})
 case("停止後代理回 503", raw("GET", "/comfyui/system_stats")[0], 503)
 case("不認得的動作擋掉", A.comfy_ctl({"action": "rm -rf"})[0], 400)
-code, _ = A.comfy_ctl({"action": "start"})
-case("再啟動", code == 200 and wait_port(st["port"]))
+code, out = A.comfy_ctl({"action": "start"})
+up = code == 200 and wait_port(st["port"])
+case("再啟動", up or (code, out, A.unit_state(A.COMFY_UNIT), open(A.engine_file("comfyui", ".log"), errors="replace").read()[-1500:]), True)
 
 # ---- 重裝（換版）：埠沿用、舊的程式資料夾清掉、模型資料夾不動
 marker = os.path.join(st["data"], "models", "checkpoints", "mine.safetensors")
