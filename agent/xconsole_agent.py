@@ -9374,35 +9374,35 @@ def comfy_pick(targets):
     if not base:
         return None, "這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows x64、Linux x64與arm64、Apple晶片的Mac）"
     if base == "macos-arm64":
-        return base, "Apple晶片，用Metal跑"
+        return base, "Apple晶片的Mac，用內建的顯示晶片加速"
     cpu = f"{base}-cpu"
 
     def pick(t, why):
-        return (t, why) if targets is None or t in targets else (cpu, why + "；這個平台沒有對應的套件，先用處理器跑")
+        return (t, why) if targets is None or t in targets else (cpu, why + "；這種電腦還沒有加速版，先只用處理器（慢但能跑）")
     if gpu_override() == "cpu":
-        return cpu, "這台的設定是不用顯示卡"
+        return cpu, "這台設定成不用顯示卡"
     nv = lip_gpus() if has_nvidia() else []
     if nv:
         best = max(nv, key=lambda g: (g["vram_gib"] or 0, g["cc"] or 0))
         tegra = _lip_tegra()
         if tegra is not None and tegra <= 36:
-            return cpu, f"Jetson Orin（L4T R{tegra}）沒有PyTorch官方的CUDA版，先用處理器跑"
+            return cpu, f"Jetson Orin（L4T R{tegra}）還沒有加速版，先只用處理器（慢但能跑）"
         drv, cc = best["driver"] or 0, best["cc"] or 0
         if drv >= 580 and (cc >= 7.5 or not cc):
             return pick(f"{base}-nvidia", f"{best['name']}，驅動{drv}")
         if drv >= 560:
             return pick(f"{base}-nvidia-cu126", f"{best['name']}，驅動{drv}" + ("、運算能力" + f"{cc:g}" if cc else "")
-                        + "，用CUDA 12.6的版本")
-        return cpu, f"NVIDIA驅動{drv or '查不到版本'}太舊（要560以上），先用處理器跑；更新驅動後可以重裝成顯示卡版"
+                        + "，用給較舊顯示卡的加速版")
+        return cpu, f"NVIDIA顯示卡的驅動程式{drv or '（查不到版本）'}太舊，要560以上；先只用處理器（慢但能跑），更新驅動程式後可以重裝成加速版"
     gpus = probe_gpus()
     names = " ".join(str(g.get("name") or "") for g in gpus)
     if OS == "linux" and probe_amd_sysfs():
-        return pick(f"{base}-amd", "AMD顯示卡，用ROCm跑")
+        return pick(f"{base}-amd", "AMD顯示卡，用顯示卡加速")
     if re.search(r"AMD|Radeon", names, re.I):
-        return cpu, "Windows上的AMD顯示卡沒有PyTorch官方的加速版本，先用處理器跑"
+        return cpu, "Windows上的AMD顯示卡還沒有加速版，先只用處理器（慢但能跑）"
     if any(g.get("vendor") == "intel" for g in gpus) or re.search(r"Intel|Arc", names, re.I):
-        return pick(f"{base}-intel", "Intel顯示卡，用XPU跑")
-    return cpu, "沒有偵測到能加速的顯示卡，用處理器跑"
+        return pick(f"{base}-intel", "Intel顯示卡，用顯示卡加速")
+    return cpu, "沒找到能加速的顯示卡，只用處理器（慢但能跑）"
 
 
 def comfy_pin():

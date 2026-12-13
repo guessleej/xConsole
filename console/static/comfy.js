@@ -55,13 +55,13 @@ function comfyStatusLine(st) {
 
 function comfySteps(st, kind, paint) {
   const steps = [
-    { t: "連上ComfyUI", why: "先接這台已經裝好的ComfyUI；沒有的話自己到官網裝，或一鍵裝云碩打包的內建版", done: !!st.online,
+    { t: "連上ComfyUI", why: "ComfyUI是用拉方塊、接線來產生圖片和影片的免費工具。這台已經有就直接接上；沒有就從三種方法挑一種裝", done: !!st.online,
       go: ["去設定", () => paint("conn")] },
-    { t: "指定ComfyUI資料夾", why: "選了才看得到它有哪些模型，缺模型時也會講清楚要放進哪個資料夾", done: !!st.folder, optional: true,
+    { t: "指定ComfyUI資料夾", why: "可以略過。告訴系統ComfyUI裝在哪個資料夾，這裡才看得到它有哪些模型，缺模型時也講得出要放哪裡", done: !!st.folder, optional: true,
       go: ["去指定", () => paint("conn")] },
-    { t: "匯入工作流", why: "在ComfyUI存好的工作流（.json）匯進來，系統會檢查缺哪些節點與模型", done: st.workflows.length > 0,
+    { t: "匯入工作流", why: "工作流就是在ComfyUI裡接好的一整組步驟。在ComfyUI存檔（.json）後匯進來，之後在這裡打一句話就能產生", done: st.workflows.length > 0,
       go: ["去匯入", () => paint("wf")] },
-    { t: `產生${COMFY_KIND[kind]}`, why: "挑一個工作流、寫提示詞、按產生；進度與結果在右邊",
+    { t: `產生${COMFY_KIND[kind]}`, why: "挑一個工作流、用文字描述想要的畫面、按「產生」；進度和成品會出現在右邊",
       done: !!st.online && st.workflows.some((w) => w.kind === kind && !w.warnings.length), go: ["去產生", () => paint("gen")] },
   ];
   const firstOpen = steps.findIndex((s) => !s.done && !s.optional);
@@ -100,7 +100,7 @@ function comfyFold(label, nodes, open) {
 
 function comfyStart(st, reload, showBundle, many) {
   const wrap = el("div");
-  const c = card("先找已經裝好的ComfyUI", "自己裝過ComfyUI的話直接接上：模型、自訂節點、工作流照舊用，不用重裝");
+  const c = card("先找這台有沒有ComfyUI", "裝過的話直接接上，原本的模型和作品都照常能用，不用重裝");
   c.classList.add("rv");
   const out = el("div", "comfy-found");
   const again = el("button", "btn sm", "再找一次");
@@ -115,14 +115,14 @@ function comfyStart(st, reload, showBundle, many) {
   };
   const run = async () => {
     again.disabled = true;
-    out.textContent = "找找看這台的8188、8000、8189埠，以及納管的每台機器…";
+    out.textContent = "正在找這台電腦（和學校管理的電腦）上有沒有開著的ComfyUI…";
     let r;
     try { r = await api("/api/comfy/detect"); } catch (ex) { out.textContent = ex.message; again.disabled = false; return; }
     if (!out.isConnected) return;
     again.disabled = false;
     out.textContent = "";
     if (!r.found.length) {
-      out.appendChild(el("p", "small muted", "沒找到正在執行的ComfyUI。已經裝了的話要先把它打開（桌面版用8000埠、可攜版執行run_*.bat用8188埠），再按「再找一次」；還沒裝就從下面挑一種裝法。"));
+      out.appendChild(el("p", "small muted", "沒找到開著的ComfyUI。裝過的話，先把ComfyUI打開（桌面版直接開程式；免安裝版執行資料夾裡名稱是run開頭的檔案），等它的畫面出現，再回來按「再找一次」。沒裝過的話，從下面兩種方法挑一種。"));
       return;
     }
     r.found.forEach((f) => {
@@ -137,7 +137,7 @@ function comfyStart(st, reload, showBundle, many) {
   c.append(out, acts);
   wrap.appendChild(c);
 
-  const own = card("自己裝ComfyUI", "到ComfyUI官網下載桌面版或可攜版，裝好、打開後回到這裡按「再找一次」");
+  const own = card("自己裝ComfyUI", "適合已經用過ComfyUI、想自己管理它的人。到官網下載安裝，打開ComfyUI後回到這裡按上面的「再找一次」");
   own.classList.add("rv");
   const dl = el("a", "btn", "ComfyUI官網下載");
   dl.href = "https://www.comfy.org/download";
@@ -145,12 +145,12 @@ function comfyStart(st, reload, showBundle, many) {
   dl.rel = "noopener";
   const r1 = el("div", "slot-actions");
   r1.append(dl);
-  own.append(el("p", "small muted", "接上後一樣能從這裡開ComfyUI編輯器、下載教學入門模型，並讓它看得到xConsole下載的畫圖模型。"),
-    r1, comfyFold("ComfyUI在別台，或要填金鑰、CA憑證：手動填網址", [comfyUrlCard(st, reload)], false));
+  own.append(el("p", "small muted", "接上後一樣能從這裡打開ComfyUI的操作畫面、下載練習用的模型，也能讓它直接用xConsole已經下載的畫圖模型。"),
+    r1, comfyFold("進階：ComfyUI裝在別台電腦，手動填網址", [comfyUrlCard(st, reload)], false));
   wrap.appendChild(own);
 
   if (showBundle) {
-    const bc = card("一鍵安裝內建ComfyUI", "云碩打包的離線版：ComfyUI、Python、PyTorch都在裡面，依顯示卡挑版本，不用自己處理相依套件");
+    const bc = card("一鍵安裝內建ComfyUI", "最省事：按一下就裝好，需要的程式全部包在一起，不用另外裝任何東西；系統會依這台的顯示卡挑合適的版本");
     bc.classList.add("rv");
     const pick = el("button", "btn", "選這個");
     const holder = el("div");
@@ -163,7 +163,7 @@ function comfyStart(st, reload, showBundle, many) {
     };
     pick.onclick = open;
     const r2 = el("div", "slot-actions");
-    r2.append(el("span", "small muted", "學校全班一起裝、沒有網路的教室用這個"), el("span", "spacer"), pick);
+    r2.append(el("span", "small muted", "第一次用ComfyUI建議選這個；全班一起裝、沒有網路的教室也用這個"), el("span", "spacer"), pick);
     bc.append(r2);
     wrap.append(bc, holder);
     if (S.comfyPickBundle) open();
@@ -174,19 +174,19 @@ function comfyStart(st, reload, showBundle, many) {
 
 /* 接上的是自己裝的ComfyUI：編輯器、入門模型、共用xConsole的畫圖模型（改它的設定檔前先問） */
 function comfyOwn(st, reload) {
-  const c = card("自己裝的ComfyUI", "xConsole不改它的程式；下載入門模型、共用模型都要你按了才做");
+  const c = card("自己裝的ComfyUI", "xConsole不會動它的程式；下面要改什麼都要你按了才做");
   c.classList.add("rv");
   const r1 = el("div", "slot-actions");
-  const a = el("a", "btn primary", "開啟ComfyUI編輯器");
+  const a = el("a", "btn primary", "打開ComfyUI");
   a.href = st.url;
   a.target = "_blank";
   a.rel = "noopener";
   const loop = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(st.url);
-  r1.append(a, el("span", "small muted", loop ? "網址是127.0.0.1，只在ComfyUI那台電腦上打得開" : "在ComfyUI裡拉節點、接線、改參數；左側「範本」有內建範例"));
+  r1.append(a, el("span", "small muted", loop ? "只能在裝ComfyUI的那台電腦上打開" : "會開一個新視窗；左邊的「範本」有現成的例子，點一個再按「執行」就能看到結果"));
   const more = el("div");
   c.append(r1, more);
   if (!st.folder) {
-    more.appendChild(el("p", "small muted", "在下面指定這個ComfyUI的資料夾後，這裡就能下載教學入門模型、讓它看得到xConsole下載的畫圖模型。"));
+    more.appendChild(el("p", "small muted", "在下面指定這個ComfyUI裝在哪個資料夾後，這裡就能下載練習用的模型，也能讓它直接用xConsole已經下載的畫圖模型。"));
     return c;
   }
   const draw = (r) => {
@@ -204,9 +204,9 @@ function comfyOwn(st, reload) {
 
 function comfyOwnStarter(s, st, done) {
   const row = el("div", "slot-actions");
-  if (s.have) { row.appendChild(el("span", "chip ok", `入門模型：${s.label}已在checkpoints`)); return row; }
-  const go = el("button", "btn", `下載教學入門模型（${s.label}，${fmt(s.gib)} GiB）`);
-  const info = el("span", "small muted", "放進這個ComfyUI的checkpoints；內建的文生圖範本用的就是這顆");
+  if (s.have) { row.appendChild(el("span", "chip ok", `練習用的模型（${s.label}）已經有了`)); return row; }
+  const go = el("button", "btn", `下載練習用的模型（${s.label}，${fmt(s.gib)} GiB）`);
+  const info = el("span", "small muted", "第一次用要先下載：ComfyUI範本裡的例子要用這個模型才產得出圖");
   const nid = st.folder.node;
   const poll = async () => {
     if (!row.isConnected) return;
@@ -219,8 +219,8 @@ function comfyOwnStarter(s, st, done) {
       setTimeout(poll, 2000);
       return;
     }
-    if (j.state === "done") toast("入門模型下載好了，ComfyUI按重新整理就看得到", "ok");
-    else if (j.state === "failed") toast(`入門模型下載失敗：${j.error}`, "bad");
+    if (j.state === "done") toast("練習用的模型下載好了，在ComfyUI按F5重新整理就看得到", "ok");
+    else if (j.state === "failed") toast(`練習用的模型下載失敗：${j.error}`, "bad");
     done();
   };
   go.onclick = async () => {
@@ -235,7 +235,7 @@ function comfyOwnStarter(s, st, done) {
 function comfyOwnShare(sh, done) {
   const row = el("div", "slot-actions");
   if (!sh.file) {
-    row.appendChild(el("span", "small muted", "找不到這個ComfyUI的模型路徑設定檔，沒辦法共用xConsole下載的畫圖模型（可攜版、自己用git裝的會在main.py旁邊；桌面版要先打開過一次）"));
+    row.appendChild(el("span", "small muted", "還沒辦法共用模型：桌面版要先打開ComfyUI一次；免安裝版請確認上面選的是ComfyUI的主資料夾（裡面有main.py這個檔）"));
     return row;
   }
   const set = async (on) => {
@@ -246,10 +246,10 @@ function comfyOwnShare(sh, done) {
   if (sh.on) {
     const off = el("button", "btn sm", "停止共用");
     off.onclick = () => set(false);
-    row.append(el("span", "chip ok", "ComfyUI看得到xConsole下載的畫圖模型"), el("span", "spacer"), off);
+    row.append(el("span", "chip ok", "ComfyUI已經能用xConsole下載的畫圖模型"), el("span", "spacer"), off);
     return row;
   }
-  const on = el("button", "btn", "讓ComfyUI也看得到xConsole下載的畫圖模型");
+  const on = el("button", "btn", "讓ComfyUI也能用xConsole下載的畫圖模型");
   on.onclick = () => {
     const bodyNode = el("div");
     bodyNode.append(el("p", null, "會在這個檔的最後加一段設定，其他內容不動；原檔先備份成同名的 .xconsole-bak："),
@@ -257,7 +257,7 @@ function comfyOwnShare(sh, done) {
       el("p", null, "之後ComfyUI的模型選單也會列出在xConsole「下載畫圖模型」下載的模型，同一份檔兩邊用，不用重複下載。ComfyUI要重新打開才會讀到；按「停止共用」會把這一段拿掉。"));
     modal({ title: "改ComfyUI的模型路徑設定", confirmText: "同意並加入", bodyNode, onConfirm: () => set(true) });
   };
-  row.append(on, el("span", "small muted", "省掉重複下載同一個模型"));
+  row.append(on, el("span", "small muted", "同一個模型不用下載兩次，省硬碟空間"));
   return row;
 }
 
@@ -360,17 +360,17 @@ function comfyUrlCard(st, reload) {
 
 /* ---- 內建ComfyUI：ComfyUI、Python、PyTorch與所有套件包成一份離線套件，依顯示卡分版；
    下載在背景跑（可以關掉頁面、可以取消、重按接著下載），沒有網路的機器從資料夾裝。 */
-const COMFY_PHASE = { start: "準備中", download: "下載中", mirror: "等主控台準備", verify: "核對檔案", extract: "解開套件", check: "檢查顯示卡", ready: "啟動ComfyUI", done: "裝好了" };
+const COMFY_PHASE = { start: "準備中", download: "下載中", mirror: "等學校的主控台準備安裝檔", verify: "檢查下載的檔案是否完整", extract: "安裝中", check: "檢查顯示卡", ready: "啟動ComfyUI", done: "裝好了" };
 const COMFY_SERVICE = { active: "執行中", activating: "啟動中", inactive: "已停止", failed: "啟動失敗", deactivating: "停止中" };
 
 function comfyBundle(st, reload) {
-  const c = card("內建ComfyUI", "不用另外安裝：ComfyUI、Python、PyTorch與所有相依套件都包在云碩的離線套件裡，依這台的顯示卡挑對應版本");
+  const c = card("內建ComfyUI", "確認下面幾項後按「一鍵安裝」。下載和安裝都在背景進行，可以先去做別的事");
   c.classList.add("rv");
   const nodes = (S.fleet?.nodes || []).filter((n) => n.online);
   if (!nodes.length) { c.appendChild(el("p", "note warn", "沒有連得上的機器。")); return c; }
   const fNode = selectInput(nodes.map((n) => [n.id, n.name]), st.bundled || nodes[0].id);
   const inner = el("div");
-  c.append(fieldBox("裝在哪台", fNode, "ComfyUI要裝在有顯示卡、跑模型的那台；在別台時主控台經那台的代理連進去（加密、要權杖）"), inner);
+  c.append(fieldBox("裝在哪台", fNode, "裝在要拿來產圖的那台電腦；只有一台就不用改"), inner);
   let timer = null;
   const draw = async () => {
     clearTimeout(timer);
@@ -393,21 +393,21 @@ function comfyBundleBody(inner, b, nid, st, reload, redraw, setTimer) {
   if (!b.pin) { inner.appendChild(el("p", "note warn", "這一版xConsole沒有附ComfyUI套件的版本資訊，請先更新xConsole。")); return; }
   const inst = b.installed;
   if (b.managed && !inst) {
-    inner.appendChild(el("p", "note", "這台由學校統一管理：ComfyUI由老師在學校的主控台替全班安裝，裝好後這裡就會出現「開啟ComfyUI編輯器」。"));
+    inner.appendChild(el("p", "note", "這台由學校統一管理：ComfyUI由老師在學校的主控台替全班安裝，裝好後這裡就會出現「打開ComfyUI」。"));
     return;
   }
   if (inst) {
     const line = el("div", "comfy-status small");
     const svc = el("span", "chip " + (b.service === "active" ? "ok" : b.service === "failed" ? "bad" : ""), COMFY_SERVICE[b.service] || b.service || "");
-    line.append(svc, el("span", null, `ComfyUI ${inst.comfyui}・PyTorch ${inst.torch}`),
+    line.append(svc, el("span", null, `ComfyUI ${inst.comfyui}`),
       el("span", "muted", inst.device === "cpu" ? "只用處理器" : `${inst.device_name || inst.device}`),
       el("span", "muted", comfyTargetLabel(b, inst.target)));
     if (using) line.appendChild(el("span", "chip ok", "主控台正在用這台"));
     inner.appendChild(line);
     if (inst.device === "cpu" && !String(inst.target).endsWith("-cpu")) {
-      inner.appendChild(el("p", "note warn", "PyTorch用不到這台的顯示卡，現在只用處理器跑（很慢）。請確認顯示卡驅動，或在下面換成符合這台的版本重裝。"));
+      inner.appendChild(el("p", "note warn", "這次裝的版本沒用到顯示卡，產圖會很慢。請更新顯示卡的驅動程式，或在下面換成符合這台顯示卡的版本重裝。"));
     }
-    inner.appendChild(el("p", "assume", `模型放在${inst.models}（checkpoints、diffusion_models、vae、loras…各自的子資料夾）；產出與上傳的圖片也在${inst.data}，換版、重裝都不會動到。`));
+    inner.appendChild(el("p", "assume", `模型放在${inst.models}；產出的圖片和影片放在${inst.data}。換版本或重裝都不會刪掉它們。`));
     inner.appendChild(comfyLearn(b, nid, () => startPoll()));
     const acts = el("div", "slot-actions");
     const run = b.service === "active";
@@ -466,16 +466,17 @@ function comfyBundleBody(inner, b, nid, st, reload, redraw, setTimer) {
   const choices = b.choices || [];
   const fT = selectInput(choices.map((x) => [x.target, `${x.label}・下載${fmt(x.gib)} GiB`]), job?.target || inst?.target || b.pick);
   const why = el("div", "assume", b.pick ? `建議：${comfyTargetLabel(b, b.pick)}（${b.pick_why}）` : b.pick_why);
-  const src = selectInput([["net", "從網路下載（在背景下載，可以關掉這頁）"], ["local", "從這台的資料夾安裝（沒有網路的機器）"]], b.local.length ? "local" : "net");
+  const src = selectInput([["net", "從網路下載（建議）"], ["local", "從這台電腦的資料夾安裝（給沒有網路的電腦：先把安裝檔複製進來）"]], b.local.length ? "local" : "net");
   const fDir = textInput(b.local[0] || "", "放著離線套件的資料夾");
-  const dirBox = fieldBox("離線套件的資料夾", fDir,
-    "把xconsole-comfyui-manifest.json和這個版本的所有.tar.xz.001、.002…放在同一個資料夾。" + (b.local.length ? `這台找到：${b.local.join("、")}` : ""));
+  const dirBox = fieldBox("安裝檔放在哪個資料夾", fDir,
+    "把xconsole-comfyui-manifest.json和這個版本的所有.tar.xz.001、.002…安裝檔放在同一個資料夾。" + (b.local.length ? `這台找到：${b.local.join("、")}` : ""));
   const need = el("div", "assume");
   const sync = () => {
     dirBox.hidden = src.value !== "local";
     const x = choices.find((y) => y.target === fT.value);
-    need.textContent = x ? `下載${fmt(x.gib)} GiB、解開後約${fmt(x.unpacked_gib)} GiB；${b.home}還剩${fmt(b.free_gib)} GiB。` : "";
-    need.className = x && b.free_gib !== null && x.gib + x.unpacked_gib + 2 > b.free_gib ? "assume bad-t" : "assume";
+    const short = x && b.free_gib !== null && x.gib + x.unpacked_gib + 2 > b.free_gib;
+    need.textContent = x ? `要下載${fmt(x.gib)} GiB，裝好後約佔${fmt(x.unpacked_gib)} GiB；這台的硬碟還有${fmt(b.free_gib)} GiB，${short ? "不夠，請先清出空間" : "夠用"}。` : "";
+    need.className = short ? "assume bad-t" : "assume";
   };
   fT.onchange = src.onchange = sync;
   if (b.manifest_error && !choices.length) box.appendChild(el("p", "note warn", `拿不到套件清單：${b.manifest_error}。沒有網路的機器請選「從這台的資料夾安裝」。`));
@@ -512,7 +513,7 @@ function comfyBundleBody(inner, b, nid, st, reload, redraw, setTimer) {
     if (!j) return;
     const pct = j.total_bytes ? Math.min(100, (j.done_bytes / j.total_bytes) * 100) : 0;
     seg.style.width = `${pct.toFixed(1)}%`;
-    const what = j.kind === "starter" ? "下載入門模型" : "安裝";
+    const what = j.kind === "starter" ? "下載練習用的模型" : "安裝";
     stop.hidden = !running;
     if (running && j.kind === "starter" && stop.parentNode !== prog) prog.appendChild(stop);   // 安裝區收在摺疊裡，取消鈕要看得到
     head.textContent = j.state === "failed" ? `${what}失敗：${j.error}` : j.state === "cancelled" ? "已取消；再按一次會接著下載"
@@ -529,7 +530,7 @@ function comfyBundleBody(inner, b, nid, st, reload, redraw, setTimer) {
     paint(s.job);
     if (s.job && s.job.state === "running") { setTimer(setTimeout(poll, 2000)); return; }
     if (s.job && s.job.state === "done" && s.job.kind === "starter") {
-      toast("入門模型下載好了，打開ComfyUI編輯器就能直接產圖", "ok");
+      toast("練習用的模型下載好了，打開ComfyUI就能直接產圖", "ok");
       redraw();
       return;
     }
@@ -562,31 +563,31 @@ function comfyLearn(b, nid, onStarted) {
   const box = el("div", "comfy-learn");
   const row = el("div", "slot-actions");
   if (b.editor) {
-    const a = el("a", "btn primary", "開啟ComfyUI編輯器");
+    const a = el("a", "btn primary", "打開ComfyUI");
     a.href = b.editor;
     a.target = "_blank";
     a.rel = "noopener";
     row.appendChild(a);
-    row.appendChild(el("span", "small muted", "在ComfyUI裡拉節點、接線、改參數；左側「範本」有文生圖、圖生圖、放大等內建範例"));
+    row.appendChild(el("span", "small muted", "會開一個新視窗；左邊的「範本」有現成的例子（用文字產圖、用圖改圖、把圖放大），點一個再按「執行」就能看到結果"));
   } else if (b.service !== "active") {
-    row.appendChild(el("span", "small muted", "ComfyUI啟動後，這裡會出現「開啟ComfyUI編輯器」"));
+    row.appendChild(el("span", "small muted", "ComfyUI啟動後，這裡會出現「打開ComfyUI」"));
   } else {
-    row.appendChild(el("span", "small muted", `ComfyUI編輯器只開在那台電腦上：請在那台打開xConsole，或用瀏覽器開http://127.0.0.1:${b.installed.port}`));
+    row.appendChild(el("span", "small muted", `ComfyUI只能在裝它的那台電腦上打開：請到那台打開xConsole，或在那台的瀏覽器開http://127.0.0.1:${b.installed.port}`));
   }
   box.appendChild(row);
   const s = b.starter;
   if (s) {
     const r2 = el("div", "slot-actions");
-    if (s.have) r2.appendChild(el("span", "chip ok", `入門模型：${s.label}已下載`));
-    else if (b.managed) r2.appendChild(el("span", "small muted", `入門模型（${s.label}）還沒下載，請老師在學校的主控台替全班下載`));
+    if (s.have) r2.appendChild(el("span", "chip ok", `練習用的模型（${s.label}）已經下載好了`));
+    else if (b.managed) r2.appendChild(el("span", "small muted", `練習用的模型（${s.label}）還沒下載，請老師在學校的主控台替全班下載`));
     else {
-      const go = el("button", "btn", `下載教學入門模型（${s.label}，${fmt(s.gib)} GiB）`);
+      const go = el("button", "btn", `下載練習用的模型（${s.label}，${fmt(s.gib)} GiB）`);
       go.onclick = async () => {
         go.disabled = true;
         try { await api(`/api/node/${nid}/comfy/bundle/starter`, { method: "POST", body: {} }); onStarted(); }
         catch (ex) { toast(ex.message, "bad"); go.disabled = false; }
       };
-      r2.append(go, el("span", "small muted", "ComfyUI的預設工作流與內建文生圖範本用的就是這顆，下載後學生打開編輯器就能直接按「執行」"));
+      r2.append(go, el("span", "small muted", "第一次用要先下載：ComfyUI範本裡的例子要用這個模型才產得出圖。下載好之後打開ComfyUI，直接按「執行」就會出圖"));
     }
     box.appendChild(r2);
   }
@@ -598,7 +599,7 @@ function comfyTargetLabel(b, t) {
 }
 
 function comfyFolder(st, reload) {
-  const c = card("ComfyUI資料夾", "選填：選了才列得出它有哪些模型，缺模型時講得出要放哪。只指定資料夾不會連上ComfyUI，ComfyUI本身要開著");
+  const c = card("ComfyUI資料夾", "可以略過。指定ComfyUI裝在哪個資料夾，這裡才列得出它有哪些模型；ComfyUI本身還是要開著才連得上");
   c.classList.add("rv");
   const nodes = (S.fleet?.nodes || []).filter((n) => n.online);
   const f = st.folder;
@@ -1037,7 +1038,7 @@ function comfyShow(j, out, recent, ctx) {
 
 /* 老師替一間教室（一個群組）一次處理：每台依自己的顯示卡自動挑版本；自動更新時只換有變的格子，不重畫整張表 */
 function comfyClass() {
-  const c = card("全班一起裝", "一次替整個群組（一間教室）安裝ComfyUI、下載入門模型、啟動或停止；每台依自己的顯示卡自動挑版本");
+  const c = card("全班一起裝", "一次替整個群組（一間教室）安裝ComfyUI、下載練習用的模型、啟動或停止；每台依自己的顯示卡自動挑版本");
   c.classList.add("rv");
   const groups = [...new Set((S.fleet?.nodes || []).filter((n) => !n.managed).map((n) => n.group || "未分類"))];
   const fG = selectInput([["", "全部機器"], ...groups.map((g) => [g, g])], groups.length === 1 ? groups[0] : "");
@@ -1050,7 +1051,7 @@ function comfyClass() {
   all.setAttribute("aria-label", "全選");
   const th0 = el("th");
   th0.appendChild(all);
-  thead.append(th0, ...["機器", "群組", "版本", "ComfyUI", "入門模型"].map((t) => el("th", null, t)));
+  thead.append(th0, ...["機器", "群組", "版本", "ComfyUI", "練習用的模型"].map((t) => el("th", null, t)));
   tb.appendChild(thead);
   wrap.appendChild(tb);
   const note = el("p", "small muted");
@@ -1061,9 +1062,9 @@ function comfyClass() {
     const j = r.job;
     if (j && j.state === "running") {
       const pct = j.total_bytes ? Math.floor((100 * j.done_bytes) / j.total_bytes) : 0;
-      return [`${j.kind === "starter" ? "下載入門模型" : COMFY_PHASE[j.phase] || j.phase} ${pct}%`, ""];
+      return [`${j.kind === "starter" ? "下載練習用的模型" : COMFY_PHASE[j.phase] || j.phase} ${pct}%`, ""];
     }
-    if (j && j.state === "failed") return [`${j.kind === "starter" ? "入門模型" : "安裝"}失敗：${j.error}`, "bad-t"];
+    if (j && j.state === "failed") return [`${j.kind === "starter" ? "練習用的模型" : "安裝"}失敗：${j.error}`, "bad-t"];
     if (!r.installed) return ["未安裝", "muted"];
     return [(COMFY_SERVICE[r.service] || r.service || "") + (r.device === "cpu" ? "・只用處理器" : ""), r.service === "active" ? "ok-t" : ""];
   };
@@ -1117,13 +1118,13 @@ function comfyClass() {
     setTimeout(load, 1500);
   };
   const bInst = el("button", "btn primary", "一鍵安裝到勾選的機器");
-  const bStarter = el("button", "btn", "下載入門模型");
+  const bStarter = el("button", "btn", "下載練習用的模型");
   const bStart = el("button", "btn", "啟動");
   const bStop = el("button", "btn", "停止");
   const bMirror = el("button", "btn", "先把套件下載到主控台");
   const bRe = el("button", "btn sm", "重新整理");
   bInst.onclick = () => batch("install", bInst, "開始安裝");
-  bStarter.onclick = () => batch("starter", bStarter, "開始下載入門模型");
+  bStarter.onclick = () => batch("starter", bStarter, "開始下載練習用的模型");
   bStart.onclick = () => batch("start", bStart, "已啟動");
   bStop.onclick = () => batch("stop", bStop, "已停止");
   bRe.onclick = load;

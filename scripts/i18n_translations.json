@@ -45568,5 +45568,395 @@
 "en": "This is the built-in ComfyUI; use the \"Built-in ComfyUI\" section",
 "ja": "これは内蔵ComfyUIです。「内蔵ComfyUI」の欄で操作してください",
 "ko": "이것은 내장 ComfyUI입니다. \"내장 ComfyUI\" 영역에서 조작하세요"
+},
+"ComfyUI是用拉方塊、接線來產生圖片和影片的免費工具。這台已經有就直接接上；沒有就從三種方法挑一種裝": {
+"en": "ComfyUI is a free tool that makes images and videos by dragging blocks and connecting them. If this computer already has it, connect to it; if not, pick one of three ways to install it",
+"ja": "ComfyUIは、ブロックを並べて線でつなぐだけで画像や動画を作れる無料ツールです。このパソコンにすでにあればそのまま接続し、なければ3つの方法から1つ選んでインストールします",
+"ko": "ComfyUI는 블록을 끌어다 선으로 연결해 이미지와 영상을 만드는 무료 도구입니다. 이 컴퓨터에 이미 있으면 바로 연결하고, 없으면 세 가지 방법 중 하나를 골라 설치하세요"
+},
+"可以略過。告訴系統ComfyUI裝在哪個資料夾，這裡才看得到它有哪些模型，缺模型時也講得出要放哪裡": {
+"en": "Optional. Tell the system which folder ComfyUI is installed in so this page can list its models and say where a missing model should go",
+"ja": "省略できます。ComfyUIのインストール先フォルダーを指定すると、ここでモデルの一覧が見え、足りないモデルの置き場所も案内できます",
+"ko": "건너뛰어도 됩니다. ComfyUI가 설치된 폴더를 알려 주면 여기서 모델 목록을 보고, 모델이 없을 때 어디에 넣어야 하는지도 알려 줄 수 있습니다"
+},
+"工作流就是在ComfyUI裡接好的一整組步驟。在ComfyUI存檔（.json）後匯進來，之後在這裡打一句話就能產生": {
+"en": "A workflow is a full set of steps wired up in ComfyUI. Save it in ComfyUI (.json) and import it here; after that, one sentence here is enough to generate",
+"ja": "ワークフローは、ComfyUIでつなぎ終えた一連の手順です。ComfyUIで保存（.json）してここに取り込めば、あとはここで一文入力するだけで生成できます",
+"ko": "워크플로는 ComfyUI에서 연결해 둔 한 세트의 단계입니다. ComfyUI에서 저장(.json)한 뒤 여기로 가져오면, 이후에는 여기서 한 문장만 입력해도 생성됩니다"
+},
+"挑一個工作流、用文字描述想要的畫面、按「產生」；進度和成品會出現在右邊": {
+"en": "Pick a workflow, describe the picture you want, and press \"Generate\"; progress and results appear on the right",
+"ja": "ワークフローを選び、欲しい画面を文章で書いて「生成」を押します。進み具合と完成品は右側に表示されます",
+"ko": "워크플로를 고르고 원하는 장면을 글로 적은 뒤 \"생성\"을 누르세요. 진행 상황과 결과물은 오른쪽에 나타납니다"
+},
+"先找這台有沒有ComfyUI": {
+"en": "First, check whether this computer has ComfyUI",
+"ja": "まず、このパソコンにComfyUIがあるか探す",
+"ko": "먼저 이 컴퓨터에 ComfyUI가 있는지 찾기"
+},
+"裝過的話直接接上，原本的模型和作品都照常能用，不用重裝": {
+"en": "If it's installed, just connect; your existing models and work keep working, no reinstall needed",
+"ja": "インストール済みならそのまま接続します。これまでのモデルや作品もそのまま使え、入れ直す必要はありません",
+"ko": "설치되어 있으면 바로 연결합니다. 기존 모델과 작업물도 그대로 쓸 수 있고 다시 설치할 필요가 없습니다"
+},
+"正在找這台電腦（和學校管理的電腦）上有沒有開著的ComfyUI…": {
+"en": "Looking for a running ComfyUI on this computer (and the school's managed computers)…",
+"ja": "このパソコン（と学校が管理するパソコン）で起動中のComfyUIを探しています…",
+"ko": "이 컴퓨터(와 학교에서 관리하는 컴퓨터)에서 실행 중인 ComfyUI를 찾는 중…"
+},
+"沒找到開著的ComfyUI。裝過的話，先把ComfyUI打開（桌面版直接開程式；免安裝版執行資料夾裡名稱是run開頭的檔案），等它的畫面出現，再回來按「再找一次」。沒裝過的話，從下面兩種方法挑一種。": {
+"en": "No running ComfyUI was found. If you have it installed, open ComfyUI first (desktop version: open the app; portable version: run the file whose name starts with \"run\" in its folder), wait for its screen to appear, then come back and press \"Search again\". If you don't have it, pick one of the two ways below.",
+"ja": "起動中のComfyUIが見つかりません。インストール済みなら、まずComfyUIを開いてください（デスクトップ版はアプリを開く、ポータブル版はフォルダー内の名前が run で始まるファイルを実行）。画面が出たら戻って「もう一度探す」を押します。未インストールなら下の2つの方法から1つ選んでください。",
+"ko": "실행 중인 ComfyUI를 찾지 못했습니다. 설치되어 있다면 먼저 ComfyUI를 여세요(데스크톱 버전은 앱을 열고, 포터블 버전은 폴더 안에서 이름이 run으로 시작하는 파일을 실행). 화면이 나타나면 돌아와서 \"다시 찾기\"를 누르세요. 설치하지 않았다면 아래 두 가지 방법 중 하나를 고르세요."
+},
+"接上": {
+"en": "Connect",
+"ja": "接続",
+"ko": "연결"
+},
+"適合已經用過ComfyUI、想自己管理它的人。到官網下載安裝，打開ComfyUI後回到這裡按上面的「再找一次」": {
+"en": "For people who have used ComfyUI before and want to manage it themselves. Download and install it from the official site, open ComfyUI, then come back and press \"Search again\" above",
+"ja": "ComfyUIを使ったことがあり、自分で管理したい人向けです。公式サイトからダウンロードしてインストールし、ComfyUIを開いたら戻って上の「もう一度探す」を押します",
+"ko": "ComfyUI를 써 본 적이 있고 직접 관리하고 싶은 분께 맞습니다. 공식 사이트에서 내려받아 설치하고, ComfyUI를 연 뒤 돌아와 위의 \"다시 찾기\"를 누르세요"
+},
+"接上後一樣能從這裡打開ComfyUI的操作畫面、下載練習用的模型，也能讓它直接用xConsole已經下載的畫圖模型。": {
+"en": "Once connected, you can still open ComfyUI from here, download the practice model, and let it use the image models xConsole has already downloaded.",
+"ja": "接続後も、ここからComfyUIの操作画面を開いたり、練習用のモデルをダウンロードしたり、xConsoleでダウンロード済みの画像モデルを使わせたりできます。",
+"ko": "연결한 뒤에도 여기서 ComfyUI 화면을 열고, 연습용 모델을 내려받고, xConsole이 이미 내려받은 이미지 모델을 쓰게 할 수 있습니다."
+},
+"進階：ComfyUI裝在別台電腦，手動填網址": {
+"en": "Advanced: ComfyUI is on another computer, enter its address",
+"ja": "上級者向け：ComfyUIが別のパソコンにある場合、アドレスを手入力",
+"ko": "고급: ComfyUI가 다른 컴퓨터에 있을 때 주소 직접 입력"
+},
+"最省事：按一下就裝好，需要的程式全部包在一起，不用另外裝任何東西；系統會依這台的顯示卡挑合適的版本": {
+"en": "Easiest: one click installs it. Everything it needs is bundled, so nothing else to install; the system picks the right version for this computer's graphics card",
+"ja": "いちばん手軽：ワンクリックでインストール。必要なものはすべて同梱なので、ほかに何も入れる必要はありません。このパソコンのグラフィックボードに合う版を自動で選びます",
+"ko": "가장 간편: 한 번 누르면 설치됩니다. 필요한 프로그램이 모두 들어 있어 따로 설치할 것이 없고, 이 컴퓨터의 그래픽 카드에 맞는 버전을 자동으로 고릅니다"
+},
+"選這個": {
+"en": "Choose this",
+"ja": "これを選ぶ",
+"ko": "이것 선택"
+},
+"第一次用ComfyUI建議選這個；全班一起裝、沒有網路的教室也用這個": {
+"en": "Recommended if this is your first time with ComfyUI; also use this to install for a whole class or in classrooms without internet",
+"ja": "初めてComfyUIを使うならこれがおすすめです。クラス全員へのインストールや、ネットのない教室でもこれを使います",
+"ko": "ComfyUI를 처음 쓴다면 이것을 권합니다. 반 전체에 설치하거나 인터넷이 없는 교실에서도 이것을 쓰세요"
+},
+"xConsole不會動它的程式；下面要改什麼都要你按了才做": {
+"en": "xConsole won't touch its program; nothing below changes until you press the button",
+"ja": "xConsoleはそのプログラムには手を触れません。下の操作も、ボタンを押すまで何も変更しません",
+"ko": "xConsole은 그 프로그램을 건드리지 않습니다. 아래 항목도 버튼을 눌러야만 바뀝니다"
+},
+"打開ComfyUI": {
+"en": "Open ComfyUI",
+"ja": "ComfyUIを開く",
+"ko": "ComfyUI 열기"
+},
+"只能在裝ComfyUI的那台電腦上打開": {
+"en": "Can only be opened on the computer where ComfyUI is installed",
+"ja": "ComfyUIをインストールしたパソコンでしか開けません",
+"ko": "ComfyUI가 설치된 컴퓨터에서만 열 수 있습니다"
+},
+"會開一個新視窗；左邊的「範本」有現成的例子，點一個再按「執行」就能看到結果": {
+"en": "Opens a new window. \"Templates\" on the left has ready-made examples; click one and press \"Run\" to see the result",
+"ja": "新しいウィンドウが開きます。左の「テンプレート」に既成の例があり、1つ選んで「実行」を押すと結果が見られます",
+"ko": "새 창이 열립니다. 왼쪽 \"템플릿\"에 예제가 있으니 하나를 고르고 \"실행\"을 누르면 결과를 볼 수 있습니다"
+},
+"在下面指定這個ComfyUI裝在哪個資料夾後，這裡就能下載練習用的模型，也能讓它直接用xConsole已經下載的畫圖模型。": {
+"en": "Once you set below which folder this ComfyUI is installed in, you can download the practice model here and let it use the image models xConsole has already downloaded.",
+"ja": "下でこのComfyUIのインストール先フォルダーを指定すると、ここで練習用のモデルをダウンロードでき、xConsoleでダウンロード済みの画像モデルも使わせられます。",
+"ko": "아래에서 이 ComfyUI가 설치된 폴더를 지정하면 여기서 연습용 모델을 내려받고, xConsole이 이미 내려받은 이미지 모델도 쓰게 할 수 있습니다."
+},
+"練習用的模型（{0}）已經有了": {
+"en": "Practice model ({0}) is already there",
+"ja": "練習用のモデル（{0}）はもうあります",
+"ko": "연습용 모델({0})이 이미 있습니다"
+},
+"練習用的模型": {
+"en": "Practice model",
+"ja": "練習用のモデル",
+"ko": "연습용 모델"
+},
+"下載練習用的模型（{0}，{1} GiB）": {
+"en": "Download the practice model ({0}, {1} GiB)",
+"ja": "練習用のモデルをダウンロード（{0}、{1} GiB）",
+"ko": "연습용 모델 내려받기({0}, {1} GiB)"
+},
+"下載練習用的模型": {
+"en": "Download the practice model",
+"ja": "練習用のモデルをダウンロード",
+"ko": "연습용 모델 내려받기"
+},
+"第一次用要先下載：ComfyUI範本裡的例子要用這個模型才產得出圖": {
+"en": "Download this first: the examples in ComfyUI's templates need this model to make images",
+"ja": "最初にダウンロードしてください。ComfyUIのテンプレートの例は、このモデルがないと画像を作れません",
+"ko": "처음에 먼저 내려받으세요. ComfyUI 템플릿 예제는 이 모델이 있어야 이미지를 만들 수 있습니다"
+},
+"練習用的模型下載好了，在ComfyUI按F5重新整理就看得到": {
+"en": "The practice model is downloaded; press F5 in ComfyUI to refresh and see it",
+"ja": "練習用のモデルをダウンロードしました。ComfyUIでF5を押して再読み込みすると表示されます",
+"ko": "연습용 모델을 내려받았습니다. ComfyUI에서 F5를 눌러 새로고침하면 보입니다"
+},
+"練習用的模型下載失敗：{0}": {
+"en": "Practice model download failed: {0}",
+"ja": "練習用のモデルのダウンロードに失敗しました：{0}",
+"ko": "연습용 모델 내려받기 실패: {0}"
+},
+"練習用的模型下載失敗": {
+"en": "Practice model download failed",
+"ja": "練習用のモデルのダウンロードに失敗しました",
+"ko": "연습용 모델 내려받기 실패"
+},
+"還沒辦法共用模型：桌面版要先打開ComfyUI一次；免安裝版請確認上面選的是ComfyUI的主資料夾（裡面有main.py這個檔）": {
+"en": "Models can't be shared yet: for the desktop version, open ComfyUI once first; for the portable version, make sure the folder chosen above is ComfyUI's main folder (the one with main.py in it)",
+"ja": "まだモデルを共有できません。デスクトップ版はまずComfyUIを一度開いてください。ポータブル版は、上で選んだのがComfyUIのメインフォルダー（main.py があるフォルダー）か確認してください",
+"ko": "아직 모델을 공유할 수 없습니다. 데스크톱 버전은 먼저 ComfyUI를 한 번 여세요. 포터블 버전은 위에서 고른 폴더가 ComfyUI의 기본 폴더(main.py가 있는 폴더)인지 확인하세요"
+},
+"ComfyUI已經能用xConsole下載的畫圖模型": {
+"en": "ComfyUI can now use the image models downloaded by xConsole",
+"ja": "ComfyUIはxConsoleでダウンロードした画像モデルを使えます",
+"ko": "ComfyUI가 이제 xConsole이 내려받은 이미지 모델을 쓸 수 있습니다"
+},
+"讓ComfyUI也能用xConsole下載的畫圖模型": {
+"en": "Let ComfyUI use the image models downloaded by xConsole",
+"ja": "xConsoleでダウンロードした画像モデルをComfyUIでも使えるようにする",
+"ko": "xConsole이 내려받은 이미지 모델을 ComfyUI에서도 쓰게 하기"
+},
+"同一個模型不用下載兩次，省硬碟空間": {
+"en": "No need to download the same model twice, saving disk space",
+"ja": "同じモデルを2回ダウンロードせずに済み、ディスク容量を節約できます",
+"ko": "같은 모델을 두 번 내려받지 않아 디스크 공간을 아낍니다"
+},
+"等學校的主控台準備安裝檔": {
+"en": "Waiting for the school's console to prepare the installer",
+"ja": "学校のコンソールがインストールファイルを用意するのを待っています",
+"ko": "학교 콘솔이 설치 파일을 준비하기를 기다리는 중"
+},
+"檢查下載的檔案是否完整": {
+"en": "Checking the downloaded files are complete",
+"ja": "ダウンロードしたファイルがそろっているか確認中",
+"ko": "내려받은 파일이 온전한지 확인하는 중"
+},
+"確認下面幾項後按「一鍵安裝」。下載和安裝都在背景進行，可以先去做別的事": {
+"en": "Check the items below, then press \"One-click install\". Download and install run in the background, so you can do something else meanwhile",
+"ja": "下の項目を確認して「ワンクリックでインストール」を押します。ダウンロードとインストールはバックグラウンドで進むので、その間ほかの作業ができます",
+"ko": "아래 항목을 확인한 뒤 \"원클릭 설치\"를 누르세요. 내려받기와 설치는 백그라운드에서 진행되니 그동안 다른 일을 해도 됩니다"
+},
+"裝在要拿來產圖的那台電腦；只有一台就不用改": {
+"en": "Install it on the computer that will make the images; if there's only one, leave this as is",
+"ja": "画像を作るパソコンにインストールします。1台だけなら変更不要です",
+"ko": "이미지를 만들 컴퓨터에 설치합니다. 한 대뿐이면 바꾸지 않아도 됩니다"
+},
+"這台由學校統一管理：ComfyUI由老師在學校的主控台替全班安裝，裝好後這裡就會出現「打開ComfyUI」。": {
+"en": "This computer is managed by the school: your teacher installs ComfyUI for the whole class from the school's console. Once it's installed, \"Open ComfyUI\" will appear here.",
+"ja": "このパソコンは学校が一括管理しています。ComfyUIは先生が学校のコンソールからクラス全員分インストールします。インストールが済むと、ここに「ComfyUIを開く」が表示されます。",
+"ko": "이 컴퓨터는 학교에서 관리합니다. ComfyUI는 선생님이 학교 콘솔에서 반 전체에 설치하며, 설치가 끝나면 여기에 \"ComfyUI 열기\"가 나타납니다."
+},
+"這次裝的版本沒用到顯示卡，產圖會很慢。請更新顯示卡的驅動程式，或在下面換成符合這台顯示卡的版本重裝。": {
+"en": "The installed version isn't using the graphics card, so making images will be slow. Update the graphics driver, or reinstall below with the version that matches this card.",
+"ja": "インストールした版はグラフィックボードを使っていないため、画像の生成がとても遅くなります。グラフィックドライバーを更新するか、下でこのボードに合う版に入れ直してください。",
+"ko": "설치된 버전이 그래픽 카드를 쓰지 않아 이미지 생성이 매우 느립니다. 그래픽 드라이버를 업데이트하거나, 아래에서 이 그래픽 카드에 맞는 버전으로 다시 설치하세요."
+},
+"模型放在{0}；產出的圖片和影片放在{1}。換版本或重裝都不會刪掉它們。": {
+"en": "Models are in {0}; generated images and videos are in {1}. Changing versions or reinstalling won't delete them.",
+"ja": "モデルは{0}、作った画像と動画は{1}に保存されます。版の変更や入れ直しをしても削除されません。",
+"ko": "모델은 {0}, 만든 이미지와 영상은 {1}에 있습니다. 버전을 바꾸거나 다시 설치해도 지워지지 않습니다."
+},
+"產出的圖片和影片放在": {
+"en": "Generated images and videos are in",
+"ja": "作った画像と動画の保存先：",
+"ko": "만든 이미지와 영상 위치:"
+},
+"換版本或重裝都不會刪掉它們": {
+"en": "Changing versions or reinstalling won't delete them",
+"ja": "版の変更や入れ直しをしても削除されません",
+"ko": "버전을 바꾸거나 다시 설치해도 지워지지 않습니다"
+},
+"從網路下載（建議）": {
+"en": "Download from the internet (recommended)",
+"ja": "インターネットからダウンロード（おすすめ）",
+"ko": "인터넷에서 내려받기(권장)"
+},
+"從這台電腦的資料夾安裝（給沒有網路的電腦：先把安裝檔複製進來）": {
+"en": "Install from a folder on this computer (for computers without internet: copy the installer files in first)",
+"ja": "このパソコンのフォルダーからインストール（ネットのないパソコン向け：先にインストールファイルをコピーしておく）",
+"ko": "이 컴퓨터의 폴더에서 설치(인터넷이 없는 컴퓨터용: 먼저 설치 파일을 복사해 두세요)"
+},
+"安裝檔放在哪個資料夾": {
+"en": "Folder with the installer files",
+"ja": "インストールファイルのあるフォルダー",
+"ko": "설치 파일이 있는 폴더"
+},
+"把xconsole-comfyui-manifest.json和這個版本的所有.tar.xz.001、.002…安裝檔放在同一個資料夾。": {
+"en": "Put xconsole-comfyui-manifest.json and all of this version's .tar.xz.001, .002… installer files in the same folder.",
+"ja": "xconsole-comfyui-manifest.json と、この版の .tar.xz.001、.002… のインストールファイルをすべて同じフォルダーに置いてください。",
+"ko": "xconsole-comfyui-manifest.json과 이 버전의 .tar.xz.001, .002… 설치 파일을 모두 같은 폴더에 넣으세요."
+},
+"不夠，請先清出空間": {
+"en": "not enough, please free up some space first",
+"ja": "足りません。先に空き容量を作ってください",
+"ko": "부족합니다. 먼저 공간을 확보하세요"
+},
+"夠用": {
+"en": "enough",
+"ja": "十分です",
+"ko": "충분합니다"
+},
+"要下載{0} GiB，裝好後約佔{1} GiB；這台的硬碟還有{2} GiB，{3}。": {
+"en": "Downloads {0} GiB and takes about {1} GiB once installed; this computer's disk has {2} GiB free, {3}.",
+"ja": "ダウンロードは{0} GiB、インストール後は約{1} GiBを使います。このパソコンのディスクの空きは{2} GiBで、{3}。",
+"ko": "{0} GiB를 내려받고 설치 후 약 {1} GiB를 차지합니다. 이 컴퓨터의 디스크에 {2} GiB가 남아 있어 {3}."
+},
+"要下載": {
+"en": "Downloads",
+"ja": "ダウンロード",
+"ko": "내려받기"
+},
+"GiB，裝好後約佔": {
+"en": "GiB, about this much once installed:",
+"ja": "GiB、インストール後の使用量：約",
+"ko": "GiB, 설치 후 약"
+},
+"GiB；這台的硬碟還有": {
+"en": "GiB; free disk space on this computer:",
+"ja": "GiB、このパソコンのディスクの空き：",
+"ko": "GiB, 이 컴퓨터의 남은 디스크:"
+},
+"練習用的模型下載好了，打開ComfyUI就能直接產圖": {
+"en": "The practice model is downloaded; open ComfyUI and you can make images right away",
+"ja": "練習用のモデルをダウンロードしました。ComfyUIを開けばすぐ画像を作れます",
+"ko": "연습용 모델을 내려받았습니다. ComfyUI를 열면 바로 이미지를 만들 수 있습니다"
+},
+"會開一個新視窗；左邊的「範本」有現成的例子（用文字產圖、用圖改圖、把圖放大），點一個再按「執行」就能看到結果": {
+"en": "Opens a new window. \"Templates\" on the left has ready-made examples (text to image, image to image, upscaling); click one and press \"Run\" to see the result",
+"ja": "新しいウィンドウが開きます。左の「テンプレート」に既成の例（文章から画像、画像から画像、拡大）があり、1つ選んで「実行」を押すと結果が見られます",
+"ko": "새 창이 열립니다. 왼쪽 \"템플릿\"에 예제(글로 이미지 만들기, 이미지로 이미지 바꾸기, 확대)가 있으니 하나를 고르고 \"실행\"을 누르면 결과를 볼 수 있습니다"
+},
+"ComfyUI啟動後，這裡會出現「打開ComfyUI」": {
+"en": "Once ComfyUI starts, \"Open ComfyUI\" will appear here",
+"ja": "ComfyUIが起動すると、ここに「ComfyUIを開く」が表示されます",
+"ko": "ComfyUI가 시작되면 여기에 \"ComfyUI 열기\"가 나타납니다"
+},
+"ComfyUI只能在裝它的那台電腦上打開：請到那台打開xConsole，或在那台的瀏覽器開http://127.0.0.1:{0}": {
+"en": "ComfyUI can only be opened on the computer it's installed on: open xConsole on that computer, or open http://127.0.0.1:{0} in that computer's browser",
+"ja": "ComfyUIはインストールしたパソコンでしか開けません。そのパソコンでxConsoleを開くか、そのパソコンのブラウザーで http://127.0.0.1:{0} を開いてください",
+"ko": "ComfyUI는 설치된 컴퓨터에서만 열 수 있습니다. 그 컴퓨터에서 xConsole을 열거나, 그 컴퓨터의 브라우저에서 http://127.0.0.1:{0} 을 여세요"
+},
+"ComfyUI只能在裝它的那台電腦上打開：請到那台打開xConsole，或在那台的瀏覽器開http://127.0.0.1:": {
+"en": "ComfyUI can only be opened on the computer it's installed on: open xConsole on that computer, or in that computer's browser open http://127.0.0.1:",
+"ja": "ComfyUIはインストールしたパソコンでしか開けません。そのパソコンでxConsoleを開くか、そのパソコンのブラウザーで次を開いてください：http://127.0.0.1:",
+"ko": "ComfyUI는 설치된 컴퓨터에서만 열 수 있습니다. 그 컴퓨터에서 xConsole을 열거나, 그 컴퓨터의 브라우저에서 다음을 여세요: http://127.0.0.1:"
+},
+"練習用的模型（{0}）已經下載好了": {
+"en": "Practice model ({0}) is downloaded",
+"ja": "練習用のモデル（{0}）はダウンロード済みです",
+"ko": "연습용 모델({0})을 내려받았습니다"
+},
+"已經下載好了": {
+"en": "is downloaded",
+"ja": "ダウンロード済みです",
+"ko": "내려받았습니다"
+},
+"練習用的模型（{0}）還沒下載，請老師在學校的主控台替全班下載": {
+"en": "The practice model ({0}) isn't downloaded yet; ask your teacher to download it for the class from the school's console",
+"ja": "練習用のモデル（{0}）はまだダウンロードされていません。先生に学校のコンソールからクラス全員分ダウンロードしてもらってください",
+"ko": "연습용 모델({0})을 아직 내려받지 않았습니다. 선생님께 학교 콘솔에서 반 전체용으로 내려받아 달라고 하세요"
+},
+"第一次用要先下載：ComfyUI範本裡的例子要用這個模型才產得出圖。下載好之後打開ComfyUI，直接按「執行」就會出圖": {
+"en": "Download this first: the examples in ComfyUI's templates need this model to make images. Once it's downloaded, open ComfyUI and just press \"Run\" to get an image",
+"ja": "最初にダウンロードしてください。ComfyUIのテンプレートの例は、このモデルがないと画像を作れません。ダウンロード後にComfyUIを開き、「実行」を押せば画像ができます",
+"ko": "처음에 먼저 내려받으세요. ComfyUI 템플릿 예제는 이 모델이 있어야 이미지를 만들 수 있습니다. 내려받은 뒤 ComfyUI를 열고 \"실행\"만 누르면 이미지가 나옵니다"
+},
+"可以略過。指定ComfyUI裝在哪個資料夾，這裡才列得出它有哪些模型；ComfyUI本身還是要開著才連得上": {
+"en": "Optional. Set which folder ComfyUI is installed in so its models can be listed here; ComfyUI itself still has to be running to connect",
+"ja": "省略できます。ComfyUIのインストール先フォルダーを指定すると、ここでモデルの一覧を表示できます。接続にはComfyUI自体が起動している必要があります",
+"ko": "건너뛰어도 됩니다. ComfyUI가 설치된 폴더를 지정하면 여기서 모델 목록을 볼 수 있습니다. 연결하려면 ComfyUI 자체는 실행 중이어야 합니다"
+},
+"一次替整個群組（一間教室）安裝ComfyUI、下載練習用的模型、啟動或停止；每台依自己的顯示卡自動挑版本": {
+"en": "Install ComfyUI, download the practice model, or start and stop it for a whole group (one classroom) at once; each computer picks the version for its own graphics card",
+"ja": "グループ（1つの教室）全体に一度にComfyUIをインストール、練習用モデルをダウンロード、起動・停止できます。各パソコンが自分のグラフィックボードに合う版を自動で選びます",
+"ko": "그룹(교실 하나) 전체에 한 번에 ComfyUI를 설치하고, 연습용 모델을 내려받고, 시작하거나 중지합니다. 각 컴퓨터가 자기 그래픽 카드에 맞는 버전을 자동으로 고릅니다"
+},
+"開始下載練習用的模型": {
+"en": "Started downloading the practice model",
+"ja": "練習用のモデルのダウンロードを開始しました",
+"ko": "연습용 모델 내려받기를 시작했습니다"
+},
+"沒找到能加速的顯示卡，只用處理器（慢但能跑）": {
+"en": "No graphics card that can speed things up was found; using the processor only (slow, but it works)",
+"ja": "高速化できるグラフィックボードが見つからないため、プロセッサーだけで動かします（遅いですが動きます）",
+"ko": "가속할 수 있는 그래픽 카드를 찾지 못해 프로세서만 씁니다(느리지만 돌아갑니다)"
+},
+"Apple晶片的Mac，用內建的顯示晶片加速": {
+"en": "Mac with Apple chip, sped up by its built-in graphics",
+"ja": "Appleチップ搭載のMac。内蔵グラフィックスで高速化します",
+"ko": "Apple 칩 Mac, 내장 그래픽으로 가속합니다"
+},
+"這台設定成不用顯示卡": {
+"en": "This computer is set not to use the graphics card",
+"ja": "このパソコンはグラフィックボードを使わない設定です",
+"ko": "이 컴퓨터는 그래픽 카드를 쓰지 않도록 설정되어 있습니다"
+},
+"NVIDIA顯示卡的驅動程式{0}太舊，要560以上；先只用處理器（慢但能跑），更新驅動程式後可以重裝成加速版": {
+"en": "The NVIDIA graphics driver {0} is too old (560 or newer is needed); using the processor only for now (slow, but it works). After updating the driver you can reinstall the accelerated version",
+"ja": "NVIDIAグラフィックドライバー{0}が古すぎます（560以上が必要）。いまはプロセッサーだけで動かします（遅いですが動きます）。ドライバーを更新すれば高速版に入れ直せます",
+"ko": "NVIDIA 그래픽 드라이버 {0}이(가) 너무 오래되었습니다(560 이상 필요). 우선 프로세서만 씁니다(느리지만 돌아갑니다). 드라이버를 업데이트하면 가속 버전으로 다시 설치할 수 있습니다"
+},
+"NVIDIA顯示卡的驅動程式": {
+"en": "NVIDIA graphics driver",
+"ja": "NVIDIAグラフィックドライバー",
+"ko": "NVIDIA 그래픽 드라이버"
+},
+"太舊，要560以上；先只用處理器（慢但能跑），更新驅動程式後可以重裝成加速版": {
+"en": "is too old (560 or newer is needed); using the processor only for now (slow, but it works). After updating the driver you can reinstall the accelerated version",
+"ja": "が古すぎます（560以上が必要）。いまはプロセッサーだけで動かします（遅いですが動きます）。ドライバーを更新すれば高速版に入れ直せます",
+"ko": "이(가) 너무 오래되었습니다(560 이상 필요). 우선 프로세서만 씁니다(느리지만 돌아갑니다). 드라이버를 업데이트하면 가속 버전으로 다시 설치할 수 있습니다"
+},
+"AMD顯示卡，用顯示卡加速": {
+"en": "AMD graphics card, sped up by the graphics card",
+"ja": "AMDグラフィックボード。グラフィックボードで高速化します",
+"ko": "AMD 그래픽 카드, 그래픽 카드로 가속합니다"
+},
+"Windows上的AMD顯示卡還沒有加速版，先只用處理器（慢但能跑）": {
+"en": "There's no accelerated version yet for AMD graphics on Windows; using the processor only for now (slow, but it works)",
+"ja": "Windows上のAMDグラフィックボードにはまだ高速版がないため、いまはプロセッサーだけで動かします（遅いですが動きます）",
+"ko": "Windows의 AMD 그래픽 카드용 가속 버전이 아직 없어 우선 프로세서만 씁니다(느리지만 돌아갑니다)"
+},
+"Intel顯示卡，用顯示卡加速": {
+"en": "Intel graphics, sped up by the graphics card",
+"ja": "Intelグラフィックス。グラフィックスで高速化します",
+"ko": "Intel 그래픽, 그래픽으로 가속합니다"
+},
+"Jetson Orin（L4T R{0}）還沒有加速版，先只用處理器（慢但能跑）": {
+"en": "There's no accelerated version yet for Jetson Orin (L4T R{0}); using the processor only for now (slow, but it works)",
+"ja": "Jetson Orin（L4T R{0}）にはまだ高速版がないため、いまはプロセッサーだけで動かします（遅いですが動きます）",
+"ko": "Jetson Orin(L4T R{0})용 가속 버전이 아직 없어 우선 프로세서만 씁니다(느리지만 돌아갑니다)"
+},
+"還沒有加速版，先只用處理器（慢但能跑": {
+"en": "has no accelerated version yet; using the processor only for now (slow, but it works",
+"ja": "にはまだ高速版がないため、いまはプロセッサーだけで動かします（遅いですが動きます",
+"ko": "용 가속 버전이 아직 없어 우선 프로세서만 씁니다(느리지만 돌아갑니다"
+},
+"；這種電腦還沒有加速版，先只用處理器（慢但能跑）": {
+"en": "; there's no accelerated version for this kind of computer yet, so using the processor only for now (slow, but it works)",
+"ja": "。この種類のパソコンにはまだ高速版がないため、いまはプロセッサーだけで動かします（遅いですが動きます）",
+"ko": ". 이런 컴퓨터용 가속 버전이 아직 없어 우선 프로세서만 씁니다(느리지만 돌아갑니다)"
+},
+"）還沒有加速版，先只用處理器（慢但能跑）": {
+"en": ") has no accelerated version yet; using the processor only for now (slow, but it works)",
+"ja": "）にはまだ高速版がないため、いまはプロセッサーだけで動かします（遅いですが動きます）",
+"ko": ")용 가속 버전이 아직 없어 우선 프로세서만 씁니다(느리지만 돌아갑니다)"
+},
+"，用給較舊顯示卡的加速版": {
+"en": ", using the accelerated version for older graphics cards",
+"ja": "。旧型グラフィックボード向けの高速版を使います",
+"ko": ", 구형 그래픽 카드용 가속 버전을 씁니다"
+},
+"（查不到版本）": {
+"en": "(version unknown)",
+"ja": "（バージョン不明）",
+"ko": "(버전 확인 불가)"
 }
 }

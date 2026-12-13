@@ -14396,7 +14396,7 @@
 "pattern": false
 },
 {
-"zh": "先接這台已經裝好的ComfyUI；沒有的話自己到官網裝，或一鍵裝云碩打包的內建版",
+"zh": "ComfyUI是用拉方塊、接線來產生圖片和影片的免費工具。這台已經有就直接接上；沒有就從三種方法挑一種裝",
 "pattern": false
 },
 {
@@ -14408,7 +14408,7 @@
 "pattern": false
 },
 {
-"zh": "選了才看得到它有哪些模型，缺模型時也會講清楚要放進哪個資料夾",
+"zh": "可以略過。告訴系統ComfyUI裝在哪個資料夾，這裡才看得到它有哪些模型，缺模型時也講得出要放哪裡",
 "pattern": false
 },
 {
@@ -14420,7 +14420,7 @@
 "pattern": false
 },
 {
-"zh": "在ComfyUI存好的工作流（.json）匯進來，系統會檢查缺哪些節點與模型",
+"zh": "工作流就是在ComfyUI裡接好的一整組步驟。在ComfyUI存檔（.json）後匯進來，之後在這裡打一句話就能產生",
 "pattern": false
 },
 {
@@ -14432,7 +14432,7 @@
 "pattern": true
 },
 {
-"zh": "挑一個工作流、寫提示詞、按產生；進度與結果在右邊",
+"zh": "挑一個工作流、用文字描述想要的畫面、按「產生」；進度和成品會出現在右邊",
 "pattern": false
 },
 {
@@ -14452,11 +14452,11 @@
 "pattern": false
 },
 {
-"zh": "先找已經裝好的ComfyUI",
+"zh": "先找這台有沒有ComfyUI",
 "pattern": false
 },
 {
-"zh": "自己裝過ComfyUI的話直接接上：模型、自訂節點、工作流照舊用，不用重裝",
+"zh": "裝過的話直接接上，原本的模型和作品都照常能用，不用重裝",
 "pattern": false
 },
 {
@@ -14480,11 +14480,11 @@
 "pattern": false
 },
 {
-"zh": "找找看這台的8188、8000、8189埠，以及納管的每台機器…",
+"zh": "正在找這台電腦（和學校管理的電腦）上有沒有開著的ComfyUI…",
 "pattern": false
 },
 {
-"zh": "沒找到正在執行的ComfyUI。已經裝了的話要先把它打開（桌面版用8000埠、可攜版執行run_*.bat用8188埠），再按「再找一次」；還沒裝就從下面挑一種裝法。",
+"zh": "沒找到開著的ComfyUI。裝過的話，先把ComfyUI打開（桌面版直接開程式；免安裝版執行資料夾裡名稱是run開頭的檔案），等它的畫面出現，再回來按「再找一次」。沒裝過的話，從下面兩種方法挑一種。",
 "pattern": false
 },
 {
@@ -14500,7 +14500,7 @@
 "pattern": false
 },
 {
-"zh": "到ComfyUI官網下載桌面版或可攜版，裝好、打開後回到這裡按「再找一次」",
+"zh": "適合已經用過ComfyUI、想自己管理它的人。到官網下載安裝，打開ComfyUI後回到這裡按上面的「再找一次」",
 "pattern": false
 },
 {
@@ -14508,11 +14508,11 @@
 "pattern": false
 },
 {
-"zh": "接上後一樣能從這裡開ComfyUI編輯器、下載教學入門模型，並讓它看得到xConsole下載的畫圖模型。",
+"zh": "接上後一樣能從這裡打開ComfyUI的操作畫面、下載練習用的模型，也能讓它直接用xConsole已經下載的畫圖模型。",
 "pattern": false
 },
 {
-"zh": "ComfyUI在別台，或要填金鑰、CA憑證：手動填網址",
+"zh": "進階：ComfyUI裝在別台電腦，手動填網址",
 "pattern": false
 },
 {
@@ -14520,7 +14520,7 @@
 "pattern": false
 },
 {
-"zh": "云碩打包的離線版：ComfyUI、Python、PyTorch都在裡面，依顯示卡挑版本，不用自己處理相依套件",
+"zh": "最省事：按一下就裝好，需要的程式全部包在一起，不用另外裝任何東西；系統會依這台的顯示卡挑合適的版本",
 "pattern": false
 },
 {
@@ -14528,7 +14528,7 @@
 "pattern": false
 },
 {
-"zh": "學校全班一起裝、沒有網路的教室用這個",
+"zh": "第一次用ComfyUI建議選這個；全班一起裝、沒有網路的教室也用這個",
 "pattern": false
 },
 {
@@ -14536,47 +14536,47 @@
 "pattern": false
 },
 {
-"zh": "xConsole不改它的程式；下載入門模型、共用模型都要你按了才做",
+"zh": "xConsole不會動它的程式；下面要改什麼都要你按了才做",
 "pattern": false
 },
 {
-"zh": "開啟ComfyUI編輯器",
+"zh": "打開ComfyUI",
 "pattern": false
 },
 {
-"zh": "網址是127.0.0.1，只在ComfyUI那台電腦上打得開",
+"zh": "只能在裝ComfyUI的那台電腦上打開",
 "pattern": false
 },
 {
-"zh": "在ComfyUI裡拉節點、接線、改參數；左側「範本」有內建範例",
+"zh": "會開一個新視窗；左邊的「範本」有現成的例子，點一個再按「執行」就能看到結果",
 "pattern": false
 },
 {
-"zh": "在下面指定這個ComfyUI的資料夾後，這裡就能下載教學入門模型、讓它看得到xConsole下載的畫圖模型。",
+"zh": "在下面指定這個ComfyUI裝在哪個資料夾後，這裡就能下載練習用的模型，也能讓它直接用xConsole已經下載的畫圖模型。",
 "pattern": false
 },
 {
-"zh": "入門模型：{0}已在checkpoints",
+"zh": "練習用的模型（{0}）已經有了",
 "pattern": true
 },
 {
-"zh": "入門模型",
+"zh": "練習用的模型",
 "pattern": false
 },
 {
-"zh": "已在checkpoints",
+"zh": "已經有了",
 "pattern": false
 },
 {
-"zh": "下載教學入門模型（{0}，{1} GiB）",
+"zh": "下載練習用的模型（{0}，{1} GiB）",
 "pattern": true
 },
 {
-"zh": "下載教學入門模型",
+"zh": "下載練習用的模型",
 "pattern": false
 },
 {
-"zh": "放進這個ComfyUI的checkpoints；內建的文生圖範本用的就是這顆",
+"zh": "第一次用要先下載：ComfyUI範本裡的例子要用這個模型才產得出圖",
 "pattern": false
 },
 {
@@ -14588,19 +14588,19 @@
 "pattern": false
 },
 {
-"zh": "入門模型下載好了，ComfyUI按重新整理就看得到",
+"zh": "練習用的模型下載好了，在ComfyUI按F5重新整理就看得到",
 "pattern": false
 },
 {
-"zh": "入門模型下載失敗：{0}",
+"zh": "練習用的模型下載失敗：{0}",
 "pattern": true
 },
 {
-"zh": "入門模型下載失敗",
+"zh": "練習用的模型下載失敗",
 "pattern": false
 },
 {
-"zh": "找不到這個ComfyUI的模型路徑設定檔，沒辦法共用xConsole下載的畫圖模型（可攜版、自己用git裝的會在main.py旁邊；桌面版要先打開過一次）",
+"zh": "還沒辦法共用模型：桌面版要先打開ComfyUI一次；免安裝版請確認上面選的是ComfyUI的主資料夾（裡面有main.py這個檔）",
 "pattern": false
 },
 {
@@ -14616,11 +14616,11 @@
 "pattern": false
 },
 {
-"zh": "ComfyUI看得到xConsole下載的畫圖模型",
+"zh": "ComfyUI已經能用xConsole下載的畫圖模型",
 "pattern": false
 },
 {
-"zh": "讓ComfyUI也看得到xConsole下載的畫圖模型",
+"zh": "讓ComfyUI也能用xConsole下載的畫圖模型",
 "pattern": false
 },
 {
@@ -14640,7 +14640,7 @@
 "pattern": false
 },
 {
-"zh": "省掉重複下載同一個模型",
+"zh": "同一個模型不用下載兩次，省硬碟空間",
 "pattern": false
 },
 {
@@ -14764,15 +14764,11 @@
 "pattern": false
 },
 {
-"zh": "等主控台準備",
+"zh": "等學校的主控台準備安裝檔",
 "pattern": false
 },
 {
-"zh": "核對檔案",
-"pattern": false
-},
-{
-"zh": "解開套件",
+"zh": "檢查下載的檔案是否完整",
 "pattern": false
 },
 {
@@ -14796,7 +14792,7 @@
 "pattern": false
 },
 {
-"zh": "不用另外安裝：ComfyUI、Python、PyTorch與所有相依套件都包在云碩的離線套件裡，依這台的顯示卡挑對應版本",
+"zh": "確認下面幾項後按「一鍵安裝」。下載和安裝都在背景進行，可以先去做別的事",
 "pattern": false
 },
 {
@@ -14808,7 +14804,7 @@
 "pattern": false
 },
 {
-"zh": "ComfyUI要裝在有顯示卡、跑模型的那台；在別台時主控台經那台的代理連進去（加密、要權杖）",
+"zh": "裝在要拿來產圖的那台電腦；只有一台就不用改",
 "pattern": false
 },
 {
@@ -14816,7 +14812,7 @@
 "pattern": false
 },
 {
-"zh": "這台由學校統一管理：ComfyUI由老師在學校的主控台替全班安裝，裝好後這裡就會出現「開啟ComfyUI編輯器」。",
+"zh": "這台由學校統一管理：ComfyUI由老師在學校的主控台替全班安裝，裝好後這裡就會出現「打開ComfyUI」。",
 "pattern": false
 },
 {
@@ -14828,11 +14824,11 @@
 "pattern": false
 },
 {
-"zh": "PyTorch用不到這台的顯示卡，現在只用處理器跑（很慢）。請確認顯示卡驅動，或在下面換成符合這台的版本重裝。",
+"zh": "這次裝的版本沒用到顯示卡，產圖會很慢。請更新顯示卡的驅動程式，或在下面換成符合這台顯示卡的版本重裝。",
 "pattern": false
 },
 {
-"zh": "模型放在{0}（checkpoints、diffusion_models、vae、loras…各自的子資料夾）；產出與上傳的圖片也在{1}，換版、重裝都不會動到。",
+"zh": "模型放在{0}；產出的圖片和影片放在{1}。換版本或重裝都不會刪掉它們。",
 "pattern": true
 },
 {
@@ -14840,11 +14836,11 @@
 "pattern": false
 },
 {
-"zh": "checkpoints、diffusion_models、vae、loras…各自的子資料夾）；產出與上傳的圖片也在",
+"zh": "產出的圖片和影片放在",
 "pattern": false
 },
 {
-"zh": "換版、重裝都不會動到",
+"zh": "換版本或重裝都不會刪掉它們",
 "pattern": false
 },
 {
@@ -14900,11 +14896,11 @@
 "pattern": true
 },
 {
-"zh": "從網路下載（在背景下載，可以關掉這頁）",
+"zh": "從網路下載（建議）",
 "pattern": false
 },
 {
-"zh": "從這台的資料夾安裝（沒有網路的機器）",
+"zh": "從這台電腦的資料夾安裝（給沒有網路的電腦：先把安裝檔複製進來）",
 "pattern": false
 },
 {
@@ -14912,11 +14908,11 @@
 "pattern": false
 },
 {
-"zh": "離線套件的資料夾",
+"zh": "安裝檔放在哪個資料夾",
 "pattern": false
 },
 {
-"zh": "把xconsole-comfyui-manifest.json和這個版本的所有.tar.xz.001、.002…放在同一個資料夾。",
+"zh": "把xconsole-comfyui-manifest.json和這個版本的所有.tar.xz.001、.002…安裝檔放在同一個資料夾。",
 "pattern": false
 },
 {
@@ -14928,15 +14924,27 @@
 "pattern": false
 },
 {
-"zh": "下載{0} GiB、解開後約{1} GiB；{2}還剩{3} GiB。",
-"pattern": true
-},
-{
-"zh": "GiB、解開後約",
+"zh": "不夠，請先清出空間",
 "pattern": false
 },
 {
-"zh": "還剩",
+"zh": "夠用",
+"pattern": false
+},
+{
+"zh": "要下載{0} GiB，裝好後約佔{1} GiB；這台的硬碟還有{2} GiB，{3}。",
+"pattern": true
+},
+{
+"zh": "要下載",
+"pattern": false
+},
+{
+"zh": "GiB，裝好後約佔",
+"pattern": false
+},
+{
+"zh": "GiB；這台的硬碟還有",
 "pattern": false
 },
 {
@@ -14964,10 +14972,6 @@
 "pattern": false
 },
 {
-"zh": "下載入門模型",
-"pattern": false
-},
-{
 "zh": "已取消；再按一次會接著下載",
 "pattern": false
 },
@@ -14976,7 +14980,7 @@
 "pattern": true
 },
 {
-"zh": "入門模型下載好了，打開ComfyUI編輯器就能直接產圖",
+"zh": "練習用的模型下載好了，打開ComfyUI就能直接產圖",
 "pattern": false
 },
 {
@@ -14984,27 +14988,31 @@
 "pattern": false
 },
 {
-"zh": "在ComfyUI裡拉節點、接線、改參數；左側「範本」有文生圖、圖生圖、放大等內建範例",
+"zh": "會開一個新視窗；左邊的「範本」有現成的例子（用文字產圖、用圖改圖、把圖放大），點一個再按「執行」就能看到結果",
 "pattern": false
 },
 {
-"zh": "ComfyUI啟動後，這裡會出現「開啟ComfyUI編輯器」",
+"zh": "ComfyUI啟動後，這裡會出現「打開ComfyUI」",
 "pattern": false
 },
 {
-"zh": "ComfyUI編輯器只開在那台電腦上：請在那台打開xConsole，或用瀏覽器開http://127.0.0.1:{0}",
+"zh": "ComfyUI只能在裝它的那台電腦上打開：請到那台打開xConsole，或在那台的瀏覽器開http://127.0.0.1:{0}",
 "pattern": true
 },
 {
-"zh": "ComfyUI編輯器只開在那台電腦上：請在那台打開xConsole，或用瀏覽器開http://127.0.0.1:",
+"zh": "ComfyUI只能在裝它的那台電腦上打開：請到那台打開xConsole，或在那台的瀏覽器開http://127.0.0.1:",
 "pattern": false
 },
 {
-"zh": "入門模型：{0}已下載",
+"zh": "練習用的模型（{0}）已經下載好了",
 "pattern": true
 },
 {
-"zh": "入門模型（{0}）還沒下載，請老師在學校的主控台替全班下載",
+"zh": "已經下載好了",
+"pattern": false
+},
+{
+"zh": "練習用的模型（{0}）還沒下載，請老師在學校的主控台替全班下載",
 "pattern": true
 },
 {
@@ -15012,7 +15020,7 @@
 "pattern": false
 },
 {
-"zh": "ComfyUI的預設工作流與內建文生圖範本用的就是這顆，下載後學生打開編輯器就能直接按「執行」",
+"zh": "第一次用要先下載：ComfyUI範本裡的例子要用這個模型才產得出圖。下載好之後打開ComfyUI，直接按「執行」就會出圖",
 "pattern": false
 },
 {
@@ -15020,7 +15028,7 @@
 "pattern": false
 },
 {
-"zh": "選填：選了才列得出它有哪些模型，缺模型時講得出要放哪。只指定資料夾不會連上ComfyUI，ComfyUI本身要開著",
+"zh": "可以略過。指定ComfyUI裝在哪個資料夾，這裡才列得出它有哪些模型；ComfyUI本身還是要開著才連得上",
 "pattern": false
 },
 {
@@ -15312,7 +15320,7 @@
 "pattern": false
 },
 {
-"zh": "一次替整個群組（一間教室）安裝ComfyUI、下載入門模型、啟動或停止；每台依自己的顯示卡自動挑版本",
+"zh": "一次替整個群組（一間教室）安裝ComfyUI、下載練習用的模型、啟動或停止；每台依自己的顯示卡自動挑版本",
 "pattern": false
 },
 {
@@ -15364,7 +15372,7 @@
 "pattern": false
 },
 {
-"zh": "開始下載入門模型",
+"zh": "開始下載練習用的模型",
 "pattern": false
 },
 {
@@ -18766,10 +18774,6 @@
 {
 "zh": "帳號 {0} 已經有了",
 "pattern": true
-},
-{
-"zh": "已經有了",
-"pattern": false
 },
 {
 "zh": "管理者清除了這台的對話：{0}則、Agent任務{1}件",
@@ -28892,7 +28896,7 @@
 "pattern": false
 },
 {
-"zh": "沒有偵測到能加速的顯示卡，用處理器跑",
+"zh": "沒找到能加速的顯示卡，只用處理器（慢但能跑）",
 "pattern": false
 },
 {
@@ -29684,35 +29688,35 @@
 "pattern": false
 },
 {
-"zh": "Apple晶片，用Metal跑",
+"zh": "Apple晶片的Mac，用內建的顯示晶片加速",
 "pattern": false
 },
 {
-"zh": "這台的設定是不用顯示卡",
+"zh": "這台設定成不用顯示卡",
 "pattern": false
 },
 {
-"zh": "NVIDIA驅動{0}太舊（要560以上），先用處理器跑；更新驅動後可以重裝成顯示卡版",
+"zh": "NVIDIA顯示卡的驅動程式{0}太舊，要560以上；先只用處理器（慢但能跑），更新驅動程式後可以重裝成加速版",
 "pattern": true
 },
 {
-"zh": "NVIDIA驅動",
+"zh": "NVIDIA顯示卡的驅動程式",
 "pattern": false
 },
 {
-"zh": "太舊（要560以上），先用處理器跑；更新驅動後可以重裝成顯示卡版",
+"zh": "太舊，要560以上；先只用處理器（慢但能跑），更新驅動程式後可以重裝成加速版",
 "pattern": false
 },
 {
-"zh": "AMD顯示卡，用ROCm跑",
+"zh": "AMD顯示卡，用顯示卡加速",
 "pattern": false
 },
 {
-"zh": "Windows上的AMD顯示卡沒有PyTorch官方的加速版本，先用處理器跑",
+"zh": "Windows上的AMD顯示卡還沒有加速版，先只用處理器（慢但能跑）",
 "pattern": false
 },
 {
-"zh": "Intel顯示卡，用XPU跑",
+"zh": "Intel顯示卡，用顯示卡加速",
 "pattern": false
 },
 {
@@ -31312,11 +31316,11 @@
 "pattern": false
 },
 {
-"zh": "Jetson Orin（L4T R{0}）沒有PyTorch官方的CUDA版，先用處理器跑",
+"zh": "Jetson Orin（L4T R{0}）還沒有加速版，先只用處理器（慢但能跑）",
 "pattern": true
 },
 {
-"zh": "沒有PyTorch官方的CUDA版，先用處理器跑",
+"zh": "還沒有加速版，先只用處理器（慢但能跑",
 "pattern": false
 },
 {
@@ -33000,11 +33004,11 @@
 "pattern": false
 },
 {
-"zh": "；這個平台沒有對應的套件，先用處理器跑",
+"zh": "；這種電腦還沒有加速版，先只用處理器（慢但能跑）",
 "pattern": false
 },
 {
-"zh": "）沒有PyTorch官方的CUDA版，先用處理器跑",
+"zh": "）還沒有加速版，先只用處理器（慢但能跑）",
 "pattern": false
 },
 {
@@ -33012,7 +33016,7 @@
 "pattern": false
 },
 {
-"zh": "，用CUDA 12.6的版本",
+"zh": "，用給較舊顯示卡的加速版",
 "pattern": false
 },
 {
@@ -34192,7 +34196,7 @@
 "pattern": false
 },
 {
-"zh": "查不到版本",
+"zh": "（查不到版本）",
 "pattern": false
 },
 {
