@@ -3516,6 +3516,22 @@
 "pattern": true
 },
 {
+"zh": "{0} 分 {1} 秒",
+"pattern": true
+},
+{
+"zh": "分",
+"pattern": false
+},
+{
+"zh": "，大約還要 {0} 分鐘",
+"pattern": true
+},
+{
+"zh": "大約還要",
+"pattern": false
+},
+{
 "zh": "、每步 {0} 秒",
 "pattern": true
 },
@@ -3524,7 +3540,7 @@
 "pattern": false
 },
 {
-"zh": "{0}×{1}{2}、種子 {3}{4}、已經 {5} 秒",
+"zh": "{0}×{1}{2}、種子 {3}{4}、已經 {5}{6}",
 "pattern": true
 },
 {
@@ -6298,10 +6314,6 @@
 {
 "zh": "大約還要{0}秒",
 "pattern": true
-},
-{
-"zh": "大約還要",
-"pattern": false
 },
 {
 "zh": "大約還要{0}分鐘",
@@ -11398,10 +11410,6 @@
 {
 "zh": "{0}分{1}秒",
 "pattern": true
-},
-{
-"zh": "分",
-"pattern": false
 },
 {
 "zh": "主模型",

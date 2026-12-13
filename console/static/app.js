@@ -3327,7 +3327,10 @@ function watchGen(n, jid, out, ctl) {
     const pct = j.total ? Math.floor((j.step / j.total) * 100) : 0;
     head.textContent = `${j.title}：${j.phase}${j.step ? `　${j.step}/${j.total} 步` : ""}`;
     seg.style.width = pct + "%";
-    meta.textContent = `${j.width}×${j.height}${j.frames ? `、${j.frames} 格` : ""}、種子 ${j.seed}${j.s_per_it ? `、每步 ${fmt(j.s_per_it, 2)} 秒` : ""}、已經 ${Math.round(Date.now() / 1000 - j.created)} 秒`
+    // 影片在內顯上要二三十分鐘：直接算出還要多久，不要讓人自己拿每步秒數去乘
+    const mins = (sec) => sec < 60 ? `${Math.round(sec)} 秒` : `${Math.floor(sec / 60)} 分 ${Math.round(sec % 60)} 秒`;
+    const left = j.s_per_it && j.total && j.step < j.total ? `，大約還要 ${Math.ceil((j.total - j.step) * j.s_per_it / 60)} 分鐘` : "";
+    meta.textContent = `${j.width}×${j.height}${j.frames ? `、${j.frames} 格` : ""}、種子 ${j.seed}${j.s_per_it ? `、每步 ${fmt(j.s_per_it, 1)} 秒` : ""}、已經 ${mins(Date.now() / 1000 - j.created)}${left}`
       + (j.offload ? "　權重放系統記憶體（較慢）" : "");
     if (j.state === "running") { S.genTimer = setTimeout(tick, 2000); return; }
     ctl.busy(false);
