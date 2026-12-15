@@ -420,6 +420,17 @@ Agent 的工作資料夾固定在每台的 `~/xconsole-agent/`，路徑 realpath
 cd ~/xconsole && python3 xconsole_server.py --set-credentials
 ```
 
+### 使用金鑰（試用30天、正式金鑰綁主控台）
+
+沒有金鑰或到期時整台只能看：登入後的寫入一律回403、對外 `/v1` 回 `activation_required`；改密碼、輸入金鑰、問題回報與更新不擋。
+管理員在第一次登入的「輸入金鑰」頁或「設定 › 金鑰與授權」貼上金鑰，狀態存在 `~/.xconsole/activation.json`。
+格式與驗證在 `console/activation.py`（`XCK1.<金鑰代號>.<內容>.<Ed25519簽章>`）：
+
+- 個人版試用：下載網頁自助領取（網站的 `functions/api/trial-key.js`，用只能簽試用金鑰的 `xcloudinfo-trial-2026-12`）。
+- 伺服器版試用：申請通過時由網站的 `requests.sh ok <編號>` 簽發並印出回信範本。
+- 正式金鑰：`python3 tools/key_issue.py --key <私鑰> --kid xcloudinfo-key-2026-12 --kind server --to <客戶> --console-id <識別碼> --expires 2027-12-31`。
+- 私鑰只放在云碩保管的機器（`~/.xconsole-signing/`），不進repo、CI與環境變數。CI用 `test/fixtures` 的測試金鑰，只在設了 `XCONSOLE_TEST_ACTIVATION` 時才認，安裝包不含 `test/`。
+
 ### 客戶品牌與頁尾（賣給客戶時換成客戶的名稱與 Logo）
 
 「設定 → 5 品牌與外觀」可以改**單位名稱**（例：中原大學）、**系統名稱**（例：AI 模型主控台）並上傳 **Logo**。

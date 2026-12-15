@@ -67,6 +67,7 @@ import linkcert  # noqa: E402
 import groups  # noqa: E402
 import joincodes  # noqa: E402
 import modules  # noqa: E402
+import activation  # noqa: E402
 import winrt  # noqa: E402
 import gateway  # noqa: E402
 from store import Store  # noqa: E402
@@ -116,7 +117,7 @@ MUST_CHANGE_OK = {("GET", "/api/me"), ("POST", "/api/account/password"), ("POST"
 # 使用者（非管理員）能用的路由：對話、Agent、畫圖影片、自己的金鑰與密碼。沒列在這裡的一律只有管理員能用：
 # 新加的路由忘了列，結果是使用者用不到，而不是不小心開放出去（console/test_roles.py 逐條檢查每一條路由都有歸屬）。
 USER_ROUTES = [
-    ("GET", r"/api/(me|fleet|branding|chats|keys|sd/catalog|agent/tasks|agent/notices|providers|assistant/tools|schedules|comfy|comfy/jobs|sdremote|sdremote/jobs)"),
+    ("GET", r"/api/(me|activation|fleet|branding|chats|keys|sd/catalog|agent/tasks|agent/notices|providers|assistant/tools|schedules|comfy|comfy/jobs|sdremote|sdremote/jobs)"),
     ("GET", r"/api/comfy/jobs/[0-9a-f]{12}(/output/[0-9]{1,2})?"),
     ("GET", r"/api/sdremote/jobs/[0-9a-f]{12}(/output/[0-3]|/init)?"),
     ("GET", r"/api/chats/(blob/[0-9a-f]{16}|[0-9a-f]{12})"),
@@ -207,6 +208,9 @@ STORE = Store(os.path.join(STATE_DIR, "xconsole.db"))
 CERTS = tls.CertManager(STATE_DIR, PORT)
 SKILLS = agentskills.Skills(os.path.join(STATE_DIR, "skills"))
 RING = linkcert.Ring(STATE_DIR)       # 通道憑證：換管理網頁的憑證不影響它
+# 使用金鑰：沒有或過期就只能看、不能操作（ACTIVATION_OPEN以外的寫入一律擋，對外API也擋）
+ACTIVATION = activation.Activation(STATE_DIR, "desktop" if DESKTOP else "server", modules.console_id(STATE_DIR))
+ACTIVATION_OPEN = re.compile(r"/api/(activation|account/password|logout|desktop/(open-url|dictation)|update/[\w/-]+|issues(/[\w/-]+)?)")
 LINK_LISTEN = {"ok": False, "error": "還沒啟動"}
 CATALOG = recommend.Catalog(os.path.join(STATE_DIR, "catalog.json"),
                             os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog_default.json"),
@@ -7654,7 +7658,26 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps({"error": {"message": message, "type": typ, "code": typ}}, ensure_ascii=False).encode(),
                    "application/json; charset=utf-8", extra)
 
+    def _locked(self):
+        """沒有金鑰或過期：只能看。小的本文讀掉再回（對方才收得到原因），大的不讀直接關。"""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if 0 <= n <= MAX_ANON_BODY:
+            self.rfile.read(n)
+        else:
+            self.close_connection = True
+        self._headers_done()
+        st = ACTIVATION.state()
+        return self._json(403, {"error": st["message"], "activation": True})
+
     def _gateway(self, method):
+        if not ACTIVATION.active():
+            if method == "POST" and self._body(MAX_ANON_BODY) is None:
+                return None
+            self._headers_done()
+            return self._oai(403, "這台xConsole還沒輸入金鑰或金鑰已到期，對外API暫停；請管理者到主控台輸入金鑰", "activation_required")
         u = urlparse(self.path)
         sub = u.path[len("/v1/"):].strip("/") if u.path.startswith("/v1/") else ""
         if any(k.strip().lower() in GW_QUERY_SECRETS for k in parse_qs(u.query or "", keep_blank_values=True)):
@@ -8521,12 +8544,15 @@ class Handler(BaseHTTPRequestHandler):
                                     "must_change": bool(w.get("must_change")),
                                     "scope": sorted(scope_of(w) or []),
                                     "ent": {"loaded": MODULES.state["loaded"], "static": bool(MODULES.static_dir)},
+                                    "activation": ACTIVATION.state(),
                                     "app_window": bool(getattr(self, "loopback", False)),
                                     # 應用程式的視窗跟主控台在同一台：畫面要知道是哪一種系統（語音輸入用哪個快速鍵）
                                     **({"host_os": host_os()} if getattr(self, "loopback", False) else {}),
                                     "lan_access": bool(fleet().get("lan_access")) if DESKTOP else True, "tls": {
                 "level": cur.get("level"), "daysLeft": cur.get("daysLeft"),
                 "validToTaipei": cur.get("validToTaipei"), "selfSigned": cur.get("selfSigned")}})
+        if path == "/api/activation":
+            return self._json(200, ACTIVATION.state())
         if path == "/api/nodes":
             out = []
             for n in fleet()["nodes"]:
@@ -8934,6 +8960,8 @@ class Handler(BaseHTTPRequestHandler):
     # ---- POST
     def do_POST(self):  # noqa: N802
         path = urlparse(self.path).path
+        if path.startswith("/api/") and self.user and not ACTIVATION.active() and not ACTIVATION_OPEN.fullmatch(path):
+            return self._locked()
         m = re.fullmatch(r"/api/issues/(\d+)/attach", path)
         if m:
             return self._issue_attach(m.group(1))
@@ -9038,6 +9066,11 @@ class Handler(BaseHTTPRequestHandler):
             return None
         if path.startswith("/api/ent/"):
             return self._ent("POST", path, body, {})
+        if path == "/api/activation":
+            st, why = ACTIVATION.apply(body.get("key"))
+            self._audit("activation.apply", (st or {}).get("serial") or "", bool(st),
+                        {"kind": (st or {}).get("kind"), "expires": (st or {}).get("expires"), "message": why})
+            return self._json(200, dict(st, ok=True)) if st else self._json(400, {"error": why})
         if path == "/api/desktop/dictation":
             if not (DESKTOP and getattr(self, "loopback", False)):
                 return self._json(403, {"error": "只有xConsole應用程式的視窗能叫出這台的語音輸入"})

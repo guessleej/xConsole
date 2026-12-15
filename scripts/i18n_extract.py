@@ -17,7 +17,7 @@ CJK = re.compile(r"[㐀-鿿豈-﫿]")
 JS = ["console/static/app.js", "console/static/pages.js", "console/static/chat.js", "console/static/comfy.js", "console/static/schedule.js", "console/static/mcp.js", "console/static/agentkit.js", "console/static/canvas.js", "console/static/lipsync.js"]
 HTML = ["console/static/index.html"]
 PY = ["console/xconsole_server.py", "console/chats.py", "console/chattools.py", "console/schedules.py", "console/mcphub.py", "console/mcprt.py", "console/cmdfloor.py", "console/comfy.py", "console/sdremote.py", "console/computer.py", "console/recommend.py", "console/report.py", "console/gateway.py",
-      "console/extract.py", "console/tls.py", "console/updater.py", "console/groups.py", "console/joincodes.py", "console/modules.py", "console/winrt.py", "console/mirror.py", "console/issues.py", "console/agentskills.py", "agent/xconsole_agent.py"]
+      "console/extract.py", "console/tls.py", "console/updater.py", "console/groups.py", "console/joincodes.py", "console/modules.py", "console/activation.py", "console/winrt.py", "console/mirror.py", "console/issues.py", "console/agentskills.py", "agent/xconsole_agent.py"]
 
 
 def js_strings(src):
