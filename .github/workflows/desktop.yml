@@ -134,8 +134,8 @@ jobs:
             Write-Host '::warning::這台 CI 機器的 Defender 沒有開，掃不了；請在實機（例如 HP）上另外掃描'
             exit 0
           }
-          Update-MpSignature -ErrorAction SilentlyContinue
-          Write-Host "Defender 病毒碼 $((Get-MpComputerStatus).AntivirusSignatureVersion)"
+          try { Update-MpSignature -ErrorAction Stop; $st = Get-MpComputerStatus -ErrorAction Stop } catch { Write-Host "::warning::Defender 病毒碼更新或讀取失敗，用現有的病毒碼掃描：$($_.Exception.Message)" }
+          Write-Host "Defender 病毒碼 $($st.AntivirusSignatureVersion)"
           $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
           foreach ($f in Get-ChildItem dist\*.exe) {
             & $mp -Scan -ScanType 3 -File $f.FullName -DisableRemediation | Out-Host
