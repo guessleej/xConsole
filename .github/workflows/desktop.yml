@@ -128,7 +128,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $st = Get-MpComputerStatus -ErrorAction SilentlyContinue
+          # Defender的WMI元件載不起來（Provider load failure）是會中斷的錯誤，-ErrorAction擋不住，要用try
+          try { $st = Get-MpComputerStatus -ErrorAction Stop } catch { $st = $null }
           if (-not $st -or -not $st.AntivirusEnabled) {
             Write-Host '::warning::這台 CI 機器的 Defender 沒有開，掃不了；請在實機（例如 HP）上另外掃描'
             exit 0
