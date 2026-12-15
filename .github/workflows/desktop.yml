@@ -138,7 +138,13 @@ jobs:
           Write-Host "Defender 病毒碼 $($st.AntivirusSignatureVersion)"
           $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
           foreach ($f in Get-ChildItem dist\*.exe) {
-            & $mp -Scan -ScanType 3 -File $f.FullName -DisableRemediation | Out-Host
+            $out = & $mp -Scan -ScanType 3 -File $f.FullName -DisableRemediation 2>&1 | Out-String
+            Write-Host $out
+            # 掃描工具自己起不來（CmdTool: Failed with hr = …，例如Defender服務的RPC不通）時回傳碼也是2，那不是掃到威脅
+            if ($out -match 'CmdTool: Failed with hr') {
+              Write-Host "::warning::這台 CI 機器的 Defender 掃描工具起不來，掃不了 $($f.Name)；請在實機（例如 HP）上另外掃描"
+              continue
+            }
             if ($LASTEXITCODE -eq 2) { throw "Defender 判定 $($f.Name) 有問題" }
             Write-Host "Defender 掃描 $($f.Name)：沒有發現威脅"
           }
