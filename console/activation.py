@@ -37,11 +37,13 @@ KEYS = {
     "xcloudinfo-trial-2026-12": ("a4b66bc50ac94fa0fe09390098e93762fd300606950f08ff0a5af94f4ea9e406", ("trial-desktop", "trial-server")),
     "xcloudinfo-key-2026-12": ("e46d14d0d16dabc526845c2c18918c9c0e626bdc685bb8e7bdda7ece7727d0b9", KINDS),
 }
-# CI用的測試金鑰：只在設了環境變數XCONSOLE_TEST_ACTIVATION時才認。變數的值是用它簽的金鑰（逗號隔開），
-# 或任意值＝讀原始碼的test/fixtures裡那份（安裝包不含test資料夾）
+# CI用的測試金鑰：只在設了環境變數XCONSOLE_TEST_ACTIVATION，或狀態資料夾裡有CI_MARK這個檔時才認。
+# 環境變數的值是用它簽的金鑰（逗號隔開），或任意值＝讀原始碼的test/fixtures裡那份（安裝包不含test資料夾）；
+# 標記檔給CI的實際安裝驗收用：裝成系統服務的主控台拿不到CI的環境變數，驗收腳本放標記檔再照一般流程輸入測試金鑰
 TEST_KEYS = {"xcloudinfo-test": ("586c3b78c10a8ee5be27a57f96814f8bcb7952cf966ef8205bb110aa93d7d42d", KINDS)}
 
 PAGE = "https://xconsole.xcloudai.ai/#trial"
+CI_MARK = "ci-test-activation"
 TEST_TOKENS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "test", "fixtures", "activation-test-tokens.txt")
 
 
@@ -130,6 +132,7 @@ class Activation:
         if edition not in EDITIONS:
             raise ValueError("edition要是desktop或server")
         self.path = os.path.join(state_dir, "activation.json")
+        self._mark = os.path.join(state_dir, CI_MARK)
         self.edition, self.console_id, self._keys = edition, console_id, keys
         self._lock = threading.Lock()
         self._doc = self._read()
@@ -149,7 +152,10 @@ class Activation:
         os.replace(tmp, self.path)
 
     def _check(self, token):
-        p, why = parse(token, self._keys)
+        keys = self._keys
+        if keys is None and os.path.exists(self._mark):
+            keys = {**KEYS, **TEST_KEYS}
+        p, why = parse(token, keys)
         if not p:
             return None, why
         if p["kind"].removeprefix("trial-") != self.edition:

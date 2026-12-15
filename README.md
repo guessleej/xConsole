@@ -429,7 +429,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 - 個人版試用：下載網頁自助領取（網站的 `functions/api/trial-key.js`，用只能簽試用金鑰的 `xcloudinfo-trial-2026-12`）。
 - 伺服器版試用：申請通過時由網站的 `requests.sh ok <編號>` 簽發並印出回信範本。
 - 正式金鑰：`python3 tools/key_issue.py --key <私鑰> --kid xcloudinfo-key-2026-12 --kind server --to <客戶> --console-id <識別碼> --expires 2027-12-31`。
-- 私鑰只放在云碩保管的機器（`~/.xconsole-signing/`），不進repo、CI與環境變數。CI用 `test/fixtures` 的測試金鑰，只在設了 `XCONSOLE_TEST_ACTIVATION` 時才認，安裝包不含 `test/`。
+- 私鑰只放在云碩保管的機器（`~/.xconsole-signing/`），不進repo、CI與環境變數。CI用 `test/fixtures` 的測試金鑰，只在設了 `XCONSOLE_TEST_ACTIVATION`（或實際安裝驗收時在狀態資料夾放 `ci-test-activation` 標記檔）才認，安裝包不含 `test/`。
 
 ### 客戶品牌與頁尾（賣給客戶時換成客戶的名稱與 Logo）
 

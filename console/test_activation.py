@@ -87,8 +87,16 @@ os.environ["XCONSOLE_TEST_ACTIVATION"] = both
 assert z.active(D) and z.state(D)["kind"] == "server"
 assert a.Activation(tempfile.mkdtemp(), "desktop", CID).state(D)["kind"] == "desktop"
 os.environ.pop("XCONSOLE_TEST_ACTIVATION")
-a.TEST_KEYS = real
 assert not z.active(D)
+# 裝成系統服務的主控台（CI的實際安裝驗收）：狀態資料夾有標記檔才認測試金鑰，金鑰照一般流程輸入
+srv = tempfile.mkdtemp()
+m = a.Activation(srv, "server", CID)
+assert m.apply(both.split(",")[1], D)[0] is None
+open(os.path.join(srv, a.CI_MARK), "w").close()
+assert m.apply(both.split(",")[0], D)[1] and m.apply(both.split(",")[1], D)[1] is None and m.active(D)
+os.remove(os.path.join(srv, a.CI_MARK))
+assert not m.active(D)
+a.TEST_KEYS = real
 
 # 正式公鑰：格式對
 for kid, (h, kinds) in {**a.KEYS, **a.TEST_KEYS}.items():
