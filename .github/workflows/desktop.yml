@@ -150,6 +150,7 @@ jobs:
           }
           $sig = Get-AuthenticodeSignature (Get-ChildItem dist\*-setup.exe | Select-Object -First 1).FullName
           Write-Host "安裝檔簽章狀態：$($sig.Status) $($sig.SignerCertificate.Subject)"
+          exit 0   # pwsh步驟會沿用最後一支外部程式的回傳碼；掃到威脅的情況上面已經throw
       - name: Windows：靜默安裝、啟動、確認主控台與代理起得來
         if: runner.os == 'Windows'
         shell: pwsh
