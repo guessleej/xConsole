@@ -5852,6 +5852,10 @@
 "pattern": false
 },
 {
+"zh": "金鑰與授權",
+"pattern": false
+},
+{
 "zh": "品牌與外觀",
 "pattern": false
 },
@@ -7424,11 +7428,23 @@
 "pattern": true
 },
 {
-"zh": "機器怎麼來的：按「加一台機器」產生一行安裝指令，到那台貼上執行，就會自動出現在這裡；單機版安裝時會先把本機放進來。",
+"zh": "到下載網頁免費拿30天試用金鑰",
 "pattern": false
 },
 {
-"zh": "主控台連各機代理一律走 HTTPS，只接受加入時收到的那張代理憑證，不會退回明文或關掉驗證。",
+"zh": "還沒有金鑰？",
+"pattern": false
+},
+{
+"zh": "（留下email就會立刻拿到）；",
+"pattern": false
+},
+{
+"zh": "這台已經試用過，",
+"pattern": false
+},
+{
+"zh": "要正式金鑰或續約請寫信到service@cloudinfo.com.tw，並附上上面的主控台識別碼。",
 "pattern": false
 },
 {
@@ -8589,6 +8605,130 @@
 },
 {
 "zh": "還沒有紀錄",
+"pattern": false
+},
+{
+"zh": "這台xConsole還沒輸入金鑰或金鑰已到期：目前只能看，不能操作。請管理者輸入金鑰",
+"pattern": false
+},
+{
+"zh": "換金鑰",
+"pattern": false
+},
+{
+"zh": "輸入金鑰",
+"pattern": false
+},
+{
+"zh": "個人版（桌面版）",
+"pattern": false
+},
+{
+"zh": "伺服器版",
+"pattern": false
+},
+{
+"zh": "這台是",
+"pattern": false
+},
+{
+"zh": "目前的金鑰",
+"pattern": false
+},
+{
+"zh": "30天試用",
+"pattern": false
+},
+{
+"zh": "正式金鑰",
+"pattern": false
+},
+{
+"zh": "發給",
+"pattern": false
+},
+{
+"zh": "到期日",
+"pattern": false
+},
+{
+"zh": "{0}（已到期）",
+"pattern": true
+},
+{
+"zh": "已到期",
+"pattern": false
+},
+{
+"zh": "{0}（還有{1}天）",
+"pattern": true
+},
+{
+"zh": "還有",
+"pattern": false
+},
+{
+"zh": "序號",
+"pattern": false
+},
+{
+"zh": "還沒輸入",
+"pattern": false
+},
+{
+"zh": "要正式金鑰請寫信到service@cloudinfo.com.tw，並附上上面的主控台識別碼。",
+"pattern": false
+},
+{
+"zh": "把整段金鑰貼在這裡（XCK1.開頭）",
+"pattern": false
+},
+{
+"zh": "套用金鑰",
+"pattern": false
+},
+{
+"zh": "複製主控台識別碼",
+"pattern": false
+},
+{
+"zh": "請先貼上金鑰",
+"pattern": false
+},
+{
+"zh": "金鑰已套用，可以用到{0}",
+"pattern": true
+},
+{
+"zh": "金鑰已套用，可以用到",
+"pattern": false
+},
+{
+"zh": "金鑰已到期",
+"pattern": false
+},
+{
+"zh": "輸入新的金鑰就能繼續操作",
+"pattern": false
+},
+{
+"zh": "xConsole要輸入金鑰才能載入模型、對話與管理機器",
+"pattern": false
+},
+{
+"zh": "到期之後畫面與資料都還在，只是不能操作。輸入新的金鑰，馬上就能繼續用。",
+"pattern": false
+},
+{
+"zh": "第一次用可以先免費試用30天：到下載網頁留下email，畫面上會出現一段金鑰，整段複製貼到下面，按「套用金鑰」就好。",
+"pattern": false
+},
+{
+"zh": "先看看（只能看，不能操作）",
+"pattern": false
+},
+{
+"zh": "這台xConsole的使用金鑰：試用或正式、什麼時候到期",
 "pattern": false
 },
 {
@@ -13046,10 +13186,6 @@
 {
 "zh": "還有 {0} 則舊對話沒搬成功，下次打開對話頁會再試",
 "pattern": true
-},
-{
-"zh": "還有",
-"pattern": false
 },
 {
 "zh": "則舊對話沒搬成功，下次打開對話頁會再試",
@@ -19889,6 +20025,10 @@
 },
 {
 "zh": "這個功能要管理員；維運能換模型、啟動停止、套用群組設定",
+"pattern": false
+},
+{
+"zh": "這台xConsole還沒輸入金鑰或金鑰已到期，對外API暫停；請管理者到主控台輸入金鑰",
 "pattern": false
 },
 {
@@ -27728,6 +27868,230 @@
 "pattern": false
 },
 {
+"zh": "{0}要是YYYY-MM-DD",
+"pattern": true
+},
+{
+"zh": "要是YYYY-MM-DD",
+"pattern": false
+},
+{
+"zh": "欄位不對",
+"pattern": false
+},
+{
+"zh": "金鑰種類不對",
+"pattern": false
+},
+{
+"zh": "使用者名稱要1到120字",
+"pattern": false
+},
+{
+"zh": "簽發日",
+"pattern": false
+},
+{
+"zh": "到期日早於簽發日",
+"pattern": false
+},
+{
+"zh": "序號格式不對",
+"pattern": false
+},
+{
+"zh": "沒有輸入金鑰",
+"pattern": false
+},
+{
+"zh": "這不是xConsole的金鑰，請整段複製云碩給你的金鑰（XCK1.開頭）",
+"pattern": false
+},
+{
+"zh": "這把金鑰這一版不認得，請更新xConsole或向云碩確認",
+"pattern": false
+},
+{
+"zh": "這把金鑰的簽章不能用在這種金鑰上，請向云碩重新取得",
+"pattern": false
+},
+{
+"zh": "試用金鑰不綁主控台",
+"pattern": false
+},
+{
+"zh": "試用金鑰最多{0}天",
+"pattern": true
+},
+{
+"zh": "試用金鑰最多",
+"pattern": false
+},
+{
+"zh": "正式金鑰要綁主控台識別碼",
+"pattern": false
+},
+{
+"zh": "金鑰內容不完整，請重新整段複製",
+"pattern": false
+},
+{
+"zh": "金鑰驗不過：內容被改過或不是云碩簽發的，請重新複製一次",
+"pattern": false
+},
+{
+"zh": "金鑰內容不正確（{0}），請向云碩重新取得",
+"pattern": true
+},
+{
+"zh": "金鑰內容不正確",
+"pattern": false
+},
+{
+"zh": "請向云碩重新取得",
+"pattern": false
+},
+{
+"zh": "edition要是desktop或server",
+"pattern": false
+},
+{
+"zh": "這把金鑰是發給另一台主控台的（{0}），這台是{1}，請向云碩依這台的識別碼重發",
+"pattern": true
+},
+{
+"zh": "這把金鑰是發給另一台主控台的",
+"pattern": false
+},
+{
+"zh": "請向云碩依這台的識別碼重發",
+"pattern": false
+},
+{
+"zh": "這把金鑰已在{0}到期，請向云碩取得新的金鑰",
+"pattern": true
+},
+{
+"zh": "這把金鑰已在",
+"pattern": false
+},
+{
+"zh": "到期，請向云碩取得新的金鑰",
+"pattern": false
+},
+{
+"zh": "試用金鑰已在{0}到期：目前只能看，不能操作。請向云碩購買正式金鑰",
+"pattern": true
+},
+{
+"zh": "試用金鑰已在",
+"pattern": false
+},
+{
+"zh": "到期：目前只能看，不能操作。請向云碩購買正式金鑰",
+"pattern": false
+},
+{
+"zh": "金鑰已在{0}到期：目前只能看，不能操作。請向云碩續約",
+"pattern": true
+},
+{
+"zh": "金鑰已在",
+"pattern": false
+},
+{
+"zh": "到期：目前只能看，不能操作。請向云碩續約",
+"pattern": false
+},
+{
+"zh": "金鑰內容不正確（",
+"pattern": false
+},
+{
+"zh": "），請向云碩重新取得",
+"pattern": false
+},
+{
+"zh": "這是伺服器版的金鑰，這台是個人版（桌面版），請取得個人版的金鑰",
+"pattern": false
+},
+{
+"zh": "這是個人版（桌面版）的金鑰，這台是伺服器版，請取得伺服器版的金鑰",
+"pattern": false
+},
+{
+"zh": "這把金鑰是發給另一台主控台的（",
+"pattern": false
+},
+{
+"zh": "），這台是",
+"pattern": false
+},
+{
+"zh": "，請向云碩依這台的識別碼重發",
+"pattern": false
+},
+{
+"zh": "這台已經試用過了，同一台只能試用一次；請向云碩購買正式金鑰",
+"pattern": false
+},
+{
+"zh": "還沒輸入金鑰：目前只能看，不能操作。請輸入云碩給你的金鑰",
+"pattern": false
+},
+{
+"zh": "試用金鑰今天到期（{0}），到期後只能看、不能操作",
+"pattern": true
+},
+{
+"zh": "試用金鑰今天到期",
+"pattern": false
+},
+{
+"zh": "到期後只能看、不能操作",
+"pattern": false
+},
+{
+"zh": "金鑰今天到期（{0}），到期後只能看、不能操作",
+"pattern": true
+},
+{
+"zh": "金鑰今天到期",
+"pattern": false
+},
+{
+"zh": "試用金鑰今天到期（",
+"pattern": false
+},
+{
+"zh": "），到期後只能看、不能操作",
+"pattern": false
+},
+{
+"zh": "金鑰今天到期（",
+"pattern": false
+},
+{
+"zh": "試用金鑰{0}天後到期（{1}），到期後只能看、不能操作",
+"pattern": true
+},
+{
+"zh": "試用金鑰",
+"pattern": false
+},
+{
+"zh": "天後到期",
+"pattern": false
+},
+{
+"zh": "金鑰{0}天後到期（{1}），到期後只能看、不能操作",
+"pattern": true
+},
+{
+"zh": "天後到期（",
+"pattern": false
+},
+{
 "zh": "這不是xConsole的Windows執行環境包（少了 {0}）",
 "pattern": true
 },
@@ -29486,10 +29850,6 @@
 {
 "zh": "這台是 {0}，下載云碩驗證過的 {1} 預編譯版（官方原檔）：{2}。下載後核對 sha256，對不上就不裝",
 "pattern": true
-},
-{
-"zh": "這台是",
-"pattern": false
 },
 {
 "zh": "下載云碩驗證過的",

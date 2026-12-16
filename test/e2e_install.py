@@ -62,6 +62,11 @@ def main():
 
     c, r = call("/api/login", {"username": user, "password": pw})
     case("登入", c == 200, "" if c == 200 else (c, r))
+    # 使用金鑰：裝成系統服務的主控台拿不到CI的環境變數，放標記檔讓它認測試金鑰，再照管理者的流程貼上金鑰
+    open(os.path.join(a.home, ".xconsole", "ci-test-activation"), "w").close()
+    toks = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "activation-test-tokens.txt"), encoding="ascii").read()
+    got = [call("/api/activation", {"key": t.strip()}) for t in toks.split(",")]
+    case("輸入使用金鑰", any(c == 200 and r.get("active") for c, r in got), [r.get("error") for c, r in got if c != 200])
     fleet = poll(lambda: (lambda c, f: f if c == 200 and f["nodes"] and f["nodes"][0]["online"] else None)(*call("/api/fleet")), 60)
     if not case("本機的節點代理已納管而且連得上", fleet, fleet and [n["id"] for n in fleet["nodes"]]):
         return 1

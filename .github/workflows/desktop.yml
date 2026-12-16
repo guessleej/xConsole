@@ -13,6 +13,7 @@ on:
 permissions:
   contents: read
 env:
+  XCONSOLE_TEST_ACTIVATION: '1'   # 測試用的主控台認test/fixtures裡的測試金鑰（console/activation.py）
   PYTHONUTF8: '1'
   TAURI_CLI: '@tauri-apps/cli@2.11.2'
 
@@ -127,21 +128,29 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $st = Get-MpComputerStatus -ErrorAction SilentlyContinue
+          # Defender的WMI元件載不起來（Provider load failure）是會中斷的錯誤，-ErrorAction擋不住，要用try
+          try { $st = Get-MpComputerStatus -ErrorAction Stop } catch { $st = $null }
           if (-not $st -or -not $st.AntivirusEnabled) {
             Write-Host '::warning::這台 CI 機器的 Defender 沒有開，掃不了；請在實機（例如 HP）上另外掃描'
             exit 0
           }
-          Update-MpSignature -ErrorAction SilentlyContinue
-          Write-Host "Defender 病毒碼 $((Get-MpComputerStatus).AntivirusSignatureVersion)"
+          try { Update-MpSignature -ErrorAction Stop; $st = Get-MpComputerStatus -ErrorAction Stop } catch { Write-Host "::warning::Defender 病毒碼更新或讀取失敗，用現有的病毒碼掃描：$($_.Exception.Message)" }
+          Write-Host "Defender 病毒碼 $($st.AntivirusSignatureVersion)"
           $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
           foreach ($f in Get-ChildItem dist\*.exe) {
-            & $mp -Scan -ScanType 3 -File $f.FullName -DisableRemediation | Out-Host
+            $out = & $mp -Scan -ScanType 3 -File $f.FullName -DisableRemediation 2>&1 | Out-String
+            Write-Host $out
+            # 掃描工具自己起不來（CmdTool: Failed with hr = …，例如Defender服務的RPC不通）時回傳碼也是2，那不是掃到威脅
+            if ($out -match 'CmdTool: Failed with hr') {
+              Write-Host "::warning::這台 CI 機器的 Defender 掃描工具起不來，掃不了 $($f.Name)；請在實機（例如 HP）上另外掃描"
+              continue
+            }
             if ($LASTEXITCODE -eq 2) { throw "Defender 判定 $($f.Name) 有問題" }
             Write-Host "Defender 掃描 $($f.Name)：沒有發現威脅"
           }
           $sig = Get-AuthenticodeSignature (Get-ChildItem dist\*-setup.exe | Select-Object -First 1).FullName
           Write-Host "安裝檔簽章狀態：$($sig.Status) $($sig.SignerCertificate.Subject)"
+          exit 0   # pwsh步驟會沿用最後一支外部程式的回傳碼；掃到威脅的情況上面已經throw
       - name: Windows：靜默安裝、啟動、確認主控台與代理起得來
         if: runner.os == 'Windows'
         shell: pwsh

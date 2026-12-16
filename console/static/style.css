@@ -706,6 +706,12 @@ table.api-table td:last-child { text-align: right; white-space: nowrap; }
   font-weight: 600;
 }
 .banner a { color: inherit; }
+.banner.act { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.banner.act[hidden] { display: none; }
+.act-key { width: 100%; min-height: 84px; font-family: var(--mono, monospace); font-size: 14px; word-break: break-all; }
+.act-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 4px 0 12px; }
+.act-facts dt { color: var(--muted); }
+.act-facts dd { margin: 0; overflow-wrap: anywhere; }
 
 /* 危險指令的核准：色底整塊，不用色條 */
 .floor-warn {

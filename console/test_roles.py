@@ -137,7 +137,7 @@ def routes():
 
 # 使用者能用的：寫死在這裡。放寬權限要連這裡一起改
 EXPECT_USER = {
-    ("GET", "/api/me"), ("GET", "/api/fleet"), ("GET", "/api/branding"), ("GET", "/api/chats"), ("GET", "/api/keys"),
+    ("GET", "/api/me"), ("GET", "/api/activation"), ("GET", "/api/fleet"), ("GET", "/api/branding"), ("GET", "/api/chats"), ("GET", "/api/keys"),
     ("GET", "/api/sd/catalog"), ("GET", "/api/agent/tasks"), ("GET", "/api/providers"), ("GET", "/api/assistant/tools"),
     ("GET", "/api/schedules"), ("POST", "/api/schedules/save"), ("POST", "/api/push/save"), ("POST", "/api/push/telegram/chats"),
     ("POST", "/api/logout"), ("POST", "/api/account/password"), ("POST", "/api/chats/save"), ("POST", "/api/chats/delete-all"),

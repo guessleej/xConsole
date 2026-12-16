@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
 env:
+  XCONSOLE_TEST_ACTIVATION: '1'   # 測試用的主控台認test/fixtures裡的測試金鑰（console/activation.py）
   PYTHONUTF8: '1'          # Windows 的主控台預設 cp1252，測試印中文會例外
 
 concurrency:

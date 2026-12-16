@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: read
+env:
+  XCONSOLE_TEST_ACTIVATION: '1'   # 測試用的主控台認test/fixtures裡的測試金鑰（console/activation.py）
 
 concurrency:
   group: security-${{ github.ref }}
@@ -38,6 +40,10 @@ jobs:
         run: cd agent && python test_admit.py
       - name: 憑證匯入與檢查
         run: cd console && python test_tls.py
+      - name: 使用金鑰（驗簽、種類、到期、綁主控台、試用只能一次）
+        run: cd console && python test_activation.py
+      - name: 使用金鑰的關卡（沒有或過期只能看、對外API也擋、只有管理員能輸入）
+        run: cd console && python test_activation_gate.py
       - name: 代理主動連回（指令佇列、端對端、通道憑證與輪替、同一來源 200 台的連線上限）
         run: cd console && python test_agentlink.py
       - name: 代理主動連回（代理這一側：釘住通道憑證、代理伺服器、位址輪流試）

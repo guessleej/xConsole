@@ -46133,5 +46133,310 @@
 "en": "{0}×{1}{2}, seed {3}{4}, {5} elapsed{6}",
 "ja": "{0}×{1}{2}、シード {3}{4}、経過 {5}{6}",
 "ko": "{0}×{1}{2}, 시드 {3}{4}, {5} 경과{6}"
+},
+"金鑰與授權": {
+"en": "License key",
+"ja": "ライセンスキー",
+"ko": "라이선스 키"
+},
+"這台xConsole還沒輸入金鑰或金鑰已到期：目前只能看，不能操作。請管理者輸入金鑰": {
+"en": "This xConsole has no license key or the key has expired: it is view-only for now. Ask an administrator to enter a key",
+"ja": "このxConsoleはキー未入力または期限切れのため、閲覧のみ可能です。管理者にキーの入力を依頼してください",
+"ko": "이 xConsole은 키가 없거나 만료되어 지금은 보기만 가능합니다. 관리자에게 키 입력을 요청하세요"
+},
+"輸入金鑰": {
+"en": "Enter key",
+"ja": "キーを入力",
+"ko": "키 입력"
+},
+"換金鑰": {
+"en": "Change key",
+"ja": "キーを変更",
+"ko": "키 변경"
+},
+"個人版（桌面版）": {
+"en": "Personal edition (desktop)",
+"ja": "個人版（デスクトップ版）",
+"ko": "개인판(데스크톱)"
+},
+"伺服器版": {
+"en": "Server edition",
+"ja": "サーバー版",
+"ko": "서버판"
+},
+"目前的金鑰": {
+"en": "Current key",
+"ja": "現在のキー",
+"ko": "현재 키"
+},
+"發給": {
+"en": "Issued to",
+"ja": "発行先",
+"ko": "발급 대상"
+},
+"30天試用": {
+"en": "30-day trial",
+"ja": "30日間の試用",
+"ko": "30일 체험"
+},
+"正式金鑰": {
+"en": "Full license",
+"ja": "正式キー",
+"ko": "정식 키"
+},
+"{0}（已到期）": {
+"en": "{0} (expired)",
+"ja": "{0}（期限切れ）",
+"ko": "{0}(만료됨)"
+},
+"{0}（還有{1}天）": {
+"en": "{0} ({1} days left)",
+"ja": "{0}（残り{1}日）",
+"ko": "{0}({1}일 남음)"
+},
+"還沒輸入": {
+"en": "Not entered yet",
+"ja": "未入力",
+"ko": "아직 입력 안 함"
+},
+"還沒有金鑰？": {
+"en": "No key yet? ",
+"ja": "キーをお持ちでない場合：",
+"ko": "아직 키가 없나요? "
+},
+"到下載網頁免費拿30天試用金鑰": {
+"en": "get a free 30-day trial key on the download page",
+"ja": "ダウンロードページで30日間の無料試用キーを取得",
+"ko": "다운로드 페이지에서 30일 무료 체험 키 받기"
+},
+"（留下email就會立刻拿到）；": {
+"en": " (enter your email and you get it right away); ",
+"ja": "（メールアドレスを入力するとすぐに表示されます）。",
+"ko": "(이메일을 입력하면 바로 받을 수 있습니다); "
+},
+"這台已經試用過，": {
+"en": "this machine has already used its trial; ",
+"ja": "この機器は試用済みです。",
+"ko": "이 기기는 이미 체험을 사용했습니다. "
+},
+"把整段金鑰貼在這裡（XCK1.開頭）": {
+"en": "Paste the whole key here (starts with XCK1.)",
+"ja": "キー全体をここに貼り付けてください（XCK1.で始まります）",
+"ko": "키 전체를 여기에 붙여 넣으세요(XCK1.로 시작)"
+},
+"套用金鑰": {
+"en": "Apply key",
+"ja": "キーを適用",
+"ko": "키 적용"
+},
+"複製主控台識別碼": {
+"en": "Copy console ID",
+"ja": "コンソールIDをコピー",
+"ko": "콘솔 ID 복사"
+},
+"請先貼上金鑰": {
+"en": "Paste a key first",
+"ja": "先にキーを貼り付けてください",
+"ko": "먼저 키를 붙여 넣으세요"
+},
+"金鑰已套用，可以用到{0}": {
+"en": "Key applied, valid until {0}",
+"ja": "キーを適用しました。{0}まで利用できます",
+"ko": "키가 적용되었습니다. {0}까지 사용할 수 있습니다"
+},
+"金鑰已到期": {
+"en": "Key expired",
+"ja": "キーの期限切れ",
+"ko": "키 만료"
+},
+"輸入新的金鑰就能繼續操作": {
+"en": "Enter a new key to continue",
+"ja": "新しいキーを入力すると操作を続けられます",
+"ko": "새 키를 입력하면 계속 사용할 수 있습니다"
+},
+"xConsole要輸入金鑰才能載入模型、對話與管理機器": {
+"en": "xConsole needs a license key before you can load models, chat, or manage machines",
+"ja": "モデルの読み込み、チャット、機器の管理にはライセンスキーが必要です",
+"ko": "모델 로드, 대화, 기기 관리를 하려면 라이선스 키가 필요합니다"
+},
+"到期之後畫面與資料都還在，只是不能操作。輸入新的金鑰，馬上就能繼續用。": {
+"en": "After expiry your screens and data are all still here, you just can't make changes. Enter a new key and you can carry on right away.",
+"ja": "期限が切れても画面とデータはそのまま残り、操作だけができなくなります。新しいキーを入力すればすぐに再開できます。",
+"ko": "만료 후에도 화면과 데이터는 그대로 있고 조작만 할 수 없습니다. 새 키를 입력하면 바로 다시 사용할 수 있습니다."
+},
+"第一次用可以先免費試用30天：到下載網頁留下email，畫面上會出現一段金鑰，整段複製貼到下面，按「套用金鑰」就好。": {
+"en": "First time? Try it free for 30 days: enter your email on the download page, a key appears on screen, copy all of it, paste it below, and click Apply key.",
+"ja": "初めての方は30日間無料で試せます。ダウンロードページでメールアドレスを入力すると画面にキーが表示されるので、全体をコピーして下に貼り付け、「キーを適用」を押してください。",
+"ko": "처음이라면 30일 동안 무료로 체험할 수 있습니다. 다운로드 페이지에서 이메일을 입력하면 화면에 키가 나타납니다. 전체를 복사해 아래에 붙여 넣고 [키 적용]을 누르세요."
+},
+"先看看（只能看，不能操作）": {
+"en": "Just look around (view-only)",
+"ja": "まずは見るだけ（閲覧のみ）",
+"ko": "일단 둘러보기(보기만 가능)"
+},
+"這台xConsole的使用金鑰：試用或正式、什麼時候到期": {
+"en": "This xConsole's license key: trial or full, and when it expires",
+"ja": "このxConsoleのライセンスキー：試用か正式か、いつ期限切れになるか",
+"ko": "이 xConsole의 라이선스 키: 체험 또는 정식, 만료일"
+},
+"這台xConsole還沒輸入金鑰或金鑰已到期，對外API暫停；請管理者到主控台輸入金鑰": {
+"en": "This xConsole has no license key or the key has expired, so the API is paused; ask an administrator to enter a key in the console",
+"ja": "このxConsoleはキー未入力または期限切れのためAPIを停止しています。管理者にコンソールでキーを入力してもらってください",
+"ko": "이 xConsole은 키가 없거나 만료되어 API가 중지되었습니다. 관리자에게 콘솔에서 키를 입력하도록 요청하세요"
+},
+"{0}要是YYYY-MM-DD": {
+"en": "{0} must be YYYY-MM-DD",
+"ja": "{0}はYYYY-MM-DD形式にしてください",
+"ko": "{0}은(는) YYYY-MM-DD 형식이어야 합니다"
+},
+"欄位不對": {
+"en": "Wrong fields",
+"ja": "項目が正しくありません",
+"ko": "필드가 올바르지 않습니다"
+},
+"金鑰種類不對": {
+"en": "Wrong key type",
+"ja": "キーの種類が正しくありません",
+"ko": "키 종류가 올바르지 않습니다"
+},
+"使用者名稱要1到120字": {
+"en": "The holder name must be 1 to 120 characters",
+"ja": "利用者名は1〜120文字にしてください",
+"ko": "사용자 이름은 1~120자여야 합니다"
+},
+"到期日早於簽發日": {
+"en": "The expiry date is before the issue date",
+"ja": "有効期限が発行日より前です",
+"ko": "만료일이 발급일보다 이릅니다"
+},
+"序號格式不對": {
+"en": "Wrong serial number format",
+"ja": "シリアル番号の形式が正しくありません",
+"ko": "일련번호 형식이 올바르지 않습니다"
+},
+"沒有輸入金鑰": {
+"en": "No key entered",
+"ja": "キーが入力されていません",
+"ko": "키를 입력하지 않았습니다"
+},
+"這不是xConsole的金鑰，請整段複製云碩給你的金鑰（XCK1.開頭）": {
+"en": "This is not an xConsole key. Copy the whole key xCloudinfo gave you (starts with XCK1.)",
+"ja": "xConsoleのキーではありません。xCloudinfoから届いたキー全体（XCK1.で始まる）をコピーしてください",
+"ko": "xConsole 키가 아닙니다. xCloudinfo에서 받은 키 전체(XCK1.로 시작)를 복사하세요"
+},
+"這把金鑰這一版不認得，請更新xConsole或向云碩確認": {
+"en": "This version does not recognize this key. Update xConsole or check with xCloudinfo",
+"ja": "このバージョンではこのキーを認識できません。xConsoleを更新するかxCloudinfoにお問い合わせください",
+"ko": "이 버전은 이 키를 인식하지 못합니다. xConsole을 업데이트하거나 xCloudinfo에 문의하세요"
+},
+"這把金鑰的簽章不能用在這種金鑰上，請向云碩重新取得": {
+"en": "This key's signature is not valid for this kind of key. Get a new key from xCloudinfo",
+"ja": "このキーの署名はこの種類のキーには使えません。xCloudinfoから再取得してください",
+"ko": "이 키의 서명은 이 종류의 키에 사용할 수 없습니다. xCloudinfo에서 다시 받으세요"
+},
+"試用金鑰不綁主控台": {
+"en": "Trial keys are not tied to a console",
+"ja": "試用キーはコンソールに紐付けません",
+"ko": "체험 키는 콘솔에 묶이지 않습니다"
+},
+"試用金鑰最多{0}天": {
+"en": "Trial keys last at most {0} days",
+"ja": "試用キーは最長{0}日です",
+"ko": "체험 키는 최대 {0}일입니다"
+},
+"正式金鑰要綁主控台識別碼": {
+"en": "Full licenses must be tied to a console ID",
+"ja": "正式キーはコンソールIDに紐付ける必要があります",
+"ko": "정식 키는 콘솔 ID에 묶여야 합니다"
+},
+"金鑰內容不完整，請重新整段複製": {
+"en": "The key is incomplete. Copy the whole key again",
+"ja": "キーが不完全です。全体をもう一度コピーしてください",
+"ko": "키가 완전하지 않습니다. 전체를 다시 복사하세요"
+},
+"金鑰驗不過：內容被改過或不是云碩簽發的，請重新複製一次": {
+"en": "The key failed verification: it was altered or not issued by xCloudinfo. Copy it again",
+"ja": "キーの検証に失敗しました。内容が変更されたか、xCloudinfoが発行したものではありません。もう一度コピーしてください",
+"ko": "키 검증에 실패했습니다. 내용이 변경되었거나 xCloudinfo가 발급한 키가 아닙니다. 다시 복사하세요"
+},
+"金鑰內容不正確（{0}），請向云碩重新取得": {
+"en": "The key content is not valid ({0}). Get a new key from xCloudinfo",
+"ja": "キーの内容が正しくありません（{0}）。xCloudinfoから再取得してください",
+"ko": "키 내용이 올바르지 않습니다({0}). xCloudinfo에서 다시 받으세요"
+},
+"這把金鑰是發給另一台主控台的（{0}），這台是{1}，請向云碩依這台的識別碼重發": {
+"en": "This key was issued to another console ({0}); this one is {1}. Ask xCloudinfo to reissue it for this console's ID",
+"ja": "このキーは別のコンソール（{0}）向けです。このコンソールは{1}です。このIDで再発行するようxCloudinfoに依頼してください",
+"ko": "이 키는 다른 콘솔({0})에 발급되었습니다. 이 콘솔은 {1}입니다. 이 콘솔 ID로 재발급을 xCloudinfo에 요청하세요"
+},
+"這把金鑰已在{0}到期，請向云碩取得新的金鑰": {
+"en": "This key expired on {0}. Get a new key from xCloudinfo",
+"ja": "このキーは{0}に期限切れになりました。xCloudinfoから新しいキーを取得してください",
+"ko": "이 키는 {0}에 만료되었습니다. xCloudinfo에서 새 키를 받으세요"
+},
+"試用金鑰已在{0}到期：目前只能看，不能操作。請向云碩購買正式金鑰": {
+"en": "The trial key expired on {0}: view-only for now. Buy a full license from xCloudinfo",
+"ja": "試用キーは{0}に期限切れになりました。現在は閲覧のみです。xCloudinfoから正式キーをご購入ください",
+"ko": "체험 키가 {0}에 만료되어 지금은 보기만 가능합니다. xCloudinfo에서 정식 키를 구매하세요"
+},
+"金鑰已在{0}到期：目前只能看，不能操作。請向云碩續約": {
+"en": "The key expired on {0}: view-only for now. Renew with xCloudinfo",
+"ja": "キーは{0}に期限切れになりました。現在は閲覧のみです。xCloudinfoで更新してください",
+"ko": "키가 {0}에 만료되어 지금은 보기만 가능합니다. xCloudinfo에서 갱신하세요"
+},
+"這是伺服器版的金鑰，這台是個人版（桌面版），請取得個人版的金鑰": {
+"en": "This is a server edition key, but this is the personal (desktop) edition. Get a personal edition key",
+"ja": "これはサーバー版のキーですが、この機器は個人版（デスクトップ版）です。個人版のキーを取得してください",
+"ko": "서버판 키입니다. 이 기기는 개인판(데스크톱)이므로 개인판 키를 받으세요"
+},
+"這是個人版（桌面版）的金鑰，這台是伺服器版，請取得伺服器版的金鑰": {
+"en": "This is a personal (desktop) edition key, but this is the server edition. Get a server edition key",
+"ja": "これは個人版（デスクトップ版）のキーですが、この機器はサーバー版です。サーバー版のキーを取得してください",
+"ko": "개인판(데스크톱) 키입니다. 이 기기는 서버판이므로 서버판 키를 받으세요"
+},
+"這台已經試用過了，同一台只能試用一次；請向云碩購買正式金鑰": {
+"en": "This machine has already used its trial; each machine gets one trial. Buy a full license from xCloudinfo",
+"ja": "この機器は試用済みです。試用は1台につき1回です。xCloudinfoから正式キーをご購入ください",
+"ko": "이 기기는 이미 체험을 사용했습니다. 체험은 기기당 한 번입니다. xCloudinfo에서 정식 키를 구매하세요"
+},
+"還沒輸入金鑰：目前只能看，不能操作。請輸入云碩給你的金鑰": {
+"en": "No key entered: view-only for now. Enter the key xCloudinfo gave you",
+"ja": "キーが未入力のため、現在は閲覧のみです。xCloudinfoから届いたキーを入力してください",
+"ko": "키를 입력하지 않아 지금은 보기만 가능합니다. xCloudinfo에서 받은 키를 입력하세요"
+},
+"試用金鑰今天到期（{0}），到期後只能看、不能操作": {
+"en": "The trial key expires today ({0}); after that it will be view-only",
+"ja": "試用キーは今日（{0}）期限切れになります。期限後は閲覧のみになります",
+"ko": "체험 키가 오늘({0}) 만료됩니다. 만료 후에는 보기만 가능합니다"
+},
+"金鑰今天到期（{0}），到期後只能看、不能操作": {
+"en": "The key expires today ({0}); after that it will be view-only",
+"ja": "キーは今日（{0}）期限切れになります。期限後は閲覧のみになります",
+"ko": "키가 오늘({0}) 만료됩니다. 만료 후에는 보기만 가능합니다"
+},
+"試用金鑰{0}天後到期（{1}），到期後只能看、不能操作": {
+"en": "The trial key expires in {0} days ({1}); after that it will be view-only",
+"ja": "試用キーは{0}日後（{1}）に期限切れになります。期限後は閲覧のみになります",
+"ko": "체험 키가 {0}일 후({1}) 만료됩니다. 만료 후에는 보기만 가능합니다"
+},
+"金鑰{0}天後到期（{1}），到期後只能看、不能操作": {
+"en": "The key expires in {0} days ({1}); after that it will be view-only",
+"ja": "キーは{0}日後（{1}）に期限切れになります。期限後は閲覧のみになります",
+"ko": "키가 {0}일 후({1}) 만료됩니다. 만료 후에는 보기만 가능합니다"
+},
+"到期後只能看、不能操作": {
+"en": "after that it will be view-only",
+"ja": "期限後は閲覧のみになります",
+"ko": "만료 후에는 보기만 가능합니다"
+},
+"試用金鑰": {
+"en": "trial key",
+"ja": "試用キー",
+"ko": "체험 키"
+},
+"要正式金鑰或續約請寫信到service@cloudinfo.com.tw，並附上上面的主控台識別碼。": {
+"en": "For a full license or renewal, email service@cloudinfo.com.tw with the console ID above.",
+"ja": "正式キーや更新はservice@cloudinfo.com.twまで、上記のコンソールIDを添えてご連絡ください。",
+"ko": "정식 키나 갱신은 위의 콘솔 ID를 첨부해 service@cloudinfo.com.tw로 메일을 보내 주세요."
 }
 }
