@@ -1869,6 +1869,9 @@ function tierBar(cap, marker, diskFree) {
   return box;
 }
 
+// 沒有顯示卡、或顯示晶片不適合跑模型的機器：模型全在系統記憶體，不列「0 GiB的顯示卡」
+const cpuOnlyPools = (p) => p?.memory_model === "discrete" && !p.vram?.total_gib && !(p.gpus || []).some((g) => g.total_gib);
+
 // 這台的硬體卡：左邊「能跑多大」＋分層長條，右邊硬體摘要
 function hwCard(n, rec) {
   const st = n.state;
@@ -5603,7 +5606,7 @@ function nodeSummary(n) {
     const st = n.state;
     const p = st.pools.unified || st.pools.vram;
     const r = st.pools.ram;
-    c.appendChild(kvRow(st.pools.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體",
+    if (!cpuOnlyPools(st.pools)) c.appendChild(kvRow(st.pools.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體",
       `${fmt(p.used_gib)} / ${fmt(p.total_gib)} GiB`));
     if (st.pools.memory_model !== "unified_single") {
       const low = r.free_gib < r.floor_gib + 4;

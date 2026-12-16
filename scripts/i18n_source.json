@@ -11052,6 +11052,10 @@
 "pattern": false
 },
 {
+"zh": "模型放在這裡，用CPU執行",
+"pattern": false
+},
+{
 "zh": "剩下的{0}層專家放這裡，比較慢",
 "pattern": true
 },

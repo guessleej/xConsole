@@ -46493,5 +46493,10 @@
 "en": ". Choose “Auto-detect” instead",
 "ja": "。「自動検出」を選んでください",
 "ko": ". ‘자동 감지’를 선택하세요"
+},
+"模型放在這裡，用CPU執行": {
+"en": "The model is kept here and runs on the CPU",
+"ja": "モデルはここに置き、CPU で実行します",
+"ko": "모델을 여기에 두고 CPU로 실행합니다"
 }
 }
