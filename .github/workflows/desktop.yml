@@ -128,13 +128,21 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          # Defender的WMI元件載不起來（Provider load failure）是會中斷的錯誤，-ErrorAction擋不住，要用try
-          try { $st = Get-MpComputerStatus -ErrorAction Stop } catch { $st = $null }
-          if (-not $st -or -not $st.AntivirusEnabled) {
+          # 剛開機或更新病毒碼後，Defender服務會有一段時間讀不到狀態（Provider load failure、RPC不通）：等它就緒。
+          # 這是會中斷的錯誤，-ErrorAction擋不住，要用try
+          function Wait-Defender {
+            foreach ($try in 1..18) {
+              try { $s = Get-MpComputerStatus -ErrorAction Stop; if ($s.AntivirusEnabled) { return $s } } catch { Write-Host "Defender還沒就緒：$($_.Exception.Message)" }
+              Start-Sleep 10
+            }
+          }
+          $st = Wait-Defender
+          if (-not $st) {
             Write-Host '::warning::這台 CI 機器的 Defender 沒有開，掃不了；請在實機（例如 HP）上另外掃描'
             exit 0
           }
-          try { Update-MpSignature -ErrorAction Stop; $st = Get-MpComputerStatus -ErrorAction Stop } catch { Write-Host "::warning::Defender 病毒碼更新或讀取失敗，用現有的病毒碼掃描：$($_.Exception.Message)" }
+          try { Update-MpSignature -ErrorAction Stop } catch { Write-Host "病毒碼更新沒有完成，用現有的：$($_.Exception.Message)" }
+          $new = Wait-Defender; if ($new) { $st = $new }
           Write-Host "Defender 病毒碼 $($st.AntivirusSignatureVersion)"
           $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
           foreach ($f in Get-ChildItem dist\*.exe) {
