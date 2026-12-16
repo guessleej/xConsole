@@ -46438,5 +46438,60 @@
 "en": "For a full license or renewal, email service@cloudinfo.com.tw with the console ID above.",
 "ja": "正式キーや更新はservice@cloudinfo.com.twまで、上記のコンソールIDを添えてご連絡ください。",
 "ko": "정식 키나 갱신은 위의 콘솔 ID를 첨부해 service@cloudinfo.com.tw로 메일을 보내 주세요."
+},
+"模型用CPU執行，只算系統記憶體": {
+"en": "Models run on the CPU; only system memory is counted",
+"ja": "モデルは CPU で実行するため、システムメモリのみで計算します",
+"ko": "모델은 CPU로 실행되므로 시스템 메모리만 계산합니다"
+},
+"{0}：{1}，模型放在系統記憶體": {
+"en": "{0}: {1}. Models are kept in system memory",
+"ja": "{0}：{1}。モデルはシステムメモリに置きます",
+"ko": "{0}: {1}. 모델은 시스템 메모리에 둡니다"
+},
+"模型放在系統記憶體": {
+"en": "Models are kept in system memory",
+"ja": "モデルはシステムメモリに置きます",
+"ko": "모델은 시스템 메모리에 둡니다"
+},
+"，模型放在系統記憶體": {
+"en": ". Models are kept in system memory",
+"ja": "。モデルはシステムメモリに置きます",
+"ko": ". 모델은 시스템 메모리에 둡니다"
+},
+"這台用CPU跑模型比較快，已自動使用CPU": {
+"en": "This machine runs models faster on the CPU, so the CPU is used automatically",
+"ja": "このマシンでは CPU のほうがモデルを速く実行できるため、自動的に CPU を使用します",
+"ko": "이 기기는 CPU에서 모델이 더 빠르게 실행되므로 자동으로 CPU를 사용합니다"
+},
+"這款顯示晶片目前跑模型會出錯，已自動使用CPU": {
+"en": "Models currently fail on this graphics chip, so the CPU is used automatically",
+"ja": "このグラフィックチップでは現在モデルが正しく動作しないため、自動的に CPU を使用します",
+"ko": "이 그래픽 칩에서는 현재 모델이 올바르게 실행되지 않으므로 자동으로 CPU를 사용합니다"
+},
+"這台的{0}不能指定成顯示卡：{1}。請改選「自動偵測」": {
+"en": "{0} on this machine cannot be set as the GPU: {1}. Choose “Auto-detect” instead",
+"ja": "このマシンの{0}は GPU に指定できません：{1}。「自動検出」を選んでください",
+"ko": "이 기기의 {0}은(는) GPU로 지정할 수 없습니다: {1}. ‘자동 감지’를 선택하세요"
+},
+"不能指定成顯示卡": {
+"en": "cannot be set as the GPU",
+"ja": "は GPU に指定できません",
+"ko": "은(는) GPU로 지정할 수 없습니다"
+},
+"不能指定成顯示卡：": {
+"en": "cannot be set as the GPU: ",
+"ja": "は GPU に指定できません：",
+"ko": "은(는) GPU로 지정할 수 없습니다: "
+},
+"請改選「自動偵測」": {
+"en": "Choose “Auto-detect” instead",
+"ja": "「自動検出」を選んでください",
+"ko": "‘자동 감지’를 선택하세요"
+},
+"。請改選「自動偵測」": {
+"en": ". Choose “Auto-detect” instead",
+"ja": "。「自動検出」を選んでください",
+"ko": ". ‘자동 감지’를 선택하세요"
 }
 }
