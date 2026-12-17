@@ -744,12 +744,14 @@ def gpu_why(g, os_name=None, smi=None):
     return "nvidia-smi對這張卡回報N/A（驅動或這張卡不提供）"
 
 
-def gpu_note(gpus, override=None, smi_path=None, smi_cards=None):
+def gpu_note(gpus, override=None, smi_path=None, smi_cards=None, preferred=None):
     """一張顯示卡都沒讀到時，說明是哪一種情況。"""
     if gpus:
         return None
     if override == "cpu":
         return "這台設成只用CPU，不讀顯示卡"
+    if preferred:
+        return f"{preferred['name']}：{preferred['why']}"
     if smi_path and not smi_cards:
         return "有nvidia-smi但讀不到卡：NVIDIA驅動可能沒載入，或代理的帳號沒有權限"
     return "沒有偵測到顯示卡：找不到nvidia-smi，也讀不到AMD／Intel的驅動資訊；有顯示卡的話到這台的設定手動指定"
@@ -787,7 +789,8 @@ def live_stats():
                   "total_gib": round((g.get("vram_total") or 0) / GIB, 1), "used_gib": round((g.get("vram_used") or 0) / GIB, 1),
                   "why": gpu_why(g, smi=smi) if g.get("use") is None else None}
                  for g in gpus],
-        "gpu_note": gpu_note(gpus, gpu_override(), shutil.which("nvidia-smi"), bool(probe_nvidia()) if not gpus else None),
+        "gpu_note": gpu_note(gpus, gpu_override(), shutil.which("nvidia-smi"), bool(probe_nvidia()) if not gpus else None,
+                             cpu_preferred() if not gpus else None),
         "slots": slots,
     }
 
@@ -942,13 +945,12 @@ def platform_machine():
 GPU_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
 
 
-def probe_win_adapters():
-    """Windows 的 AMD／Intel 顯示卡（NVIDIA 交給 nvidia-smi）：名稱與專用記憶體讀登錄檔，
-    已用量讀效能計數器 GPU Adapter Memory（typeperf，Windows 內建）。AI 395 在 BIOS 切給 GPU 的那塊就是專用記憶體。"""
+def win_display_adapters():
+    """登錄檔裡的顯示卡：[(名稱, 專用記憶體位元組)…]；內顯常讀不到專用記憶體，記 0。"""
     if OS != "windows":
-        return None
+        return []
     import winreg
-    cards = []
+    found = []
     try:
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, GPU_CLASS) as cls:
             for i in range(64):
@@ -961,21 +963,49 @@ def probe_win_adapters():
                 try:
                     with winreg.OpenKey(cls, sub) as k:
                         name = str(winreg.QueryValueEx(k, "DriverDesc")[0])
-                        try:
-                            mem = int(winreg.QueryValueEx(k, "HardwareInformation.qwMemorySize")[0])
-                        except OSError:
-                            raw = winreg.QueryValueEx(k, "HardwareInformation.MemorySize")[0]
+                        mem = 0
+                        for key in ("HardwareInformation.qwMemorySize", "HardwareInformation.MemorySize"):
+                            try:
+                                raw = winreg.QueryValueEx(k, key)[0]
+                            except OSError:
+                                continue
                             mem = int.from_bytes(raw, "little") if isinstance(raw, bytes) else int(raw)
+                            break
                 except OSError:
                     continue
-                if re.search(r"AMD|Radeon|Intel|Arc", name, re.I) and mem:
-                    cards.append({"id": str(len(cards)), "name": name, "temp": None, "power": None, "use": None,
-                                  "vram_total": mem, "vram_used": 0})
+                found.append((name, mem))
     except OSError:
-        return None
+        return []
+    return found
+
+
+def probe_win_adapters():
+    """Windows 的 AMD／Intel 顯示卡（NVIDIA 交給 nvidia-smi）：名稱與專用記憶體讀登錄檔，
+    已用量讀效能計數器 GPU Adapter Memory（typeperf，Windows 內建）。AI 395 在 BIOS 切給 GPU 的那塊就是專用記憶體。"""
+    cards = [{"id": str(i), "name": name, "temp": None, "power": None, "use": None, "vram_total": mem, "vram_used": 0}
+             for i, (name, mem) in enumerate((n, m) for n, m in win_display_adapters()
+                                             if m and re.search(r"AMD|Radeon|Intel|Arc", n, re.I))]
     if cards:
         cards[0]["vram_used"] = _win_gpu_used()
     return cards or None
+
+
+def cpu_preferred():
+    """有顯示晶片、但模型該用 CPU 跑的機器：{"name", "why"}；其他回 None。
+    高通 Adreno 的 Vulkan 驅動會讓 llama.cpp 卡死或算出亂碼，不能照 AMD／Intel 那樣自動換成 Vulkan 版。"""
+    if OS != "windows" or platform_machine() not in ("arm64", "aarch64"):
+        return None
+    name = next((n for n, _ in win_display_adapters() if "adreno" in n.lower()), None)
+    if not name or probe_nvidia() or probe_win_adapters():
+        return None
+    name = re.sub(r"\s+", " ", re.sub(r"\((?:TM|R)\)|[™®]", "", name, flags=re.I)).strip()
+    return {"name": name, "why": ("這台用CPU跑模型比較快，已自動使用CPU" if "Adreno X1" in name
+                                  else "這款顯示晶片目前跑模型會出錯，已自動使用CPU")}
+
+
+def cpu_only_machine(machine):
+    """這台的模型是不是只用 CPU 跑：管理者指定的，或顯示晶片不適合跑模型的。"""
+    return machine.get("gpu_override") == "cpu" or cpu_preferred() is not None
 
 
 _TYPEPERF = {"at": 0.0, "val": 0, "busy": False}
@@ -1042,7 +1072,9 @@ def gpu_override():
         ov = registry()["machine"].get("gpu_override")
     except Exception:  # noqa: BLE001  # 登錄檔壞掉時照自動偵測，不擋硬體探測
         return None
-    return ov if ov == "cpu" or isinstance(ov, dict) else None
+    if isinstance(ov, dict):
+        return None if cpu_preferred() else ov
+    return ov if ov == "cpu" else None
 
 
 def apply_gpu_override(gpus, used_bytes=None):
@@ -1274,13 +1306,14 @@ def _chip_probe():
     if "Radeon" in cpu and (not names or names[0].startswith("AMD Radeon 8")):
         names = [cpu.split("w/", 1)[-1].strip()] if "w/" in cpu else names       # APU：顯示晶片寫在 CPU 型號裡
     gpu = names[0] if names else (board if "Jetson" in board else None)
-    hay = " ".join(x for x in (gpu or "", board) if x)
+    preferred = cpu_preferred()
+    hay = " ".join(x for x in (gpu or (preferred or {}).get("name") or "", board) if x)
     bw = apple_bandwidth(cpu) if OS == "darwin" else spec_bandwidth(hay)
     guess = not bw and OS != "darwin" and bool(IGPU_RX.search(re.sub(r"\((?:TM|R)\)|[™®]", "", hay)))
     sug, why = suggest_memory_model(gpus)
     return {"cpu": cpu or None, "cores": os.cpu_count(), "board": board or None, "gpu": gpu,
             "gpu_count": len(gpus), "bandwidth_spec_gbs": IGPU_BW if guess else bw, "bandwidth_guess": guess,
-            "suggest": sug, "suggest_why": why}
+            "suggest": sug, "suggest_why": why, "cpu_preferred": preferred}
 
 
 def chip(machine=None):
@@ -2090,7 +2123,7 @@ def _slot_actual(slot, cfg, hw, active):
     use = [g for g in cards if (not ids or str(g.get("id")) in ids) and g.get("vram_total")]
     pct = max((100.0 * (g.get("vram_used") or 0) / g["vram_total"] for g in use), default=None)
     mm = registry()["machine"].get("memory_model", "discrete")
-    cpu = registry()["machine"].get("gpu_override") == "cpu"
+    cpu = cpu_only_machine(registry()["machine"])
     actual = slot.get("actual")
     return {"actual": actual, "perf": {k: eff[k] for k in ("fa", "kv", "spec", "level")},
             "actual_warn": actual_warnings(actual, bool(cards), pct, cpu, mm == "discrete") if actual else []}
@@ -4282,7 +4315,7 @@ def engine_warnings(reg=None):
     """每15秒的狀態要帶，查一次要跑nvidia-smi與llama-server --version：快取五分鐘，換了引擎就重查。"""
     reg = reg or registry()
     exe = llama_server_exe(reg)
-    key = (exe, os.path.getmtime(exe) if exe and os.path.exists(exe) else 0, reg["machine"].get("gpu_override") == "cpu")
+    key = (exe, os.path.getmtime(exe) if exe and os.path.exists(exe) else 0, cpu_only_machine(reg["machine"]))
     if _ENGINE_WARN["key"] == key and time.time() - _ENGINE_WARN["at"] < 300:
         return _ENGINE_WARN["val"]
     val = []
@@ -4302,11 +4335,12 @@ def llama_server_exe(reg=None):
     if want and os.path.exists(expand(want)):
         return expand(want)
     best, best_ver = None, -1
+    cpu_only = cpu_only_machine(reg["machine"])
     for cand in llama_globs():
         rc, out, err = exe_version(cand)
         ver = llama_build_no(cand, out + err)
         gpu_build = llama_backend(cand) != CPU_BACKEND
-        score = ver + (10 ** 6 if gpu_build != (reg["machine"].get("gpu_override") == "cpu") else 0)
+        score = ver + (10 ** 6 if gpu_build != cpu_only else 0)
         if rc == 0 and score > best_ver:
             best, best_ver = cand, score
     return best
@@ -4523,8 +4557,8 @@ def llama_argv(raw, reg=None):
     # 自己帶 --n-cpu-moe 只會搬「前幾層」，那幾層全在第一張卡，後面那張一點都沒變輕（2× 48 GB 換 118B MoE 實測爆在卡 1）
     use_fit = bool(raw.get("fit")) and not own_layers and "--fit" in _llama_help(raw["exe"])
     eff = effective_perf(raw)
-    # 這台設成只用CPU（例：顯示卡驅動壞了，按過「改用CPU版引擎」）：不放任何層到顯示卡
-    cpu_only = reg["machine"].get("gpu_override") == "cpu"
+    # 這台只用CPU（例：顯示卡驅動壞了，按過「改用CPU版引擎」）：不放任何層到顯示卡
+    cpu_only = cpu_only_machine(reg["machine"])
     argv = [raw["exe"], "-m", raw["model"], "--host", raw.get("host", "0.0.0.0"), "--port", str(raw["port"])]
     if not own_ctx:
         argv += ["-c", str(ctx * par)]
@@ -5302,7 +5336,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         hint = llama_fail_hint(tail)
         if why.startswith("服務在跑但"):
             why = slow_load_reason(slot_id, time.time() - t0)
-        fix = launch_fixes(tail, llama_backend(exe), has_nvidia(), reg["machine"].get("gpu_override") == "cpu")
+        fix = launch_fixes(tail, llama_backend(exe), has_nvidia(), cpu_only_machine(reg["machine"]))
         return undo(f"{m['name']}載不起來（{why}{'；' + hint[-200:] if hint else ''}）", extra={"fix": fix} if fix else None)
 
     with _LOAD_LOCK:
@@ -7058,7 +7092,8 @@ def prebuilt_chain(kind="llama"):
         return cuda + [(vulkan[0], None, "NVIDIA 顯示卡，用 Vulkan 加速"), cpu]
     if probe_win_adapters():
         return [(vulkan[0], None, "AMD／Intel 顯示卡，用 Vulkan 加速"), cpu]
-    return [(cpu[0], None, "沒有偵測到 GPU，只用 CPU")]
+    preferred = cpu_preferred()
+    return [(cpu[0], None, f"{preferred['name']}：{preferred['why']}" if preferred else "沒有偵測到 GPU，只用 CPU")]
 
 
 def prebuilt_variant(kind="llama"):
@@ -8392,6 +8427,9 @@ def suggest_memory_model(gpus=None):
         return "unified_split", "AMD APU（例 Ryzen AI 395）：BIOS 切一塊給 GPU，系統只剩另一塊，兩塊都要盯"
     if gpus:
         return "discrete", f"偵測到 {len(gpus)} 張獨立顯示卡，各自有顯存，系統記憶體另外一塊"
+    preferred = cpu_preferred()
+    if preferred:
+        return "discrete", f"{preferred['name']}：{preferred['why']}，模型放在系統記憶體"
     return "discrete", "沒有偵測到 GPU；先照獨立顯存算，確認後可以改"
 
 
@@ -8812,6 +8850,9 @@ def save_machine(body):
         elif ov == "cpu":
             new["gpu_override"] = "cpu"
         elif isinstance(ov, dict):
+            preferred = cpu_preferred()
+            if preferred:
+                return 400, {"error": f"這台的{preferred['name']}不能指定成顯示卡：{preferred['why']}。請改選「自動偵測」"}
             name = str(ov.get("name") or "").strip()
             if not 1 <= len(name) <= 80 or re.search(r"[\x00-\x1f<>]", name):
                 return 400, {"error": "顯示卡名稱要 1～80 個字"}

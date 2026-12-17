@@ -178,10 +178,11 @@ function viewHome() {
   hw.appendChild(el("p", null, n.online ? [st.chip?.gpu, st.chip?.cpu].filter(Boolean).join("・") || "已連線"
     : isAdmin() ? "連不上這台的代理：確認機器有開、網路通，或到設定看這台的位址" : "連不上這台：請管理員確認機器有開、網路通"));
   const tiles = el("div", "tiles");
-  const pool = st.pools?.unified || st.pools?.vram;
+  const onCpu = cpuOnlyPools(st.pools);
+  const pool = onCpu ? st.pools.ram : st.pools?.unified || st.pools?.vram;
   tiles.append(
     tileOf("現在執行", rs ? (rs.model || rs.role) : "沒有", rs ? `${rs.role}・埠 ${rs.port || "—"}` : "到「執行」選一顆啟動"),
-    tileOf(st.pools?.memory_model === "discrete" ? "顯示記憶體可用" : "記憶體可用", pool ? `${fmt(pool.free_gib, 0)} GiB` : "—",
+    tileOf(st.pools?.memory_model === "discrete" && !onCpu ? "顯示記憶體可用" : "記憶體可用", pool ? `${fmt(pool.free_gib, 0)} GiB` : "—",
       pool ? `共 ${fmt(pool.total_gib, 0)} GiB` : ""),
     tileOf("推理引擎", st.engine?.llama_server ? "llama.cpp" : st.engine?.building ? "安裝中" : "還沒安裝",
       st.engine?.llama_server ? "已安裝" : "第二步一鍵安裝"),
@@ -273,7 +274,7 @@ function statusBar(n, s) {
   name.append(dot, el("b", null, s.model || s.role));
   name.appendChild(originChips(s));
   name.appendChild(el("span", "small muted", `${s.role}・埠 ${s.port || "—"}`));
-  const pool = n.state.pools?.unified || n.state.pools?.vram;
+  const pool = cpuOnlyPools(n.state.pools) ? null : n.state.pools?.unified || n.state.pools?.vram;
   const ram = n.state.pools?.ram;
   const stats = el("div", "sb-stats");
   const stat = (key, k, v) => { const d = el("div"); d.dataset.k = key; d.append(el("span", "k", k), el("b", "mono", v)); stats.appendChild(d); };
@@ -555,7 +556,8 @@ function drawPlan(c, n, m, p) {
   };
   const g = pools.unified || pools.vram;
   const gpuName = mm === "unified_single" ? "統一記憶體" : mm === "unified_split" ? "GPU 那一塊" : (n.state.chip?.gpu ? `顯示卡・${n.state.chip.gpu}` : "顯示卡");
-  if (g || (pools.gpus || []).length) {
+  const onCpu = cpuOnlyPools(pools);
+  if (!onCpu && (g || (pools.gpus || []).length)) {
     const kept = p?.cpu_moe && m.layers ? Math.max(0, m.layers - p.cpu_moe) : null;
     row("gpu", gpuName, g?.total_gib, sp.gpu, !sp.gpu ? "沒有放進這一層"
       : kept != null ? `注意力與共用權重${kept ? `、${kept}層專家` : ""}放這裡，最快`
@@ -565,7 +567,7 @@ function drawPlan(c, n, m, p) {
     const kind = n.state.mem_kind ? `・${n.state.mem_kind}` : "";
     row("ram", (mm === "unified_split" ? "系統那一塊" : "系統記憶體") + kind, pools.ram?.total_gib, sp.ram,
       mm === "unified_split" ? (sp.ram ? "放不下 GPU 那塊的權重以頁快取暫存在這裡，這部分隨時可以丟；KV 與引擎本身丟不掉，已算進准入，跑的時候有看門狗盯著" : "平常只給引擎用，模型不放這裡")
-        : sp.ram ? (p?.cpu_moe ? `剩下的${p.cpu_moe}層專家放這裡，比較慢` : "放不下顯示卡的專家層放這裡，比較慢")
+        : sp.ram ? (onCpu ? "模型放在這裡，用CPU執行" : p?.cpu_moe ? `剩下的${p.cpu_moe}層專家放這裡，比較慢` : "放不下顯示卡的專家層放這裡，比較慢")
         : `剩下的保留給系統（至少留 ${fmt(pools.floors?.ram, 0)} GiB）`);
   }
   row("disk", "硬碟・按需讀取", null, sp.disk,

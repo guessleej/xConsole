@@ -130,12 +130,14 @@ def capacity(state):
         r = (pools.get("ram") or {}).get("total_gib") or 0
         # 底線之外再留一點給引擎與其他程式；小筆電留少一點（8 GB 的機器多扣 2.5 GB 就什麼都放不下），大機器照舊 2.5 GB
         fast = max(0.0, r - fl.get("ram", 8) - min(2.5, r * 0.05))
+        own = chip.get("cpu_preferred")
         out.update(fast=fast, slow=0.0, cpu_only=True,
                    bandwidth_gbs=chip.get("bandwidth_gbs") or chip.get("ram_bandwidth_gbs") or DEFAULT_RAM_BW,
                    bandwidth_src=chip.get("bandwidth_src") or ("管理者設定" if chip.get("ram_bandwidth_gbs") else "假設值"),
                    tiers=[{"kind": "ram", "label": "系統記憶體（CPU 執行）", "gib": round(fast, 1)},
                           {"kind": "floor", "label": "保留給系統", "gib": fl.get("ram", 8)}],
-                   note="這台沒有偵測到可用的 GPU：模型放系統記憶體、用 CPU 算，速度看記憶體頻寬。偵測錯了可以在這台的設定手動指定顯示卡")
+                   note=(f"{own['name']}：{own['why']}，模型放在系統記憶體" if own else
+                         "這台沒有偵測到可用的 GPU：模型放系統記憶體、用 CPU 算，速度看記憶體頻寬。偵測錯了可以在這台的設定手動指定顯示卡"))
     else:
         v = sum(c.get("total_gib") or 0 for c in pools.get("gpus") or [])
         r = (pools.get("ram") or {}).get("total_gib") or 0

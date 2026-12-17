@@ -150,6 +150,10 @@ for f in sorted(os.listdir(_ST)):
         closure += [f"{f}:{src.count(chr(10), 0, m.start()) + 1}" for m in re.finditer(r"\.on(input|change)\s*=\s*(async\s*)?\(\)\s*=>", src)]
 check("oninput／onchange 從事件拿值，不讀閉包裡的元素", not closure, f"{len(closure)} 處：{closure[:10]}")
 
+_PG = open(os.path.join(_ST, "pages.js"), encoding="utf-8").read()
+check("模型用CPU跑的機器：概覽、執行狀態與分層規劃都不列「0 GiB的顯示卡」", _PG.count("cpuOnlyPools(") == 3 and JS.count("!cpuOnlyPools(st.pools)") == 1,
+      (_PG.count("cpuOnlyPools("), JS.count("cpuOnlyPools(")))
+
 _NAME = re.compile("loc[ _-]?" + "model", re.I)
 _files = [f for f in subprocess.run(["git", "ls-files"], cwd=_ROOT, capture_output=True, text=True).stdout.splitlines()
           if os.path.isfile(os.path.join(_ROOT, f))]

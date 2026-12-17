@@ -1869,6 +1869,9 @@ function tierBar(cap, marker, diskFree) {
   return box;
 }
 
+// 沒有顯示卡、或顯示晶片不適合跑模型的機器：模型全在系統記憶體，不列「0 GiB的顯示卡」
+const cpuOnlyPools = (p) => p?.memory_model === "discrete" && !p.vram?.total_gib && !(p.gpus || []).some((g) => g.total_gib);
+
 // 這台的硬體卡：左邊「能跑多大」＋分層長條，右邊硬體摘要
 function hwCard(n, rec) {
   const st = n.state;
@@ -1916,10 +1919,11 @@ function hwCard(n, rec) {
   const link = (t, fn) => { const a = el("button", "linkbtn", t); a.onclick = fn; return a; };
   const g = p.unified || p.vram;
   // 沒偵測到顯示卡（或認不出型號）：給管理員「手動指定」，偵測錯的機器不必等改程式
-  const noGpu = cap.cpu_only || !ch.gpu;
+  const own = cap.cpu_only ? ch.cpu_preferred : null;       // 有顯示晶片但這台該用CPU跑（高通Adreno）
+  const noGpu = !own && (cap.cpu_only || !ch.gpu);
   const manual = noGpu && isAdmin() ? link("有顯示卡？手動指定", () => openMachineSettings(n.id)) : null;
-  row(p.memory_model === "discrete" ? "顯示卡" : "晶片", cap.cpu_only ? "沒有偵測到可用的顯示卡" : ch.gpu || "認不出型號",
-    cap.cpu_only ? "模型用CPU執行" : g ? memLine(p.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體", g, cap.cards) : "", manual);
+  row(p.memory_model === "discrete" ? "顯示卡" : "晶片", own ? own.name : cap.cpu_only ? "沒有偵測到可用的顯示卡" : ch.gpu || "認不出型號",
+    own ? own.why : cap.cpu_only ? "模型用CPU執行" : g ? memLine(p.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體", g, cap.cards) : "", manual);
   row("處理器", ch.cpu || "—", ch.cores ? `${ch.cores} 執行緒` : "");
   if (p.memory_model !== "unified_single") row("系統記憶體", `${fmt(p.ram.total_gib, 0)} GiB${st.mem_kind ? " " + st.mem_kind : ""}`, `可用${fmt(p.ram.free_gib, 1)} GiB`);
   row("記憶體頻寬", ch.bandwidth_gbs ? `${ch.bandwidth_gbs} GB/s` : "未知",
@@ -5602,7 +5606,7 @@ function nodeSummary(n) {
     const st = n.state;
     const p = st.pools.unified || st.pools.vram;
     const r = st.pools.ram;
-    c.appendChild(kvRow(st.pools.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體",
+    if (!cpuOnlyPools(st.pools)) c.appendChild(kvRow(st.pools.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體",
       `${fmt(p.used_gib)} / ${fmt(p.total_gib)} GiB`));
     if (st.pools.memory_model !== "unified_single") {
       const low = r.free_gib < r.floor_gib + 4;
@@ -5759,7 +5763,7 @@ function viewNode() {
   mh.appendChild(el("h2", null, "記憶體"));
   const nCards = (st.pools.gpus || []).length;
   mh.appendChild(el("span", "sub", st.pools.memory_model !== "discrete" ? (st.pools.model_note || "")
-    : nCards ? `${nCards} 張卡，顯示記憶體與系統記憶體各一塊` : "沒有偵測到 GPU，只算系統記憶體"));
+    : nCards ? `${nCards} 張卡，顯示記憶體與系統記憶體各一塊` : st.chip?.cpu_preferred ? "模型用CPU執行，只算系統記憶體" : "沒有偵測到 GPU，只算系統記憶體"));
   memCard.appendChild(mh);
   const cards = st.pools.gpus || [];
   if (st.pools.memory_model === "unified_single") {
@@ -8886,12 +8890,13 @@ async function openMachineSettings(nid) {
       body.appendChild(b);
     }
     body.appendChild(el("p", "small muted",
-      `這台：${det.gpus.length ? det.gpus.map((g) => `卡 ${g.id} ${g.name || ""}${g.vram_gib ? " " + g.vram_gib + " GiB" : ""}`).join("、") : "沒有偵測到 GPU"}；系統記憶體 ${det.ram_gib} GiB`));
+      `這台：${det.gpus.length ? det.gpus.map((g) => `卡 ${g.id} ${g.name || ""}${g.vram_gib ? " " + g.vram_gib + " GiB" : ""}`).join("、") : info.chip?.cpu_preferred?.name || "沒有偵測到 GPU"}；系統記憶體 ${det.ram_gib} GiB`));
     // 手動指定顯示卡：偵測不到（例：Windows 的內顯被當成沒有）或顯存讀錯時用
     const ovr = st.gpu_override;
     const fg = el("div", "form-row");
-    fGpuMode = selectInput([["auto", "自動偵測（建議）"], ["cpu", "不用 GPU，只用 CPU"], ["manual", "手動指定一張卡"]],
-      ovr === "cpu" ? "cpu" : ovr ? "manual" : "auto");
+    fGpuMode = selectInput([["auto", "自動偵測（建議）"], ["cpu", "不用 GPU，只用 CPU"],
+      ...(info.chip?.cpu_preferred ? [] : [["manual", "手動指定一張卡"]])],
+      ovr === "cpu" ? "cpu" : ovr && !info.chip?.cpu_preferred ? "manual" : "auto");
     fGpuName = textInput(ovr?.name || "", "例：AMD Radeon 880M");
     fGpuName.maxLength = 80;
     fGpuVendor = selectInput([["amd", "AMD"], ["intel", "Intel"], ["nvidia", "NVIDIA"], ["apple", "Apple"]], ovr?.vendor || "amd");
