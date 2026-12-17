@@ -10102,6 +10102,15 @@ def agent_path(folder, rel):
     return base, inside(base, rel)
 
 
+def agent_dir(folder, rel):
+    """列檔與搜尋的起點。空白與「.」是資料夾本身：模型常用「.」表示目前位置，agent_path只收資料夾裡面的項目。"""
+    parts = str(rel or "").strip().replace("\\", "/").split("/")
+    if all(p in ("", ".") for p in parts) and (parts[0] or len(parts) == 1):
+        base = agent_folder(folder)
+        return base, base
+    return agent_path(folder, rel)
+
+
 def agent_folders():
     if not agent_enabled():
         return _agent_off()
@@ -10146,8 +10155,7 @@ def agent_list(folder, rel=""):
     if not agent_enabled():
         return _agent_off()
     try:
-        base = agent_folder(folder)
-        top = agent_path(folder, rel)[1] if rel else base
+        base, top = agent_dir(folder, rel)
     except FileNotFoundError as ex:
         return 404, {"error": str(ex)}
     except ValueError as ex:
@@ -10470,8 +10478,7 @@ def agent_search(folder, pattern, rel="", ext="", case=False):
         return needle in (text if case else text.casefold())
     exts = {e.strip().lower().lstrip(".") for e in str(ext or "").split(",") if e.strip()}
     try:
-        base = agent_folder(folder)
-        top = agent_path(folder, rel)[1] if str(rel or "").strip() not in ("", ".", "./") else base
+        base, top = agent_dir(folder, rel)
     except FileNotFoundError as ex:
         return 404, {"error": str(ex)}
     except ValueError as ex:

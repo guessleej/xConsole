@@ -81,6 +81,12 @@ def main():
         code_w, _ = A.agent_write("網站專案", bad, "x")
         case(f"路徑跳脫「{bad[:24]}」：讀寫都擋（400）", code_r == 400 and code_w == 400, (code_r, code_w))
     case("讀不存在的資料夾 → 404", A.agent_read("沒有這個", "a.txt")[0] == 404)
+    whole = [r["path"] for r in A.agent_list("網站專案")[1]["files"]]
+    for same in (".", "./", " . ", "./.", ".\\"):
+        code, out = A.agent_list("網站專案", same)
+        case(f"列檔案：「{same}」就是整個資料夾", whole and code == 200 and [r["path"] for r in out["files"]] == whole, out)
+    for bad in ("/", "..", "./..", "/."):
+        case(f"列檔案：「{bad}」照樣擋（400）", A.agent_list("網站專案", bad)[0] == 400)
     if not WIN:
         os.symlink(outfile, os.path.join(proj, "link.txt"))
         os.symlink(outside, os.path.join(proj, "linkdir"))

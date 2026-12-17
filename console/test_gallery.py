@@ -276,6 +276,11 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   assert("下拉：能畫也能改圖／只能改圖／只能畫圖", lab[0] === "M（能畫也能改圖・來源未標示）" && lab[1] === "M（只能改圖・來源未標示）" && lab[2] === "M（只能畫圖・來源未標示）", lab);
   assert("  影片模型照舊標影片、中國來源照舊標", sdModelLabel({ title: "W", kind: "video", cn_origin: true }) === "W（影片・中國來源）");
   // 每個模型都標國家與廠商，不是只標中國
+  const us = [originText({ model: "Merged", unit: "xc-slot1-llama.service" }), originText({ unit: "llama-server.service" }),
+    originText({ model: "Meta-Llama-4-Scout", unit: "xc-slot1-llama.service" }), originText({ unit: "llama3-8b.service" }),
+    originText({ unit: "nemotron.service" }), originText({ model: "Merged", unit: "qwen38.service", cn_origin: true })];
+  assert("  欄位的服務名稱帶著引擎名llama，不會把來源不明的模型標成Meta",
+    JSON.stringify(us) === JSON.stringify(["來源未標示", "來源未標示", "美國・Meta", "美國・Meta", "美國・NVIDIA", "中國來源"]), us);
   const og = [originText({ vendor: "Google", title: "Gemma 4" }), originText({ name: "Gemma-4-31B-xVITA-zhTW-Q6_K" }),
     originText({ vendor: "Black Forest Labs", title: "FLUX.2 klein", cn_origin: true }), originText({ vendor: "SulphurAI", cn_origin: true }),
     originText({ name: "swan-lake-v2" }), originText({ title: "Stable Diffusion 1.5 Q8_0" }), originText({ vendor: "阿里通義萬相", cn_origin: true })];

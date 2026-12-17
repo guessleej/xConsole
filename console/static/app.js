@@ -63,7 +63,9 @@ const ORIGINS = [
 
 function originOf(m) {
   const find = (t) => ORIGINS.find(([rx]) => rx.test(t || ""));
-  const names = [m.repo, m.title, m.name, m.model, m.unit, m.default_model, m.id].filter((x) => typeof x === "string").join(" ");
+  // 服務名稱帶著引擎名（xc-slot1-llama.service），只在沒有模型名稱時才拿來猜，而且llama後面要接版本才算模型
+  const unit = m.model || typeof m.unit !== "string" ? "" : m.unit.replace(/llama(?![-_ ]?\d)/gi, "");
+  const names = [m.repo, m.title, m.name, m.model, unit, m.default_model, m.id].filter((x) => typeof x === "string").join(" ");
   const hit = find(m.vendor) || find(names);
   const country = hit ? hit[1] : m.cn_origin && !m.vendor ? "中國" : "";      // 有廠商名但查不到國家：不推定是中國公司
   return { country, vendor: m.vendor || (hit ? hit[2] : ""), mixed: !!m.cn_origin && country !== "中國" };
