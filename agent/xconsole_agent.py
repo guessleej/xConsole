@@ -737,7 +737,7 @@ def gpu_why(g, os_name=None, smi=None):
     if os_name == "darwin":
         return "這版macOS沒有回報GPU使用率"
     if os_name == "windows" and "nvidia" not in name:
-        return "Windows上的AMD／Intel顯示卡沒有提供使用率（顯示記憶體用量照常讀得到）"
+        return "Windows上的AMD／Intel／高通顯示卡沒有提供使用率（顯示記憶體用量照常讀得到）"
     if os_name == "linux" and "amd" in name:
         return ("讀gpu_busy_percent的權限不足" if smi == "denied"
                 else "驅動沒有提供gpu_busy_percent（較舊的核心或驅動）")
@@ -939,12 +939,25 @@ def platform_machine():
     return platform.machine().lower()
 
 
+QUALCOMM_GPU_RX = re.compile(r"Qualcomm|Adreno", re.IGNORECASE)
 GPU_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
 
 
+def _reg_gpu_memory(winreg, key):
+    """登錄檔裡這張卡的專用記憶體（位元組）；兩個欄位都沒有（共用系統記憶體的內顯）回 0。"""
+    for name in ("HardwareInformation.qwMemorySize", "HardwareInformation.MemorySize"):
+        try:
+            raw = winreg.QueryValueEx(key, name)[0]
+        except OSError:
+            continue
+        return int.from_bytes(raw, "little") if isinstance(raw, bytes) else int(raw)
+    return 0
+
+
 def probe_win_adapters():
-    """Windows 的 AMD／Intel 顯示卡（NVIDIA 交給 nvidia-smi）：名稱與專用記憶體讀登錄檔，
-    已用量讀效能計數器 GPU Adapter Memory（typeperf，Windows 內建）。AI 395 在 BIOS 切給 GPU 的那塊就是專用記憶體。"""
+    """Windows 的 AMD／Intel／高通顯示卡（NVIDIA 交給 nvidia-smi）：名稱與專用記憶體讀登錄檔，
+    已用量讀效能計數器 GPU Adapter Memory（typeperf，Windows 內建）。AI 395 在 BIOS 切給 GPU 的那塊就是專用記憶體。
+    高通 Adreno 沒有專用記憶體（登錄檔不帶或寫 0，整塊用系統記憶體），所以不要求讀得到容量。"""
     if OS != "windows":
         return None
     import winreg
@@ -961,16 +974,16 @@ def probe_win_adapters():
                 try:
                     with winreg.OpenKey(cls, sub) as k:
                         name = str(winreg.QueryValueEx(k, "DriverDesc")[0])
-                        try:
-                            mem = int(winreg.QueryValueEx(k, "HardwareInformation.qwMemorySize")[0])
-                        except OSError:
-                            raw = winreg.QueryValueEx(k, "HardwareInformation.MemorySize")[0]
-                            mem = int.from_bytes(raw, "little") if isinstance(raw, bytes) else int(raw)
+                        mem = _reg_gpu_memory(winreg, k)
                 except OSError:
                     continue
-                if re.search(r"AMD|Radeon|Intel|Arc", name, re.I) and mem:
-                    cards.append({"id": str(len(cards)), "name": name, "temp": None, "power": None, "use": None,
-                                  "vram_total": mem, "vram_used": 0})
+                qualcomm = bool(QUALCOMM_GPU_RX.search(name))
+                if qualcomm or (re.search(r"AMD|Radeon|Intel|Arc", name, re.I) and mem):
+                    card = {"id": str(len(cards)), "name": name, "temp": None, "power": None, "use": None,
+                            "vram_total": mem, "vram_used": 0}
+                    if qualcomm:
+                        card["vendor"] = "qualcomm"
+                    cards.append(card)
     except OSError:
         return None
     if cards:
@@ -4288,7 +4301,8 @@ def engine_warnings(reg=None):
     val = []
     if exe:
         nv = [g["name"] for g in probe_nvidia() or []]
-        other = bool(not nv and (probe_amd_sysfs() or probe_intel_sysfs() or probe_win_adapters()))
+        vulkan_cards = [g for g in probe_win_adapters() or [] if g.get("vendor") != "qualcomm"]
+        other = bool(not nv and (probe_amd_sysfs() or probe_intel_sysfs() or vulkan_cards))
         val = engine_gpu_warn(nv, other, llama_backend(exe), engine_cuda_version(exe),
                               nvidia_driver_major() if nv else None, key[2])
     _ENGINE_WARN.update(at=time.time(), key=key, val=val)
@@ -7056,7 +7070,10 @@ def prebuilt_chain(kind="llama"):
             cuda = [(f"win-cuda-{cu}.x-{a}", extra[f"win-cuda-{cu}.x-{a}"], f"NVIDIA 顯示卡，用 CUDA {cu}（驅動 {drv or '未知'}）")
                     for cu in majors]
         return cuda + [(vulkan[0], None, "NVIDIA 顯示卡，用 Vulkan 加速"), cpu]
-    if probe_win_adapters():
+    cards = probe_win_adapters()
+    if cards and all(g.get("vendor") == "qualcomm" for g in cards):
+        return [(cpu[0], None, "高通 Adreno 的 Vulkan 版在 llama.cpp 上讀提示極慢、生成也比 CPU 慢（Snapdragon X Elite 實測），先只用 CPU")]
+    if cards:
         return [(vulkan[0], None, "AMD／Intel 顯示卡，用 Vulkan 加速"), cpu]
     return [(cpu[0], None, "沒有偵測到 GPU，只用 CPU")]
 
@@ -8385,8 +8402,8 @@ def suggest_memory_model(gpus=None):
         return "unified_single", "nvidia-smi 回報不出顯存總量（DGX Spark 這類統一記憶體機就是這樣）"
     if gpus and all(g.get("vendor") == "intel" and not g.get("vram_total") for g in gpus):
         return "unified_single", "Intel 內建顯示晶片：跟系統共用同一塊記憶體"
-    if OS == "windows" and not nvidia and gpus and (_apu_like() or all(g.get("vendor") == "intel" for g in gpus)):
-        return "unified_single", ("Windows 上的內建顯示晶片（AMD APU／Intel）：除了 BIOS 切的專用記憶體，Windows 還會讓 GPU 借用"
+    if OS == "windows" and not nvidia and gpus and (_apu_like() or all(g.get("vendor") in ("intel", "qualcomm") for g in gpus)):
+        return "unified_single", ("Windows 上的內建顯示晶片（AMD APU／Intel／高通 Adreno）：除了 BIOS 切的專用記憶體，Windows 還會讓 GPU 借用"
                                   "最多一半的系統記憶體（共用 GPU 記憶體），所以當成一個池算，走 Vulkan 版引擎")
     if not nvidia and gpus and _apu_like():
         return "unified_split", "AMD APU（例 Ryzen AI 395）：BIOS 切一塊給 GPU，系統只剩另一塊，兩塊都要盯"
