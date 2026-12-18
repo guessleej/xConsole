@@ -82,6 +82,10 @@ def main():
     case("系統記憶體總量讀得到", m["total"] > 1 << 30, round(m["total"] / A.GIB, 1))
     case("可用量不超過總量、不是 0", 0 < m["avail"] <= m["total"], round(m["avail"] / A.GIB, 1))
     case("處理器型號讀得到", bool(A.cpu_name()), A.cpu_name())
+    core = "processor\t: {}\nCPU implementer\t: {}\nCPU part\t: {}\n\n"
+    case("Thor 的核心代碼認得出型號", A.arm_names(core.format(0, "0x41", "0xd83") * 2) == "Neoverse-V3AE")
+    case("DGX Spark 大小核都列", A.arm_names(core.format(0, "0x41", "0xd85") + core.format(1, "0x41", "0xd87")) == "Cortex-X925、Cortex-A725")
+    case("不認得的核心留給 lscpu", A.arm_names(core.format(0, "0x41", "0xd0b")) == "")
     load, up = A.load_and_uptime()
     case("開機時間讀得到", up and up > 0, up and round(up))
     st = A.storage_choices()

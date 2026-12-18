@@ -541,6 +541,18 @@ def mem_stats():
     return {"total": ms.tp, "avail": ms.ap, "swap_total": max(0, ms.tf - ms.tp), "swap_free": max(0, ms.af - ms.ap)}
 
 
+# Ubuntu 24.04 內建的 lscpu 還不認得的 Arm 核心（Jetson Thor、DGX Spark），型號名稱會回「-」
+ARM_PARTS = {"0xd83": "Neoverse-V3AE", "0xd85": "Cortex-X925", "0xd87": "Cortex-A725"}
+
+
+def arm_names(cpuinfo):
+    """從 /proc/cpuinfo 的核心代碼查型號名稱；大小核都列。只認 Arm 自家設計（implementer 0x41）的核心。"""
+    if not re.search(r"^CPU implementer\s*:\s*0x41\s*$", cpuinfo, re.M):
+        return ""
+    parts = dict.fromkeys(re.findall(r"^CPU part\s*:\s*(0x[0-9a-f]+)", cpuinfo, re.M))
+    return "、".join(ARM_PARTS[p] for p in parts if p in ARM_PARTS)
+
+
 @functools.lru_cache(maxsize=1)
 def cpu_name():
     if OS == "darwin":
@@ -552,8 +564,8 @@ def cpu_name():
                 return str(winreg.QueryValueEx(k, "ProcessorNameString")[0]).strip()
         except OSError:
             return ""
-    name = next((ln.split(":", 1)[1].strip() for ln in (load_text("/proc/cpuinfo") or "").splitlines()
-                 if ln.startswith("model name")), "")
+    info = load_text("/proc/cpuinfo") or ""
+    name = next((ln.split(":", 1)[1].strip() for ln in info.splitlines() if ln.startswith("model name")), "") or arm_names(info)
     if name or not shutil.which("lscpu"):
         return name
     # Arm 的 /proc/cpuinfo 只有 CPU part 代碼，型號名稱（例 Neoverse-V3AE）要問 lscpu；大小核各一行就都列出來
