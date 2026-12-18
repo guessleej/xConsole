@@ -4874,7 +4874,7 @@ function showGatewayKey(key, url, name) {
   d.appendChild(copyRow("網址（Base URL）", url));
   d.appendChild(copyRow("金鑰", key));
   d.appendChild(el("p", "small muted", "在這個分頁重新整理之前，各格 API 串接頁的設定範例會直接帶入這把金鑰。"));
-  modal({ title: "新的金鑰", bodyNode: d });
+  keyModal("新的金鑰", d);
 }
 
 function gatewayUrlForm(d, done) {
@@ -5207,6 +5207,12 @@ async function viewApi() {
   pair2.appendChild(ec);
 }
 
+// 金鑰只顯示一次：誤點背景不能就關掉，要自己按「關閉」
+function keyModal(title, bodyNode) {
+  const ov = modal({ title, bodyNode, hasInput: true });
+  ov.querySelector(".actions .btn").textContent = "關閉";
+}
+
 // 剛開放給區網的模型，系統會自動配一把直連金鑰，只回傳這一次
 function showAutoKey(nodeId, slotId, r) {
   if (!r?.api_key) return;
@@ -5221,7 +5227,7 @@ function showNewKey(k, why) {
   const r = copyRow("金鑰", k);
   d.appendChild(r);
   d.appendChild(el("p", "small muted", "在這個分頁重新整理之前，下面的設定範例會直接帶入這把金鑰。"));
-  modal({ title: "新的 API 金鑰", bodyNode: d });
+  keyModal("新的 API 金鑰", d);
 }
 
 /* ---------------------------------------------------------------- 畫面 */
