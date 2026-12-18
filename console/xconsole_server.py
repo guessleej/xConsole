@@ -5081,7 +5081,7 @@ def import_legacy_keys(only=None, force=False):
                         STORE.audit("", "", "apikey.import", cur["id"], True, {"name": cur["name"], "slots": cur["slots"] + [sk]})
                         added.append(cur["id"])
                     continue
-                row = {"id": secrets.token_hex(4), "name": f"舊共用金鑰（{s.get('role') or s['id']}）"[:gateway.NAME_MAX],
+                row = {"id": secrets.token_hex(4), "name": f"直連金鑰（{s.get('role') or s['id']}）"[:gateway.NAME_MAX],
                        "owner": None, "prefix": str(k.get("prefix") or "")[:8], "hash": h, "slots": [sk],
                        "max_inflight": gateway.INFLIGHT_MAX, "created": time.time(), "created_by": "自動匯入", "expires": None,
                        "revoked": None, "revoked_by": None, "last_used": None, "last_ip": None, "source": "legacy"}
@@ -9657,7 +9657,13 @@ class Handler(BaseHTTPRequestHandler):
                          "allow_disk": body.get("allow_disk") is True, "disk_mode": out.get("disk_mode"),
                          "thinking": body.get("thinking"), "lan": body.get("lan"),
                          "fa": body.get("fa"), "kv": body.get("kv"), "spec": body.get("spec"),
+                         "auto_key": bool(out.get("api_key")),
                          "reverted": out.get("reverted"), "message": out.get("error")})
+            if out.get("api_key"):
+                GW_ROUTES.invalidate()
+                if not self.is_admin:            # 直連金鑰歸管理員管：維運換得了模型，但拿不到整格共用的金鑰
+                    out.pop("api_key")
+                    out.setdefault("warnings", []).append("這個模型已自動配一把直連金鑰，別台電腦要直連請找管理員")
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/slot/([\w.-]+)/crash/dismiss", path)
         if m:
@@ -9706,8 +9712,8 @@ class Handler(BaseHTTPRequestHandler):
                          "reverted": out.get("reverted"), "message": out.get("error")})
             if code == 200 and want.get("key") in ("new", "none"):
                 retire_legacy(m.group(1), m.group(2), old_hash, self.user)
-                if want["key"] == "new":
-                    threading.Thread(target=import_legacy_keys, kwargs={"only": (m.group(1), m.group(2))}, daemon=True).start()
+            if code == 200 and out.get("api_key"):
+                threading.Thread(target=import_legacy_keys, kwargs={"only": (m.group(1), m.group(2))}, daemon=True).start()
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/apiinfo/([\w.-]+)/gateway", path)
         if m:

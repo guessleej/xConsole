@@ -204,7 +204,7 @@ def main():
         # ---- 舊共用金鑰：自動匯入，原金鑰經加密入口照樣能用；清單只看得到前幾個字元
         st, lst = admin("GET", "/api/keys")
         leg = [i for i in lst["items"] if i["source"] == "legacy"]
-        check("舊共用金鑰自動匯入：名稱、只能用原本那一格", len(leg) == 1 and leg[0]["name"] == "舊共用金鑰（主腦）"
+        check("舊共用金鑰自動匯入：名稱、只能用原本那一格", len(leg) == 1 and leg[0]["name"] == "直連金鑰（主腦）"
               and leg[0]["slots"] == ["t1/brain"] and leg[0]["prefix"] == ENGINE_KEY[:7] and leg[0]["created_by"] == "自動匯入", leg)
         check("  清單不含完整的舊金鑰", ENGINE_KEY not in json.dumps(lst))
         st, d, _ = v1("POST", "chat/completions", chat, bearer(ENGINE_KEY))

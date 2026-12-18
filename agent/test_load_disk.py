@@ -312,6 +312,28 @@ def swap_tests():
         code, out = A.set_llama_model("s1", mid, 8192, allow_disk=True)
         raw = A.load_json(A.engine_file("s1", "-llama.json"), {})
         eq("下一次沒帶思考模式與區網：沿用上一次的設定", (code, raw.get("reasoning"), raw.get("host")), (200, "off", "127.0.0.1"))
+        case("只給這台自己用的欄位不配金鑰", "api_key" not in out and not os.path.exists(A.engine_file("s1", ".key")), out)
+        code, out = A.set_llama_model("s1", mid, 8192, allow_disk=True, lan=True)
+        key = out.get("api_key") or ""
+        argv = json.load(open(exe + ".argv.json"))
+        case("改成對區網開放：自動配一把金鑰並交給引擎", code == 200 and key.startswith("xc-") and len(key) > 40
+             and "--api-key-file" in argv and A.load_text(A.engine_file("s1", ".key")).strip() == key, (code, argv))
+        case("  金鑰不在啟動指令裡", key not in " ".join(argv))
+        code, out = A.set_llama_model("s1", mid, 8192, allow_disk=True)
+        case("  再換一次模型：金鑰沿用，也不再回傳",
+             code == 200 and "api_key" not in out and A.load_text(A.engine_file("s1", ".key")).strip() == key, (code, sorted(out)))
+        raw = A.load_json(A.engine_file("s1", "-llama.json"), {})
+        A.save_json(A.engine_file("s1", "-llama.json"), {**raw, "api_key_file": A.write_llama_key("s1", "")})
+        code, out = A.set_llama_model("s1", mid, 8192, allow_disk=True)
+        case("使用者自己關掉金鑰的開放欄位：換模型不會被硬加回去", code == 200 and "api_key" not in out, (code, sorted(out)))
+        r = A.registry()
+        r["slots"].append({"id": "s2", "role": "新欄位", "port": free_port()})
+        A.save_json(A.REGISTRY, r)
+        code, out = A.set_llama_model("s2", mid, 8192)
+        case("新欄位載不進去：不留下沒人知道的金鑰檔", code != 200 and "api_key" not in out
+             and not os.path.exists(A.engine_file("s2", ".key")), (code, out.get("error")))
+        eq("全新欄位：對外開放才配、只聽本機不配、已有金鑰不換",
+           (bool(A.lan_key("0.0.0.0", "")), A.lan_key("127.0.0.1", ""), A.lan_key("0.0.0.0", "k")), (True, None, None))
         code, out = A.set_llama_model("s1", mid, 8192, allow_disk=True, thinking="bad")
         eq("思考模式不是 auto／on／off → 400", code, 400)
 

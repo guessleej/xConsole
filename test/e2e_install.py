@@ -105,7 +105,8 @@ def main():
     c, r = call(f"/api/node/{nid}/slot/{sid}/model", {"engine": "llama", "model": lib["gguf"][0]["id"], "ctx": 4096}, timeout=1200)
     case("換上模型（llama.cpp 起來並通過健康檢查）", c == 200, r)
     if c == 200:
-        req = urllib.request.Request(f"http://127.0.0.1:{r['port']}/v1/chat/completions", headers={"Content-Type": "application/json"},
+        req = urllib.request.Request(f"http://127.0.0.1:{r['port']}/v1/chat/completions", headers={"Content-Type": "application/json",
+                                              **({"Authorization": "Bearer " + r["api_key"]} if r.get("api_key") else {})},
                                      data=json.dumps({"messages": [{"role": "user", "content": "Say hi."}], "max_tokens": 12}).encode())
         try:
             with local.open(req, timeout=120) as resp:

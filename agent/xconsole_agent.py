@@ -541,6 +541,18 @@ def mem_stats():
     return {"total": ms.tp, "avail": ms.ap, "swap_total": max(0, ms.tf - ms.tp), "swap_free": max(0, ms.af - ms.ap)}
 
 
+# Ubuntu 24.04 內建的 lscpu 還不認得的 Arm 核心（Jetson Thor、DGX Spark），型號名稱會回「-」
+ARM_PARTS = {"0xd83": "Neoverse-V3AE", "0xd85": "Cortex-X925", "0xd87": "Cortex-A725"}
+
+
+def arm_names(cpuinfo):
+    """從 /proc/cpuinfo 的核心代碼查型號名稱；大小核都列。只認 Arm 自家設計（implementer 0x41）的核心。"""
+    if not re.search(r"^CPU implementer\s*:\s*0x41\s*$", cpuinfo, re.M):
+        return ""
+    parts = dict.fromkeys(re.findall(r"^CPU part\s*:\s*(0x[0-9a-f]+)", cpuinfo, re.M))
+    return "、".join(ARM_PARTS[p] for p in parts if p in ARM_PARTS)
+
+
 @functools.lru_cache(maxsize=1)
 def cpu_name():
     if OS == "darwin":
@@ -552,8 +564,8 @@ def cpu_name():
                 return str(winreg.QueryValueEx(k, "ProcessorNameString")[0]).strip()
         except OSError:
             return ""
-    name = next((ln.split(":", 1)[1].strip() for ln in (load_text("/proc/cpuinfo") or "").splitlines()
-                 if ln.startswith("model name")), "")
+    info = load_text("/proc/cpuinfo") or ""
+    name = next((ln.split(":", 1)[1].strip() for ln in info.splitlines() if ln.startswith("model name")), "") or arm_names(info)
     if name or not shutil.which("lscpu"):
         return name
     # Arm 的 /proc/cpuinfo 只有 CPU part 代碼，型號名稱（例 Neoverse-V3AE）要問 lscpu；大小核各一行就都列出來
@@ -3180,9 +3192,13 @@ def api_settings(slot_id, body, force=False):
                 if key:
                     want["api_key"] = None
             elif k == "new":
-                want["api_key"] = "xc-" + secrets.token_urlsafe(32)
+                want["api_key"] = new_api_key()
             else:
                 errors.append("金鑰的選項不對")
+        if "lan" in want and k in (None, "keep"):
+            auto = lan_key(want["lan"], key, raw.get("host") or "0.0.0.0")
+            if auto:
+                want["api_key"] = auto
     elif any(x in body for x in ("model_name", "max_context", "max_tokens", "key")):
         errors.append("這個欄位的服務不是由 xConsole 管理設定檔，只能改對外網址")
     if errors:
@@ -4388,6 +4404,16 @@ def llama_key(raw):
         return ""
 
 
+def new_api_key():
+    return "xc-" + secrets.token_urlsafe(32)
+
+
+def lan_key(host, key, prev_host=None):
+    """剛開放給區網的欄位沒有金鑰就配一把，不然同網段任何人都能直接用。回新金鑰，或 None（不必配）。
+    prev_host：欄位原本的監聽位址；全新的欄位給 None。原本就對區網開放又沒金鑰的不動：是使用者選的，硬加會讓已串接的工具斷線。"""
+    return new_api_key() if host != "127.0.0.1" and not key and prev_host in (None, "127.0.0.1") else None
+
+
 def write_llama_key(slot_id, key):
     p = engine_file(slot_id, ".key")
     if not key:
@@ -5162,6 +5188,8 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         host = "127.0.0.1"
     else:
         host = prev_raw.get("host") or ("127.0.0.1" if DESKTOP_AGENT else "0.0.0.0")
+    auto_key = lan_key(host, carry_key, (prev_raw.get("host") or "0.0.0.0") if prev_raw else None)
+    carry_key = auto_key or carry_key
     alias = slot.get("api_model_name") or _slug(f"{m['name']}-{m['quant']}" if m.get("quant") else m["name"])
     os.makedirs(ENGINE_DIR, mode=0o700, exist_ok=True)
     cfg_path = engine_file(slot_id, "-llama.json")
@@ -5232,8 +5260,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
                 sysctl(unit, "stop")
         if prev_llama_raw is not None:
             save_json(cfg_path, prev_llama_raw)
-        if prev_key is not None:
-            write_llama_key(slot_id, prev_key.strip())
+        write_llama_key(slot_id, (prev_key or "").strip())
         put(old)
         back_ok = True
         if old_unit:
@@ -5373,6 +5400,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
                  "disk_mode": lay["mode"] == "disk", "ngl": lay["ngl"], "split": lay["split"],
                  "thinking": thinking, "lan": host != "127.0.0.1", "ctx_auto": auto_ctx,
                  "fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level, "actual": actual,
+                 **({"api_key": auto_key} if auto_key else {}),       # 只在這一次回傳，之後任何 API 都不再回
                  "warnings": (verdict.get("warnings") or []) + notes}
 
 
@@ -7994,6 +8022,8 @@ def _strata_run(st, src_override=None):
         st.update(state="done", phase="完成", slot=out["slot"], model=out.get("model"),
                   api_model_name=out.get("api_model_name"), port=out.get("port"))
         note(f"完成：欄位 {out['slot']} 已改用 Strata（{out.get('model')}）")
+        if out.get("auto_key"):
+            note("已自動配一把直連金鑰，別台電腦要帶金鑰才連得進來；要用時到「API串接」頁重新產生一把")
     except Exception as ex:  # noqa: BLE001
         st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:600])
         note(f"沒有完成：{ex}" if isinstance(ex, RuntimeError) else traceback.format_exc())
@@ -8029,9 +8059,10 @@ def strata_managed_cfg(base, slot, sid, context, reg):
     if not port:
         raise RuntimeError("找不到可用的埠")
     host = prev.get("host") or ("127.0.0.1" if DESKTOP_AGENT else "0.0.0.0")
+    key = key.strip() or lan_key(host, "", (prev.get("host") or "0.0.0.0") if prev else None) or ""
     cfg.update(port=int(port), host=host, log=engine_file(sid, "-strata-engine.log"))
-    if key.strip():
-        cfg["api_key"] = key.strip()
+    if key:
+        cfg["api_key"] = key
     else:
         cfg.pop("api_key", None)
     if prev.get("max_tokens"):
@@ -8119,7 +8150,8 @@ def strata_attach(st, run_config):
             if old.get("kind") != "strata":
                 undo()
             return code, out
-    return 200, {"slot": sid, "model": out.get("model"), "api_model_name": out.get("api_model_name"), "port": mc["port"]}
+    return 200, {"slot": sid, "model": out.get("model"), "api_model_name": out.get("api_model_name"), "port": mc["port"],
+                 "auto_key": bool(mc.get("api_key")) and old.get("kind") not in ("llama", "strata")}
 
 
 # ---- 手動匯入安裝包：不能連外的機器，把官方的壓縮檔（或自己編好的）從瀏覽器送上來裝

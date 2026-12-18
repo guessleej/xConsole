@@ -195,8 +195,10 @@ case("服務帶著每個請求一行的開關起來", started.get("lines"), "1")
 case("Linux 服務帶 MALLOC_ARENA_MAX=2", started.get("arena"), "2" if A.OS == "linux" else None)
 case("裝在 Strata 安裝位置底下，不是別的路徑", os.path.realpath(os.path.dirname(os.path.dirname(sl["config"]))), os.path.realpath(A.strata_src_dir(A.strata_root(), st["tag"])))
 A.counters()
-req = urllib.request.Request(f"http://127.0.0.1:{raw['port']}/v1/chat/completions", data=b"{}",
-                             headers={"Content-Type": "application/json"})
+url = f"http://127.0.0.1:{raw['port']}/v1/chat/completions"
+case("全新的開放欄位自動配金鑰：沒帶金鑰打不進去", (str(raw.get("api_key")).startswith("xc-"), A._http_json(url, body={}, timeout=10)[0]), (True, 401))
+case("  安裝狀態與記錄裡沒有金鑰", raw["api_key"] not in json.dumps(st, ensure_ascii=False) + open(st["log"], encoding="utf-8").read())
+req = urllib.request.Request(url, data=b"{}", headers={"Content-Type": "application/json", "Authorization": f"Bearer {raw['api_key']}"})
 with urllib.request.urlopen(req, timeout=10) as r:
     case("問得到", r.status, 200)
 time.sleep(1)
