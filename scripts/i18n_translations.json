@@ -46498,5 +46498,100 @@
 "en": "The model is kept here and runs on the CPU",
 "ja": "モデルはここに置き、CPU で実行します",
 "ko": "모델을 여기에 두고 CPU로 실행합니다"
+},
+"30天試用（裝好自動開始，不必輸入金鑰）": {
+"en": "30-day trial (starts automatically after install; no key needed)",
+"ja": "30日間の試用（インストール後に自動開始、キー不要）",
+"ko": "30일 체험(설치하면 자동 시작, 키 입력 불필요)"
+},
+"試用期間什麼都能用。": {
+"en": "Everything works during the trial.",
+"ja": "試用期間中はすべての機能を使えます。",
+"ko": "체험 기간에는 모든 기능을 쓸 수 있습니다."
+},
+"要正式金鑰請寫信到service@cloudinfo.com.tw，並附上上面的主控台識別碼；收到金鑰後貼在下面，按「套用金鑰」就好。": {
+"en": "For a full key, email service@cloudinfo.com.tw with the console ID above; when you receive it, paste it below and click \"Apply key\".",
+"ja": "正式キーは上のコンソールIDを添えてservice@cloudinfo.com.twへメールしてください。届いたキーを下に貼り付けて「キーを適用」を押せば完了です。",
+"ko": "정식 키는 위의 콘솔 ID를 적어 service@cloudinfo.com.tw로 메일을 보내 주세요. 받은 키를 아래에 붙여 넣고 「키 적용」을 누르면 됩니다."
+},
+"30天試用已到期": {
+"en": "The 30-day trial has ended",
+"ja": "30日間の試用が終了しました",
+"ko": "30일 체험이 끝났습니다"
+},
+"輸入正式金鑰就能繼續操作": {
+"en": "Enter a full key to keep working",
+"ja": "正式キーを入力すると引き続き操作できます",
+"ko": "정식 키를 입력하면 계속 사용할 수 있습니다"
+},
+"到期之後畫面與資料都還在，只是不能操作。輸入金鑰，馬上就能繼續用。": {
+"en": "After expiry your screens and data are still here, you just cannot make changes. Enter a key and you can continue right away.",
+"ja": "期限が切れても画面とデータはそのまま残り、操作だけができません。キーを入力すればすぐに再開できます。",
+"ko": "만료 후에도 화면과 데이터는 그대로 있고 조작만 할 수 없습니다. 키를 입력하면 바로 다시 쓸 수 있습니다."
+},
+"把云碩給你的金鑰整段貼到下面，按「套用金鑰」就好。": {
+"en": "Paste the whole key from xCloudinfo below and click \"Apply key\".",
+"ja": "xCloudinfoから届いたキーを丸ごと下に貼り付けて「キーを適用」を押してください。",
+"ko": "xCloudinfo에서 받은 키 전체를 아래에 붙여 넣고 「키 적용」을 누르세요."
+},
+"30天試用已在{0}到期：目前只能看，不能操作。請輸入云碩給你的正式金鑰": {
+"en": "The 30-day trial ended on {0}: view only, no changes. Please enter the full key from xCloudinfo",
+"ja": "30日間の試用は{0}に終了しました：現在は閲覧のみで操作できません。xCloudinfoの正式キーを入力してください",
+"ko": "30일 체험이 {0}에 끝났습니다: 지금은 보기만 가능하고 조작할 수 없습니다. xCloudinfo에서 받은 정식 키를 입력하세요"
+},
+"30天試用已在": {
+"en": "The 30-day trial ended on ",
+"ja": "30日間の試用の終了日：",
+"ko": "30일 체험 종료일: "
+},
+"到期：目前只能看，不能操作。請輸入云碩給你的正式金鑰": {
+"en": ": view only, no changes. Please enter the full key from xCloudinfo",
+"ja": "：現在は閲覧のみで操作できません。xCloudinfoの正式キーを入力してください",
+"ko": ": 지금은 보기만 가능하고 조작할 수 없습니다. xCloudinfo에서 받은 정식 키를 입력하세요"
+},
+"30天試用今天到期（{0}），之後要輸入正式金鑰才能操作": {
+"en": "The 30-day trial ends today ({0}); after that you need a full key to make changes",
+"ja": "30日間の試用は本日（{0}）で終了します。以降の操作には正式キーが必要です",
+"ko": "30일 체험이 오늘({0}) 끝납니다. 이후에는 정식 키가 있어야 조작할 수 있습니다"
+},
+"30天試用今天到期": {
+"en": "The 30-day trial ends today",
+"ja": "30日間の試用は本日で終了します",
+"ko": "30일 체험이 오늘 끝납니다"
+},
+"之後要輸入正式金鑰才能操作": {
+"en": "after that you need a full key to make changes",
+"ja": "以降の操作には正式キーが必要です",
+"ko": "이후에는 정식 키가 있어야 조작할 수 있습니다"
+},
+"這台已經在試用了：裝好就自動試用30天，不必再輸入試用金鑰；到期後請向云碩購買正式金鑰": {
+"en": "This console is already on trial: the 30-day trial starts automatically after install, so no trial key is needed. When it ends, please purchase a full key from xCloudinfo",
+"ja": "このコンソールはすでに試用中です：インストール後に30日間の試用が自動で始まるため、試用キーは不要です。終了後はxCloudinfoから正式キーをご購入ください",
+"ko": "이 콘솔은 이미 체험 중입니다: 설치하면 30일 체험이 자동으로 시작되므로 체험 키가 필요 없습니다. 끝나면 xCloudinfo에서 정식 키를 구매하세요"
+},
+"30天試用今天到期（": {
+"en": "The 30-day trial ends today (",
+"ja": "30日間の試用は本日（",
+"ko": "30일 체험이 오늘("
+},
+"），之後要輸入正式金鑰才能操作": {
+"en": "); after that you need a full key to make changes",
+"ja": "）で終了します。以降の操作には正式キーが必要です",
+"ko": ") 끝납니다. 이후에는 정식 키가 있어야 조작할 수 있습니다"
+},
+"30天試用還剩{0}天（到{1}），之後要輸入正式金鑰才能操作": {
+"en": "{0} days left in the 30-day trial (until {1}); after that you need a full key to make changes",
+"ja": "30日間の試用は残り{0}日（{1}まで）。以降の操作には正式キーが必要です",
+"ko": "30일 체험이 {0}일 남았습니다({1}까지). 이후에는 정식 키가 있어야 조작할 수 있습니다"
+},
+"30天試用還剩": {
+"en": "Days left in the 30-day trial: ",
+"ja": "30日間の試用の残り日数：",
+"ko": "30일 체험 남은 일수: "
+},
+"天（到": {
+"en": " (until ",
+"ja": "日（",
+"ko": " ("
 }
 }

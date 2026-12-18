@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """使用金鑰的關卡（真的起主控台打HTTP）：
-- 沒有金鑰：看得到（GET照常），寫入一律403並帶activation；改密碼、輸入金鑰、問題回報、更新照樣能用
+- 剛裝好：自動試用30天，什麼都能用
+- 試用到期又沒有金鑰：看得到（GET照常），寫入一律403並帶activation；改密碼、輸入金鑰、問題回報、更新照樣能用
 - 對外API（/v1）沒有金鑰也擋，回OpenAI格式的錯誤
 - 只有管理員能輸入金鑰；輸入錯的講原因並寫稽核；輸入對的立刻能操作
 - 到期：回到只能看；上傳大檔不讀本文直接關
@@ -40,8 +41,17 @@ def check(name, cond, detail=""):
 
 KEY = Ed25519PrivateKey.generate()
 PUB = KEY.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-x.ACTIVATION._keys = {"xcloudinfo-trial-2026-12": (PUB, ("trial-desktop", "trial-server"))}
+FORMAL = Ed25519PrivateKey.generate()
+FPUB = FORMAL.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
+x.ACTIVATION._keys = {"xcloudinfo-trial-2026-12": (PUB, ("trial-desktop", "trial-server")),
+                      "xcloudinfo-key-2026-12": (FPUB, activation.KINDS)}
 TODAY = activation.today()
+
+
+def formal(days=29):
+    return activation.make_token({"kind": "server", "to": "gate@cloudinfo.com.tw", "issued": TODAY.isoformat(),
+                                  "expires": (TODAY + datetime.timedelta(days=days)).isoformat(), "serial": "XCK-2026-GATE09",
+                                  "console_id": x.ACTIVATION.console_id}, "xcloudinfo-key-2026-12", FORMAL)
 
 
 def trial(days=29, serial="XCT-2026-GATE01", issued=TODAY):
@@ -90,19 +100,27 @@ try:
     check("沒有金鑰也能登入", a.req("POST", "/api/login", {"username": "admin", "password": PW})[0] == 200)
     st, me = a.req("GET", "/api/me")
     act = me.get("activation") or {}
-    check("/api/me帶金鑰狀態：還沒啟用、版本是伺服器版", st == 200 and act.get("active") is False and act.get("edition") == "server"
-          and "還沒輸入金鑰" in (act.get("message") or "") and act.get("console_id"), me)
-    check("沒有金鑰：GET照常", a.req("GET", "/api/fleet")[0] == 200 and a.req("GET", "/api/activation")[0] == 200)
+    check("剛裝好：自動試用30天、版本是伺服器版", st == 200 and act.get("active") is True and act.get("auto") is True
+          and act.get("days_left") == 30 and act.get("edition") == "server" and act.get("console_id"), me)
+    check("試用中可以寫入", a.req("POST", "/api/groups", {"name": "試用中"})[0] == 200)
+
+    # 試用到期：起算日往前推31天
+    x.ACTIVATION._write(dict(x.ACTIVATION._doc, auto_trial=(TODAY - datetime.timedelta(days=31)).isoformat()))
+    x.ACTIVATION._doc = x.ACTIVATION._read()
+    st, me = a.req("GET", "/api/me")
+    act = me.get("activation") or {}
+    check("/api/me帶金鑰狀態：試用到期、只能看", st == 200 and act.get("active") is False and "30天試用已在" in (act.get("message") or ""), me)
+    check("試用到期：GET照常", a.req("GET", "/api/fleet")[0] == 200 and a.req("GET", "/api/activation")[0] == 200)
     st, out = a.req("POST", "/api/groups", {"name": "教室一"})
-    check("沒有金鑰：寫入回403並標activation", st == 403 and out.get("activation") is True and "只能看" in out.get("error", ""), (st, out))
+    check("試用到期：寫入回403並標activation", st == 403 and out.get("activation") is True and "只能看" in out.get("error", ""), (st, out))
     st, out = a.req("POST", "/api/issues", {"text": "看不到模型", "urgent": False})
-    check("沒有金鑰：問題回報不擋", st != 403 or not out.get("activation"), (st, out))
+    check("試用到期：問題回報不擋", st != 403 or not out.get("activation"), (st, out))
     st, out = a.req("POST", "/api/node/n1/library/upload", headers={"Content-Type": "application/octet-stream",
                                                                        "X-XConsole-Upload": "1", "Content-Length": str(10 << 20)},
                     raw=b"\0" * (1 << 16))
-    check("沒有金鑰：上傳大檔不讀本文直接擋", st in (0, 403), (st, out))
+    check("試用到期：上傳大檔不讀本文直接擋", st in (0, 403), (st, out))
     st, out = a.req("POST", "/v1/chat/completions", {"model": "m", "messages": []}, headers={"Authorization": "Bearer xc-nope"})
-    check("沒有金鑰：對外API回OpenAI格式的403", st == 403 and (out.get("error") or {}).get("type") == "activation_required", (st, out))
+    check("試用到期：對外API回OpenAI格式的403", st == 403 and (out.get("error") or {}).get("type") == "activation_required", (st, out))
 
     # 輸入金鑰：錯的講原因、寫稽核
     st, out = a.req("POST", "/api/activation", {"key": ".".join(("XCK1", "abc", "def", "ghi"))})
@@ -115,7 +133,9 @@ try:
     check("輸入失敗寫進稽核", len(rows) == 2 and all(not r[0] for r in rows), rows)
 
     st, out = a.req("POST", "/api/activation", {"key": trial()})
-    check("管理員輸入試用金鑰：立刻啟用", st == 200 and out.get("active") and out.get("days_left") == 29 and out.get("trial"), (st, out))
+    check("自動試用過的不能再套試用金鑰", st == 400 and "已經在試用了" in out.get("error", ""), (st, out))
+    st, out = a.req("POST", "/api/activation", {"key": formal()})
+    check("管理員輸入正式金鑰：立刻啟用", st == 200 and out.get("active") and out.get("days_left") == 29 and not out.get("trial"), (st, out))
     st, out = a.req("POST", "/api/groups", {"name": "教室一"})
     check("啟用後可以寫入", st == 200, (st, out))
 
@@ -131,7 +151,7 @@ try:
     st, out = a.req("POST", "/v1/chat/completions", {"model": "m", "messages": []}, headers={"Authorization": "Bearer xc-nope"})
     check("啟用後對外API回到原本的金鑰檢查", st == 401, (st, out))
     st, out = a.req("POST", "/api/activation", {"key": trial(serial="XCT-2026-GATE02")})
-    check("同一台換另一把試用金鑰不收", st == 400 and "只能試用一次" in out.get("error", ""), (st, out))
+    check("有了正式金鑰也不收試用金鑰", st == 400 and "已經在試用了" in out.get("error", ""), (st, out))
     check("重開主控台照樣認得", activation.Activation(x.STATE_DIR, "server", x.ACTIVATION.console_id, x.ACTIVATION._keys).active())
 
     # 到期：主控台的日期往後推，回到只能看
@@ -139,7 +159,7 @@ try:
     activation.today = lambda: TODAY + datetime.timedelta(days=30)
     try:
         st, out = a.req("POST", "/api/groups", {"name": "教室二"})
-        check("到期後回到只能看", st == 403 and out.get("activation") and "購買正式金鑰" in out.get("error", ""), (st, out))
+        check("到期後回到只能看", st == 403 and out.get("activation") and "續約" in out.get("error", ""), (st, out))
         check("到期後改密碼不擋", a.req("POST", "/api/account/password", {"old": "x", "new": "y"})[1].get("activation") is None)
     finally:
         activation.today = real
