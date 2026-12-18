@@ -118,6 +118,19 @@ def main():
     st.user_insert({"username": "admin2", "role": "admin", "disabled": 1, "last_login": now})
     acc = report.build(st, cm, cfg, days=1, now=now)["people"]["accounts"]
     check("帳號數：總數、管理員、使用者、停用、還沒登入過", acc == {"total": 2, "admins": 1, "users": 1, "disabled": 1, "never_logged_in": 1}, acc)
+
+    # 取樣到一半才啟動的欄位：代理從記錄檔開頭數，第一筆出現時的量也要算；每台第一筆取樣仍只當起點
+    st2 = Store(os.path.join(d, "t2.db"))
+    rows = [("30", {}), ("30", {"new": {"requests": 2, "prompt": 150, "reused": 60, "generated": 80}}),
+            ("30", {"new": {"requests": 5, "prompt": 380, "reused": 180, "generated": 200}}),
+            ("31", {"old": {"requests": 100, "prompt": 9000, "reused": 0, "generated": 900}}),
+            ("31", {"old": {"requests": 103, "prompt": 9300, "reused": 0, "generated": 930}})]
+    for i, (nid, ctr2) in enumerate(rows):
+        st2.sample(nid, True, state(6.4, 116.0, 0.0, mm="unified_single"), ctr2)
+        st2.db.execute("UPDATE samples SET ts=? WHERE id=(SELECT MAX(id) FROM samples)", (now - 1800 + i * 300,))
+    got2 = report.build(st2, cm, {"nodes": [{"id": "30", "name": ".30", "host": "h"}, {"id": "31", "name": ".31", "host": "h"}]},
+                        days=1, now=now)["build_vs_buy"]["local"]["requests"]
+    check("剛啟動的欄位從零算（5 次），每台第一筆仍當起點（.31 只算 3 次）", got2 == 5 + 3, f"得到 {got2}，預期 8")
     for i in range(25):
         st.key_insert({**base, "id": f"bbbb{i:04d}", "name": f"課程{i}", "prefix": f"xck_{i:04d}", "hash": f"{i:064x}",
                        "source": "new", "last_used": now})
