@@ -247,7 +247,7 @@ def build(store, certs, cfg, days=30, now=None):
     recent_legacy = [k["name"] for k in names.values() if k.get("source") == "legacy" and gateway.state(k) == "active"
                      and (k.get("last_used") or 0) > now - 7 * 86400]
     if recent_legacy:
-        items.append({"level": "待改善", "what": f"近 7 天還有人用舊共用金鑰（{'、'.join(recent_legacy)[:80]}）",
+        items.append({"level": "待改善", "what": f"近 7 天還有人用整格共用的直連金鑰（{'、'.join(recent_legacy)[:80]}）",
                       "fix": "全校共用一把，外流只能一起換：在「API 串接」替每位老師發個別金鑰，確認沒人用了再撤銷"})
     if people["logins_failed"] >= 10:
         items.append({"level": "注意", "what": f"登入失敗 {people['logins_failed']} 次",

@@ -889,6 +889,7 @@ async function openSwap(node, s, pre) {
         S.busy.delete(node.id + "/" + s.id);
         await refresh();
         go(`api:${node.id}:${s.id}`);
+        showAutoKey(node.id, s.id, r);
         return;
       } catch (ex) {
         const v = ex.data?.admit;
@@ -1770,7 +1771,7 @@ async function openRunSettings(node, s) {
   cb.checked = lan;
   cb.onchange = (e) => { lan = e.target.checked; };
   lanBox.append(cb, document.createTextNode(" 讓區網裡的其他電腦（IDE、手機）連得到這個模型"));
-  body.append(lanBox, el("p", "small muted", "關掉就只有這台自己連得到（127.0.0.1）；主控台的網頁對話照樣能用。"));
+  body.append(lanBox, el("p", "small muted", "關掉就只有這台自己連得到（127.0.0.1）；主控台的網頁對話照樣能用。新開放時系統會自動配一把金鑰，別台電腦要帶金鑰才連得進來。"));
   const err = el("div");
   body.appendChild(err);
   formButton(ov, "套用並重新載入", "primary", async () => {
@@ -1781,10 +1782,12 @@ async function openRunSettings(node, s) {
     if (!Object.keys(want).length) { ov.remove(); return; }
     errNote(err, "");
     err.appendChild(el("p", "note", "重新載入模型中，大模型要幾分鐘…"));
+    let r;
     try {
-      await api(`/api/node/${node.id}/apiinfo/${s.id}/settings`, { method: "POST", body: want });
+      r = await api(`/api/node/${node.id}/apiinfo/${s.id}/settings`, { method: "POST", body: want });
     } catch (ex) { errNote(err, ex.message); return; }
     ov.remove();
+    showAutoKey(node.id, s.id, r);
     toast("已套用並重新載入", "ok");
     await refresh();
   });
@@ -4761,7 +4764,7 @@ function renderKeys(body, d, list, reload) {
     const tr = el("tr");
     const u = k.usage || {};
     const slots = k.slots === "*" ? "全部" : (k.slots || []).map(slotLabel).join("、");
-    const cells = [k.name, ...(own ? [k.owner || (k.source === "legacy" ? "升級時匯入" : "管理員發的")] : []), `${k.prefix}…`, slots,
+    const cells = [k.name, ...(own ? [k.owner || (k.source === "legacy" ? "直連金鑰" : "管理員發的")] : []), `${k.prefix}…`, slots,
       String(k.max_inflight), int(u.requests), `${int(u.prompt_tokens)}／${int(u.completion_tokens)}`,
       k.last_used ? new Date(k.last_used * 1000).toLocaleString(uiLocale(), { hour12: false }) : "還沒用過",
       KEY_STATE[k.state] + (k.expires && k.state === "active" ? `（${new Date(k.expires * 1000).toLocaleDateString(uiLocale())} 到期）` : "")];
@@ -4774,7 +4777,7 @@ function renderKeys(body, d, list, reload) {
       r.onclick = () => {
         const dd = el("div");
         dd.appendChild(el("p", "note warn", `撤銷「${k.name}」之後，用這把金鑰的工具會立刻連不上，不能復原；其他金鑰不受影響。`));
-        if (k.source === "legacy") dd.appendChild(el("p", "small muted", "這是升級時自動匯入的舊共用金鑰。撤銷前先確認最後使用時間：還有人在用，就先發新金鑰給他。"));
+        if (k.source === "legacy") dd.appendChild(el("p", "small muted", "這是模型的直連金鑰（大家共用一把），自動加進加密入口。撤銷前先確認最後使用時間：還有人在用，就先發新金鑰給他。"));
         modal({ title: "撤銷金鑰", bodyNode: dd, confirmText: "撤銷", danger: true, onConfirm: async () => {
           try {
             await api(`/api/keys/${k.id}/revoke`, { method: "POST", body: {} });
@@ -5204,8 +5207,16 @@ async function viewApi() {
   pair2.appendChild(ec);
 }
 
-function showNewKey(k) {
+// 剛開放給區網的模型，系統會自動配一把直連金鑰，只回傳這一次
+function showAutoKey(nodeId, slotId, r) {
+  if (!r?.api_key) return;
+  S.newKeys[nodeId + "/" + slotId] = r.api_key;
+  showNewKey(r.api_key, "別台電腦也連得到這個模型，所以系統自動配了一把金鑰，沒帶金鑰的會被擋下。只在這個網頁對話的話用不到它，直接關掉就好。");
+}
+
+function showNewKey(k, why) {
   const d = el("div");
+  if (why) d.appendChild(el("p", null, why));
   d.appendChild(el("p", "note warn", "這把金鑰只顯示這一次。關掉之後主控台與節點都不會再顯示它；忘了就重新產生。"));
   const r = copyRow("金鑰", k);
   d.appendChild(r);

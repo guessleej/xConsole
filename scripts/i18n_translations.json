@@ -46613,5 +46613,55 @@
 "en": "API integration: {0} {1}",
 "ja": "API 連携：{0} {1}",
 "ko": "API 연동: {0} {1}"
+},
+"關掉就只有這台自己連得到（127.0.0.1）；主控台的網頁對話照樣能用。新開放時系統會自動配一把金鑰，別台電腦要帶金鑰才連得進來。": {
+"en": "When off, only this machine can reach it (127.0.0.1); web chat in the console still works. When you open it for the first time, a key is created automatically and other computers need that key to connect.",
+"ja": "オフにするとこのマシンからだけ接続できます（127.0.0.1）。コンソールの Web チャットはそのまま使えます。新しく公開するとキーが自動で作られ、ほかのパソコンはそのキーがないと接続できません。",
+"ko": "끄면 이 컴퓨터에서만 연결할 수 있습니다(127.0.0.1). 콘솔의 웹 대화는 그대로 쓸 수 있습니다. 새로 개방하면 키가 자동으로 만들어지며, 다른 컴퓨터는 그 키가 있어야 연결됩니다."
+},
+"讓區網裡的其他電腦（IDE、手機）連得到這個模型，新開放時會自動配一把金鑰；關掉只有這台自己連得到": {
+"en": "Let other computers on the local network (IDEs, phones) reach this model; a key is created automatically when you first open it. When off, only this machine can reach it",
+"ja": "ローカルネットワーク内のほかの端末（IDE、スマートフォン）からこのモデルに接続できるようにします。新しく公開するとキーが自動で作られます。オフにするとこのマシンからだけ接続できます",
+"ko": "로컬 네트워크의 다른 기기(IDE, 휴대폰)가 이 모델에 연결할 수 있게 합니다. 새로 개방하면 키가 자동으로 만들어집니다. 끄면 이 컴퓨터에서만 연결됩니다"
+},
+"這是模型的直連金鑰（大家共用一把），自動加進加密入口。撤銷前先確認最後使用時間：還有人在用，就先發新金鑰給他。": {
+"en": "This is the model's direct-access key (one key shared by everyone), added to the encrypted gateway automatically. Check the last-used time before revoking: if someone still uses it, give them a new key first.",
+"ja": "これはモデルの直接接続のキー（全員で 1 つを共有）で、暗号化ゲートウェイに自動で追加されました。無効にする前に最終使用日時を確認し、まだ使っている人がいれば先に新しいキーを渡してください。",
+"ko": "모델의 직접 연결 키(모두가 하나를 함께 사용)이며 암호화 게이트웨이에 자동으로 추가되었습니다. 폐기하기 전에 마지막 사용 시간을 확인하고, 아직 쓰는 사람이 있으면 먼저 새 키를 발급하세요."
+},
+"別台電腦也連得到這個模型，所以系統自動配了一把金鑰，沒帶金鑰的會被擋下。只在這個網頁對話的話用不到它，直接關掉就好。": {
+"en": "Other computers can also reach this model, so a key was created automatically; requests without it are blocked. If you only chat on this page you don't need it and can just close this.",
+"ja": "ほかのパソコンからもこのモデルに接続できるため、キーを自動で作りました。キーのない接続は拒否されます。このページで対話するだけなら不要なので、そのまま閉じてかまいません。",
+"ko": "다른 컴퓨터에서도 이 모델에 연결할 수 있어 키를 자동으로 만들었습니다. 키가 없는 요청은 차단됩니다. 이 페이지에서 대화만 한다면 필요 없으니 그냥 닫으세요."
+},
+"這個模型已自動配一把直連金鑰，別台電腦要直連請找管理員": {
+"en": "A direct-access key was created for this model automatically; ask an administrator if another computer needs to connect directly",
+"ja": "このモデルには直接接続のキーが自動で作られました。ほかのパソコンから直接接続するときは管理者に連絡してください",
+"ko": "이 모델의 직접 연결 키가 자동으로 만들어졌습니다. 다른 컴퓨터에서 직접 연결하려면 관리자에게 문의하세요"
+},
+"直連金鑰（{0}）": {
+"en": "Direct-access key ({0})",
+"ja": "直接接続のキー（{0}）",
+"ko": "직접 연결 키({0})"
+},
+"直連金鑰（": {
+"en": "Direct-access key (",
+"ja": "直接接続のキー（",
+"ko": "직접 연결 키("
+},
+"近 7 天還有人用整格共用的直連金鑰": {
+"en": "Someone used a shared direct-access key in the last 7 days",
+"ja": "直近 7 日間に共有の直接接続キーを使った人がいます",
+"ko": "최근 7일 안에 공용 직접 연결 키를 쓴 사람이 있습니다"
+},
+"近 7 天還有人用整格共用的直連金鑰（": {
+"en": "Someone used a shared direct-access key in the last 7 days (",
+"ja": "直近 7 日間に共有の直接接続キーを使った人がいます（",
+"ko": "최근 7일 안에 공용 직접 연결 키를 쓴 사람이 있습니다("
+},
+"近 7 天還有人用整格共用的直連金鑰（{0}）": {
+"en": "Someone used a shared direct-access key in the last 7 days ({0})",
+"ja": "直近 7 日間に共有の直接接続キーを使った人がいます（{0}）",
+"ko": "최근 7일 안에 공용 직접 연결 키를 쓴 사람이 있습니다({0})"
 }
 }

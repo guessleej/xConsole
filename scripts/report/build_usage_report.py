@@ -473,7 +473,7 @@ def build_docx(r, figs, out, org, preparer, toc_pages=None):
         nv = G["not_via_gateway"]
         body(doc, f"老師在 IDE 裡經加密入口（主控台的 https 網址）送進來的請求有 {n(G['total']['requests'])} 個，"
                   f"每把金鑰各自記帳，見表 3-2；沒經過加密入口的有 {n(nv['requests'])} 個，包含網頁對話與直連 8080 的工具。"
-                  + (f"目前仍有效的舊共用金鑰：{'、'.join(G['legacy_active'])}。共用金鑰外流時只能全部一起換，"
+                  + (f"目前仍有效的共用直連金鑰：{'、'.join(G['legacy_active'])}。共用金鑰外流時只能全部一起換，"
                      "建議替每位老師或每門課發個別金鑰後撤銷。" if G.get("legacy_active") else "")
                   + G.get("assumption", ""))
         # 名稱可以重複、也可以改，金鑰開頭才分得出是哪一把；超過 30 把時其餘合成一列，總數照樣對得上

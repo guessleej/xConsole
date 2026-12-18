@@ -1089,6 +1089,7 @@ async function viewChat() {
         const r = await api(`/api/node/${n.id}/slot/${s.id}/model`, { method: "POST", body });
         toast(`已載入${r.model || m.name}`, "ok");
         (r.warnings || []).forEach((w) => toast(w, "warn"));
+        showAutoKey(n.id, s.id, r);
         cur.target = `slot:${n.id}:${s.id}`;
         if (cur.id) saveChat(cur);
       } catch (ex) {

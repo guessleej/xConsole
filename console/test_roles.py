@@ -253,6 +253,14 @@ def _roles_and_scope(admin):
     check("  範圍內的查得到", op.req("GET", "/api/node/n1/state")[0] == 200)
     check("  維運在範圍內換模型、啟動：可以", op.req("POST", "/api/node/n1/slot/s/start", {})[0] == 200
           and op.req("POST", "/api/node/n1/slot/s/model", {"model": "m"})[0] == 200)
+    keep_call = x.call_node
+    x.call_node = lambda nid, path, method="GET", body=None, timeout=40: (200, {"ok": True, "model": "m", "api_key": "xc-auto"})
+    st, o = op.req("POST", "/api/node/n1/slot/s/model", {"model": "m"})
+    check("  自動配的直連金鑰不給維運，只提醒找管理員",
+          st == 200 and "xc-auto" not in json.dumps(o) and any("管理員" in w for w in o.get("warnings") or []), o)
+    check("  管理員換模型拿得到這一次", admin.req("POST", "/api/node/n1/slot/s/model", {"model": "m"})[1].get("api_key") == "xc-auto")
+    check("  操作紀錄裡沒有金鑰", "xc-auto" not in json.dumps(x.STORE.audit_list(50), ensure_ascii=False, default=str))
+    x.call_node = keep_call
     check("  範圍外的不能動 → 404", op.req("POST", "/api/node/n2/slot/s/start", {})[0] == 404)
     st, o = op.req("POST", "/api/node/n2/chat/s", {"messages": []})
     check("  範圍外的機器也不能對話（使用者功能一樣套範圍）", st == 404 and o.get("error") == "沒有這台機器", (st, o))

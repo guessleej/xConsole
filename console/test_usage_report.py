@@ -156,7 +156,7 @@ def main():
     check("健康：列出低於底線", "低於底線" in whats)
     check("健康：列出強制略過准入", "強制略過" in whats)
     check("健康：列出卡在啟動中的服務", "啟動中" in whats)
-    check("健康：近 7 天還有人用舊共用金鑰", "舊共用金鑰" in whats)
+    check("健康：近 7 天還有人用舊共用金鑰", "共用的直連金鑰" in whats)
     check("健康：沒信任的代理列為緊急", any(x["level"] == "緊急" and "尚未信任" in x["what"] for x in r["health"]["items"]))
 
     # ---- 稽核不落地機密

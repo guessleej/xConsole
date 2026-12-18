@@ -96,6 +96,7 @@ def main():
         st, d = ag("POST", f"/slot/{SLOT}/model", {"engine": "llama", "model": m.get("id"), "ctx": 4096})
         check("放入空欄位：真的 llama-server 起得來，用新名稱打得通", st == 200, d)
         p = d.get("port")
+        check("新欄位對區網開放時自動配金鑰", (d.get("api_key") or "").startswith("xc-"), d.get("lan"))
         st, d2 = ag("POST", f"/apiinfo/{SLOT}/settings", {"key": "new", "model_name": "smoke-model"})
         check("開金鑰並改名稱：llama-server 吃得到 --api-key-file 與 --alias", st == 200 and d2.get("api_key"), d2)
         st, t = ag("POST", f"/apiinfo/{SLOT}/test")

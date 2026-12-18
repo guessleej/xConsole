@@ -640,7 +640,7 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
   if (isLlama) {
     toggle("思考模式", "先想再答，難題答得比較好但比較慢（只對會思考的模型有用）", st.thinking === "on",
       (v) => { st.thinking = v ? "on" : (st.base && st.base.thinking !== "on" ? st.base.thinking : "auto"); st.touched.thinking = true; });
-    toggle("區網存取", "讓區網裡的其他電腦（IDE、手機）連得到這個模型；關掉只有這台自己連得到", st.lan,
+    toggle("區網存取", "讓區網裡的其他電腦（IDE、手機）連得到這個模型，新開放時會自動配一把金鑰；關掉只有這台自己連得到", st.lan,
       (v) => { st.lan = v; st.touched.lan = true; });
     c.appendChild(perfBox(n, m, st, running, toggle, redraw));
   }
@@ -914,6 +914,7 @@ async function startModel(n, m, slot, st, btn, err, prog, statusHolder, force = 
     pc.update({ state: "ready", stage: "done", pct: 100 });
     toast(`已啟動 ${r.model}` + (r.ctx_auto ? `（記憶體不太夠，上下文自動縮到 ${r.ctx_auto / 1024}K）` : ""), "ok");
     (r.warnings || []).forEach((w) => toast(w, "warn"));
+    showAutoKey(n.id, s.id, r);
   } catch (ex) {
     done = true;
     pc.el.remove();
