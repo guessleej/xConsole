@@ -1,4 +1,4 @@
-"""使用金鑰：驗簽、種類、到期、綁主控台、試用只能一次、CI測試金鑰只在設了環境變數時才認。
+"""使用金鑰：裝好自動試用30天、驗簽、種類、到期、綁主控台、試用只能一次、CI測試金鑰只在設了環境變數時才認。
 跑法：python3 console/test_activation.py"""
 import datetime
 import os
@@ -30,7 +30,25 @@ def tok(kind="trial-desktop", kid="t", key=TRIAL, days=29, cid=None, serial="XCT
 
 
 def act(edition="desktop"):
-    return a.Activation(tempfile.mkdtemp(), edition, CID, KEYS)
+    return a.Activation(tempfile.mkdtemp(), edition, CID, KEYS, auto_trial=False)
+
+
+# 裝好自動試用30天：第一次問就起算、記在檔案裡，重開照樣算同一段；到期前7天提醒，到期只能看
+d = datetime.timedelta
+f = a.Activation(tempfile.mkdtemp(), "desktop", CID, KEYS)
+st = f.state(D)
+assert st["active"] and st["auto"] and st["trial"] and st["days_left"] == 30 and st["message"] is None and st["trial_used"], st
+g = a.Activation(os.path.dirname(f.path), "desktop", CID, KEYS)
+assert g.state(D + d(5))["days_left"] == 25 and g.active(D + d(30)) and "今天到期" in g.state(D + d(30))["message"]
+assert "還剩7天" in g.state(D + d(23))["message"] and g.state(D + d(22))["message"] is None
+assert not g.active(D + d(31)) and "30天試用已在" in g.state(D + d(31))["message"]
+assert "已經在試用了" in g.apply(tok(), D)[1]                                                   # 自動試用算那一次
+st, why = g.apply(tok("desktop", "k", FORMAL, 365, CID, "XCK-2026-000009"), D + d(40))
+assert why is None and st["active"] and not st["auto"] and not st["trial"], (st, why)
+# 用過試用金鑰的（舊版就套過）不再給自動試用；試用金鑰到期就是到期
+h = act()
+h.apply(tok(days=3), D)
+assert not a.Activation(os.path.dirname(h.path), "desktop", CID, KEYS).active(D + d(10))
 
 
 # 正常的試用金鑰：可以用，到期前7天提醒，到期當天還能用、隔天只能看
@@ -81,7 +99,7 @@ a.TEST_KEYS = {"xcloudinfo-test": (pub(test_key), a.KINDS)}
 both = ",".join(a.make_token({"kind": k, "to": "CI", "issued": "2026-12-15", "expires": "2099-12-31",
                               "serial": f"XCK-2026-TEST{n}0", "console_id": None}, "xcloudinfo-test", test_key)
                 for n, k in enumerate(("desktop", "server")))
-z = a.Activation(tempfile.mkdtemp(), "server", CID)
+z = a.Activation(tempfile.mkdtemp(), "server", CID, auto_trial=False)
 assert not z.active(D)
 os.environ["XCONSOLE_TEST_ACTIVATION"] = both
 assert z.active(D) and z.state(D)["kind"] == "server"
@@ -90,7 +108,7 @@ os.environ.pop("XCONSOLE_TEST_ACTIVATION")
 assert not z.active(D)
 # 裝成系統服務的主控台（CI的實際安裝驗收）：狀態資料夾有標記檔才認測試金鑰，金鑰照一般流程輸入
 srv = tempfile.mkdtemp()
-m = a.Activation(srv, "server", CID)
+m = a.Activation(srv, "server", CID, auto_trial=False)
 assert m.apply(both.split(",")[1], D)[0] is None
 open(os.path.join(srv, a.CI_MARK), "w").close()
 assert m.apply(both.split(",")[0], D)[1] and m.apply(both.split(",")[1], D)[1] is None and m.active(D)

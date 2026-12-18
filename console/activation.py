@@ -1,4 +1,7 @@
-"""xConsole的使用金鑰：個人版（桌面版）與伺服器版都要輸入金鑰才能操作，沒有或過期就只能看、不能改。
+"""xConsole的使用金鑰：裝好就自動試用30天，之後要輸入金鑰才能操作，沒有或過期就只能看、不能改。
+
+自動試用：這台第一次問金鑰狀態、又沒有任何金鑰時，從那天起算30天，起算日記在activation.json。
+自動試用算這台的那一次試用，用過就不能再套下載網頁的試用金鑰。
 
 金鑰是一行文字：XCK1.<內容>.<簽章>，內容與簽章都是base64url。簽的是內容的原始位元組，
 所以簽發端（Python或網頁的Pages Function）不必跟這裡用同一套JSON排版。
@@ -128,12 +131,12 @@ def make_token(payload, kid, private_key):
 class Activation:
     """這台主控台的金鑰。存在狀態資料夾的activation.json（不是機密：金鑰本身只是簽過名的授權內容）。"""
 
-    def __init__(self, state_dir, edition, console_id, keys=None):
+    def __init__(self, state_dir, edition, console_id, keys=None, auto_trial=True):
         if edition not in EDITIONS:
             raise ValueError("edition要是desktop或server")
         self.path = os.path.join(state_dir, "activation.json")
         self._mark = os.path.join(state_dir, CI_MARK)
-        self.edition, self.console_id, self._keys = edition, console_id, keys
+        self.edition, self.console_id, self._keys, self._auto = edition, console_id, keys, auto_trial
         self._lock = threading.Lock()
         self._doc = self._read()
 
@@ -165,7 +168,27 @@ class Activation:
             return None, f"這把金鑰是發給另一台主控台的（{p['console_id']}），這台是{self.console_id}，請向云碩依這台的識別碼重發"
         return p, None
 
-    def _current(self):
+    def _auto_trial(self, on):
+        """沒有任何金鑰的這台：第一次問就開始30天試用；已經用過試用金鑰的不給。"""
+        start = self._doc.get("auto_trial")
+        if not start:
+            if not self._auto or self._doc.get("trial"):
+                return None
+            with self._lock:
+                start = self._doc.get("auto_trial")
+                if not start:
+                    start = on.isoformat()
+                    d = dict(self._doc, auto_trial=start, trial="auto")
+                    self._write(d)
+                    self._doc = d
+        try:
+            begin = datetime.date.fromisoformat(start)
+        except (TypeError, ValueError):
+            return None
+        return {"kind": "trial-" + self.edition, "to": None, "issued": start, "serial": None, "console_id": None, "auto": True,
+                "expires": (begin + datetime.timedelta(days=TRIAL_DAYS)).isoformat()}
+
+    def _current(self, on=None):
         if self._doc.get("key"):
             return self._check(self._doc["key"])[0]
         # CI：桌面版與伺服器版各一把測試金鑰，挑這一版的
@@ -180,7 +203,7 @@ class Activation:
             p = self._check(tok)[0] if tok.strip() else None
             if p:
                 return p
-        return None
+        return self._auto_trial(on or today())
 
     def apply(self, token, on=None):
         """輸入金鑰。回 (狀態, None) 或 (None, 原因)。同一台試用只能一次，用完要正式金鑰。"""
@@ -194,7 +217,8 @@ class Activation:
         with self._lock:
             used = self._doc.get("trial")
             if p["kind"].startswith("trial-") and used and used != p["serial"]:
-                return None, "這台已經試用過了，同一台只能試用一次；請向云碩購買正式金鑰"
+                return None, ("這台已經在試用了：裝好就自動試用30天，不必再輸入試用金鑰；到期後請向云碩購買正式金鑰" if used == "auto"
+                              else "這台已經試用過了，同一台只能試用一次；請向云碩購買正式金鑰")
             d = dict(self._doc, key=token, applied=on.isoformat())
             if p["kind"].startswith("trial-"):
                 d["trial"] = p["serial"]
@@ -204,16 +228,20 @@ class Activation:
 
     def state(self, on=None):
         """給畫面與關卡用。active＝可以操作；沒有或過期都是只能看。"""
-        p = self._current()
+        on = on or today()
+        p = self._current(on)
         base = {"edition": self.edition, "console_id": self.console_id, "page": PAGE,
                 "trial_used": bool(self._doc.get("trial"))}
         if not p:
             return dict(base, active=False, kind=None, expires=None, days_left=None, to=None, serial=None,
                         message="還沒輸入金鑰：目前只能看，不能操作。請輸入云碩給你的金鑰")
-        on = on or today()
         left = (datetime.date.fromisoformat(p["expires"]) - on).days
-        trial, exp = p["kind"].startswith("trial-"), p["expires"]
-        if left < 0:
+        trial, exp, auto = p["kind"].startswith("trial-"), p["expires"], bool(p.get("auto"))
+        if auto:
+            msg = (f"30天試用已在{exp}到期：目前只能看，不能操作。請輸入云碩給你的正式金鑰" if left < 0
+                   else f"30天試用今天到期（{exp}），之後要輸入正式金鑰才能操作" if left == 0
+                   else f"30天試用還剩{left}天（到{exp}），之後要輸入正式金鑰才能操作" if left <= REMIND_DAYS else None)
+        elif left < 0:
             msg = (f"試用金鑰已在{exp}到期：目前只能看，不能操作。請向云碩購買正式金鑰" if trial
                    else f"金鑰已在{exp}到期：目前只能看，不能操作。請向云碩續約")
         elif left == 0:
@@ -223,9 +251,10 @@ class Activation:
                    else f"金鑰{left}天後到期（{exp}），到期後只能看、不能操作")
         else:
             msg = None
-        return dict(base, active=left >= 0, kind=p["kind"], trial=trial, expires=p["expires"], days_left=left,
+        return dict(base, active=left >= 0, kind=p["kind"], trial=trial, auto=auto, expires=p["expires"], days_left=left,
                     to=p["to"], serial=p["serial"], message=msg)
 
     def active(self, on=None):
-        p = self._current()
-        return bool(p) and datetime.date.fromisoformat(p["expires"]) >= (on or today())
+        on = on or today()
+        p = self._current(on)
+        return bool(p) and datetime.date.fromisoformat(p["expires"]) >= on

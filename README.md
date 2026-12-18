@@ -420,14 +420,14 @@ Agent 的工作資料夾固定在每台的 `~/xconsole-agent/`，路徑 realpath
 cd ~/xconsole && python3 xconsole_server.py --set-credentials
 ```
 
-### 使用金鑰（試用30天、正式金鑰綁主控台）
+### 使用金鑰（裝好自動試用30天、正式金鑰綁主控台）
 
-沒有金鑰或到期時整台只能看：登入後的寫入一律回403、對外 `/v1` 回 `activation_required`；改密碼、輸入金鑰、問題回報與更新不擋。
+裝好第一次開就自動試用30天，不必先拿金鑰；起算日記在 `~/.xconsole/activation.json`，自動試用算這台的那一次試用。
+試用到期又沒有金鑰、或金鑰到期時整台只能看：登入後的寫入一律回403、對外 `/v1` 回 `activation_required`；改密碼、輸入金鑰、問題回報與更新不擋。
 管理員在第一次登入的「輸入金鑰」頁或「設定 › 金鑰與授權」貼上金鑰，狀態存在 `~/.xconsole/activation.json`。
 格式與驗證在 `console/activation.py`（`XCK1.<金鑰代號>.<內容>.<Ed25519簽章>`）：
 
-- 個人版試用：下載網頁自助領取（網站的 `functions/api/trial-key.js`，用只能簽試用金鑰的 `xcloudinfo-trial-2026-12`）。
-- 伺服器版試用：申請通過時由網站的 `requests.sh ok <編號>` 簽發並印出回信範本。
+- 試用金鑰（`xcloudinfo-trial-2026-12`簽的）留給還沒有自動試用的舊版；自動試用過的主控台不再收試用金鑰。
 - 正式金鑰：`python3 tools/key_issue.py --key <私鑰> --kid xcloudinfo-key-2026-12 --kind server --to <客戶> --console-id <識別碼> --expires 2027-12-31`。
 - 私鑰只放在云碩保管的機器（`~/.xconsole-signing/`），不進repo、CI與環境變數。CI用 `test/fixtures` 的測試金鑰，只在設了 `XCONSOLE_TEST_ACTIVATION`（或實際安裝驗收時在狀態資料夾放 `ci-test-activation` 標記檔）才認，安裝包不含 `test/`。
 
