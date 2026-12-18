@@ -531,7 +531,7 @@ pre.log {
 .modal h3 { font-size: 20px; margin-bottom: 8px; }
 .modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
-input[type="password"], input[type="text"], input[type="number"], input[type="datetime-local"], .sd-wall-bar input[type="search"], select {
+input:not([type]), input[type="password"], input[type="text"], input[type="number"], input[type="datetime-local"], .sd-wall-bar input[type="search"], select {
   width: 100%;
   padding: 9px 12px;
   border-radius: var(--radius-sm);

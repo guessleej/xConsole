@@ -26,17 +26,22 @@ def _group(samples):
 
 def _counter_deltas(rows, since):
     """各欄位的 token 計數器是累計值；兩筆之間的差就是那段時間處理的量。
-    計數器變小代表代理重啟或記錄輪替，那一筆就當成從零開始累計。"""
-    total, last = {}, {}
+    計數器變小代表代理重啟或記錄輪替，那一筆就當成從零開始累計。
+    取樣到一半才出現的欄位（剛啟動的模型），代理是從它的記錄檔開頭數的，所以從零算起；
+    只有每台的第一筆取樣當成起點，那之前的量不屬於這段期間。"""
+    total, last, seen = {}, {}, set()
     for s in rows:
         for slot, c in (s["counters"] or {}).items():
             prev = last.get(slot)
+            if prev is None and s["node"] in seen:
+                prev = {}
             if prev is not None and s["ts"] >= since:
                 agg = total.setdefault(slot, {"requests": 0, "prompt": 0, "reused": 0, "generated": 0})
                 for k in agg:
                     cur, old = c.get(k, 0), prev.get(k, 0)
                     agg[k] += cur - old if cur >= old else cur
             last[slot] = c
+        seen.add(s["node"])
     return total
 
 

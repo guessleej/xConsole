@@ -110,6 +110,13 @@ case("   存放區的模型檔頭是訓練工作代號：改用檔名",
      next(m["name"] for m in ms_job if m["path"] == job) == "Gemma-4-31B-xVITA-zhTW", [m["name"] for m in ms_job])
 os.remove(job)
 os.rmdir(os.path.dirname(job))
+merged = os.path.join(root, "taide", "gpt-oss-20b-zhtw.gguf")
+gguf(merged, name="Merged")
+_, ms_m, _ = A.scan_gguf()
+case("   檔頭只寫「Merged」這類通稱：改用檔名",
+     next(m["name"] for m in ms_m if m["path"] == merged) == "gpt-oss-20b-zhtw", [m["name"] for m in ms_m])
+os.remove(merged)
+os.rmdir(os.path.dirname(merged))
 case("   存放區裡的模型沒有被當成外部的再列一次", sum(1 for m in ms if m["path"].endswith("own-Q4_K_M.gguf")) == 1)
 case("   外部模型的 id 帶資料夾代號", all(m["id"].startswith(A.dir_tag(m["external"]) + "/") for m in exts), [m["id"] for m in exts])
 sub = os.path.join(lms, "lmstudio-community")

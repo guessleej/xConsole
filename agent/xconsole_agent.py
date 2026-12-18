@@ -541,6 +541,7 @@ def mem_stats():
     return {"total": ms.tp, "avail": ms.ap, "swap_total": max(0, ms.tf - ms.tp), "swap_free": max(0, ms.af - ms.ap)}
 
 
+@functools.lru_cache(maxsize=1)
 def cpu_name():
     if OS == "darwin":
         return _sysctl_n("machdep.cpu.brand_string")
@@ -551,8 +552,14 @@ def cpu_name():
                 return str(winreg.QueryValueEx(k, "ProcessorNameString")[0]).strip()
         except OSError:
             return ""
-    return next((ln.split(":", 1)[1].strip() for ln in (load_text("/proc/cpuinfo") or "").splitlines()
+    name = next((ln.split(":", 1)[1].strip() for ln in (load_text("/proc/cpuinfo") or "").splitlines()
                  if ln.startswith("model name")), "")
+    if name or not shutil.which("lscpu"):
+        return name
+    # Arm 的 /proc/cpuinfo 只有 CPU part 代碼，型號名稱（例 Neoverse-V3AE）要問 lscpu；大小核各一行就都列出來
+    _, out, _ = sh(["lscpu"])
+    names = [ln.split(":", 1)[1].strip() for ln in (out or "").splitlines() if ln.strip().startswith("Model name:")]
+    return "、".join(dict.fromkeys(n for n in names if n and n != "-"))
 
 
 def load_and_uptime():
@@ -2679,6 +2686,8 @@ QUANT_RX = re.compile(r"[-_.]((?:UD-)?(?:I?Q\d\w*|TQ\d\w*|F16|BF16|MXFP4\w*))$",
 
 # 訓練平台匯出的檔頭名稱是工作代號（Prep_20260923034110369652），給人看要改用檔名
 JOB_NAME_RX = re.compile(r"[A-Za-z]{1,16}[_-]?\d{12,}")
+# 合併、轉檔工具常把檔頭名稱留成「Merged」「Model」這類通稱，拿來當名稱使用者認不出是哪一顆
+GENERIC_NAME_RX = re.compile(r"(?i)(merged?|model|output|base|checkpoint|final|untitled|hf)([ _-]?model)?")
 
 
 def pretty_model(native):
@@ -3762,6 +3771,7 @@ def _scan_folder(full, folder, id_prefix, models, problems, external=None):
             # 存放區的用檔頭裡的正式名稱（例 Gemma-4-E4B-It），沒有才用檔名推。其他資料夾的用檔名：
             # 別人轉檔的檔頭常留著訓練時的代號（「Fable Ep2」），使用者認得的是自己下載時看到的檔名
             "engine": "llama", "id": mid, "name": name if external or JOB_NAME_RX.fullmatch(prof.get("meta_name") or "")
+            or GENERIC_NAME_RX.fullmatch((prof.get("meta_name") or "").strip())
             else prof.get("meta_name") or name, "quant": quant,
             "folder": folder or os.path.basename(full.rstrip("\\/")), "dir": full, "external": external,
             "path": paths[0], "shards": want, "size_gib": round(size / GIB, 1),

@@ -22,6 +22,9 @@ const el = (tag, cls, text) => {
 // 受群組管理的機器：外部API白名單外的服務不給選（清單 #24）
 const usableProviders = (r) => (r.items || []).filter((p) => !p.blocked);
 
+// 欄位的稱呼：角色＋層級；沒有層級就只寫角色，不留一個懸空的「・」
+const slotName = (s) => [s.role, s.tier].filter(Boolean).join("・");
+
 function cnChip() {
   const c = el("span", "chip cn", "中國來源");
   c.title = "這顆模型或它用到的元件（例如文字編碼器）來自中國：內部測試可以用，政府案不得使用";
@@ -604,7 +607,7 @@ function genBrokenText(g) {
 function slotCard(node, s, unified) {
   if (!s.unit) {
     const c = el("div", "slot empty");
-    c.appendChild(el("div", "role", `${s.role}・${s.tier || ""}`));
+    c.appendChild(el("div", "role", `${slotName(s)}`));
     const b = el("button", "btn sm", "放入");
     // 空欄位直接從模型庫挑一顆 GGUF 放進來（自動配埠、啟動）
     b.onclick = () => openSwap(node, s);
@@ -623,7 +626,7 @@ function slotCard(node, s, unified) {
     : s.state === "activating" || s.state === "deactivating" ? " warn"
       : s.state === "failed" ? " bad" : ""));
   top.appendChild(dot);
-  top.appendChild(el("span", "role", `${s.role}・${s.tier || ""}`));
+  top.appendChild(el("span", "role", `${slotName(s)}`));
   top.appendChild(el("span", "spacer"));
   top.appendChild(el("span", "tier", broken ? "生不出字" : s.state_label));
   c.appendChild(top);
@@ -701,7 +704,7 @@ async function openSwap(node, s, pre) {
   const empty = !s.unit;
   const body = el("div");
   body.appendChild(el("p", "small muted", "讀取這台裝了哪些模型…"));
-  const ov = modal({ title: `${s.role}・${s.tier || ""} ${empty ? "放入模型" : "換模型"}`, bodyNode: body, hasInput: true });
+  const ov = modal({ title: `${slotName(s)} ${empty ? "放入模型" : "換模型"}`, bodyNode: body, hasInput: true });
   ov.querySelector(".modal").classList.add("wide");
 
   let cat;
@@ -1463,7 +1466,7 @@ function libSwapIn(n, m) {
   const list = el("div", "pick-list");
   let ov;
   slots.forEach((s) => {
-    const b = el("button", "btn", `${s.role}・${s.tier || ""}　${s.unit ? (s.model || s.unit) : "空欄位"}`);
+    const b = el("button", "btn", `${slotName(s)}　${s.unit ? (s.model || s.unit) : "空欄位"}`);
     b.onclick = () => { ov.remove(); openSwap(n, s, m.id); };
     list.appendChild(b);
   });
@@ -2086,7 +2089,7 @@ function recFeatured(n, it, lib, ctx) {
 function recDownload(n, it, p, mm, ctx) {
   const d = el("div");
   d.appendChild(el("p", null, `把 ${it.title} ${p.quant || ""}（${fmt(p.size_gib)} GiB${mm ? `，含看圖用的元件 ${fmt(mm.gib)} GiB` : ""}）下載到 ${n.name}？`));
-  d.appendChild(el("p", "small muted", `${p.place}，預估約 ${p.tok_s != null ? fmt(p.tok_s, 0) + " tok/s" : "（速度未知）"}。下載在背景進行，中斷了再按一次會接續；完成後在清單上按「換上」。`));
+  d.appendChild(el("p", "small muted", `${p.place}，預估約 ${p.tok_s != null ? fmt(p.tok_s, 0) + " tok/s" : "（速度未知）"}。下載在背景進行，中斷了再按一次會接續；完成後在清單上按「執行」，或到「執行」頁按「啟動模型」。`));
   modal({ title: "下載模型", bodyNode: d, confirmText: "開始下載", onConfirm: async () => {
     try {
       await api(`/api/node/${n.id}/library/download`, { method: "POST", body: { repo: it.repo, stem: p.stem, mmproj: mm?.path || null } });
@@ -4476,7 +4479,7 @@ async function doAction(node, s, action) {
   if (action !== "start" && s.critical) {
     const body = el("div");
     body.appendChild(el("p", "note warn", s.note || "這是標記為關鍵的服務。"));
-    body.appendChild(el("p", "small muted", `確定要${verbs[action]}「${s.role}・${s.tier || ""}」？`));
+    body.appendChild(el("p", "small muted", `確定要${verbs[action]}「${slotName(s)}」？`));
     modal({
       title: `${verbs[action]}關鍵服務`, bodyNode: body,
       confirmText: `確定${verbs[action]}`, danger: true,
@@ -4823,7 +4826,7 @@ function keyForm(k, list, done, pre) {
     cb.value = `${n.id}/${sl.id}`;
     cb.checked = v.slots !== "*" && (v.slots || []).includes(cb.value);
     r.appendChild(cb);
-    r.appendChild(el("span", null, `${n.name} ${sl.role}・${sl.tier || ""}`));
+    r.appendChild(el("span", null, `${n.name} ${slotName(sl)}`));
     box.appendChild(r);
     return cb;
   });
@@ -4913,7 +4916,7 @@ function viewApis() {
   const body = el("tbody");
   list.forEach(([n, s]) => {
     const tr = el("tr");
-    const cells = [n.name, `${s.role}・${s.tier || ""}`, "讀取中…", "", int(s.config?.max_context), "", "", ""].map((v) => el("td", null, v));
+    const cells = [n.name, `${slotName(s)}`, "讀取中…", "", int(s.config?.max_context), "", "", ""].map((v) => el("td", null, v));
     cells.forEach((td) => tr.appendChild(td));
     cells[2].className = "mono";
     cells[3].className = "mono";
@@ -4951,7 +4954,7 @@ async function viewApi() {
   if (!node) { go("apis"); return; }
   const slot = (node.state?.slots || []).find((x) => x.id === slotId) || { role: slotId };
 
-  const head = card(`API 串接：${node.name} ${slot.role}・${slot.tier || ""}`,
+  const head = card(`API 串接：${node.name} ${slotName(slot)}`,
     [slot.model, slot.quant].filter(Boolean).join(" ") || "");
   wrap.appendChild(head);
   loading(head.appendChild(el("div")));
@@ -5896,7 +5899,7 @@ function viewLogs() {
     slotSel.textContent = "";
     const n = S.fleet.nodes.find((x) => x.id === nodeSel.value);
     (n?.state.slots || []).filter((s) => s.unit).forEach((s) => {
-      const o = el("option", null, `${s.role}・${s.tier || ""}（${s.unit}）`);
+      const o = el("option", null, `${slotName(s)}（${s.unit}）`);
       o.value = s.id;
       slotSel.appendChild(o);
     });
@@ -9075,7 +9078,7 @@ async function openSlotEditor(n, s) {
   const engine = s && (s.kind === "strata" || s.kind === "llama");
   const body = el("div");
   loading(body);
-  const ov = modal({ title: isNew ? `${n.name} 新增欄位` : `${s.role}・${s.tier || ""} 的設定`, bodyNode: body, hasInput: true });
+  const ov = modal({ title: isNew ? `${n.name} 新增欄位` : `${slotName(s)} 的設定`, bodyNode: body, hasInput: true });
   ov.querySelector(".modal").classList.add("wide");
   let units = [];
   if (isNew) { try { units = (await machineInfo(n.id, true)).units || []; } catch (ex) { errNote(body, ex.message); return; } }
@@ -9150,7 +9153,7 @@ async function openSlotEditor(n, s) {
         ? "會一起刪掉 xConsole 替這格建的 llama.cpp 服務與它的設定、金鑰檔。模型檔留在存放區，不會被刪。"
         : s.unit ? `只是取消登記，${s.unit} 這個服務本身不會被動。` : "這是空欄位，移除後就不會再出現。"));
       // 疊在欄位設定窗上面的確認窗：不給點背景關（點偏了會連底下填到一半的設定窗一起誤會）
-      modal({ title: `移除 ${s.role}・${s.tier || ""}`, bodyNode: d, confirmText: "移除", danger: true, hasInput: true, onConfirm: async () => {
+      modal({ title: `移除 ${slotName(s)}`, bodyNode: d, confirmText: "移除", danger: true, hasInput: true, onConfirm: async () => {
         try { await api(`/api/node/${n.id}/slot/${s.id}/delete`, { method: "POST", body: {} }); toast("已移除", "ok"); ov.remove(); } catch (ex) { toast(ex.message, "bad"); }
         await refresh();
       } });
@@ -9222,7 +9225,7 @@ function openProfileEditor(n, key, p) {
   const rows = [];
   strata.forEach((s) => {
     const ch = (p?.changes || []).find((c) => c.slot === s.id) || {};
-    body.appendChild(el("h4", "pick-h", `${s.role}・${s.tier || ""}（${s.model || s.unit}）`));
+    body.appendChild(el("h4", "pick-h", `${slotName(s)}（${s.model || s.unit}）`));
     const g = el("div", "form-row");
     const fCtx = numInput(ch.args?.["--max-context"], `不改（目前 ${int(s.config?.max_context)}）`);
     const fPar = numInput(ch.config?.parallel, `不改（目前 ${s.config?.parallel || 1}）`);
