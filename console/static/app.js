@@ -7272,14 +7272,8 @@ async function settingsMachines(wrap) {
   c.querySelector(".card-head").append(el("span", "spacer"), add);
   // 兩句分成兩個文字節點：翻譯是整句比對，拼成一個節點就對不到字典
   const how = el("p", "small muted");
-  if (!a.trial_used) {
-    const link = el("a", null, "到下載網頁免費拿30天試用金鑰");
-    link.href = a.page;
-    link.target = "_blank";
-    link.rel = "noopener";
-    how.append("還沒有金鑰？", link, "（留下email就會立刻拿到）；");
-  } else if (!a.active) how.append("這台已經試用過，");
-  how.append("要正式金鑰或續約請寫信到service@cloudinfo.com.tw，並附上上面的主控台識別碼。");
+  how.append(document.createTextNode("機器怎麼來的：按「加一台機器」產生一行安裝指令，到那台貼上執行，就會自動出現在這裡；單機版安裝時會先把本機放進來。"),
+    i18nGap(), document.createTextNode("主控台連各機代理一律走 HTTPS，只接受加入時收到的那張代理憑證，不會退回明文或關掉驗證。"));
   c.appendChild(how);
   const box = el("div");
   loading(box);
@@ -8043,8 +8037,8 @@ async function settingsAccount(wrap) {
 }
 
 /* ---------------------------------------------------------------- 使用金鑰
-   個人版與伺服器版都要輸入金鑰才能操作；沒有或過期只能看。第一次用可以到下載網頁免費拿30天的試用金鑰。
-   管理員一登入就先看到輸入金鑰的頁（可以按「先看看」略過），之後上方一直有提醒，直到輸入為止。 */
+   裝好就自動試用30天，之後要輸入金鑰才能操作；沒有或過期只能看。輸入金鑰的地方一直在「設定 › 金鑰與授權」。
+   試用到期後管理員一登入就先看到輸入金鑰的頁（可以按「先看看」略過），之後上方一直有提醒，直到輸入為止。 */
 
 function actBanner() {
   const b = $("#act-banner");
@@ -8069,23 +8063,16 @@ function activationInto(c, a, done) {
   const ed = a.edition === "desktop" ? "個人版（桌面版）" : "伺服器版";
   row("這台是", ed);
   if (a.kind) {
-    row("目前的金鑰", a.trial ? "30天試用" : "正式金鑰");
-    row("發給", a.to);
+    row("目前的金鑰", a.auto ? "30天試用（裝好自動開始，不必輸入金鑰）" : a.trial ? "30天試用" : "正式金鑰");
+    if (a.to) row("發給", a.to);
     row("到期日", a.days_left < 0 ? `${a.expires}（已到期）` : `${a.expires}（還有${a.days_left}天）`);
-    row("序號", a.serial);
+    if (a.serial) row("序號", a.serial);
   } else row("目前的金鑰", "還沒輸入");
   row("主控台識別碼", a.console_id);
   c.appendChild(facts);
   const how = el("p", "small muted");
-  how.append("還沒有金鑰？");
-  if (!a.trial_used) {
-    const link = el("a", null, "到下載網頁免費拿30天試用金鑰");
-    link.href = a.page;
-    link.target = "_blank";
-    link.rel = "noopener";
-    how.append(link, "（留下email就會立刻拿到）；");
-  } else how.append("這台已經試用過，");
-  how.append("要正式金鑰請寫信到service@cloudinfo.com.tw，並附上上面的主控台識別碼。");
+  if (a.auto && a.active) how.append("試用期間什麼都能用。");
+  how.append("要正式金鑰請寫信到service@cloudinfo.com.tw，並附上上面的主控台識別碼；收到金鑰後貼在下面，按「套用金鑰」就好。");
   c.appendChild(how);
   const box = el("textarea", "act-key");
   box.placeholder = "把整段金鑰貼在這裡（XCK1.開頭）";
@@ -8118,10 +8105,11 @@ function viewActivation() {
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
   const a = S.me.activation;
-  const c = card(a.kind ? "金鑰已到期" : "輸入金鑰", a.kind ? "輸入新的金鑰就能繼續操作" : "xConsole要輸入金鑰才能載入模型、對話與管理機器");
+  const c = card(a.auto ? "30天試用已到期" : a.kind ? "金鑰已到期" : "輸入金鑰",
+    a.kind ? "輸入正式金鑰就能繼續操作" : "xConsole要輸入金鑰才能載入模型、對話與管理機器");
   c.appendChild(el("p", null, a.kind
-    ? "到期之後畫面與資料都還在，只是不能操作。輸入新的金鑰，馬上就能繼續用。"
-    : "第一次用可以先免費試用30天：到下載網頁留下email，畫面上會出現一段金鑰，整段複製貼到下面，按「套用金鑰」就好。"));
+    ? "到期之後畫面與資料都還在，只是不能操作。輸入金鑰，馬上就能繼續用。"
+    : "把云碩給你的金鑰整段貼到下面，按「套用金鑰」就好。"));
   // 換頁後回到頁首：提醒列在頂部導覽下方，停在捲下去的位置會被蓋住
   activationInto(c, a, () => { scrollTo(0, 0); start(); });
   const skip = el("button", "btn", "先看看（只能看，不能操作）");
