@@ -25,6 +25,8 @@ import xconsole_agent as A  # noqa: E402
 
 PIN = os.path.join(ROOT, "agent", "engines.json")
 REPO = os.environ.get("GITHUB_REPOSITORY", A.XC_REPO)
+# 官方已經不出的變體：新版不要求有，換版時沿用清單裡最後那一份，不然那個平台會變成裝不到引擎
+DROPPED = {"llama": {"macos-x64"}}          # https://github.com/ggml-org/llama.cpp/pull/34402
 
 
 def gh(*args, check=True):
@@ -43,7 +45,8 @@ def upstream(kind):
 
 
 def full_set(kind, rels):
-    """這幾版裡第一個每一種都齊的：(版本, {變體: (主檔, 執行階段檔)})；沒有就 (None, 缺哪些)。"""
+    """這幾版裡第一個每一種都齊的：(版本, {變體: (主檔, 執行階段檔)})；沒有就 (None, 缺哪些)。DROPPED 的有就帶上，沒有不算缺。"""
+    need = [v for v, _ in A.PREBUILT_ALL[kind] if v not in DROPPED.get(kind, ())]
     missing = []
     for rel in rels:
         got = {}
@@ -51,11 +54,22 @@ def full_set(kind, rels):
             tag, a, x = A.pick_release([rel], variant, extra, kind)
             if tag:
                 got[variant] = (a, x)
-        if len(got) == len(A.PREBUILT_ALL[kind]):
+        lack = [v for v in need if v not in got]
+        if not lack:
             return rel["tag_name"], got
-        if not missing:
-            missing = [v for v, _ in A.PREBUILT_ALL[kind] if v not in got]
+        missing = missing or lack
     return None, missing
+
+
+def keep_dropped(kind, got, old):
+    """這一版沒有的 DROPPED 變體，從舊清單沿用：{變體: 舊的那一份，加上它自己的版本}。舊清單也沒有就不換版。"""
+    kept = {}
+    for v in sorted(DROPPED.get(kind, set()) - set(got)):
+        pair = ((old or {}).get("variants") or {}).get(v)
+        if not pair:
+            raise SystemExit(f"{kind}：官方不再出 {v}，舊清單裡也沒有可以沿用的")
+        kept[v] = {**pair, "tag": pair.get("tag") or old["tag"]}
+    return kept
 
 
 def entry(a):
@@ -100,7 +114,8 @@ def bump(want):
         if not tag:
             raise SystemExit(f"{kind}：官方最近幾版沒有一版每一種都齊（缺 {', '.join(got)}）")
         pins[kind] = {"tag": tag, "commit": gh_json(f"repos/{upstream(kind)}/commits/{tag}")["sha"], "mirror": f"engines-{kind}-{tag}",
-                      "variants": {v: {"main": entry(a), "extra": entry(x) if x else None} for v, (a, x) in got.items()}}
+                      "variants": {**{v: {"main": entry(a), "extra": entry(x) if x else None} for v, (a, x) in got.items()},
+                                   **keep_dropped(kind, got, old.get(kind))}}
         print(f"{kind}：{tag}")
     if not A.check_pins(pins):
         raise SystemExit("產生的清單沒通過格式檢查")
@@ -110,10 +125,11 @@ def bump(want):
 
 
 def files(p):
+    """清單裡每個檔一筆，帶上它是官方哪一版的。"""
     seen = {}
     for pair in p["variants"].values():
         for f in [pair["main"]] + ([pair["extra"]] if pair.get("extra") else []):
-            seen[f["name"]] = f
+            seen[f["name"]] = {**f, "tag": pair.get("tag") or p["tag"]}
     return list(seen.values())
 
 
@@ -157,7 +173,7 @@ def mirror():
                    f"{A.ENGINES[kind]['name']} 官方預編譯版 {p['tag']} 的原檔備份（未經修改，sha256 與官方相同），"
                    f"供 xConsole 安裝推理引擎時使用。來源：{A.ENGINES[kind]['repo']}/releases/tag/{p['tag']}。"
                    "授權依原專案（MIT）；cudart 開頭的檔是 NVIDIA CUDA 執行階段，依 NVIDIA 的授權條款散布。",
-                   [(f, f"{A.ENGINES[kind]['repo']}/releases/download/{p['tag']}/{f['name']}") for f in files(p)])
+                   [(f, f"{A.ENGINES[kind]['repo']}/releases/download/{f['tag']}/{f['name']}") for f in files(p)])
     p = pins["strata"]
     mirror_one(p, f"推理引擎備份：Strata {p['tag']}",
                f"Strata {p['tag']} 原始碼壓縮檔的備份（未經修改，sha256 與 GitHub 產生的壓縮檔相同），供 xConsole 安裝 Strata 時使用。"

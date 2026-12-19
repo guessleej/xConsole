@@ -7244,6 +7244,8 @@ def check_pins(d):
                     or not re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"]) or not re.fullmatch(r"[0-9a-f]{40}", p.get("commit") or "0" * 40):
                 return None
             for pair in p["variants"].values():
+                if not re.fullmatch(ENGINES[kind]["tag_rx"], pair.get("tag") or p["tag"]):
+                    return None
                 for f in [pair["main"]] + ([pair["extra"]] if pair.get("extra") else []):
                     if not (PIN_NAME_RX.fullmatch(f["name"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
                             and isinstance(f["size"], int) and f["size"] > 0):
@@ -7274,16 +7276,18 @@ def engine_pins():
 
 def pin_assets(kind, p, variant):
     """固定版本清單裡這個變體的檔：(版本, 主檔, 執行階段檔或 None)，沒有就 None。
-    每個檔有兩個來源：云碩自己的備份（xConsole 正式版附件）在前，官方原檔在後。"""
+    每個檔有兩個來源：云碩自己的備份（xConsole 正式版附件）在前，官方原檔在後。
+    官方不再出的變體沿用較舊的那一份，版本寫在變體自己的 tag；備份則一律跟著整份清單走。"""
     pair = (p or {}).get("variants", {}).get(variant)
     if not pair:
         return None
+    tag = pair.get("tag") or p["tag"]
 
     def asset(f):
         urls = [f"https://github.com/{XC_REPO}/releases/download/{p['mirror']}/{f['name']}",
-                f"{ENGINES[kind]['repo']}/releases/download/{p['tag']}/{f['name']}"]
+                f"{ENGINES[kind]['repo']}/releases/download/{tag}/{f['name']}"]
         return {"name": f["name"], "size": f["size"], "digest": "sha256:" + f["sha256"], "browser_download_url": urls[0], "urls": urls}
-    return p["tag"], asset(pair["main"]), asset(pair["extra"]) if pair.get("extra") else None
+    return tag, asset(pair["main"]), asset(pair["extra"]) if pair.get("extra") else None
 
 
 def _real_variant(kind, tag, name, variant):
