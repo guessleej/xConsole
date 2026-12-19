@@ -200,6 +200,7 @@ Windows那台不必先裝Python：主控台備妥「Windows工作站執行環境
 - 下載來源：先下載xConsole正式版裡的備份（`engines-<引擎>-<版本>`預先發行版，原檔未修改），不在、連不上或sha256對不上就改下載官方原檔。
 - Linux在這台編譯時同樣用固定的那一版（標籤的commit也要對得上），否則用官方最新版。
 - CI（`.github/workflows/engines.yml`，在自建runner跑）：清單一改進main就把每個檔備份到xConsole的正式版；每天檢查備份齊不齊、官方最新版還認不認得出每一種，官方改了檔名會先在這裡變紅；每週一挑官方最新一版每一種都齊的，推一個分支並開issue，由人開PR、三平台安裝驗收過了才合併。
+- 官方不再出的平台（目前是Intel Mac的llama.cpp，最後一版b13171）：檢查不要求新版有；換版時沿用清單裡最後那一份，跟新版放進同一包備份，所以Intel Mac照樣裝得到，只是引擎停在那一版。名單在`scripts/engines_pin.py`的`DROPPED`。
 - 手動：`python3 scripts/engines_pin.py bump|mirror|check`。
 
 ### 單機模式（內部用：從這台 Mac 經 SSH 部署）
@@ -497,7 +498,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `console/test_ui_guard.py` | 任何機器 | 25 | 掃所有前端 JS：彈窗不准點背景關閉、Enter 擋輸入法、自動更新不整頁重建、頂層導覽照動線排（概覽第一、模型→執行→對話、設定最後、最多八格；維運與檢視的導覽也是八格以內、概覽第一、設定最後）、樣式表大括號成對、中國來源一律走同一個紅底標籤（群組總覽與群組設定也標） |
 | `agent/test_platform.py` | Linux／macOS／Windows | 32 | 硬體讀數、代理自己看管模型服務（帶起來、掛了重開、停掉、代理重開後認回、起不來停在失敗） |
 | `test/e2e_install.py` | 裝好的機器 | 16 | 經網頁 API 走完：登入 → 確認架構 → 推薦 → 裝推理引擎 → 下載模型 → 換上 → 問一句話 → 停掉 |
-| `agent/test_engine_pins.py` | 任何機器 | 37 | 推理引擎固定版本：隨附清單每一種都齊、格式檢查擋得住的、線上與隨附的取用順序、Windows顯示卡與驅動的退版順序、清單沒有時改用官方最新版、兩個下載來源（備份不在或內容不對改官方）、Linux編譯釘版本 |
+| `agent/test_engine_pins.py` | 任何機器 | 48 | 推理引擎固定版本：隨附清單每一種都齊、格式檢查擋得住的、線上與隨附的取用順序、Windows顯示卡與驅動的退版順序、清單沒有時改用官方最新版、兩個下載來源（備份不在或內容不對改官方）、Linux編譯釘版本、官方不再出的平台（Intel Mac）沿用最後一份 |
 | `agent/test_comfy_bundle.py` | 任何機器 | 75 | 內建ComfyUI：固定版本清單、依顯示卡挑版本、說明檔雜湊、解壓縮擋路徑跳脫與硬連結、從資料夾安裝、起服務、代理轉送（一般請求、本文、WebSocket、權杖）、換版留模型、解除安裝、練習用的模型、學生電腦只能看、內部鏡像與退回GitHub；自己裝的ComfyUI下載入門模型、共用畫圖模型只動xConsole那一段 |
 | `console/test_sd.py` | 任何機器 | 69 | 畫圖與影片：挑檔與量化、元件跟著主體、三種記憶體架構的准入與`--max-vram`、中國來源（含文字編碼器與VAE）、`sd-cli`參數、進度解析、共用檔刪除、看門狗中止、啟動失敗不卡住、macOS／Windows預編譯版挑檔 |
 | `agent/test_platform.py` 裡的匯入、搜尋、思考模式 | 三個系統 | 12 | 分塊、續傳位置、同名不覆蓋、不是 GGUF 刪掉、路徑穿越；搜尋字元；新舊版思考模式旗標 |

@@ -193,6 +193,58 @@ case("編譯：commit 對不上（標籤被改過）就用官方最新版", A.pi
      ("b13070", "b" * 40))
 case("編譯：沒有清單就用官方最新版", A.pick_build_ref(refs, None, r"b(\d+)"), ("b13070", "b" * 40))
 
+# ---- 官方不再出的變體（Intel Mac）：檢查不因為它變紅，換版時沿用最後那一份，裝的時候拿得到
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
+import engines_pin as E  # noqa: E402
+
+
+def release(tag, without=()):
+    """假的官方正式版：每一種都有，扣掉 without 裡的。"""
+    names = []
+    for v, x in A.PREBUILT_ALL["llama"]:
+        if v not in without:
+            names.append(f"llama-{tag}-bin-{v.replace('.x-', '.5-')}{'.zip' if v.startswith('win-') else '.tar.gz'}")
+            names += [x.replace(".x-", ".5-")] if x else []
+    return {"tag_name": tag, "assets": [{"name": n, "size": 1, "digest": "sha256:" + "a" * 64} for n in names]}
+
+
+OLD = SHIPPED["llama"]
+OLD_MAC = {**OLD["variants"]["macos-x64"], "tag": OLD["variants"]["macos-x64"].get("tag") or OLD["tag"]}
+tag, got = E.full_set("llama", [release("b99999", {"macos-x64"})])
+case("換版：官方新版少了 Intel Mac 仍算齊", (tag, "macos-x64" in got), ("b99999", False))
+case("  少了還在出的平台照樣抓出來", E.full_set("llama", [release("b99999", {"macos-x64", "macos-arm64"})]), (None, ["macos-arm64"]))
+case("  官方那一版有 Intel Mac 就用那一版的", "macos-x64" in E.full_set("llama", [release("b99998")])[1], True)
+kept = E.keep_dropped("llama", got, OLD)
+case("  Intel Mac 沿用舊清單那一份，記下它的版本", kept, {"macos-x64": OLD_MAC})
+case("  再換一次版，記的還是原本的版本", E.keep_dropped("llama", got, {"tag": "b99999", "variants": kept}), kept)
+try:
+    E.keep_dropped("llama", got, {"tag": "b1", "variants": {}})
+    case("  沒有舊的可以沿用就不換版", "沒擋", "擋下")
+except SystemExit:
+    case("  沒有舊的可以沿用就不換版", True)
+
+bumped = copy.deepcopy(SHIPPED)
+bumped["llama"].update(tag="b99999", mirror="engines-llama-b99999")
+bumped["llama"]["variants"] = {**{v: {"main": E.entry(a), "extra": E.entry(x) if x else None} for v, (a, x) in got.items()}, **kept}
+case("換版後的清單通過格式檢查", A.check_pins(copy.deepcopy(bumped)) is not None)
+bad = copy.deepcopy(bumped)
+bad["llama"]["variants"]["macos-x64"]["tag"] = "../../evil"
+case("格式檢查：變體自己的版本號不對整份不用", A.check_pins(bad), None)
+src = {f["name"]: f["tag"] for f in E.files(bumped["llama"])}
+case("備份：Intel Mac 的檔從它自己那一版下載，其他從新版",
+     (src[OLD_MAC["main"]["name"]], src["llama-b99999-bin-macos-arm64.tar.gz"]), (OLD_MAC["tag"], "b99999"))
+saved = (A.OS, A.platform_machine, A.engine_pins)
+try:
+    A.OS, A.platform_machine, A.engine_pins = "darwin", (lambda: "x86_64"), (lambda: (bumped, "online"))
+    code, r = A.resolve_prebuilt()
+    name = OLD_MAC["main"]["name"]
+    case("Intel Mac 安裝：拿得到，版本寫實際那一版", (code, r.get("source"), r.get("tag"), r.get("variant")), (200, "pinned", OLD_MAC["tag"], "macos-x64"))
+    case("  備份在新版那一包、官方原檔在舊版", r["asset"]["urls"],
+         [f"https://github.com/{A.XC_REPO}/releases/download/engines-llama-b99999/{name}",
+          f"{A.LLAMA_REPO}/releases/download/{OLD_MAC['tag']}/{name}"])
+finally:
+    A.OS, A.platform_machine, A.engine_pins = saved
+
 srv.shutdown()
 print("\n全部通過" if not FAILS else f"\n失敗 {len(FAILS)} 項：{FAILS}")
 sys.exit(1 if FAILS else 0)
