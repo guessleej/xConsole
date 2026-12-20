@@ -352,7 +352,7 @@ else:
                  ["-C", repo, "tag", "b13067"]):
         subprocess.run(["git", *argv], check=True, capture_output=True)
     saved = (A.OS, A.linux_prebuilt_chain, A.resolve_prebuilt, A.engine_pins, A.ENGINES["llama"]["repo"], A.ram_pool, A.own_scope,
-             A.engine_pack_make, os.environ["PATH"])
+             A.engine_pack_make, A.has_nvidia, os.environ["PATH"])
     try:
         A.OS = "linux"
         A.linux_prebuilt_chain = lambda kind: [(LV, None, "測試")] if kind == "llama" else None
@@ -361,6 +361,7 @@ else:
         A.ram_pool = lambda: {"free_gib": 100.0, "total_gib": 120.0}
         A.own_scope = lambda argv: argv
         A.engine_pack_make = lambda exe, tag: None
+        A.has_nvidia = lambda: False        # 測試機有 nvcc 時，它的資料夾會排到 PATH 最前面，真的 cmake 就蓋過假的
         os.environ["PATH"] = tools + os.pathsep + os.environ["PATH"]
         pre = A.build_prereqs()
         case("安裝畫面：說是下載官方版，不行會改成在這台編譯", (pre["mode"], pre["missing"], "在這台編譯" in "".join(pre["notes"])), ("prebuilt", [], True))
@@ -397,7 +398,7 @@ else:
             time.sleep(0.1)
     finally:
         (A.OS, A.linux_prebuilt_chain, A.resolve_prebuilt, A.engine_pins, A.ENGINES["llama"]["repo"], A.ram_pool, A.own_scope,
-         A.engine_pack_make, os.environ["PATH"]) = saved
+         A.engine_pack_make, A.has_nvidia, os.environ["PATH"]) = saved
 
 srv.shutdown()
 print("\n全部通過" if not FAILS else f"\n失敗 {len(FAILS)} 項：{FAILS}")
