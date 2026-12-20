@@ -7547,6 +7547,7 @@ def _prebuilt_run(st, log, kind="llama"):
 
     dest = st["dest"]
     tmp = dest + ".part"
+    linux_cuda = str(st.get("backend")).startswith("ubuntu-cuda-")     # 要試算，不過就改成在這台編譯
     # 下載的檔放 engines/dl/，暫停、失敗、代理重啟都不刪：下次按「繼續下載」從斷掉的位置接著下
     dl = os.path.join(ENGINE_DIR, "dl")
     wanted = {a["name"] for a in (st["asset"], st.get("extra")) if a}
@@ -7609,7 +7610,7 @@ def _prebuilt_run(st, log, kind="llama"):
                 note(st["gpu_warning"])
             elif devs:
                 note("找到的顯示卡：" + "；".join(devs))
-        if OS == "linux":
+        if linux_cuda:
             st["phase"] = "用顯示卡試算"
             save_json(eng["file"], st)
             why = engine_trial(src, os.path.join(tmp, "probe.gguf"))
@@ -7627,7 +7628,7 @@ def _prebuilt_run(st, log, kind="llama"):
         st.update(state="done", phase="完成", exe=os.path.join(dest, eng["target"] + EXE))
     except Exception as ex:  # noqa: BLE001
         shutil.rmtree(tmp, ignore_errors=True)
-        if OS == "linux" and not _BUILD["cancel"]:
+        if linux_cuda and not _BUILD["cancel"]:
             for f in (os.path.join(dl, n + end) for n in wanted for end in ("", ".part")):
                 if os.path.exists(f):
                     os.remove(f)
