@@ -88,6 +88,18 @@
      "sha256": "c5f7add118b09eb23b3440b83104f5b768cde3d3d39316e6c388a2467af7ddfe"
     },
     "extra": null
+   },
+   "ubuntu-cuda-13.x-arm64": {
+    "main": {
+     "name": "llama-b13067-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+     "size": 229195820,
+     "sha256": "ae522f610872a5aa4d7d593bb2641722274d9e5c98472f1172d03517d18ddd74"
+    },
+    "extra": {
+     "name": "cudart-llama-b13067-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+     "size": 559873920,
+     "sha256": "4658bcbacf56fe2efb1c813a28a852bab94aeba1a08444ae5829d01965d1dff6"
+    }
    }
   }
  },

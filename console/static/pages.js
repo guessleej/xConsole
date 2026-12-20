@@ -253,7 +253,7 @@ function homeSteps(n) {
         : "顯示卡、記憶體、頻寬與存放區都讀到了",
       go: unsure ? ["確認記憶體架構", () => openMachineSettings(n.id)] : null },
     { t: "安裝推理引擎", done: !noEng && !building,
-      why: building ? "正在安裝 llama.cpp…" : noEng ? "依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows 下載官方預編譯版，Linux 在這台編譯）"
+      why: building ? "正在安裝 llama.cpp…" : noEng ? "依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）"
         : "llama.cpp 已就緒",
       go: building ? ["看進度", () => openEngineBuild(n.id)] : noEng ? ["一鍵安裝", () => openEngineBuild(n.id)] : null },
     { t: "下載並啟動一個模型", done: running,

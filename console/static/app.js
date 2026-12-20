@@ -5580,7 +5580,7 @@ function fleetSteps() {
           : "加一台機器，主控台會讀出它的顯示卡、記憶體、頻寬與磁碟，算出能跑多大的模型",
       go: unsure ? ["確認記憶體架構", () => openMachineSettings(unsure.id)] : on.length ? null : ["加一台機器", () => openAddMachine()] },
     { t: "安裝推理引擎", done: on.length > 0 && !noEng && !building,
-      why: building ? `${building.name} 正在安裝 llama.cpp…` : noEng ? `${noEng.name} 還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows 下載官方預編譯版，Linux 在這台編譯）`
+      why: building ? `${building.name} 正在安裝 llama.cpp…` : noEng ? `${noEng.name} 還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）`
         : "每台都有可用的 llama.cpp",
       go: building ? ["看進度", () => openEngineBuild(building.id)] : noEng ? ["一鍵安裝", () => openEngineBuild(noEng.id)] : null },
     { t: "下載一個模型", done: running,
@@ -8972,7 +8972,7 @@ async function openMachineSettings(nid) {
       bb.appendChild(el("span", "small bad-t", "這台還沒有安裝推理引擎（llama.cpp），模型還不能啟動。"));
     }
     bb.appendChild(el("span", "spacer"));
-    // Windows／macOS 是下載官方預編譯版、Linux 才在這台編譯：按鈕不說「編譯」，交給安裝視窗依系統說明
+    // 有的機器下載官方預編譯版、有的在這台編譯：按鈕不說「編譯」，交給安裝視窗依系統說明
     const bbtn = el("button", "btn sm" + (info.llama.length ? "" : " primary"), info.llama.length ? "更新推理引擎" : "安裝推理引擎");
     bbtn.onclick = () => openEngineBuild(nid);
     bb.appendChild(bbtn);
@@ -9399,7 +9399,7 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
   try { b = await api(`/api/node/${nid}/${kind}/build`); } catch (ex) { errNote(body, ex.message); return; }
   body.textContent = "";
   const pre = b.prereqs;
-  // macOS／Windows 下載官方預編譯版（幾分鐘）；Linux 在這台編譯（CUDA／ROCm 跟著這台的驅動走）
+  // macOS、Windows 與實測過的 Linux 機型下載官方預編譯版（幾分鐘）；其他 Linux 在這台編譯（CUDA／ROCm 跟著這台的驅動走）
   const dl = pre.mode === "prebuilt";
   const verb = dl ? "安裝" : "編譯";
   if (!dl) {
@@ -9436,6 +9436,7 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
     head.className = "note " + (j.state === "done" ? "ok" : j.state === "running" ? "" : j.state === "paused" ? "warn" : "bad");
     head.textContent = `${j.tag || ""}　${label}`;
     prog.appendChild(head);
+    if (j.fallback) prog.appendChild(el("p", "note warn", j.fallback));
     if (j.state === "done") prog.appendChild(el("p", "small muted", kind === "sd" ? "裝好了。回模型庫的「畫圖與影片」下載一顆模型就能產圖。"
       : "裝好了，按「完成」回去，接著到「模型」下載一顆推薦的模型。"));
     log.textContent = (tail || []).join("\n") || "（還沒有輸出）";
