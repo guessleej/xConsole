@@ -11,3 +11,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday, time: "09:00", timezone: Asia/Taipei }
+    groups:
+      # init 與 analyze 版本不同就會失敗，一定要同一個 PR 一起升
+      codeql-action:
+        patterns: ["github/codeql-action*"]
