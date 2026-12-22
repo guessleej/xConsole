@@ -6864,13 +6864,16 @@ def _vulkan_ready():
                                            "/usr/local/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake")))
 
 
-def build_prereqs(kind="llama"):
+def build_prereqs(kind="llama", compiling=False):
+    """裝這個引擎要什麼。compiling：Linux 確定要在這台編譯（官方預編譯版不適用或試算失敗），只看編譯要的。"""
     eng = ENGINES[kind]
-    if OS != "linux":
-        chain = prebuilt_chain(kind)
+    chain = None if compiling else prebuilt_chain(kind)
+    if chain:
         variant, _, why = chain[0]
-        notes = [f"這台是 {'macOS' if OS == 'darwin' else 'Windows'}，下載云碩驗證過的 {eng['name']} 預編譯版（官方原檔）：{why}。"
+        notes = [f"這台是 {dict(darwin='macOS', windows='Windows').get(OS, 'Linux')}，下載云碩驗證過的 {eng['name']} 預編譯版（官方原檔）：{why}。"
                  "下載後核對 sha256，對不上就不裝"]
+        if OS == "linux":
+            notes.append("裝好會用這台的顯示卡實際算一次；官方版在這台不能用時，自動改成在這台編譯（約 10～30 分鐘）")
         if len(chain) > 1:
             notes.append("拿不到時依序改用：" + " → ".join(v for v, _, _ in chain[1:]))
         return {"mode": "prebuilt", "tools": {}, "missing": [], "apt": "", "backend": variant or "none", "flags": [], "env": {},
@@ -6990,8 +6993,10 @@ def _build_run(st, pre, log, kind="llama"):
         rc, head, _ = sh(["git", "-C", dest, "rev-parse", "HEAD"], timeout=30)
         if rc != 0 or head.strip() != st["commit"]:
             raise RuntimeError(f"{dest} 的原始碼跟官方 {st['tag']} 對不上，不編譯。請把這個資料夾移走再按一次")
+        # 只抓一個 commit 時 llama.cpp 會把自己算成第 1 版，網頁介面檔就抓到不相符的最新版、驗證失敗而編不下去
+        number = [f"-DLLAMA_BUILD_NUMBER={st['tag'].lstrip('b')}"] if kind == "llama" else []
         step("設定", ["cmake", "-S", dest, "-B", os.path.join(dest, "build"), "-DCMAKE_BUILD_TYPE=Release",
-                      *eng["extra"], *pre["flags"]])
+                      *eng["extra"], *number, *pre["flags"]])
         step("編譯", ["cmake", "--build", os.path.join(dest, "build"), "--config", "Release", "-j", pre["jobs"],
                       "--target", eng["target"]])
         exe = os.path.join(dest, "build", "bin", eng["target"])
@@ -7078,11 +7083,11 @@ def explain_oserror(ex):
     return win_block_hint(ex) or str(ex)
 
 
-# ---- macOS／Windows：裝官方預編譯版（不必裝編譯工具）。Linux 照舊在這台編譯（CUDA／ROCm 版本跟著這台的驅動走）
+# ---- 裝官方預編譯版（不必裝編譯工具）：macOS、Windows，以及實測過的 Linux 機型；其他 Linux 在這台編譯（CUDA／ROCm 版本跟著這台的驅動走）
 GH_API = os.environ.get("XCONSOLE_GH_API", "https://api.github.com")      # 測試時指到本機假站
 
 
-# 每種引擎在 macOS／Windows 會用到的預編譯版：(變體, 執行階段檔名或 None)。CUDA 只定大版本（13.x），官方換小版本照樣認得。
+# 每種引擎會用到的預編譯版：(變體, 執行階段檔名或 None)。CUDA 只定大版本（13.x），官方換小版本照樣認得；檔名裡的 {tag} 換成那一版的版本號。
 # 云碩的固定版本清單（agent/engines.json）就是照這份備齊每一種
 PREBUILT_ALL = {
     "llama": [("win-cuda-13.x-x64", "cudart-llama-bin-win-cuda-13.x-x64.zip"),
@@ -7090,15 +7095,42 @@ PREBUILT_ALL = {
               ("win-vulkan-x64", None), ("win-cpu-x64", None),
               ("win-cuda-13.x-arm64", "cudart-llama-bin-win-cuda-13.x-arm64.zip"),
               ("win-vulkan-arm64", None), ("win-cpu-arm64", None),
-              ("macos-arm64", None), ("macos-x64", None)],
+              ("macos-arm64", None), ("macos-x64", None),
+              ("ubuntu-cuda-13.x-arm64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-arm64.tar.gz")],
     "sd": [("macos-arm64", None), ("win-cuda12-x64", "cudart-sd-bin-win-cu12-x64.zip"),
            ("win-vulkan-x64", None), ("win-cpu-x64", None)],
 }
 
 
+# Linux 只有在實測過的顯示卡架構才用官方版。官方檔沒編進去的架構（例：Jetson AGX Thor 的 sm_110）照樣認得到顯示卡、
+# 載得進模型，到第一次運算才失敗，所以新增架構之前要先實機跑過。
+LINUX_CUDA_CAPS = {"12.1"}          # sm_121：DGX Spark（GB10）
+LINUX_CUDA_DRIVER = 580             # CUDA 13 要的最低驅動
+LINUX_CUDA_GLIBC = (2, 38)          # 官方在 Ubuntu 24.04 編，更舊的系統載不進來
+
+
+def linux_prebuilt_chain(kind):
+    """Linux 可以用的官方預編譯版；不適用回 None（在這台編譯）。"""
+    import platform
+    ov = gpu_override()
+    if kind != "llama" or platform_machine() not in ("arm64", "aarch64") or ov == "cpu" \
+            or (isinstance(ov, dict) and ov.get("vendor") != "nvidia"):
+        return None
+    glibc = re.match(r"(\d+)\.(\d+)", platform.libc_ver()[1])
+    if glibc and tuple(map(int, glibc.groups())) < LINUX_CUDA_GLIBC:
+        return None
+    rc, out, _ = sh(["nvidia-smi", "--query-gpu=compute_cap,driver_version", "--format=csv,noheader"], timeout=15)
+    cards = [re.fullmatch(r"(\d+\.\d+), *(\d+)[\d.]*", ln.strip()) for ln in out.splitlines() if ln.strip()] if rc == 0 else []
+    if not cards or not all(m and m.group(1) in LINUX_CUDA_CAPS and int(m.group(2)) >= LINUX_CUDA_DRIVER for m in cards):
+        return None
+    variant = "ubuntu-cuda-13.x-arm64"
+    return [(variant, dict(PREBUILT_ALL[kind])[variant],
+             f"NVIDIA 顯示卡（sm_{cards[0].group(1).replace('.', '')}），用 CUDA 13（驅動 {cards[0].group(2)}）")]
+
+
 def prebuilt_chain(kind="llama"):
     """這台依序可以裝的預編譯版：[(變體, 執行階段檔名或 None, 給人看的理由)…]，越前面越快，前面的拿不到就退到下一個。
-    Linux 回 None（在這台編譯）；這台沒有任何官方版本時回 [(None, None, 理由)]。"""
+    Linux 沒有實測過的版本時回 None（在這台編譯）；這台沒有任何官方版本時回 [(None, None, 理由)]。"""
     arm = platform_machine() in ("arm64", "aarch64")
     extra = dict(PREBUILT_ALL[kind])
     if OS == "darwin":
@@ -7106,7 +7138,7 @@ def prebuilt_chain(kind="llama"):
             return [(None, None, "Intel Mac 沒有官方預編譯版")]
         return [("macos-arm64", None, "Apple Silicon，用 Metal 加速")] if arm else [("macos-x64", None, "Intel Mac，只用 CPU")]
     if OS != "windows":
-        return None
+        return linux_prebuilt_chain(kind)
     if kind == "sd" and arm:
         return [(None, None, "Windows on ARM 沒有官方預編譯版")]
     a = "arm64" if arm else "x64"
@@ -7135,7 +7167,7 @@ def prebuilt_chain(kind="llama"):
 
 
 def prebuilt_variant(kind="llama"):
-    """這台最該裝的那一版：(變體, 執行階段檔名或 None, 理由)；Linux 回 None。"""
+    """這台最該裝的那一版：(變體, 執行階段檔名或 None, 理由)；在這台編譯的回 None。"""
     chain = prebuilt_chain(kind)
     return chain[0] if chain else None
 
@@ -7203,7 +7235,7 @@ def pick_release(releases, variant, extra, kind="llama"):
             pat = re.escape(f"llama-{tag}-bin-{variant}{ext}").replace(r"\.x\-", r"\.(\d+)\-")
             found = sorted(((int(mm.group(1)), n) for n in assets if (mm := re.fullmatch(pat, n))), reverse=True)
             for minor, n in found:
-                ex = extra.replace(".x-", f".{minor}-") if extra else None
+                ex = extra.replace(".x-", f".{minor}-").replace("{tag}", tag) if extra else None
                 if not ex or ex in assets:
                     return tag, assets[n], assets.get(ex) if ex else None
             continue
@@ -7427,6 +7459,84 @@ def fetch_asset(asset, path, base_pct, span, note):
         note(f"{urllib.parse.urlparse(url).netloc} 的 {asset['name']} 內容對不上 sha256，已刪除，改從 {nxt} 下載")
 
 
+def _unwrap(folder):
+    """壓縮檔多包一層資料夾（例 llama-bNNNN/）時回裡面那一層，否則回原本的。"""
+    inner = [x for x in os.listdir(folder) if not x.startswith(".")]
+    sub = os.path.join(folder, inner[0]) if len(inner) == 1 else ""
+    return sub if os.path.isdir(sub) else folder
+
+
+def probe_gguf(path):
+    """寫一個只有一層的迷你模型（Q8_0，幾十 KB），用來試算推理引擎；內容沒有意義，只求每個運算都走過一遍。"""
+    width, ff, vocab = 64, 128, 64
+
+    def text(v):
+        return struct.pack("<Q", len(v)) + v.encode()
+    kv = [("general.architecture", 8, text("llama")), ("tokenizer.ggml.model", 8, text("no_vocab")),
+          ("llama.attention.layer_norm_rms_epsilon", 6, struct.pack("<f", 1e-5))]
+    kv += [("llama." + k, 4, struct.pack("<I", v)) for k, v in (
+        ("vocab_size", vocab), ("context_length", 512), ("embedding_length", width), ("block_count", 1),
+        ("feed_forward_length", ff), ("attention.head_count", 2))]
+    tensors = [("token_embd.weight", (width, vocab)), ("output_norm.weight", (width,)), ("output.weight", (width, vocab)),
+               ("blk.0.attn_norm.weight", (width,)), ("blk.0.ffn_norm.weight", (width,)),
+               *((f"blk.0.attn_{x}.weight", (width, width)) for x in ("q", "k", "v", "output")),
+               ("blk.0.ffn_gate.weight", (width, ff)), ("blk.0.ffn_up.weight", (width, ff)), ("blk.0.ffn_down.weight", (ff, width))]
+    block = struct.pack("<e32b", 0.01, *(i * 37 % 255 - 127 for i in range(32)))
+    head = b"GGUF" + struct.pack("<IQQ", 3, len(tensors), len(kv)) + b"".join(text(k) + struct.pack("<I", t) + v for k, t, v in kv)
+    data = b""
+    for name, dims in tensors:
+        plain = len(dims) == 1
+        head += text(name) + struct.pack(f"<I{len(dims)}QIQ", len(dims), *dims, 0 if plain else 8, len(data))
+        data += struct.pack("<f", 1.0) * dims[0] if plain else block * (math.prod(dims) // 32)
+        data += bytes(-len(data) % 32)
+    with open(path, "wb") as fh:
+        fh.write(head + bytes(-len(head) % 32) + data)
+
+
+def engine_trial(folder, probe):
+    """用 CUDA 版引擎實際算一次。跑得完而且真的用了顯示卡回 None，否則回原因。
+    只看 --version 與 --list-devices 不夠：引擎沒有這張卡的機器碼時，兩個都會成功。"""
+    exe = os.path.join(folder, "llama-bench" + EXE)
+    probe_gguf(probe)
+    try:
+        r = subprocess.run([exe, "-m", probe, "-ngl", "99", "-p", "64", "-n", "4", "-r", "1", "-o", "json"], capture_output=True, text=True,
+                           **CMD_TEXT, timeout=180, env=llama_launch_env(exe))
+    except (OSError, subprocess.TimeoutExpired) as ex:
+        return f"試算沒有完成：{ex}"
+    if r.returncode != 0:
+        err = [ln.strip() for ln in r.stderr.splitlines() if re.search(r"error|fail", ln, re.I)]
+        return f"試算失敗（結束碼 {r.returncode}）：{(err or [r.stderr.strip()[-200:]])[0][:200]}"
+    try:
+        rows = json.loads(r.stdout)
+    except ValueError:
+        rows = []
+    # backends 欄位不能用：沒有顯示卡時照樣寫 CUDA；gpu_info 才是真的認到的卡
+    if len(rows) != 2 or not all(x.get("gpu_info") and x.get("avg_ts", 0) > 0 for x in rows):
+        return "試算沒有用到顯示卡"
+    return None
+
+
+def _compile_instead(st, log, kind, why):
+    """官方預編譯版在這台不能用：同一個工作接著改成在這台編譯。"""
+    text = f"官方預編譯版在這台不能用（{why[:200]}），改成在這台編譯"
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(text + "\n")
+    st["phase"] = "改成在這台編譯"
+    save_json(ENGINES[kind]["file"], st)
+    try:
+        code, r = _compile_plan(kind)
+    except Exception as ex:  # noqa: BLE001
+        code, r = 500, {"error": str(ex)}
+    if code == 200:
+        job, pre = r
+        _build_run({**job, "log": log, "started": st["started"], "fallback": text}, pre, log, kind)
+        return
+    st.update(state="failed", error=f"{text}，但沒辦法開始：{r['error']}"[:500], resumable=False, ended=time.time())
+    save_json(ENGINES[kind]["file"], st)
+    with _BUILD_LOCK:
+        _BUILD["thread_alive"] = False
+
+
 def _prebuilt_run(st, log, kind="llama"):
     eng = ENGINES[kind]
 
@@ -7439,6 +7549,7 @@ def _prebuilt_run(st, log, kind="llama"):
 
     dest = st["dest"]
     tmp = dest + ".part"
+    linux_cuda = str(st.get("backend")).startswith("ubuntu-cuda-")     # 要試算，不過就改成在這台編譯
     # 下載的檔放 engines/dl/，暫停、失敗、代理重啟都不刪：下次按「繼續下載」從斷掉的位置接著下
     dl = os.path.join(ENGINE_DIR, "dl")
     wanted = {a["name"] for a in (st["asset"], st.get("extra")) if a}
@@ -7462,11 +7573,14 @@ def _prebuilt_run(st, log, kind="llama"):
         out_dir = os.path.join(tmp, "out")
         os.makedirs(out_dir)
         _safe_extract(arc, out_dir)
+        src = _unwrap(out_dir)
         if arc2:
-            _safe_extract(arc2, out_dir)
-        # macOS 的壓縮檔多包一層 llama-bNNNN/，拿掉讓執行檔直接在資料夾裡
-        inner = [x for x in os.listdir(out_dir) if not x.startswith(".")]
-        src = os.path.join(out_dir, inner[0]) if len(inner) == 1 and os.path.isdir(os.path.join(out_dir, inner[0])) else out_dir
+            rt_dir = os.path.join(tmp, "rt")
+            os.makedirs(rt_dir)
+            _safe_extract(arc2, rt_dir)
+            rt_dir = _unwrap(rt_dir)
+            for f in os.listdir(rt_dir):       # CUDA 執行階段要跟執行檔放在同一層才找得到
+                os.replace(os.path.join(rt_dir, f), os.path.join(src, f))
         exe = os.path.join(src, eng["target"] + EXE)
         if not os.path.isfile(exe):
             raise RuntimeError(f"壓縮檔裡找不到 {eng['target']}，官方的檔案結構可能改了")
@@ -7498,6 +7612,13 @@ def _prebuilt_run(st, log, kind="llama"):
                 note(st["gpu_warning"])
             elif devs:
                 note("找到的顯示卡：" + "；".join(devs))
+        if linux_cuda:
+            st["phase"] = "用顯示卡試算"
+            save_json(eng["file"], st)
+            why = engine_trial(src, os.path.join(tmp, "probe.gguf"))
+            if why:
+                raise RuntimeError(why)
+            note("試算完成：這台的顯示卡算得動")
         note(f"[100%] 完成：{(out + err).splitlines()[-1] if kind == 'llama' and (out + err) else os.path.join(dest, eng['target'] + EXE)}")
         if os.path.exists(dest):
             shutil.rmtree(dest)
@@ -7509,6 +7630,12 @@ def _prebuilt_run(st, log, kind="llama"):
         st.update(state="done", phase="完成", exe=os.path.join(dest, eng["target"] + EXE))
     except Exception as ex:  # noqa: BLE001
         shutil.rmtree(tmp, ignore_errors=True)
+        if linux_cuda and not _BUILD["cancel"]:
+            for f in (os.path.join(dl, n + end) for n in wanted for end in ("", ".part")):
+                if os.path.exists(f):
+                    os.remove(f)
+            _compile_instead(st, log, kind, str(ex))
+            return
         if _BUILD["cancel"] and st.get("phase") == "下載":
             st.update(state="paused", error="已暫停；再按「繼續下載」會從斷掉的位置接著下載")
         else:
@@ -8369,41 +8496,54 @@ def pick_build_ref(refs, pin, tag_rx):
     return refs[max(refs)]
 
 
+def _compile_plan(kind):
+    """在這台編譯之前要備齊的：編譯工具、要編哪一版、記憶體夠開幾個並行。回 (200, (工作狀態, 編譯設定)) 或 (碼, {"error"})。"""
+    eng = ENGINES[kind]
+    pre = build_prereqs(kind, compiling=True)
+    if pre["missing"]:
+        return 400, {"error": f"這台缺少編譯工具，請 IT 先執行：{pre['apt']}", "missing": pre["missing"]}
+    rc, out, _ = sh(["git", "ls-remote", "--tags", eng["repo"], eng["glob"]], timeout=60)
+    refs = parse_tag_refs(out, eng["tag_rx"])
+    if rc != 0 or not refs:
+        return 502, {"error": f"連不到 GitHub 取 {eng['name']} 的版本清單；這台要能連外，或把編好的 {eng['target']} 複製進來"}
+    tag, commit = pick_build_ref(refs, ((engine_pins()[0] or {}).get(kind)), eng["tag_rx"])
+    # 編譯很吃記憶體（每個並行約 1.5 GiB）：照系統記憶體扣掉底線後的餘裕決定並行數，連一個都放不下就不編。
+    # 統一記憶體機邊跑大模型邊編譯，可能把整台拖死，這正是這套系統要防的事
+    ram = ram_pool()
+    room = ram["free_gib"] - floors(registry()["machine"])["ram"]
+    jobs = min(pre["jobs"], int(room // 1.5))
+    if jobs < 1:
+        return 409, {"error": f"系統記憶體只剩 {ram['free_gib']:.0f} GiB，扣掉 {floors(registry()['machine'])['ram']:.0f} GiB 底線後"
+                              "不夠編譯。請先停掉一個模型再編"}
+    pre["jobs"] = jobs
+    return 200, ({"state": "running", "phase": "準備", "tag": tag, "commit": commit, "backend": pre["backend"],
+                  "dest": inside(HOME, eng["dir"].format(tag)), "jobs": jobs}, pre)
+
+
 def start_build(kind="llama"):
     if OS != "linux":
         return start_prebuilt(kind)
+    if prebuilt_chain(kind):
+        code, r = start_prebuilt(kind)
+        if code != 502:                     # 502：清單與官方都拿不到這一種，改在這台編譯
+            return code, r
     eng = ENGINES[kind]
     with _BUILD_LOCK:
         if _BUILD.get("thread_alive"):
             return 409, {"error": "已經在編譯了" if _BUILD.get("kind") == kind
                          else f"這台正在編譯 {engine_name(_BUILD['kind'])}，等它編完再編（同時編兩個會把記憶體吃光）"}
-        pre = build_prereqs(kind)
-        if pre["missing"]:
-            return 400, {"error": f"這台缺少編譯工具，請 IT 先執行：{pre['apt']}", "missing": pre["missing"]}
-        rc, out, _ = sh(["git", "ls-remote", "--tags", eng["repo"], eng["glob"]], timeout=60)
-        refs = parse_tag_refs(out, eng["tag_rx"])
-        if rc != 0 or not refs:
-            return 502, {"error": f"連不到 GitHub 取 {eng['name']} 的版本清單；這台要能連外，或把編好的 {eng['target']} 複製進來"}
-        tag, commit = pick_build_ref(refs, ((engine_pins()[0] or {}).get(kind)), eng["tag_rx"])
-        # 編譯很吃記憶體（每個並行約 1.5 GiB）：照系統記憶體扣掉底線後的餘裕決定並行數，連一個都放不下就不編。
-        # 統一記憶體機邊跑大模型邊編譯，可能把整台拖死，這正是這套系統要防的事
-        ram = ram_pool()
-        room = ram["free_gib"] - floors(registry()["machine"])["ram"]
-        jobs = min(pre["jobs"], int(room // 1.5))
-        if jobs < 1:
-            return 409, {"error": f"系統記憶體只剩 {ram['free_gib']:.0f} GiB，扣掉 {floors(registry()['machine'])['ram']:.0f} GiB 底線後"
-                                  "不夠編譯。請先停掉一個模型再編"}
-        pre["jobs"] = jobs
-        dest = inside(HOME, eng["dir"].format(tag))
+        code, r = _compile_plan(kind)
+        if code != 200:
+            return code, r
+        st, pre = r
         os.makedirs(ENGINE_DIR, mode=0o700, exist_ok=True)
         log = engine_file("build", f"-{kind}-build.log")
         open(log, "w").close()
-        st = {"state": "running", "phase": "準備", "tag": tag, "commit": commit, "backend": pre["backend"], "dest": dest, "jobs": jobs,
-              "log": log, "started": time.time()}
+        st.update(log=log, started=time.time())
         save_json(eng["file"], st)
         _BUILD.update(cancel=False, thread_alive=True, kind=kind)
     threading.Thread(target=_build_run, args=(st, pre, log, kind), daemon=True).start()
-    return 200, {"ok": True, "tag": tag, "backend": pre["backend"]}
+    return 200, {"ok": True, "tag": st["tag"], "backend": pre["backend"]}
 
 
 def cancel_build(kind="llama"):
@@ -16132,7 +16272,7 @@ def laptop_hold(what, size_gib=0.0):
     return ""
 
 # ---- 推理引擎一次編譯分發（清單 #15）
-# 官方沒有預編譯版的平台（Jetson、GB10 的 aarch64 CUDA，以及其他 Linux）：群組裡同機型的挑一台編，編好打包，
+# 不用官方預編譯版的平台（Jetson 與其他要自己編的 Linux）：群組裡同機型的挑一台編，編好打包，
 # 主控台收進內部鏡像，同機型的其他台從主控台拿，經過跟「手動匯入」同一套核對（sha256、安全解壓、試跑）才換上。
 ENGINE_PACK = os.path.join(ENGINE_DIR, "pack.json")
 GROUP_ENGINE = {"at": 0.0, "plan": {}}       # 主控台這一輪給的安排：offer（去拿）、build（你來編）、wait（等）
@@ -16193,7 +16333,7 @@ def engine_info():
         pack = None
     reg = registry()
     have = bool((reg["machine"].get("llama_server") and os.path.exists(expand(reg["machine"]["llama_server"]))) or llama_globs())
-    return {"platform": engine_platform(), "have": have, "official": OS != "linux",
+    return {"platform": engine_platform(), "have": have, "official": OS != "linux" or (not have and bool(prebuilt_chain())),
             "building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "llama",
             "pack": {k: pack[k] for k in ("name", "platform", "tag", "sha256", "size")} if pack else None}
 
@@ -16248,12 +16388,13 @@ def _engine_fetch(offer):
 
 
 def group_engine(st):
-    """群組準備時這台還沒有 llama.cpp：macOS／Windows 裝官方預編譯版；Linux 照主控台安排，拿同機型編好的、自己編、或等。"""
+    """群組準備時這台還沒有 llama.cpp：有官方預編譯版可用就裝；沒有的 Linux 照主控台安排，拿同機型編好的、自己編、或等。"""
     if llama_server_exe():
         return
     plan = GROUP_ENGINE["plan"] or {}
-    if OS != "linux" or plan.get("build"):
-        text = "安裝推理引擎（官方預編譯版）" if OS != "linux" else "編譯推理引擎（編好後同機型的其他台直接拿，不必各自編）"
+    official = OS != "linux" or bool(prebuilt_chain())
+    if official or plan.get("build"):
+        text = "安裝推理引擎（官方預編譯版）" if official else "編譯推理引擎（編好後同機型的其他台直接拿，不必各自編）"
         _gstep(st, text, "run")
         code, out = start_build("llama")
         if code not in (200, 409):
