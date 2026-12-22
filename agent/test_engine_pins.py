@@ -344,7 +344,7 @@ if A.OS == "windows":
 else:
     tools = tempfile.mkdtemp()
     with open(os.path.join(tools, "cmake"), "w", encoding="utf-8") as fh:
-        fh.write("#!/bin/sh\n[ \"$1\" = --build ] || exit 0\nmkdir -p \"$2/bin\"\n"
+        fh.write("#!/bin/sh\n[ \"$1\" = --build ] || { echo \"$@\" > \"$(dirname \"$0\")/configured\"; exit 0; }\nmkdir -p \"$2/bin\"\n"
                  "printf '#!/bin/sh\\necho version: 1\\n' > \"$2/bin/llama-server\"\nchmod 700 \"$2/bin/llama-server\"\n")
     os.chmod(os.path.join(tools, "cmake"), 0o700)
     repo = os.path.join(tempfile.mkdtemp(), "llama.cpp")
@@ -381,6 +381,8 @@ else:
             code, st, log = install(**kw)
             case(f"{name}：自動改成在這台編譯", (code, st["state"], st.get("mode"), os.path.relpath(os.path.realpath(st.get("exe") or A.HOME), os.path.realpath(A.HOME))),
                  (200, "done", None, "llama.cpp-b13067/build/bin/llama-server"))
+            with open(os.path.join(tools, "configured"), encoding="utf-8") as fh:
+                case("  編譯時告訴 llama.cpp 它是哪一版（網頁介面檔才抓得到相符的）", "-DLLAMA_BUILD_NUMBER=13067" in fh.read().split())
             case("  狀態與記錄都寫出原因", (word in st.get("fallback", ""), word in log), (True, True))
             case("  不留官方版的檔", (os.path.exists(os.path.join(A.HOME, "llama.cpp-b13067-ubuntu-cuda-13.5-arm64.part")),
                                 os.listdir(os.path.join(A.ENGINE_DIR, "dl")), len(A.llama_globs())), (False, [], 1))

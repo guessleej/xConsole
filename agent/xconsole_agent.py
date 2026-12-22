@@ -6993,8 +6993,10 @@ def _build_run(st, pre, log, kind="llama"):
         rc, head, _ = sh(["git", "-C", dest, "rev-parse", "HEAD"], timeout=30)
         if rc != 0 or head.strip() != st["commit"]:
             raise RuntimeError(f"{dest} 的原始碼跟官方 {st['tag']} 對不上，不編譯。請把這個資料夾移走再按一次")
+        # 只抓一個 commit 時 llama.cpp 會把自己算成第 1 版，網頁介面檔就抓到不相符的最新版、驗證失敗而編不下去
+        number = [f"-DLLAMA_BUILD_NUMBER={st['tag'].lstrip('b')}"] if kind == "llama" else []
         step("設定", ["cmake", "-S", dest, "-B", os.path.join(dest, "build"), "-DCMAKE_BUILD_TYPE=Release",
-                      *eng["extra"], *pre["flags"]])
+                      *eng["extra"], *number, *pre["flags"]])
         step("編譯", ["cmake", "--build", os.path.join(dest, "build"), "--config", "Release", "-j", pre["jobs"],
                       "--target", eng["target"]])
         exe = os.path.join(dest, "build", "bin", eng["target"])
