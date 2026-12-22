@@ -2304,10 +2304,10 @@
 "ja": "{0} には画像生成エンジン（stable-diffusion.cpp）がまだインストールされていません",
 "ko": "{0}에 이미지 생성 엔진(stable-diffusion.cpp)이 아직 설치되지 않았습니다"
 },
-"{0} 還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows 下載官方預編譯版，Linux 在這台編譯）": {
-"en": "{0} doesn't have llama.cpp yet: one-click install picks the acceleration for this machine's GPU (macOS and Windows download the official prebuilt release; Linux compiles on this machine)",
-"ja": "{0} には llama.cpp がまだありません：このマシンの GPU に合わせて高速化方式を自動選択し、ワンクリックでインストールします（macOS、Windows は公式ビルド済み版をダウンロード、Linux はこのマシンでコンパイル）",
-"ko": "{0}에 아직 llama.cpp가 없습니다: 이 머신의 GPU에 맞춰 가속 방식을 자동 선택해 클릭 한 번으로 설치합니다(macOS, Windows는 공식 사전 빌드 버전 다운로드, Linux는 이 머신에서 컴파일)"
+"{0} 還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）": {
+"en": "{0} doesn't have llama.cpp yet: one-click install picks the acceleration for this machine's GPU (macOS, Windows and DGX Spark download the official prebuilt release; other Linux machines compile locally)",
+"ja": "{0} には llama.cpp がまだありません：このマシンの GPU に合わせて高速化方式を自動選択し、ワンクリックでインストールします（macOS、Windows、DGX Spark は公式ビルド済み版をダウンロード、その他の Linux はこのマシンでコンパイル）",
+"ko": "{0}에 아직 llama.cpp가 없습니다: 이 머신의 GPU에 맞춰 가속 방식을 자동 선택해 클릭 한 번으로 설치합니다(macOS, Windows, DGX Spark는 공식 사전 빌드 버전 다운로드, 그 외 Linux는 이 머신에서 컴파일)"
 },
 "{0} 還沒有下載好的{1}模型": {
 "en": "{0} has no downloaded {1} model yet",
@@ -4284,10 +4284,10 @@
 "ja": "このマシンの GPU に合わせて CUDA／ROCm を自動選択し、Web からワンクリックで stable-diffusion.cpp をコンパイルします（約 10～20 分）",
 "ko": "이 머신의 GPU에 맞춰 CUDA/ROCm을 자동 선택하고 웹에서 클릭 한 번으로 stable-diffusion.cpp를 컴파일합니다(약 10~20분)"
 },
-"依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows 下載官方預編譯版，Linux 在這台編譯）": {
-"en": "One-click install with acceleration chosen automatically for this machine's GPU (macOS and Windows download official prebuilt binaries; Linux builds on this machine)",
-"ja": "このマシンの GPU に合わせて高速化方式を自動選択し、ワンクリックでインストール（macOS と Windows は公式ビルド済み版をダウンロード、Linux はこのマシンでビルド）",
-"ko": "이 머신의 GPU에 맞춰 가속 방식을 자동 선택해 원클릭 설치(macOS와 Windows는 공식 사전 빌드 버전 다운로드, Linux는 이 머신에서 빌드)"
+"依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）": {
+"en": "One-click install with acceleration chosen automatically for this machine's GPU (macOS, Windows and DGX Spark download official prebuilt binaries; other Linux machines build locally)",
+"ja": "このマシンの GPU に合わせて高速化方式を自動選択し、ワンクリックでインストール（macOS、Windows、DGX Spark は公式ビルド済み版をダウンロード、その他の Linux はこのマシンでビルド）",
+"ko": "이 머신의 GPU에 맞춰 가속 방식을 자동 선택해 원클릭 설치(macOS, Windows, DGX Spark는 공식 사전 빌드 버전 다운로드, 그 외 Linux는 이 머신에서 빌드)"
 },
 "保底估計": {
 "en": "Conservative estimate",
@@ -15389,10 +15389,10 @@
 "ja": "Hugging Face からファイルをまだ取得していません",
 "ko": "아직 Hugging Face에서 파일을 읽지 않았습니다"
 },
-"還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows 下載官方預編譯版，Linux 在這台編譯": {
-"en": "doesn't have llama.cpp yet: one-click install picks the acceleration for this machine's GPU (macOS and Windows download the official prebuilt release; Linux compiles on this machine",
-"ja": "には llama.cpp がまだありません：このマシンの GPU に合わせて高速化方式を自動選択し、ワンクリックでインストールします（macOS、Windows は公式ビルド済み版をダウンロード、Linux はこのマシンでコンパイル",
-"ko": "에 아직 llama.cpp가 없습니다: 이 머신의 GPU에 맞춰 가속 방식을 자동 선택해 클릭 한 번으로 설치합니다(macOS, Windows는 공식 사전 빌드 버전 다운로드, Linux는 이 머신에서 컴파일"
+"還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯": {
+"en": "doesn't have llama.cpp yet: one-click install picks the acceleration for this machine's GPU (macOS, Windows and DGX Spark download the official prebuilt release; other Linux machines compile locally",
+"ja": "には llama.cpp がまだありません：このマシンの GPU に合わせて高速化方式を自動選択し、ワンクリックでインストールします（macOS、Windows、DGX Spark は公式ビルド済み版をダウンロード、その他の Linux はこのマシンでコンパイル",
+"ko": "에 아직 llama.cpp가 없습니다: 이 머신의 GPU에 맞춰 가속 방식을 자동 선택해 클릭 한 번으로 설치합니다(macOS, Windows, DGX Spark는 공식 사전 빌드 버전 다운로드, 그 외 Linux는 이 머신에서 컴파일"
 },
 "還沒有。到「推薦模型」挑一顆下載。": {
 "en": "None yet. Pick one to download from “Recommended models”.",
@@ -46663,5 +46663,55 @@
 "en": "Someone used a shared direct-access key in the last 7 days ({0})",
 "ja": "直近 7 日間に共有の直接接続キーを使った人がいます（{0}）",
 "ko": "최근 7일 안에 공용 직접 연결 키를 쓴 사람이 있습니다({0})"
+},
+"官方預編譯版在這台不能用（{0}），改成在這台編譯": {
+"en": "The official prebuilt release doesn't work on this machine ({0}); compiling on this machine instead",
+"ja": "公式ビルド済み版はこのマシンでは使えません（{0}）。このマシンでのコンパイルに切り替えます",
+"ko": "공식 사전 빌드 버전을 이 머신에서 사용할 수 없습니다({0}). 이 머신에서 컴파일하는 방식으로 전환합니다"
+},
+"改成在這台編譯": {
+"en": "Switching to compiling on this machine",
+"ja": "このマシンでのコンパイルに切り替え",
+"ko": "이 머신에서 컴파일로 전환"
+},
+"用顯示卡試算": {
+"en": "Test run on the GPU",
+"ja": "GPU で試算",
+"ko": "GPU로 시험 연산"
+},
+"試算失敗（結束碼 {0}）：{1}": {
+"en": "Test run failed (exit code {0}): {1}",
+"ja": "試算に失敗しました（終了コード {0}）：{1}",
+"ko": "시험 연산 실패(종료 코드 {0}): {1}"
+},
+"試算沒有用到顯示卡": {
+"en": "the test run did not use the GPU",
+"ja": "試算で GPU が使われませんでした",
+"ko": "시험 연산에 GPU가 사용되지 않았습니다"
+},
+"試算沒有完成：{0}": {
+"en": "The test run did not finish: {0}",
+"ja": "試算が完了しませんでした：{0}",
+"ko": "시험 연산이 완료되지 않았습니다: {0}"
+},
+"NVIDIA 顯示卡（sm_{0}），用 CUDA 13（驅動 {1}）": {
+"en": "NVIDIA GPU (sm_{0}), using CUDA 13 (driver {1})",
+"ja": "NVIDIA GPU（sm_{0}）、CUDA 13 を使用（ドライバー {1}）",
+"ko": "NVIDIA GPU(sm_{0}), CUDA 13 사용(드라이버 {1})"
+},
+"裝好會用這台的顯示卡實際算一次；官方版在這台不能用時，自動改成在這台編譯（約 10～30 分鐘）": {
+"en": "After installing, it runs a real calculation on this machine's GPU. If the official release doesn't work here, it automatically compiles on this machine instead (about 10–30 minutes)",
+"ja": "インストール後、このマシンの GPU で実際に一度計算します。公式版が使えない場合は、自動でこのマシンでのコンパイルに切り替えます（約 10～30 分）",
+"ko": "설치 후 이 머신의 GPU로 실제 연산을 한 번 실행합니다. 공식 버전을 사용할 수 없으면 자동으로 이 머신에서 컴파일합니다(약 10~30분)"
+},
+"{0}，但沒辦法開始：{1}": {
+"en": "{0}, but it could not start: {1}",
+"ja": "{0}。ただし開始できませんでした：{1}",
+"ko": "{0}. 하지만 시작할 수 없습니다: {1}"
+},
+"試算完成：這台的顯示卡算得動": {
+"en": "Test run finished: this machine's GPU works",
+"ja": "試算完了：このマシンの GPU は正常に計算できます",
+"ko": "시험 연산 완료: 이 머신의 GPU가 정상적으로 연산합니다"
 }
 }

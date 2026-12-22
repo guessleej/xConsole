@@ -1,14 +1,21 @@
 """推理引擎的固定版本清單：取清單、照順序退版、兩個下載來源、Linux 編譯釘版本，以及隨附的 engines.json 本身。
+Linux 官方預編譯版：哪些機器能用、裝起來的檔案位置、試算不過時改成在這台編譯（用假的引擎與假的官方儲存庫走完整流程）。
 
 跑法：python3 test_engine_pins.py
 """
 import copy
 import hashlib
+import io
 import json
 import os
+import platform
+import shutil
+import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -149,7 +156,7 @@ try:
     case("哪裡都沒有：列出試過哪些、指向手動匯入", (code, "win-cpu-x64" in r["error"], "手動匯入" in r["error"]), (502, True, True))
 
     A.OS = "linux"
-    case("Linux：不走預編譯", A.resolve_prebuilt()[0], 400)
+    case("Linux x64：不走預編譯", A.resolve_prebuilt()[0], 400)
 finally:
     A.OS, A.gpu_override, A.has_nvidia, A.platform_machine, A.sh, A.probe_win_adapters, A.engine_pins, A._gh_json = saved
 
@@ -204,7 +211,7 @@ def release(tag, without=()):
     for v, x in A.PREBUILT_ALL["llama"]:
         if v not in without:
             names.append(f"llama-{tag}-bin-{v.replace('.x-', '.5-')}{'.zip' if v.startswith('win-') else '.tar.gz'}")
-            names += [x.replace(".x-", ".5-")] if x else []
+            names += [x.replace(".x-", ".5-").replace("{tag}", tag)] if x else []
     return {"tag_name": tag, "assets": [{"name": n, "size": 1, "digest": "sha256:" + "a" * 64} for n in names]}
 
 
@@ -244,6 +251,156 @@ try:
           f"{A.LLAMA_REPO}/releases/download/{OLD_MAC['tag']}/{name}"])
 finally:
     A.OS, A.platform_machine, A.engine_pins = saved
+
+# ---- Linux：只有實測過的顯示卡架構用官方預編譯版
+saved = (A.OS, A.gpu_override, A.platform_machine, A.sh, A.engine_pins, A._gh_json, platform.libc_ver)
+GB10 = "12.1, 580.173.02"
+
+
+def linux_box(smi, arch="aarch64", override=None, glibc="2.39", rc=0):
+    A.OS, A.platform_machine, A.gpu_override = "linux", (lambda: arch), (lambda: override)
+    A.sh = lambda argv, timeout=20: (rc, smi, "")
+    platform.libc_ver = lambda *a, **k: ("glibc", glibc)
+    return A.prebuilt_chain()
+
+
+try:
+    A.engine_pins = lambda: (copy.deepcopy(SHIPPED), "bundled")
+    A._gh_json = lambda path: []
+    LV = "ubuntu-cuda-13.x-arm64"
+    case("Linux：DGX Spark（sm_121）用官方版", [v for v, _, _ in linux_box(GB10)], [LV])
+    code, r = A.resolve_prebuilt()
+    case("  用清單固定的那一版，執行階段檔一起", (code, r["source"], r["tag"], r["asset"]["name"], r["extra"]["name"]),
+         (200, "pinned", SHIPPED["llama"]["tag"], SHIPPED["llama"]["variants"][LV]["main"]["name"], SHIPPED["llama"]["variants"][LV]["extra"]["name"]))
+    case("  資料夾名稱讀得出 CUDA 版本", (A.engine_cuda_version(f"/x/llama.cpp-b1-{r['variant']}/llama-server") or (0,))[0], 13)
+    case("  畫圖引擎照舊在這台編譯", A.prebuilt_chain("sd"), None)
+    case("Jetson AGX Thor（sm_110）：在這台編譯", linux_box("11.0, 595.78"), None)
+    case("沒實測過的 sm_120：在這台編譯", linux_box("12.0, 595.84"), None)
+    case("x64：在這台編譯", linux_box(GB10, arch="x86_64"), None)
+    case("兩張卡有一張沒實測過：在這台編譯", linux_box(GB10 + "\n9.0, 580.173.02"), None)
+    case("驅動太舊：在這台編譯", linux_box("12.1, 575.57.08"), None)
+    case("系統的 glibc 太舊：在這台編譯", linux_box(GB10, glibc="2.35"), None)
+    case("nvidia-smi 沒有回應：在這台編譯", linux_box("", rc=1), None)
+    case("設定只用 CPU：在這台編譯", linux_box(GB10, override="cpu"), None)
+    case("設定指定 AMD：在這台編譯", linux_box(GB10, override={"vendor": "amd", "name": "x"}), None)
+    tag, a, x = A.pick_release([release("b99999")], LV, dict(A.PREBUILT_ALL["llama"])[LV])
+    case("官方新版：認得檔名帶版本號的執行階段檔", (tag, x["name"]), ("b99999", "cudart-llama-b99999-bin-ubuntu-cuda-13.5-arm64.tar.gz"))
+finally:
+    A.OS, A.gpu_override, A.platform_machine, A.sh, A.engine_pins, A._gh_json, platform.libc_ver = saved
+
+# ---- Linux：從按下安裝到裝好。引擎是假的（shell 腳本），官方儲存庫是本機的 git，編譯工具也是假的
+BENCH_OK = """#!/bin/sh
+[ -f "$(dirname "$0")/libcudart.so.13" ] || { echo "error: libcudart.so.13 missing" >&2; exit 127; }
+echo '[{"gpu_info": "NVIDIA GB10", "avg_ts": 9.5}, {"gpu_info": "NVIDIA GB10", "avg_ts": 3.5}]'
+"""
+BENCH_PTX = """#!/bin/sh
+echo "CUDA error: the provided PTX was compiled with an unsupported toolchain." >&2
+exit 134
+"""
+BENCH_CPU = """#!/bin/sh
+echo '[{"backends": "CUDA", "gpu_info": "", "avg_ts": 9.5}, {"backends": "CUDA", "gpu_info": "", "avg_ts": 3.5}]'
+"""
+SERVER = "#!/bin/sh\n[ \"$1\" = --list-devices ] && echo '  CUDA0: NVIDIA GB10 (1 MiB, 1 MiB free)' || echo 'version: 13067'\n"
+
+
+def tarball(top, entries):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for name, text in entries.items():
+            ti = tarfile.TarInfo(f"{top}/{name}")
+            ti.size, ti.mode = len(text.encode()), 0o755
+            tf.addfile(ti, io.BytesIO(text.encode()))
+    return buf.getvalue()
+
+
+def served(name, body):
+    FILES["/dl/linux/" + name] = body
+    url = f"{BASE}/dl/linux/{name}"
+    return {"name": name, "size": len(body), "digest": "sha256:" + hashlib.sha256(body).hexdigest(), "browser_download_url": url, "urls": [url]}
+
+
+def install(bench, broken=False):
+    """走一次 start_build，回 (一開始的回應, 最後的工作狀態, 記錄)。"""
+    v = "ubuntu-cuda-13.5-arm64"
+    main = served(f"llama-b13067-bin-{v}.tar.gz", tarball("llama-b13067", {"llama-server": SERVER, "llama-bench": bench}))
+    rt = served(f"cudart-llama-b13067-bin-{v}.tar.gz", tarball(f"cudart-llama-b13067-bin-{v}", {"libcudart.so.13": "x"}))
+    if broken:
+        main["digest"] = "sha256:" + "0" * 64
+    A.resolve_prebuilt = lambda kind="llama": (200, {"tag": "b13067", "variant": v, "asset": main, "extra": rt, "why": "測試", "source": "pinned"})
+    for p in A.llama_globs():
+        shutil.rmtree(os.path.join(A.HOME, os.path.relpath(p, A.HOME).split(os.sep)[0]))
+    code, _ = A.start_build("llama")
+    for _ in range(300):
+        if not A._BUILD.get("thread_alive"):
+            break
+        time.sleep(0.1)
+    st = A.load_json(A.ENGINES["llama"]["file"], {})
+    with open(st["log"], encoding="utf-8") as fh:
+        return code, st, fh.read()
+
+
+if A.OS == "windows":
+    print("Windows：Linux 安裝流程的實測略過（假引擎是 shell 腳本）")
+else:
+    tools = tempfile.mkdtemp()
+    with open(os.path.join(tools, "cmake"), "w", encoding="utf-8") as fh:
+        fh.write("#!/bin/sh\n[ \"$1\" = --build ] || { echo \"$@\" > \"$(dirname \"$0\")/configured\"; exit 0; }\nmkdir -p \"$2/bin\"\n"
+                 "printf '#!/bin/sh\\necho version: 1\\n' > \"$2/bin/llama-server\"\nchmod 700 \"$2/bin/llama-server\"\n")
+    os.chmod(os.path.join(tools, "cmake"), 0o700)
+    repo = os.path.join(tempfile.mkdtemp(), "llama.cpp")
+    for argv in (["init", "-q", repo], ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "x"],
+                 ["-C", repo, "tag", "b13067"]):
+        subprocess.run(["git", *argv], check=True, capture_output=True)
+    saved = (A.OS, A.linux_prebuilt_chain, A.resolve_prebuilt, A.engine_pins, A.ENGINES["llama"]["repo"], A.ram_pool, A.own_scope,
+             A.engine_pack_make, A.has_nvidia, os.environ["PATH"])
+    try:
+        A.OS = "linux"
+        A.linux_prebuilt_chain = lambda kind: [(LV, None, "測試")] if kind == "llama" else None
+        A.engine_pins = lambda: (None, None)
+        A.ENGINES["llama"]["repo"] = "file://" + repo
+        A.ram_pool = lambda: {"free_gib": 100.0, "total_gib": 120.0}
+        A.own_scope = lambda argv: argv
+        A.engine_pack_make = lambda exe, tag: None
+        A.has_nvidia = lambda: False        # 測試機有 nvcc 時，它的資料夾會排到 PATH 最前面，真的 cmake 就蓋過假的
+        os.environ["PATH"] = tools + os.pathsep + os.environ["PATH"]
+        pre = A.build_prereqs()
+        case("安裝畫面：說是下載官方版，不行會改成在這台編譯", (pre["mode"], pre["missing"], "在這台編譯" in "".join(pre["notes"])), ("prebuilt", [], True))
+        case("  確定要編譯時給的是編譯設定", "mode" in A.build_prereqs(compiling=True), False)
+        case("群組：有官方版可用的機器不必等別台編", A.engine_info()["official"], True)
+
+        code, st, log = install(BENCH_OK)
+        folder = os.path.dirname(st.get("exe") or "")
+        case("安裝：試算通過就用官方版", (code, st["state"], st.get("mode"), os.path.basename(folder)),
+             (200, "done", "prebuilt", "llama.cpp-b13067-ubuntu-cuda-13.5-arm64"))
+        case("  CUDA 執行階段放在執行檔旁邊", os.path.exists(os.path.join(folder, "libcudart.so.13")))
+        case("  試算用的迷你模型與下載檔都清掉", (os.path.exists(st["dest"] + ".part"), os.listdir(os.path.join(A.ENGINE_DIR, "dl"))), (False, []))
+
+        for name, kw, word in (("試算失敗（驅動不收官方版的 PTX）", {"bench": BENCH_PTX}, "unsupported toolchain"),
+                               ("試算沒用到顯示卡", {"bench": BENCH_CPU}, "沒有用到顯示卡"),
+                               ("下載的內容對不上 sha256", {"bench": BENCH_OK, "broken": True}, "sha256")):
+            code, st, log = install(**kw)
+            case(f"{name}：自動改成在這台編譯", (code, st["state"], st.get("mode"), os.path.relpath(os.path.realpath(st.get("exe") or A.HOME), os.path.realpath(A.HOME))),
+                 (200, "done", None, "llama.cpp-b13067/build/bin/llama-server"))
+            with open(os.path.join(tools, "configured"), encoding="utf-8") as fh:
+                case("  編譯時告訴 llama.cpp 它是哪一版（網頁介面檔才抓得到相符的）", "-DLLAMA_BUILD_NUMBER=13067" in fh.read().split())
+            case("  狀態與記錄都寫出原因", (word in st.get("fallback", ""), word in log), (True, True))
+            case("  不留官方版的檔", (os.path.exists(os.path.join(A.HOME, "llama.cpp-b13067-ubuntu-cuda-13.5-arm64.part")),
+                                os.listdir(os.path.join(A.ENGINE_DIR, "dl")), len(A.llama_globs())), (False, [], 1))
+
+        A.ENGINES["llama"]["repo"] = "file:///nonexistent"
+        code, st, log = install(BENCH_PTX)
+        case("試算失敗又連不到原始碼：記成失敗，兩個原因都講", (st["state"], "unsupported toolchain" in st["error"], "連不到 GitHub" in st["error"],
+                                              A._BUILD.get("thread_alive")), ("failed", True, True, False))
+        A.ENGINES["llama"]["repo"] = "file://" + repo
+        A.resolve_prebuilt = lambda kind="llama": (502, {"error": "拿不到"})
+        case("官方版拿不到：直接在這台編譯", (A.start_build("llama")[0], "mode" in A.load_json(A.ENGINES["llama"]["file"], {})), (200, False))
+        for _ in range(300):
+            if not A._BUILD.get("thread_alive"):
+                break
+            time.sleep(0.1)
+    finally:
+        (A.OS, A.linux_prebuilt_chain, A.resolve_prebuilt, A.engine_pins, A.ENGINES["llama"]["repo"], A.ram_pool, A.own_scope,
+         A.engine_pack_make, A.has_nvidia, os.environ["PATH"]) = saved
 
 srv.shutdown()
 print("\n全部通過" if not FAILS else f"\n失敗 {len(FAILS)} 項：{FAILS}")

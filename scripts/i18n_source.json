@@ -5428,11 +5428,11 @@
 "pattern": false
 },
 {
-"zh": "{0} 還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows 下載官方預編譯版，Linux 在這台編譯）",
+"zh": "{0} 還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）",
 "pattern": true
 },
 {
-"zh": "還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows 下載官方預編譯版，Linux 在這台編譯",
+"zh": "還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯",
 "pattern": false
 },
 {
@@ -10784,7 +10784,7 @@
 "pattern": true
 },
 {
-"zh": "依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows 下載官方預編譯版，Linux 在這台編譯）",
+"zh": "依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）",
 "pattern": false
 },
 {
@@ -29052,6 +29052,18 @@
 "pattern": false
 },
 {
+"zh": "官方預編譯版在這台不能用（{0}），改成在這台編譯",
+"pattern": true
+},
+{
+"zh": "官方預編譯版在這台不能用",
+"pattern": false
+},
+{
+"zh": "改成在這台編譯",
+"pattern": false
+},
+{
 "zh": "Strata 安裝程式結束碼 {0}，詳細原因請看下方記錄",
 "pattern": true
 },
@@ -29345,6 +29357,26 @@
 },
 {
 "zh": "用 Vulkan 加速",
+"pattern": false
+},
+{
+"zh": "試算失敗（結束碼 {0}）：{1}",
+"pattern": true
+},
+{
+"zh": "試算失敗（結束碼",
+"pattern": false
+},
+{
+"zh": "試算沒有用到顯示卡",
+"pattern": false
+},
+{
+"zh": "官方預編譯版在這台不能用（",
+"pattern": false
+},
+{
+"zh": "），改成在這台編譯",
 "pattern": false
 },
 {
@@ -29936,6 +29968,18 @@
 "pattern": false
 },
 {
+"zh": "NVIDIA 顯示卡（sm_{0}），用 CUDA 13（驅動 {1}）",
+"pattern": true
+},
+{
+"zh": "NVIDIA 顯示卡（sm_",
+"pattern": false
+},
+{
+"zh": "用 CUDA 13（驅動",
+"pattern": false
+},
+{
 "zh": "一小時內",
 "pattern": false
 },
@@ -29985,6 +30029,22 @@
 },
 {
 "zh": "內容對不上 sha256，已刪除，改從",
+"pattern": false
+},
+{
+"zh": "試算沒有完成：{0}",
+"pattern": true
+},
+{
+"zh": "試算沒有完成",
+"pattern": false
+},
+{
+"zh": "試算失敗（結束碼 ",
+"pattern": false
+},
+{
+"zh": "用顯示卡試算",
 "pattern": false
 },
 {
@@ -31368,6 +31428,10 @@
 "pattern": false
 },
 {
+"zh": "裝好會用這台的顯示卡實際算一次；官方版在這台不能用時，自動改成在這台編譯（約 10～30 分鐘）",
+"pattern": false
+},
+{
 "zh": "代理重啟過，編譯中斷；再按一次會接著下載好的原始碼繼續",
 "pattern": false
 },
@@ -31417,6 +31481,10 @@
 },
 {
 "zh": "失敗），可能缺 GPU 函式庫",
+"pattern": false
+},
+{
+"zh": "），用 CUDA 13（驅動 ",
 "pattern": false
 },
 {
@@ -31532,6 +31600,18 @@
 "pattern": false
 },
 {
+"zh": "試算沒有完成：",
+"pattern": false
+},
+{
+"zh": "{0}，但沒辦法開始：{1}",
+"pattern": true
+},
+{
+"zh": "但沒辦法開始",
+"pattern": false
+},
+{
 "zh": "壓縮檔裡找不到 {0}，官方的檔案結構可能改了",
 "pattern": true
 },
@@ -31565,6 +31645,10 @@
 },
 {
 "zh": "裝好了，但引擎找不到可用的顯示卡（驅動沒裝或太舊），模型會用CPU跑。裝好或更新顯示卡驅動後重新啟動模型即可",
+"pattern": false
+},
+{
+"zh": "試算完成：這台的顯示卡算得動",
 "pattern": false
 },
 {
@@ -31725,6 +31809,38 @@
 },
 {
 "zh": "這個安裝包還沒送齊",
+"pattern": false
+},
+{
+"zh": "這台缺少編譯工具，請 IT 先執行：{0}",
+"pattern": true
+},
+{
+"zh": "這台缺少編譯工具，請 IT 先執行",
+"pattern": false
+},
+{
+"zh": "連不到 GitHub 取 {0} 的版本清單；這台要能連外，或把編好的 {1} 複製進來",
+"pattern": true
+},
+{
+"zh": "的版本清單；這台要能連外，或把編好的",
+"pattern": false
+},
+{
+"zh": "複製進來",
+"pattern": false
+},
+{
+"zh": "系統記憶體只剩 {0} GiB，扣掉 {1} GiB 底線後不夠編譯。請先停掉一個模型再編",
+"pattern": true
+},
+{
+"zh": "GiB，扣掉",
+"pattern": false
+},
+{
+"zh": "GiB 底線後不夠編譯。請先停掉一個模型再編",
 "pattern": false
 },
 {
@@ -33336,6 +33452,10 @@
 "pattern": false
 },
 {
+"zh": "，但沒辦法開始：",
+"pattern": false
+},
+{
 "zh": "壓縮檔裡找不到 ",
 "pattern": false
 },
@@ -33428,35 +33548,23 @@
 "pattern": false
 },
 {
-"zh": "這台缺少編譯工具，請 IT 先執行：{0}",
-"pattern": true
-},
-{
-"zh": "這台缺少編譯工具，請 IT 先執行",
+"zh": "這台缺少編譯工具，請 IT 先執行：",
 "pattern": false
 },
 {
-"zh": "連不到 GitHub 取 {0} 的版本清單；這台要能連外，或把編好的 {1} 複製進來",
-"pattern": true
-},
-{
-"zh": "的版本清單；這台要能連外，或把編好的",
+"zh": " 的版本清單；這台要能連外，或把編好的 ",
 "pattern": false
 },
 {
-"zh": "複製進來",
+"zh": " 複製進來",
 "pattern": false
 },
 {
-"zh": "系統記憶體只剩 {0} GiB，扣掉 {1} GiB 底線後不夠編譯。請先停掉一個模型再編",
-"pattern": true
-},
-{
-"zh": "GiB，扣掉",
+"zh": " GiB，扣掉 ",
 "pattern": false
 },
 {
-"zh": "GiB 底線後不夠編譯。請先停掉一個模型再編",
+"zh": " GiB 底線後不夠編譯。請先停掉一個模型再編",
 "pattern": false
 },
 {
@@ -34705,26 +34813,6 @@
 },
 {
 "zh": "等它編完再編（同時編兩個會把記憶體吃光",
-"pattern": false
-},
-{
-"zh": "這台缺少編譯工具，請 IT 先執行：",
-"pattern": false
-},
-{
-"zh": " 的版本清單；這台要能連外，或把編好的 ",
-"pattern": false
-},
-{
-"zh": " 複製進來",
-"pattern": false
-},
-{
-"zh": " GiB，扣掉 ",
-"pattern": false
-},
-{
-"zh": " GiB 底線後不夠編譯。請先停掉一個模型再編",
 "pattern": false
 },
 {

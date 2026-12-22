@@ -279,8 +279,10 @@ jobs:
       - name: 這次專用的虛擬環境
         run: python -m venv "$RUNNER_TEMP/venv" && echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - run: python -m pip install --disable-pip-version-check pip-audit==2.10.1
+      # 略過 CVE-2026-137940：Pillow 只是報表產生器的 matplotlib 間接帶進來的，程式沒有用 ImageMath，也不讀外來的 TIFF；
+      # 這個弱點還沒有修正版，Pillow 一出修正版就升級並拿掉這個略過
       - name: 主控台與報表產生器的依賴（有已知弱點就 fail）
-        run: pip-audit --strict --desc -r requirements.txt -r requirements-report.txt
+        run: pip-audit --strict --desc -r requirements.txt -r requirements-report.txt --ignore-vuln CVE-2026-137940
 
   # ── 4+5. SBOM 產出與弱點掃描 ─────────────────────────────────
   sbom:
