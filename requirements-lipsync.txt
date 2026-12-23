@@ -1,0 +1,33 @@
+# 對口型（InfiniteTalk）執行環境的套件版本：只給CI的pip-audit掃描用，不拿來安裝。
+# 真本是agent/xconsole_agent.py的LIP_TORCH、LIP_PIP、LIP_PIP_NODEPS、LIP_SAGE、LIP_TRITON_WIN，
+# console/test_lipsync.py核對兩邊一致。PyTorch實際從download.pytorch.org的CUDA通道裝，triton-windows只裝在Windows。
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+diffusers==0.43.0
+transformers==5.27.1
+accelerate==1.16.0
+safetensors==0.8.0
+optimum-quanto==0.2.7
+einops==0.8.1
+easydict==1.13
+ftfy==6.3.1
+regex==2026.12.19
+sentencepiece==0.2.3
+imageio==2.37.0
+imageio-ffmpeg==0.6.0
+scikit-image==0.24.0
+soundfile==0.13.1
+pyloudnorm==0.1.1
+pillow==13.0.0
+tqdm==4.67.1
+loguru==0.7.3
+julius==0.2.7
+omegaconf==2.3.0
+pyyaml==6.0.2
+psutil==7.0.0
+demucs==4.0.1
+openunmix==1.3.0
+torch==2.14.1
+torchvision==0.29.1
+sageattention==1.0.6
+triton-windows==3.8.0.post29

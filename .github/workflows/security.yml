@@ -283,6 +283,10 @@ jobs:
       # 這個弱點還沒有修正版，Pillow 一出修正版就升級並拿掉這個略過
       - name: 主控台與報表產生器的依賴（有已知弱點就 fail）
         run: pip-audit --strict --desc -r requirements.txt -r requirements-report.txt --ignore-vuln CVE-2026-137940
+      # 對口型執行環境裝在使用者電腦上、版本由代理釘死；清單每項都釘版本，不解析相依，免得為了掃描下載整套PyTorch CUDA版。
+      # 同樣略過CVE-2026-137940：上傳的人物畫面只收PNG、JPEG、WebP，上游與執行端都沒有用ImageMath
+      - name: 對口型執行環境的套件（有已知弱點就 fail）
+        run: pip-audit --strict --desc --no-deps --disable-pip -r requirements-lipsync.txt --ignore-vuln CVE-2026-137940
 
   # ── 4+5. SBOM 產出與弱點掃描 ─────────────────────────────────
   sbom:

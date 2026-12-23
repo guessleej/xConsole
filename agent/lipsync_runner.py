@@ -4,10 +4,12 @@
 照InfiniteTalk（MeiGen-AI，Apache-2.0，固定commit 50aa0a9）的generate_infinitetalk單人流程重寫主迴圈，
 模型類別直接用它的原始碼；改寫的原因：
 - 上游只吃整份fp32權重、整段影片留在記憶體：這裡權重以fp8或GGUF量化留在原格式、算到才還原，
-  區塊依顯存放得下多少常駐、其餘輪流搬進來，每一段算完就寫進影片檔
+  區塊依顯示記憶體放得下多少常駐、其餘輪流搬進來，每一段算完就寫進影片檔
 - 上游硬性需要flash-attn、xfuser、xformers、decord：單人不用多卡平行，換成PyTorch內建的注意力
 跑法：python lipsync_runner.py <job.json>；進度一行一筆，開頭是「@@XC 」，後面是JSON
 """
+import importlib.machinery
+import importlib.util
 import json
 import math
 import os
@@ -92,12 +94,14 @@ def seq_tokens(h, w, frames=FRAME_NUM):
 
 
 def compute_reserve_gib(h, w):
-    """主模型推論時顯存除了權重要留的：每個token的隱藏狀態（5120維bf16）約12份同時存在，另加2 GiB給還原中的權重與VAE。"""
-    return 2.0 + seq_tokens(h, w) * 5120 * 2 * 12 / GIB
+    """主模型推論時顯示記憶體除了權重要留的：取主模型每一步與VAE解碼中較多的那個。兩者都跟畫面像素成正比，
+    480P實測解碼較多（約8.1 GiB），約等於每個token 24份5120維bf16；
+    另加2 GiB給搬移中的區塊、CUDA本身與餘裕（只留1 GiB時，A30整張卡剩不到10 MiB）。"""
+    return 2.0 + seq_tokens(h, w) * 5120 * 2 * 24 / GIB
 
 
 def resident_plan(n_blocks, block_bytes, free_bytes, reserve_bytes, unified=False):
-    """常駐顯存的區塊數：統一記憶體全部常駐（搬來搬去沒有意義）；否則扣掉推論要留的空間後放得下幾個就幾個。"""
+    """常駐顯示記憶體的區塊數：統一記憶體全部常駐（搬來搬去沒有意義）；否則扣掉推論要留的空間後放得下幾個就幾個。"""
     if unified:
         return n_blocks
     if block_bytes <= 0:
@@ -232,8 +236,10 @@ def dequant(raw, tt, shape, dtype=None):
 
 # ---------------------------------------------------------------- 執行（以下要PyTorch，只在虛擬環境裡跑）
 
+# 空殼要帶__spec__：diffusers等套件會對已在sys.modules的模組呼叫find_spec，沒有__spec__會丟ValueError
 def _stub(name, **attrs):
     m = types.ModuleType(name)
+    m.__spec__ = importlib.machinery.ModuleSpec(name, None)
     m.__dict__.update(attrs)
     sys.modules[name] = m
     return m
@@ -241,6 +247,8 @@ def _stub(name, **attrs):
 
 def _pkg(name, path):
     m = types.ModuleType(name)
+    m.__spec__ = importlib.machinery.ModuleSpec(name, None, is_package=True)
+    m.__spec__.submodule_search_locations = [path]
     m.__path__ = [path]
     sys.modules[name] = m
     return m
@@ -249,7 +257,6 @@ def _pkg(name, path):
 def prepare_imports(code_dir, sage):
     """只載入單人流程用得到的上游模組：套件的__init__會連帶匯入多卡平行與其他模型，換成空殼；
     多卡平行（xfuser）與xformers的注意力換成PyTorch內建的。"""
-    import importlib.util
     import torch
     import torch.nn.functional as F
 
@@ -277,9 +284,17 @@ def prepare_imports(code_dir, sage):
     _stub("xformers", ops=_stub("xformers.ops", memory_efficient_attention=mea, fmha=fmha))
     if not sage:
         sys.modules["sageattention"] = None
-    for name in ("dora", "dora.log", "diffq", "lameenc"):
-        if name not in sys.modules and importlib.util.find_spec(name.split(".")[0]) is None:
+    # 先查完哪些頂層套件沒裝再做空殼：空殼沒有__spec__，之後對它find_spec會丟ValueError
+    # torchaudio只有openunmix.utils在匯入時要，人聲分離用的filtering.wiener不需要；torch 2.11之後沒有對應版本
+    tops = ("dora", "diffq", "lameenc", "torchaudio")
+    missing = {top for top in tops if top not in sys.modules and importlib.util.find_spec(top) is None}
+    for name in tops + ("dora.log",):
+        if name.split(".")[0] in missing:
             _stub(name, fatal=print, bold=str, DiffQuantizer=None, UniformQuantizer=None, restore_quantized_state=None)
+    # quanto在Ampere以上的卡會把T5的fp8權重轉成Marlin格式，要在使用者電腦上即時編譯CUDA擴充（nvcc與ninja），
+    # 一般電腦沒有就整段失敗；拿掉這個擴充改走反量化後再乘，T5每段影片只跑一次
+    from optimum.quanto.library.extensions import extension as qext
+    qext._extensions.pop("quanto_cuda", None)
     wan = os.path.join(code_dir, "wan")
     _pkg("wan", wan)
     _pkg("wan.modules", os.path.join(wan, "modules"))
@@ -448,7 +463,7 @@ def apply_lora(model, path, scale):
 
 
 def setup_swap(model, device, resident):
-    """前resident個區塊常駐顯存，其餘留在系統記憶體（可鎖頁就鎖頁），輪到才搬進來、算完換回原本那份。"""
+    """前resident個區塊常駐顯示記憶體，其餘留在系統記憶體（可鎖頁就鎖頁），輪到才搬進來、算完換回原本那份。"""
     import torch
     blocks = list(model.blocks)
     for i, blk in enumerate(blocks):
@@ -546,9 +561,15 @@ def audio_embedding(speech, w2v_dir, device):
     fe = Wav2Vec2FeatureExtractor.from_pretrained(w2v_dir, local_files_only=True)
     frames = int(len(speech) / 16000 * FPS)
     feat = torch.from_numpy(np.squeeze(fe(speech, sampling_rate=16000).input_values)).float().to(device)[None]
+    # 各層輸出用hook取：transformers 5改由decorator收集hidden_states，上游覆寫的forward拿不到
+    layers = []
+    hooks = [m.register_forward_hook(lambda _m, _i, o: layers.append(o[0] if isinstance(o, tuple) else o))
+             for m in enc.encoder.layers]
     with torch.no_grad():
-        out = enc(feat, seq_len=frames, output_hidden_states=True)
-    emb = rearrange(torch.stack(out.hidden_states[1:], dim=1).squeeze(0), "b s d -> s b d").cpu()
+        enc(feat, seq_len=frames)
+    for h in hooks:
+        h.remove()
+    emb = rearrange(torch.stack(layers, dim=1).squeeze(0), "b s d -> s b d").cpu()
     del enc
     return emb
 
@@ -684,6 +705,7 @@ def run(job):
     dit = os.path.join(models, "dit", "fp8.safetensors" if job["variant"] == "fp8" else "q4.gguf")
     adapter = os.path.join(models, "infinitetalk", "single.safetensors" if job["variant"] == "fp8" else "single-q4.gguf")
     model = load_dit(mm, [dit, adapter], job["variant"])
+    model.disable_teacache()      # 上游只在產生流程裡設這個旗標，forward一開始就讀
     if job["accel"]:
         try:
             apply_lora(model, os.path.join(models, "lightx2v", "lightx2v.safetensors"), 1.0)
@@ -719,7 +741,9 @@ def run(job):
     msk = msk.transpose(1, 2).to(torch.bfloat16)
     written, start, prev, gen_t0 = 0, 0, None, time.time()
     ts = list(np.linspace(1000, 1, steps, dtype=np.float32)) + [0.0]
-    ts = [torch.tensor([shift * (t / 1000) / (1 + (shift - 1) * (t / 1000)) * 1000], device=dev) for t in ts]
+    # 指定float32：numpy的float32純量乘Python float會變float64，潛在畫面跟著變成double，VAE解碼就不收
+    ts = [torch.tensor([shift * (t / 1000) / (1 + (shift - 1) * (t / 1000)) * 1000], device=dev, dtype=torch.float32)
+          for t in ts]
     for k in range(clips):
         end = start + FRAME_NUM
         if end > len(emb):

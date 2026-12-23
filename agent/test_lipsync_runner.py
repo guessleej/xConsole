@@ -6,9 +6,11 @@
   4. GGUF目錄：讀得出張量名稱、形狀（含ComfyUI記下的原形狀）、位置；不是GGUF要擋
   5. GGUF還原（要PyTorch，沒裝就跳過）：每種量化格式都跟照ggml C程式逐格寫的參考實作比對
   6. 檔頭標記與模組層級不匯入PyTorch（代理不裝PyTorch也要能驗這支檔案）
+  7. 替上游換掉的空殼模組：別的套件對它呼叫find_spec不能出錯，子套件要找得到上游的檔案
 跑法：python3 test_lipsync_runner.py
 """
 import ast
+import importlib.util
 import io
 import os
 import random
@@ -209,5 +211,20 @@ top = [n for n in ast.parse(src).body if isinstance(n, (ast.Import, ast.ImportFr
 mods = {a.name.split(".")[0] for n in top for a in getattr(n, "names", [])} | {n.module for n in top if isinstance(n, ast.ImportFrom)}
 case("   模組層級只用標準函式庫", not mods & {"torch", "numpy", "transformers", "safetensors"}, mods)
 
+print("7. 空殼模組")
+name = "xc_test_stub_pkg"
+L._stub(name, fatal=print)
+try:
+    spec_ok = importlib.util.find_spec(name) is not None
+except ValueError as ex:
+    spec_ok = str(ex)
+case("   空殼帶__spec__：diffusers檢查套件在不在時不會丟ValueError", spec_ok is True, spec_ok)
+pkg_dir = tempfile.mkdtemp()
+with open(os.path.join(pkg_dir, "leaf.py"), "w") as fh:
+    fh.write("VALUE = 42\n")
+L._pkg("xc_test_ns_pkg", pkg_dir)
+import xc_test_ns_pkg.leaf as leaf  # noqa: E402
+
+case("   套件空殼找得到上游資料夾裡的檔案", leaf.VALUE == 42)
 print("全部通過" if OK else "有失敗")
 sys.exit(0 if OK else 1)

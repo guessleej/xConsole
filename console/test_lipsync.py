@@ -125,7 +125,17 @@ def main():
                  reg=REG_UNIFIED, tegra=None, ram=120.0)
     check("  統一記憶體自動選高品質", hw.get("vram_gib") == 120.0 and A.lip_variant_auto(hw) == "fp8", hw)
     check("系統記憶體32 GiB的獨立顯卡自動選省記憶體", A.lip_variant_auto({"ram_gib": 32, "unified": False}) == "q4")
-    check("驅動580用CUDA 13.0的PyTorch、570用12.8", A.lip_torch_pick(590)[1] == "cu130" and A.lip_torch_pick(575)[1] == "cu128")
+    hw_case("Blackwell配驅動575：沒有對應的PyTorch，擋下要580", [{**GPU_4090, "cc": 12.0, "name": "RTX 5090", "driver": 575}],
+            want_reason="580以上")
+    check("驅動580用CUDA 13.0的PyTorch、560～579用12.6", A.lip_torch_pick(590)[1] == "cu130" and A.lip_torch_pick(575)[1] == "cu126"
+          and A.lip_torch_pick(560)[1] == "cu126" and A.lip_torch_pick(555) is None)
+    reqs = sorted(x.split("#")[0].strip() for x in open(os.path.join(os.path.dirname(HERE), "requirements-lipsync.txt"), encoding="utf-8")
+                  if x.split("#")[0].strip())
+    pins = sorted(set(A.LIP_PIP + A.LIP_PIP_NODEPS + [A.LIP_SAGE, A.LIP_TRITON_WIN]
+                      + [f"torch=={t[2]}" for t in A.LIP_TORCH] + [f"torchvision=={t[3]}" for t in A.LIP_TORCH]))
+    check("requirements-lipsync.txt跟對口型環境的套件清單一致（CI拿它跑pip-audit）", reqs == pins,
+          f"只在檔案：{sorted(set(reqs) - set(pins))}；只在程式：{sorted(set(pins) - set(reqs))}")
+    check("  每個套件都釘死版本（pip-audit用--no-deps，沒釘的掃不到）", all("==" in x for x in pins), pins)
     check("所有中國來源的元件都標出來，Demucs不是", {p["part"]: p["cn"] for p in A.LIP_PARTS}.get("Demucs htdemucs") is False
           and all(p["cn"] for p in A.LIP_PARTS if p["part"].startswith(("InfiniteTalk", "Wan2.1", "chinese-wav2vec2"))))
 
@@ -195,16 +205,18 @@ def main():
     os.makedirs(A._lip_code_dir(root))
     with open(os.path.join(A._lip_code_dir(root), ".xc-ok"), "w") as fh:
         fh.write(A.LIP_COMMIT)
-    A.disk_free = lambda p: (1 * GIB, 100 * GIB)
+    A.disk_free = lambda p: (1.0, 100.0)      # 跟真的一樣回GiB
     code, out = A.lip_setup({"variant": "auto"})
     check("磁碟不夠：開始前就擋下，講要多少、剩多少、怎麼改", code == 409 and "磁碟空間不夠" in out["error"] and "模型存放區" in out["error"]
           and out["need_gib"] > 7, out)
-    A.disk_free = lambda p: (500 * GIB, 1000 * GIB)
+    A.disk_free = lambda p: (500.0, 1000.0)
+    check("  狀態顯示的剩餘空間單位是GiB（disk_free本來就回GiB，不能再除一次）", A.lip_status()[1]["disk_free_gib"] == 500.0,
+          A.lip_status()[1]["disk_free_gib"])
     steps = []
 
     def fake_step(job, argv, env, log):
         steps.append([os.path.basename(str(argv[0]))] + [str(a) for a in argv[1:]])
-        if "sageattention==1.0.6" in argv:
+        if A.LIP_SAGE in argv:
             raise RuntimeError("沒有對應的wheel")
         if argv[1] == "venv":
             py = A._lip_python(root)
@@ -221,12 +233,26 @@ def main():
     check("跑完：寫ready.json、模型下載齊、狀態變成可以用", job["state"] == "done" and ready["cuda"] == "13.0" and ready["sage"] is False
           and A.lip_status()[1]["ready"] and A.lip_status()[1]["variant"] == "q4", (job, ready))
     check("  sage裝不起來只提醒，不讓整個失敗", job["warnings"] == ["sage_install"])
-    check("  安裝步驟的參數是清單、版本都釘死", all(isinstance(s, list) for s in steps) and any("torch==2.9.1" in s for s in steps)
+    check("  安裝步驟的參數是清單、版本都釘死", all(isinstance(s, list) for s in steps)
+          and any(f"torch=={A.LIP_TORCH[0][2]}" in s for s in steps)
           and any("https://download.pytorch.org/whl/cu130" in s for s in steps)
-          and any("--no-deps" in s and "demucs==4.0.1" in s for s in steps), steps)
+          and any("--no-deps" in s and "demucs==4.0.1" in s for s in steps)
+          and not any(a.startswith("torchaudio") for s in steps for a in s), steps)
+    check("  ready.json記下套件清單的指紋", ready["pins"] == A._lip_pins(), ready)
     st = A.lip_status()[1]
     check("狀態：每一版的大小、缺多少、預設哪一份", st["variants"]["q4"]["ready"] and not st["variants"]["fp8"]["ready"]
           and st["variants"]["fp8"]["missing_gib"] >= 0 and st["both"] is False, st["variants"])
+    # 套件清單換過（例如升級有弱點的版本）：舊環境不算準備好，重按一鍵準備整個venv重建
+    with open(os.path.join(root, "env", "ready.json"), "w") as fh:
+        json.dump({**ready, "pins": "0" * 16}, fh)
+    stale = os.path.join(os.path.dirname(A._lip_python(root)), "stale-torchaudio")
+    open(stale, "w").close()
+    check("套件清單換過：舊環境不算準備好", A._lip_ready(root) is None and not A.lip_status()[1]["env"])
+    steps.clear()
+    check("  重按一鍵準備可以開始", A.lip_setup({"variant": "q4"})[0] == 200)
+    wait(lambda: A._LIP["setup"]["state"] != "running")
+    check("  舊venv整個刪掉重建、寫回新的指紋", A._LIP["setup"]["state"] == "done" and not os.path.exists(stale)
+          and any(x[1] == "venv" for x in steps) and A._lip_ready(root) is not None, steps[:2])
     # 第二份：第一個檔下到一半取消，再按一次接著下
     FILES["/m/fp8"] = m2
     A._LIP["setup"] = None

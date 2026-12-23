@@ -343,12 +343,12 @@ Agent模式讓模型（本機欄位或第三方API）透過六個工具在一台
 
 這是唯一一個會在納管機器上下載並執行第三方程式碼的功能。管理者在「影片 › 對口型影片」按一鍵準備，代理下載uv、Python、PyTorch CUDA版與套件到對口型資料夾的獨立虛擬環境，下載InfiniteTalk原始碼與模型（約40 GiB），之後每位使用者上傳人物畫面與聲音產生影片。執行端`agent/lipsync_runner.py`隨主控台安裝，產生時由主控台帶給代理。對應測試：`console/test_lipsync.py`（假下載來源、替身執行端）、`agent/test_lipsync_runner.py`。
 
-SBOM：這套執行環境只在管理者按一鍵準備的機器上裝，不屬於xConsole交付物，不列進`sbom-source`、`sbom-runtime`兩份。版本清單的真本是`agent/xconsole_agent.py`的`LIP_COMMIT`、`LIP_UV`、`LIP_TORCH`、`LIP_PIP`、`LIP_PIP_NODEPS`、`LIP_SHARED`、`LIP_VARIANTS`（程式碼commit、套件版本、模型revision與sha256）；要列SBOM時在準備好的機器上對`<對口型資料夾>/env/venv`跑syft。
+SBOM：這套執行環境只在管理者按一鍵準備的機器上裝，不屬於xConsole交付物，不列進`sbom-source`、`sbom-runtime`兩份。版本清單的真本是`agent/xconsole_agent.py`的`LIP_COMMIT`、`LIP_UV`、`LIP_TORCH`、`LIP_PIP`、`LIP_PIP_NODEPS`、`LIP_SHARED`、`LIP_VARIANTS`（程式碼commit、套件版本、模型revision與sha256）；要列SBOM時在準備好的機器上對`<對口型資料夾>/env/venv`跑syft。套件版本另抄一份在`requirements-lipsync.txt`，CI的pip-audit每次都掃（`console/test_lipsync.py`核對兩份一致）；清單一改，已裝好的環境就算沒準備好（`ready.json`記著清單指紋），管理者重按一鍵準備時整個虛擬環境重建，舊版本不會留著。
 
 | 威脅 | 類型 | 情境 | 控制措施 | ASVS | 狀態 |
 |---|---|---|---|---|---|
 | 下載的程式碼或模型被換掉 | T | 上游repo被改、CDN或中間人換檔 | 來源寫死在代理裡：InfiniteTalk原始碼固定commit、uv固定版本、Hugging Face模型固定revision；每個檔都比大小與sha256（Hugging Face小檔比git blob sha1），對不上就刪掉並講原因，不留半個壞檔；網頁只能選「高品質」或「省記憶體」，不能傳網址或檔名 | V10.3、V14.2 | 已測 |
-| 套件被換成惡意版本 | T | PyPI上的同名套件被植入 | 全部套件釘版本（`LIP_PIP`）；PyTorch只從download.pytorch.org的固定CUDA通道裝；demucs、openunmix以`--no-deps`裝，不讓它們拉進別的版本。殘餘風險：版本號釘住但沒有逐一核對wheel雜湊，信任錨是PyPI | V10.3 | 部分（殘餘風險已記） |
+| 套件被換成惡意版本 | T | PyPI上的同名套件被植入 | 全部套件釘版本（`LIP_PIP`），CI以pip-audit掃已知弱點；PyTorch只從download.pytorch.org的固定CUDA通道裝；demucs、openunmix以`--no-deps`裝，不讓它們拉進別的版本。殘餘風險：版本號釘住但沒有逐一核對wheel雜湊，信任錨是PyPI | V10.3 | 部分（殘餘風險已記） |
 | 解壓縮寫到資料夾外 | E | 原始碼壓縮檔裡放`../`、絕對路徑或符號連結 | 只解一般檔與資料夾，每個成員realpath後要在目標資料夾內，連結一律略過 | V12.3 | 已測 |
 | 經安裝步驟執行任意指令 | E | 在網頁欄位塞shell字元 | 子行程參數一律是清單、不經shell；參數全部來自代理裡的常數，網頁只送版本代號；只有管理員能按一鍵準備 | V5.3、V8.1 | 已測 |
 | 代理執行被換掉的執行端 | T／E | 有人送自己寫的`lipsync_runner.py` | 執行端只由主控台從自己的安裝帶過來（瀏覽器送的欄位一律丟掉）；代理核對sha256、第2行標記、能編譯，才寫進對口型資料夾；拿到代理權杖的人本來就能操作這台，這條防的是傳輸中被改與誤送 | V10.3 | 已測 |

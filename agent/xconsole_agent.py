@@ -12507,14 +12507,18 @@ LIP_VARIANTS = {
 LIP_ENV_GIB = 8.0              # PyTorch CUDA版與其他套件裝好約6～7 GiB，留一點給下載快取
 LIP_DIT_GIB = {"fp8": 19.5, "q4": 12.7}      # 主模型（含InfiniteTalk轉接層）載入後的大小
 LIP_PY = "3.12"
-# PyTorch CUDA版照驅動挑：驅動支援的CUDA要不低於這一版的
-LIP_TORCH = [(580, "cu130", "2.9.1", "0.24.1"), (570, "cu128", "2.7.1", "0.22.1"), (560, "cu126", "2.7.1", "0.22.1")]
-LIP_PIP = ["numpy==1.26.4", "opencv-python-headless==4.10.0.84", "diffusers==0.33.1", "transformers==4.51.3",
-           "accelerate==1.6.0", "safetensors==0.5.3", "optimum-quanto==0.2.6", "einops==0.8.1", "easydict==1.13",
-           "ftfy==6.3.1", "regex==2024.11.6", "sentencepiece==0.2.0", "imageio==2.37.0", "imageio-ffmpeg==0.6.0",
-           "scikit-image==0.24.0", "soundfile==0.13.1", "pyloudnorm==0.1.1", "pillow==11.2.1", "tqdm==4.67.1",
+# PyTorch CUDA版照驅動挑：驅動支援的CUDA要不低於這一版的。2.14沒有cu128，Blackwell要cu130（驅動580）
+LIP_TORCH = [(580, "cu130", "2.14.1", "0.29.1"), (560, "cu126", "2.14.1", "0.29.1")]
+LIP_BLACKWELL_DRIVER = 580
+# 版本有弱點要升級時，連同requirements-lipsync.txt一起改（CI用它跑pip-audit，test_lipsync核對兩邊一致）
+LIP_PIP = ["numpy==1.26.4", "opencv-python-headless==4.10.0.84", "diffusers==0.43.0", "transformers==5.27.1",
+           "accelerate==1.16.0", "safetensors==0.8.0", "optimum-quanto==0.2.7", "einops==0.8.1", "easydict==1.13",
+           "ftfy==6.3.1", "regex==2026.12.19", "sentencepiece==0.2.3", "imageio==2.37.0", "imageio-ffmpeg==0.6.0",
+           "scikit-image==0.24.0", "soundfile==0.13.1", "pyloudnorm==0.1.1", "pillow==13.0.0", "tqdm==4.67.1",
            "loguru==0.7.3", "julius==0.2.7", "omegaconf==2.3.0", "pyyaml==6.0.2", "psutil==7.0.0"]
 LIP_PIP_NODEPS = ["demucs==4.0.1", "openunmix==1.3.0"]
+LIP_SAGE = "sageattention==1.0.6"
+LIP_TRITON_WIN = "triton-windows==3.8.0.post29"      # 要跟PyTorch 2.14在Linux用的triton 3.8同一版
 LIP_RUNNER_MARK = "xconsole-lipsync-runner"
 LIP_UP_MAX = {"media": 300 << 20, "audio": 200 << 20}
 LIP_UP_CHUNK = 8 << 20
@@ -12657,6 +12661,8 @@ def lip_hw(reg=None):
         reasons.append(f"查不到NVIDIA驅動的版本，要{LIP_TORCH[-1][0]}以上；請先安裝或更新驅動")
     elif best["driver"] < LIP_TORCH[-1][0]:
         reasons.append(f"NVIDIA驅動太舊（{best['driver']}），要{LIP_TORCH[-1][0]}以上；請先更新驅動")
+    elif (best["cc"] or 0) >= 10.0 and best["driver"] < LIP_BLACKWELL_DRIVER:
+        reasons.append(f"{best['name']}要驅動{LIP_BLACKWELL_DRIVER}以上才有對應的PyTorch（目前{best['driver']}）；請先更新驅動")
     if (best["vram_gib"] or 0) < 8:
         reasons.append(f"顯存只有{best['vram_gib']:g} GiB，對口型至少要8 GiB")
     elif best["vram_gib"] < 12 and not unified:
@@ -12680,9 +12686,15 @@ def lip_torch_pick(driver):
     return next((t for t in LIP_TORCH if (driver or 0) >= t[0]), None)
 
 
+def _lip_pins():
+    """套件清單的指紋：清單一改，已裝好的環境就算沒準備好，要管理者重按一鍵準備換掉有弱點的舊版本。"""
+    return hashlib.sha256(json.dumps([LIP_PY, LIP_TORCH, LIP_PIP, LIP_PIP_NODEPS, LIP_SAGE, LIP_TRITON_WIN]).encode()).hexdigest()[:16]
+
+
 def _lip_ready(root):
     env = load_json(os.path.join(root, "env", "ready.json"), {})
-    return env if isinstance(env, dict) and env.get("cuda") and os.path.isfile(_lip_python(root)) else None
+    ok = isinstance(env, dict) and env.get("cuda") and env.get("pins") == _lip_pins() and os.path.isfile(_lip_python(root))
+    return env if ok else None
 
 
 def _lip_python(root):
@@ -12709,8 +12721,11 @@ def lip_status():
     with _LIP_LOCK:
         job = {k: v for k, v in (_LIP["setup"] or {}).items() if not k.startswith("_")} or None
     env = _lip_ready(root)
+    near = root
+    while not os.path.isdir(near) and os.path.dirname(near) != near:      # 還沒建資料夾時量最近一層已存在的
+        near = os.path.dirname(near)
     try:
-        free = round(disk_free(root if os.path.isdir(root) else os.path.dirname(root))[0] / GIB, 1)
+        free = disk_free(near)[0]
     except OSError:
         free = None
     return 200, {"supported": not reasons, "reasons": reasons, "warnings": warnings, "hw": hw, "root": root,
@@ -12894,22 +12909,27 @@ def _lip_setup(job, root, variant, torch_pick):
         if not _lip_ready(root):
             py = _lip_python(root)
             uenv = {"UV_PYTHON_INSTALL_DIR": os.path.join(env_dir, "python"), "UV_CACHE_DIR": os.path.join(env_dir, "cache"),
-                    "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed"}
+                    "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed",
+                    "UV_HTTP_TIMEOUT": "300"}       # 預設30秒：慢的網路下載NVIDIA套件幾百MB的檔會逾時失敗
             job["phase"] = "venv"
+            # 套件清單換過的舊環境整個重建：原地升級會留下清單已拿掉的套件（例如舊版torchaudio）
+            if os.path.isfile(os.path.join(env_dir, "ready.json")):
+                shutil.rmtree(os.path.join(env_dir, "venv"), ignore_errors=True)
+                os.remove(os.path.join(env_dir, "ready.json"))
             if not os.path.isfile(py):
                 _lip_run_step(job, [uv, "venv", "--python", LIP_PY, os.path.join(env_dir, "venv")], uenv, log)
             job["phase"] = "torch"
             _, cu, tv, tvv = torch_pick
             _lip_run_step(job, [uv, "pip", "install", "--python", py, "--index-url", f"https://download.pytorch.org/whl/{cu}",
-                                f"torch=={tv}", f"torchvision=={tvv}", f"torchaudio=={tv}"], uenv, log)
+                                f"torch=={tv}", f"torchvision=={tvv}"], uenv, log)
             job["phase"] = "pip"
             _lip_run_step(job, [uv, "pip", "install", "--python", py] + LIP_PIP, uenv, log)
             _lip_run_step(job, [uv, "pip", "install", "--python", py, "--no-deps"] + LIP_PIP_NODEPS, uenv, log)
             job["phase"] = "sage"
             sage = True
             try:
-                _lip_run_step(job, [uv, "pip", "install", "--python", py, "sageattention==1.0.6"]
-                              + (["triton-windows<3.4"] if OS == "windows" else []), uenv, log)
+                _lip_run_step(job, [uv, "pip", "install", "--python", py, LIP_SAGE]
+                              + ([LIP_TRITON_WIN] if OS == "windows" else []), uenv, log)
             except RuntimeError:
                 sage = False
                 job["warnings"].append("sage_install")
@@ -12919,7 +12939,8 @@ def _lip_setup(job, root, variant, torch_pick):
             parts = (out or "").split()
             if rc or len(parts) < 3 or parts[2] != "True":
                 raise RuntimeError("PyTorch裝好了但用不到顯示卡（torch.cuda.is_available()是False）：" + ((err or out or "").strip()[-200:]))
-            save_json(os.path.join(env_dir, "ready.json"), {"torch": parts[0], "cuda": parts[1], "sage": sage, "at": int(time.time())})
+            save_json(os.path.join(env_dir, "ready.json"), {"torch": parts[0], "cuda": parts[1], "sage": sage, "pins": _lip_pins(),
+                                                            "at": int(time.time())})
         job["phase"] = "models"
         for f in _lip_missing(root, variant):
             job["file"] = os.path.basename(f[0])
@@ -12957,7 +12978,7 @@ def lip_setup(body):
     need = sum(f[3] for f in missing) - part + (0 if _lip_ready(root) else LIP_ENV_GIB * GIB) \
         + (0 if os.path.isfile(os.path.join(_lip_code_dir(root), ".xc-ok")) else LIP_CODE["size"] * 3)
     os.makedirs(root, mode=0o700, exist_ok=True)
-    free = disk_free(root)[0]
+    free = disk_free(root)[0] * GIB
     if need + 2 * GIB > free:
         return 409, {"error": f"磁碟空間不夠：還要下載與安裝約{need / GIB:.1f} GiB，這裡只剩{free / GIB:.1f} GiB（{root}）。"
                               "請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，對口型的資料夾會跟著搬過去",
@@ -13129,7 +13150,7 @@ def lip_reuse(body):
 
 def lip_reserve_gib(h, w):
     """跟執行端compute_reserve_gib同一條公式（test_lipsync.py核對兩邊一致）。"""
-    return 2.0 + 21 * (h // 16) * (w // 16) * 5120 * 2 * 12 / GIB
+    return 2.0 + 21 * (h // 16) * (w // 16) * 5120 * 2 * 24 / GIB
 
 
 def lip_dims(body):
