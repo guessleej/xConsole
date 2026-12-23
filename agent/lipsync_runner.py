@@ -8,6 +8,8 @@
 - 上游硬性需要flash-attn、xfuser、xformers、decord：單人不用多卡平行，換成PyTorch內建的注意力
 跑法：python lipsync_runner.py <job.json>；進度一行一筆，開頭是「@@XC 」，後面是JSON
 """
+import importlib.machinery
+import importlib.util
 import json
 import math
 import os
@@ -232,8 +234,10 @@ def dequant(raw, tt, shape, dtype=None):
 
 # ---------------------------------------------------------------- 執行（以下要PyTorch，只在虛擬環境裡跑）
 
+# 空殼要帶__spec__：diffusers等套件會對已在sys.modules的模組呼叫find_spec，沒有__spec__會丟ValueError
 def _stub(name, **attrs):
     m = types.ModuleType(name)
+    m.__spec__ = importlib.machinery.ModuleSpec(name, None)
     m.__dict__.update(attrs)
     sys.modules[name] = m
     return m
@@ -241,6 +245,8 @@ def _stub(name, **attrs):
 
 def _pkg(name, path):
     m = types.ModuleType(name)
+    m.__spec__ = importlib.machinery.ModuleSpec(name, None, is_package=True)
+    m.__spec__.submodule_search_locations = [path]
     m.__path__ = [path]
     sys.modules[name] = m
     return m
@@ -249,7 +255,6 @@ def _pkg(name, path):
 def prepare_imports(code_dir, sage):
     """只載入單人流程用得到的上游模組：套件的__init__會連帶匯入多卡平行與其他模型，換成空殼；
     多卡平行（xfuser）與xformers的注意力換成PyTorch內建的。"""
-    import importlib.util
     import torch
     import torch.nn.functional as F
 
@@ -277,8 +282,12 @@ def prepare_imports(code_dir, sage):
     _stub("xformers", ops=_stub("xformers.ops", memory_efficient_attention=mea, fmha=fmha))
     if not sage:
         sys.modules["sageattention"] = None
-    for name in ("dora", "dora.log", "diffq", "lameenc"):
-        if name not in sys.modules and importlib.util.find_spec(name.split(".")[0]) is None:
+    # 先查完哪些頂層套件沒裝再做空殼：空殼沒有__spec__，之後對它find_spec會丟ValueError
+    # torchaudio只有openunmix.utils在匯入時要，人聲分離用的filtering.wiener不需要；torch 2.11之後沒有對應版本
+    tops = ("dora", "diffq", "lameenc", "torchaudio")
+    missing = {top for top in tops if top not in sys.modules and importlib.util.find_spec(top) is None}
+    for name in tops + ("dora.log",):
+        if name.split(".")[0] in missing:
             _stub(name, fatal=print, bold=str, DiffQuantizer=None, UniformQuantizer=None, restore_quantized_state=None)
     wan = os.path.join(code_dir, "wan")
     _pkg("wan", wan)
@@ -546,9 +555,15 @@ def audio_embedding(speech, w2v_dir, device):
     fe = Wav2Vec2FeatureExtractor.from_pretrained(w2v_dir, local_files_only=True)
     frames = int(len(speech) / 16000 * FPS)
     feat = torch.from_numpy(np.squeeze(fe(speech, sampling_rate=16000).input_values)).float().to(device)[None]
+    # 各層輸出用hook取：transformers 5改由decorator收集hidden_states，上游覆寫的forward拿不到
+    layers = []
+    hooks = [m.register_forward_hook(lambda _m, _i, o: layers.append(o[0] if isinstance(o, tuple) else o))
+             for m in enc.encoder.layers]
     with torch.no_grad():
-        out = enc(feat, seq_len=frames, output_hidden_states=True)
-    emb = rearrange(torch.stack(out.hidden_states[1:], dim=1).squeeze(0), "b s d -> s b d").cpu()
+        enc(feat, seq_len=frames)
+    for h in hooks:
+        h.remove()
+    emb = rearrange(torch.stack(layers, dim=1).squeeze(0), "b s d -> s b d").cpu()
     del enc
     return emb
 
