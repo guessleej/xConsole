@@ -13150,7 +13150,7 @@ def lip_reuse(body):
 
 def lip_reserve_gib(h, w):
     """跟執行端compute_reserve_gib同一條公式（test_lipsync.py核對兩邊一致）。"""
-    return 2.0 + 21 * (h // 16) * (w // 16) * 5120 * 2 * 12 / GIB
+    return 2.0 + 21 * (h // 16) * (w // 16) * 5120 * 2 * 24 / GIB
 
 
 def lip_dims(body):
