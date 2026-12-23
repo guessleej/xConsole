@@ -12909,7 +12909,8 @@ def _lip_setup(job, root, variant, torch_pick):
         if not _lip_ready(root):
             py = _lip_python(root)
             uenv = {"UV_PYTHON_INSTALL_DIR": os.path.join(env_dir, "python"), "UV_CACHE_DIR": os.path.join(env_dir, "cache"),
-                    "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed"}
+                    "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed",
+                    "UV_HTTP_TIMEOUT": "300"}       # 預設30秒：慢的網路下載NVIDIA套件幾百MB的檔會逾時失敗
             job["phase"] = "venv"
             # 套件清單換過的舊環境整個重建：原地升級會留下清單已拿掉的套件（例如舊版torchaudio）
             if os.path.isfile(os.path.join(env_dir, "ready.json")):
