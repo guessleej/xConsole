@@ -594,6 +594,8 @@ Jetson與DGX Spark則相反，它們的 `nvidia-smi` 在記憶體總量欄位回
 
 主控台與節點代理都可以裝在Ubuntu、macOS（Apple Silicon）與Windows 10／11／Server上，安裝包內附三個系統的安裝程式，在那台機器上執行一行即可裝成開機自動啟動。Ubuntu與macOS執行 `bash install/install.sh`；Windows以系統管理員身分開啟Windows PowerShell，執行 `install\install.ps1`。安裝過程會詢問管理者的帳號與密碼，裝好後畫面會顯示網址。之後要加入別台機器，在網頁「加一台機器」選擇那台的作業系統，複製指令到那台貼上即可。
 
+處理器是ARM的Windows 11筆電（RTX Spark、高通Snapdragon）有專用的桌面版安裝檔，檔名帶 `windows-arm64`。已經裝了x64版的筆電，直接執行這個安裝檔蓋過去，設定與下載好的模型都會留著。
+
 三個系統的差別在於模型服務的看管方式與推理引擎的來源。Ubuntu由系統的systemd看管模型服務，推理引擎在這台機器上編譯，以配合這台的CUDA或ROCm驅動。macOS與Windows沒有systemd，改由節點代理自己啟動與看管模型服務：異常結束10秒後自動重開，一分鐘內連續失敗五次就停下並標為失敗，節點代理本身重新啟動時會認回仍在執行的模型，不會重複啟動。推理引擎則直接下載llama.cpp官方預編譯版，macOS使用Metal加速；Windows依顯示卡自動選擇NVIDIA CUDA、AMD與Intel適用的Vulkan，或只用CPU（高通Snapdragon一律只用CPU），下載後核對官方公布的sha256，不相符就不安裝。
 
 Windows以系統管理員身分安裝時，資料放在 `C:\ProgramData\xConsole`，權限只開放給系統帳號與系統管理員，並在防火牆開放網頁（9400）、節點代理（9401）與模型API（8090～8289）的連線；以一般身分安裝則只在該帳號登入後執行，防火牆需另請管理者開放。macOS第一次會詢問是否允許python3接受傳入連線，需要按「允許」，其他電腦才連得到。Apple Silicon的GPU預設只能使用統一記憶體的三分之二到四分之三，載入前的試算與推薦都依這個上限計算。

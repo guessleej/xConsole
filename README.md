@@ -129,6 +129,7 @@
 | 系統 | 安裝檔 | 裝在哪 |
 |---|---|---|
 | Windows 10／11 | `xConsole_<版本>_x64-setup.exe` | 使用者自己的 `%LOCALAPPDATA%\xConsole`；開始功能表與桌面捷徑，「設定 › 應用程式」可以解除安裝 |
+| Windows 11 on ARM（RTX Spark、高通Snapdragon筆電） | `xConsole_<版本>_windows-arm64-setup.exe` | 同上；已經裝 x64 版的直接裝這個蓋過去，設定與模型都留著 |
 | macOS（Apple Silicon） | `xConsole_<版本>_aarch64.dmg` | 拖進「應用程式」 |
 | Linux | `.AppImage`（點兩下就跑）或 `.deb` | — |
 
@@ -537,6 +538,8 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `agent/test_peer.py` | Linux／macOS／Windows（要cryptography） | 25 | 工作站互傳：送方另起一支行程開互傳埠，收方照主控台發的票證拿檔；票證過期、用過、給別的檔、不是送方權杖簽的一律拒絕，路徑跳不出存放區、沒核對過sha256的檔不送、只收同網段、同時最多送2份、續傳、sha256對不上丟掉；試連只試私有位址且一定驗送方憑證；主控台排程的種子、等待、樹狀、送方忙、連不到改走網路 |
 | `agent/test_userfirst.py` | 任何機器 | 10 | 工作站准入：群組的保留記憶體加在系統記憶體底線上；使用者優先：瞬間尖峰不卸、連續低於底線才卸、一次只卸最大的那顆、留下說明但不取消開機自啟、群組選「不動」不卸、沒加入群組的機器不卸；群組設定的選項檢查 |
 | `agent/test_laptop.py` | 任何機器 | 21 | 筆電：macOS、Linux、Windows的電池狀態判讀，NetworkManager與Windows的計費網路判讀；群組的筆電省電開著時用電池不下載、不換上大模型（小模型照換）、計費網路不下載，都只是先等不算失敗；關掉省電照常；群組設定檢查 |
+| `agent/test_spark_laptop.py` | 任何機器 | 30 | RTX Spark筆電（Windows on ARM＋NVIDIA，CPU與GPU共用記憶體）：nvidia-smi回報記憶體總量或寫 `[N/A]` 都當成同一塊、不算兩次（64 GB與128 GB），引擎挑CUDA 13的ARM版、內建ComfyUI用自己那一組套件、對口型先講清楚不能用、更新只收ARM版安裝檔而且舊的x64版不會抓錯。**還沒有在真的RTX Spark筆電上跑過** |
+| `test/e2e_comfy_bundle.py` | CI的Windows on ARM（comfyui工作流程） | — | 內建ComfyUI離線套件的實機驗收：從正式版下載、解開、啟動，讓ComfyUI產一張圖並存檔 |
 | `agent/test_adreno.py` | 任何機器 | 20 | 高通Adreno（Windows on ARM）：登錄檔照Snapdragon X Elite實機的值，只裝CPU版引擎、手動匯入的Vulkan版不會被挑去用、啟動時不放任何層到顯示晶片、手動指定成顯示卡會擋下並說明原因、更新前指定過的不生效；AMD、Intel、NVIDIA與沒有顯示卡的行為不變 |
 | `console/test_mirror.py` | Linux／macOS／Windows（要cryptography） | 40 | 內部鏡像與下載限速：照轉檔案清單並存一份（上游斷了回存的那份）、還沒存的檔回準備中、核對sha256、續傳、檔名跳不出存放區、先下載只挑那個量化連同mmproj、下載中不能刪；主控台要帶加入的機器的代理權杖、503準備中、206續傳、管理頁增刪；代理一定驗主控台憑證、走鏡像不送Hugging Face權杖；限速與時段含跨午夜；ComfyUI離線套件經主控台鏡像（核對說明檔與分割檔、擋版本與檔名、刪除） |
 | `console/test_hwplan.py` | 任何Linux（要cryptography） | 20 | 混合機型自動挑版本：機型依記憶體架構、顯示卡或CPU與可放模型的記憶體分開；寫auto或沒寫量化才挑、挑的跟推薦清單一致、同機型挑到一樣的；寫明的量化放不下給替代、清單外又沒寫量化講清楚、中國來源照標；依機型覆寫只影響那一種；讀不到硬體不送設定；檢視看得到機型表、使用者看不到 |
