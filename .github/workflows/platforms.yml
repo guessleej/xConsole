@@ -27,6 +27,7 @@ jobs:
           - { os: ubuntu-24.04, py: '3.9' }          # macOS 內建命令列工具的 Python 是 3.9，最低要支援到這裡
           - { os: macos-15, py: '3.12' }
           - { os: windows-2025, py: '3.12' }
+          - { os: windows-11-arm, py: '3.12' }       # RTX Spark、高通Snapdragon筆電
     # Ubuntu 這幾項：同一儲存庫的 PR、push 走 .50／.70 自建 runner，來自 fork 的 PR 留在 GitHub 代管機器；macOS、Windows 照舊
     runs-on: ${{ fromJSON(startsWith(matrix.os, 'ubuntu') && !github.event.pull_request.head.repo.fork && '["self-hosted","xconsole-test"]' || format('"{0}"', matrix.os)) }}
     steps:
@@ -75,6 +76,8 @@ jobs:
         run: python agent/test_laptop.py
       - name: 高通Adreno（模型一律用CPU跑，不換成Vulkan版）
         run: python agent/test_adreno.py
+      - name: NVIDIA共用記憶體的機器（RTX Spark筆電）：記憶體只算一次、引擎、更新檔名、內建ComfyUI選哪一版
+        run: python agent/test_spark_laptop.py
       - name: 監測與執行頁的即時數字（CPU使用率、記憶體種類、/live）
         run: python agent/test_monitor.py
       - name: 內部鏡像與下載限速
@@ -168,7 +171,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
+        os: [ubuntu-24.04, macos-15, windows-2025, windows-11-arm]
     # Ubuntu 這一項會裝成真正的系統服務：只排到 .50（xconsole 標籤只有 .50 有），.70 跑著正式服務，不在那裡實裝
     runs-on: ${{ fromJSON(startsWith(matrix.os, 'ubuntu') && !github.event.pull_request.head.repo.fork && '["self-hosted","xconsole"]' || format('"{0}"', matrix.os)) }}
     # .50 上這一項會裝成 xcloud 帳號的 systemd 使用者服務（固定名稱、固定埠 9400／9401／9402）：同一時間只准跑一個

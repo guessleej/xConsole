@@ -2862,18 +2862,20 @@ def agent_source():
 COMFY_GH = f"https://github.com/{updater.REPO}/releases/download"
 
 
-def comfy_pin_local():
-    """主控台隨附的ComfyUI套件固定版本（跟代理同一份engines.json）；內部鏡像只轉這一版。"""
+def comfy_pins_local():
+    """主控台隨附的ComfyUI套件固定版本（跟代理同一份engines.json）：主要的一組，與Windows on ARM自成的一組。內部鏡像只轉這幾版。"""
     src = agent_source()
     try:
         with open(os.path.join(os.path.dirname(src), "engines.json"), encoding="utf-8") as fh:
-            p = json.load(fh).get("comfyui")
+            p = json.load(fh).get("comfyui") or {}
     except (TypeError, OSError, ValueError, AttributeError):
-        return None
-    ok = isinstance(p, dict) and re.fullmatch(r"engines-comfyui-[\w.-]{1,80}", str(p.get("release") or "")) \
-        and re.fullmatch(r"[0-9a-f]{64}", str((p.get("manifest") or {}).get("sha256") or "")) \
-        and isinstance((p.get("manifest") or {}).get("size"), int)
-    return p if ok else None
+        return []
+
+    def ok(x):
+        m = x.get("manifest") if isinstance(x, dict) else None
+        return isinstance(m, dict) and re.fullmatch(r"engines-comfyui-[\w.-]{1,80}", str(x.get("release") or "")) \
+            and re.fullmatch(r"[0-9a-f]{64}", str(m.get("sha256") or "")) and isinstance(m.get("size"), int)
+    return [x for x in (p, p.get("windows_arm64")) if ok(x)] if isinstance(p, dict) else []
 
 
 def lipsync_runner_source():
@@ -7223,7 +7225,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"ok": True, "service": "xconsole-mirror"})
             m = re.fullmatch(r"/comfyui/([^/]+)/([^/]+)", rest)
             if m:
-                return self._mirror_file(MIRROR.comfy_file(m.group(1), m.group(2), comfy_pin_local(), COMFY_GH))
+                return self._mirror_file(MIRROR.comfy_file(m.group(1), m.group(2), next((p for p in comfy_pins_local() if p["release"] == m.group(1)), None), COMFY_GH))
             m = re.fullmatch(r"/engine/([^/]+)", rest)
             if m:
                 full = MIRROR.engine_path(m.group(1))
@@ -10474,22 +10476,27 @@ class Handler(BaseHTTPRequestHandler):
             self._audit("mirror.engine_delete", name, True)
             return self._json(200, {"ok": True})
         if path in ("/api/mirror/comfyui/prefetch", "/api/mirror/comfyui/delete"):
-            pin = comfy_pin_local()
+            pins = comfy_pins_local()
+            rels = "、".join(p["release"] for p in pins)
             try:
-                if not pin:
+                if not pins:
                     raise ValueError("這一版主控台沒有附ComfyUI套件的固定版本")
                 if path.endswith("prefetch"):
                     want = [t for t in body.get("targets") or [] if isinstance(t, str) and re.fullmatch(r"[a-z0-9-]{3,40}", t)]
                     if not want:
                         raise ValueError("請至少選一個版本")
-                    out = {"files": MIRROR.comfy_prefetch(pin, COMFY_GH, want)}
+                    out = {"files": []}
+                    for p in pins:
+                        mine = [t for t in want if t.startswith("windows-arm64") == (p is not pins[0])]
+                        if mine:
+                            out["files"] += MIRROR.comfy_prefetch(p, COMFY_GH, mine)
                 else:
                     MIRROR.comfy_delete(str(body.get("release") or ""))
                     out = {}
             except (ValueError, OSError) as exc:
-                self._audit("mirror.comfyui_" + path.rsplit("/", 1)[1], pin.get("release") if pin else "", False, {"error": str(exc)[:120]})
+                self._audit("mirror.comfyui_" + path.rsplit("/", 1)[1], rels, False, {"error": str(exc)[:120]})
                 return self._json(400, {"error": str(exc)})
-            self._audit("mirror.comfyui_" + path.rsplit("/", 1)[1], pin["release"], True, {"targets": body.get("targets")} if out else None)
+            self._audit("mirror.comfyui_" + path.rsplit("/", 1)[1], rels, True, {"targets": body.get("targets")} if out else None)
             return self._json(200, {"ok": True, **out})
         if path in ("/api/mirror/prefetch", "/api/mirror/delete"):
             repo, quant = str(body.get("repo") or "").strip(), str(body.get("quant") or "").strip()[:40]

@@ -1,11 +1,13 @@
 """ComfyUI離線套件：ComfyUI、Python、PyTorch與所有相依套件包成一份，依作業系統與顯示卡分版。
 
     python3 scripts/comfy_bundle.py build <版本> --out DIR      建一個版本（要有 uv、tar、xz）
-    python3 scripts/comfy_bundle.py manifest DIR --release TAG   收齊 DIR 裡各版本的說明，寫出 manifest.json
-    python3 scripts/comfy_bundle.py targets                      列出所有版本
+    python3 scripts/comfy_bundle.py manifest DIR --release TAG   收齊 DIR 裡這一組各版本的說明，寫出 manifest.json
+    python3 scripts/comfy_bundle.py sets                         列出每一組：正式版名稱與底下的版本（JSON）
 
 所有版本都在一台Linux上建：uv照目標平台挑套件（--python-platform），只收預先編好的套件，不在建置機上編譯。
-固定的版本寫在 scripts/comfy_bundle.json。代理端怎麼下載與安裝見 agent/xconsole_agent.py 的 comfy_install。
+固定的版本寫在 scripts/comfy_bundle.json。Windows on ARM 的 PyTorch 來自 NVIDIA 的索引、版本跟其他平台不同，
+所以自成一組（windows_arm64），有自己的正式版與說明檔，不動到已經發出去的那一組。
+代理端怎麼下載與安裝見 agent/xconsole_agent.py 的 comfy_install。
 """
 import hashlib
 import json
@@ -26,6 +28,13 @@ TORCH_INDEX = "https://download.pytorch.org/whl/"
 def pins():
     with open(PINS, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def sets(p):
+    """[(正式版名稱, PyTorch版本, {版本: 設定})]：主要的一組在前，Windows on ARM 在後。"""
+    base, arm = f"engines-comfyui-{p['comfyui']['tag']}-t", p["windows_arm64"]
+    return [(base + p["torch"], p["torch"], p["targets"]),
+            (f"{base}{arm['torch']}-windows-arm64", arm["torch"], arm["targets"])]
 
 
 def bundle_name(p, target):
@@ -81,7 +90,7 @@ def site_packages(py_dir, target):
 
 def build(target, out):
     p = pins()
-    t = p["targets"][target]
+    t = {**p["targets"], **p["windows_arm64"]["targets"]}[target]
     name = bundle_name(p, target)
     work = os.path.join(out, "work-" + target)
     shutil.rmtree(work, ignore_errors=True)
@@ -104,19 +113,19 @@ def build(target, out):
 
     # torch、torchvision、torchaudio三個一定要同一個索引、同一組版本：PyPI上較新的torchvision在Windows是只有處理器的版本
     tag = f"+{t['index']}" if t["index"] else ""
-    want = [f"{k}=={p[k]}{tag}" for k in ("torch", "torchvision", "torchaudio")]
+    want = t.get("want") or [f"{k}=={p[k]}{tag}" for k in ("torch", "torchvision", "torchaudio")]
     cmd = ["uv", "pip", "install", "--no-config", "--target", site_packages(os.path.join(top, "python"), target),
            "--python-platform", t["platform"], "--python-version", "3.12", "--only-binary", ":all:", "--link-mode", "copy",
            "--index-url", "https://pypi.org/simple"]
     if t["index"]:
-        cmd += ["--extra-index-url", TORCH_INDEX + t["index"], "--index-strategy", "unsafe-best-match"]
+        cmd += ["--extra-index-url", t.get("index_url") or TORCH_INDEX + t["index"], "--index-strategy", "unsafe-best-match"]
     cmd += [*want, "-r", os.path.join(top, "ComfyUI", "requirements.txt"),
             "-r", os.path.join(gguf, "requirements.txt")]
     env = {**os.environ, "MACOSX_DEPLOYMENT_TARGET": "14.0", "UV_NO_PROGRESS": "1"}
     subprocess.run(cmd, check=True, env=env)
     shutil.rmtree(dl)
 
-    info = {"target": target, "comfyui": c["tag"], "commit": c["commit"], "torch": p["torch"], "index": t["index"],
+    info = {"target": target, "comfyui": c["tag"], "commit": c["commit"], "torch": want[0].split("==")[1].split("+")[0], "index": t["index"],
             "python": p["python"]["version"], "gguf_node": g["commit"], "built": int(time.time())}
     with open(os.path.join(top, "xconsole-bundle.json"), "w", encoding="utf-8") as fh:
         json.dump(info, fh, ensure_ascii=False, indent=1)
@@ -164,26 +173,30 @@ def build(target, out):
 
 def manifest(out, release):
     p = pins()
+    torch, want = next(((v, ts) for rel, v, ts in sets(p) if rel == release), (None, None))
+    if not want:
+        raise SystemExit(f"scripts/comfy_bundle.json 沒有 {release} 這一組")
     targets = {}
-    for t in p["targets"]:
+    for t in want:
         path = os.path.join(out, bundle_name(p, t) + ".json")
         if not os.path.isfile(path):
             raise SystemExit(f"缺 {t} 的套件說明（{path}）")
         with open(path, encoding="utf-8") as fh:
             d = json.load(fh)
         targets[t] = {k: d[k] for k in ("name", "size", "sha256", "unpacked", "parts", "index")}
-    m = {"release": release, "comfyui": p["comfyui"]["tag"], "commit": p["comfyui"]["commit"], "torch": p["torch"],
+    m = {"release": release, "comfyui": p["comfyui"]["tag"], "commit": p["comfyui"]["commit"], "torch": torch,
          "python": p["python"]["version"], "targets": targets}
     path = os.path.join(out, "xconsole-comfyui-manifest.json")
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(m, fh, ensure_ascii=False, indent=1)
-    pin = {"comfyui": {"release": release, "manifest": {"size": os.path.getsize(path), "sha256": sha256(path)}}}
+    pin = {"comfyui" if want is p["targets"] else "comfyui.windows_arm64": {"release": release, "manifest": {"size": os.path.getsize(path), "sha256": sha256(path)}}}
     print(f"套件說明檔：{path}\n寫進 agent/engines.json：\n{json.dumps(pin, ensure_ascii=False)}")
 
 
 def main(argv):
-    if argv[:1] == ["targets"]:
-        print("\n".join(pins()["targets"]))
+    if argv[:1] == ["sets"]:
+        p = pins()
+        print(json.dumps([{"release": rel, "targets": {t: bundle_name(p, t) + ".json" for t in ts}} for rel, _, ts in sets(p)]))
     elif argv[:1] == ["build"] and len(argv) >= 4 and argv[2] == "--out":
         os.makedirs(argv[3], exist_ok=True)
         build(argv[1], argv[3])

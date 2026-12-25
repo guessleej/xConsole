@@ -215,8 +215,8 @@ def check():
     owner = (p.get("repo") or A.STRATA_REPO).split("github.com/", 1)[1]
     latest = gh("api", f"repos/{owner}/releases/latest", "--jq", ".tag_name", check=False).stdout.strip()
     print(f"strata：固定在 {p['tag']}，官方最新正式版是 {latest or '（查不到）'}（換版要指定 bump --strata，三平台安裝驗收後再合併）")
-    c = pins.get("comfyui")
-    if c:
+    main = pins.get("comfyui") or {}
+    for c in [x for x in (main, main.get("windows_arm64")) if x]:
         have = mirror_assets({"mirror": c["release"]})
         mf = (have or {}).get(A.COMFY_MANIFEST) or {}
         if mf.get("digest") != "sha256:" + c["manifest"]["sha256"]:
