@@ -16629,8 +16629,11 @@ def local_nets():
         cidrs = [f"{a}/{ipaddress.IPv4Address(int(mask, 16))}"
                  for a, mask in re.findall(r"inet (\d+\.\d+\.\d+\.\d+) netmask 0x([0-9a-f]{8})", txt)]
     else:
+        # 用.NET讀，不用Get-NetIPAddress：Windows on ARM載入那個模組要二十幾秒，逾時就只剩回環，同網段的機器全被擋
         _, txt, _ = sh(["powershell", "-NoProfile", "-Command",
-                        "Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { $_.IPAddress + '/' + $_.PrefixLength }"])
+                        "foreach ($n in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) "
+                        "{ foreach ($a in $n.GetIPProperties().UnicastAddresses) "
+                        "{ if ($a.Address.AddressFamily -eq 'InterNetwork') { \"$($a.Address)/$($a.PrefixLength)\" } } }"])
         cidrs = re.findall(r"(\d+\.\d+\.\d+\.\d+/\d+)", txt)
     nets = [ipaddress.ip_network("127.0.0.0/8")]
     for c in cidrs:
