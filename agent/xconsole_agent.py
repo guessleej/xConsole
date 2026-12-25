@@ -1258,7 +1258,7 @@ def _hardware_raw():
 # 每產生一個 token 都要把用到的權重從記憶體讀一遍，所以速度上限看記憶體頻寬。數字是各家規格書的標稱值（GB/s）；
 # 依序比對，越具體的放越前面。比不到就是未知，管理者可在「這台的設定」自己填。
 BANDWIDTH_GBS = (
-    ("Radeon 8060S", 256), ("Radeon 8050S", 256), ("GB10", 273), ("AGX Thor", 273), ("Thor", 273),
+    ("Radeon 8060S", 256), ("Radeon 8050S", 256), ("GB10", 273), ("RTX Spark", 300), ("N1X", 300), ("AGX Thor", 273), ("Thor", 273),
     ("AGX Orin", 204.8), ("Orin NX", 102.4), ("Orin Nano", 68),
     ("B300", 8000), ("B200", 8000), ("H200", 4800), ("H100 PCIe", 2000), ("H100", 3350),
     ("A100 80GB", 2039), ("A100", 1555), ("A30", 933), ("L40S", 864), ("L40", 864), ("L4", 300),
@@ -6364,6 +6364,8 @@ def pools(reg, hw):
         if OS == "darwin" and vram_total:
             # Apple Silicon：GPU 只能用到統一記憶體的一部分（Metal 的上限），模型超過就載不起來
             out["unified"]["gpu_limit_gib"] = round(vram_total, 1)
+        elif vram_total and nvidia_shared_memory(gpu.get("gpus")):
+            out["unified"]["gpu_limit_gib"] = round(min(ram["total_gib"], vram_total), 1)
         elif OS == "darwin" and platform_machine() == "arm64" and not metal_ok():
             out["model_note"] = "這個背景服務拿不到 Metal（GPU），模型改用 CPU 跑，速度會慢很多"
         elif OS == "windows" and vram_total and not has_nvidia():
@@ -6460,7 +6462,7 @@ def admit(slot_id, reg=None, hw=None, extra_free=None, reclaim_cards=None, cfg_o
         lim = p["unified"].get("gpu_limit_gib")
         if lim and need_vram > lim:
             reasons.append(f"超過 GPU 能用的上限：這顆要約 {need_vram:.0f} GiB，這台 GPU 最多只能用 {lim:.0f} GiB"
-                           "（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高）")
+                           + GPU_LIMIT_TIP)
         if need and worst < fl["ram"] and SOFT_FLOOR and worst >= HARD_MIN_GIB:
             warnings.append(soft_note(worst, fl["ram"]))
         elif need and worst < fl["ram"]:
@@ -7140,7 +7142,7 @@ def prebuilt_chain(kind="llama"):
     if OS != "windows":
         return linux_prebuilt_chain(kind)
     if kind == "sd" and arm:
-        return [(None, None, "Windows on ARM 沒有官方預編譯版")]
+        return [(None, None, "Windows on ARM 沒有官方預編譯版，畫圖與影片請改用內建 ComfyUI")]
     a = "arm64" if arm else "x64"
     cpu = (f"win-cpu-{a}", None, "只用 CPU")
     vulkan = (f"win-vulkan-{a}", None, "用 Vulkan 加速")
@@ -7259,10 +7261,11 @@ def check_pins(d):
             if kind == "version":
                 continue
             if kind == "comfyui":
-                f = p["manifest"]
-                if not (re.fullmatch(r"engines-comfyui-[\w.-]{1,80}", p["release"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
-                        and isinstance(f["size"], int) and f["size"] > 0):
-                    return None
+                for c in [p] + ([p["windows_arm64"]] if "windows_arm64" in p else []):
+                    f = c["manifest"]
+                    if not (re.fullmatch(r"engines-comfyui-[\w.-]{1,80}", c["release"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
+                            and isinstance(f["size"], int) and f["size"] > 0):
+                        return None
                 continue
             if kind == "strata":
                 f = p["source"]
@@ -8582,6 +8585,7 @@ def do_logs(slot_id, lines=300):
 # 不開放整份覆寫登錄檔：拿到權杖的人就能把欄位的記錄檔指到 ~/.ssh/id_rsa，再從 /logs 讀出來。
 # 這裡只收白名單欄位；路徑類的設定（存放區、llama-server）逐項檢查，欄位的記錄檔與設定檔路徑一律不能從網頁改。
 MEMORY_MODELS = ("unified_split", "unified_single", "discrete")
+GPU_LIMIT_TIP = "（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高）" if OS == "darwin" else ""
 SYSTEM_DIRS = ("/bin", "/boot", "/dev", "/etc", "/lib", "/lib32", "/lib64", "/proc", "/root",
                "/run", "/sbin", "/sys", "/usr", "/var")
 UNIT_RX = re.compile(r"[A-Za-z0-9][\w@.-]{0,90}\.service")
@@ -8594,6 +8598,15 @@ def _apu_like():
     return "Radeon" in cpu_name()
 
 
+def nvidia_shared_memory(gpus):
+    """NVIDIA 的 CPU 與 GPU 合一晶片（DGX Spark、RTX Spark 筆電）：GPU 用的就是系統記憶體。
+    nvidia-smi 有時照樣回報一個顯存總量，當成獨立顯示卡會把同一塊記憶體算兩次。Windows on ARM 上的 NVIDIA 只有這一種。"""
+    return bool(gpus) and has_nvidia() and (
+        all(not g.get("vram_total") for g in gpus)
+        or (OS == "windows" and platform_machine() in ("arm64", "aarch64"))
+        or all(re.search(r"\b(GB10|N1X|RTX Spark)\b", str(g.get("name") or ""), re.I) for g in gpus))
+
+
 def suggest_memory_model(gpus=None):
     """依硬體建議記憶體架構，回 (代號, 理由)。只是建議，管理者在網頁上確認後才寫入。"""
     gpus = probe_gpus() if gpus is None else gpus
@@ -8602,8 +8615,8 @@ def suggest_memory_model(gpus=None):
     if os.path.exists("/etc/nv_tegra_release"):
         return "unified_single", "偵測到 Jetson（/etc/nv_tegra_release），GPU 與系統共用同一塊記憶體"
     nvidia = has_nvidia()
-    if nvidia and gpus and all(not g.get("vram_total") for g in gpus):
-        return "unified_single", "nvidia-smi 回報不出顯存總量（DGX Spark 這類統一記憶體機就是這樣）"
+    if nvidia_shared_memory(gpus):
+        return "unified_single", "NVIDIA 的 CPU 與 GPU 合一晶片（例 DGX Spark、RTX Spark 筆電）：GPU 與系統共用同一塊記憶體"
     if gpus and all(g.get("vendor") == "intel" and not g.get("vram_total") for g in gpus):
         return "unified_single", "Intel 內建顯示晶片：跟系統共用同一塊記憶體"
     if OS == "windows" and not nvidia and gpus and (_apu_like() or all(g.get("vendor") == "intel" for g in gpus)):
@@ -9602,7 +9615,7 @@ def comfy_base():
     """這台對應的套件名稱前段（例linux-x64）；不支援回 None。"""
     arch = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(platform_machine().lower())
     name = {"windows": "windows", "linux": "linux", "darwin": "macos"}[OS]
-    if not arch or (name == "macos" and arch != "arm64") or (name == "windows" and arch != "x64"):
+    if not arch or (name == "macos" and arch != "arm64"):
         return None
     return f"{name}-{arch}"
 
@@ -9615,7 +9628,7 @@ def comfy_pick(targets):
     """回 (建議的版本, 理由)。targets＝這份套件說明裡有的版本（None＝還不知道，不檢查）；選不出來回 (None, 理由)。"""
     base = comfy_base()
     if not base:
-        return None, "這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows x64、Linux x64與arm64、Apple晶片的Mac）"
+        return None, "這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows與Linux的x64、arm64，以及Apple晶片的Mac）"
     if base == "macos-arm64":
         return base, "Apple晶片的Mac，用內建的顯示晶片加速"
     cpu = f"{base}-cpu"
@@ -9649,13 +9662,17 @@ def comfy_pick(targets):
 
 
 def comfy_pin():
-    """線上main的清單沒有comfyui段（這版代理比main新）時，用隨附的那一份。"""
+    """線上main的清單沒有這台要的那一段（這版代理比main新）時，用隨附的那一份。
+    Windows on ARM 的 PyTorch 來源與版本跟其他平台不同，自成一組正式版附件，寫在 comfyui 段的 windows_arm64。"""
+    def mine(pins):
+        p = (pins or {}).get("comfyui") or {}
+        return p.get("windows_arm64") if comfy_base() == "windows-arm64" else p
     pins, src = engine_pins()
-    p = (pins or {}).get("comfyui")
+    p = mine(pins)
     if not p and src == "online":
         try:
             with open(PIN_FILE, encoding="utf-8") as fh:
-                p = (check_pins(json.load(fh)) or {}).get("comfyui")
+                p = mine(check_pins(json.load(fh)))
         except (OSError, ValueError):
             p = None
     return p if isinstance(p, dict) and p.get("release") else None
@@ -11688,7 +11705,7 @@ def sd_admit(m, w, h, frames=1, reg=None, hw=None, extra=0.0):
             plan["max_vram"] = min(plan["max_vram"], lim)
             if need > lim:
                 reasons.append(f"超過 GPU 能用的上限：產這一件要約 {need:.0f} GiB，這台 GPU 最多只能用 {lim:.0f} GiB"
-                               "（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高）")
+                               + GPU_LIMIT_TIP)
         if worst < fl["ram"] and SOFT_FLOOR and worst >= HARD_MIN_GIB:
             warnings.append(soft_note(worst, fl["ram"]))
         elif worst < fl["ram"]:
@@ -12640,6 +12657,9 @@ def lip_hw(reg=None):
     reasons, warnings = [], []
     if OS not in ("linux", "windows"):
         reasons.append("對口型要用NVIDIA顯示卡跑PyTorch（CUDA），這台的作業系統不支援；要Linux或Windows")
+        return reasons, warnings, {}
+    if OS == "windows" and platform_machine() in ("arm64", "aarch64"):
+        reasons.append("對口型要的套件還沒有Windows on ARM版，這台先不能用；畫圖與影片可以用內建ComfyUI")
         return reasons, warnings, {}
     gpus = lip_gpus()
     if not gpus:
@@ -16609,8 +16629,11 @@ def local_nets():
         cidrs = [f"{a}/{ipaddress.IPv4Address(int(mask, 16))}"
                  for a, mask in re.findall(r"inet (\d+\.\d+\.\d+\.\d+) netmask 0x([0-9a-f]{8})", txt)]
     else:
+        # 用.NET讀，不用Get-NetIPAddress：Windows on ARM載入那個模組要二十幾秒，逾時就只剩回環，同網段的機器全被擋
         _, txt, _ = sh(["powershell", "-NoProfile", "-Command",
-                        "Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { $_.IPAddress + '/' + $_.PrefixLength }"])
+                        "foreach ($n in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) "
+                        "{ foreach ($a in $n.GetIPProperties().UnicastAddresses) "
+                        "{ if ($a.Address.AddressFamily -eq 'InterNetwork') { \"$($a.Address)/$($a.PrefixLength)\" } } }"])
         cidrs = re.findall(r"(\d+\.\d+\.\d+\.\d+/\d+)", txt)
     nets = [ipaddress.ip_network("127.0.0.0/8")]
     for c in cidrs:

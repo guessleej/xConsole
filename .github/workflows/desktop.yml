@@ -1,5 +1,7 @@
 # 桌面版安裝檔（點兩下就裝好，不用系統管理員、不用先裝 Python）
 # - Windows：xConsole_<版本>_x64-setup.exe（NSIS，裝在使用者自己的 AppData，開始功能表與桌面捷徑、可從「應用程式」解除安裝）
+# - Windows on ARM（RTX Spark、高通Snapdragon筆電）：xConsole_<版本>_windows-arm64-setup.exe，同上。檔名不能用Tauri預設的
+#   _arm64-setup.exe：已經裝出去的x64版更新時會把它當成自己的安裝檔
 # - macOS：xConsole_<版本>_aarch64.dmg
 # - Linux：.AppImage 與 .deb
 # 每個平台都在自己的機器上建（Python 相依有編譯過的套件）；Windows 再實際靜默安裝、啟動、確認主控台起得來。
@@ -29,6 +31,8 @@ jobs:
       matrix:
         include:
           - os: windows-2025
+            bundles: nsis
+          - os: windows-11-arm
             bundles: nsis
           - os: macos-15
             bundles: app,dmg
@@ -99,7 +103,7 @@ jobs:
           if ($bad) { $bad | Select-Object -First 10 | ForEach-Object { Write-Host "沒簽到：$($_.FullName)" }; throw "還有 $($bad.Count) 個檔沒有有效簽章" }
           Write-Host '內附的執行檔與DLL全部有有效簽章' 
       - name: Windows執行環境包（伺服器版安裝與「加一台機器」用：不必先裝Python、不必連pypi.org）
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && runner.arch == 'X64'
         shell: bash
         run: python scripts/pack_win_runtime.py dist
       - name: 建安裝檔
@@ -120,10 +124,11 @@ jobs:
           mkdir -p dist
           B=desktop/src-tauri/target/release/bundle
           find "$B" -maxdepth 2 -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} dist/ \;
+          for f in dist/*_arm64-setup.exe; do [ -e "$f" ] && mv "$f" "${f%_arm64-setup.exe}_windows-arm64-setup.exe"; done
           ls -la dist
           # Windows 的 Git Bash 沒有 shasum：用 Python 算，三個平台同一套
-          python -c "import hashlib,os,sys; [print(hashlib.sha256(open(os.path.join('dist',f),'rb').read()).hexdigest()+'  '+f) for f in sorted(os.listdir('dist'))]" | tee "SHA256SUMS-${{ runner.os }}"
-          mv "SHA256SUMS-${{ runner.os }}" dist/
+          python -c "import hashlib,os,sys; [print(hashlib.sha256(open(os.path.join('dist',f),'rb').read()).hexdigest()+'  '+f) for f in sorted(os.listdir('dist'))]" | tee "SHA256SUMS-${{ matrix.os }}"
+          mv "SHA256SUMS-${{ matrix.os }}" dist/
       - name: Windows：用微軟 Defender 實際掃描安裝檔與裝好的程式（被判有問題就不放行）
         if: runner.os == 'Windows'
         shell: pwsh
@@ -165,6 +170,16 @@ jobs:
           $sig = Get-AuthenticodeSignature (Get-ChildItem dist\*-setup.exe | Select-Object -First 1).FullName
           Write-Host "安裝檔簽章狀態：$($sig.Status) $($sig.SignerCertificate.Subject)"
           exit 0   # pwsh步驟會沿用最後一支外部程式的回傳碼；掃到威脅的情況上面已經throw
+      - name: Windows on ARM：先裝目前正式版的x64版，下一步直接蓋過去（已經在用x64版的筆電就是這樣升級）
+        if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R $env:GITHUB_REPOSITORY --pattern '*_x64-setup.exe' --dir old
+          if ($LASTEXITCODE) { throw '下載不到目前的正式版' }
+          Start-Process (Get-ChildItem old\*.exe).FullName -ArgumentList '/S' -Wait
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'xConsole\xConsole.exe'))) { throw 'x64版沒有裝起來' }
       - name: Windows：靜默安裝、啟動、確認主控台與代理起得來
         if: runner.os == 'Windows'
         shell: pwsh
@@ -176,6 +191,11 @@ jobs:
           $rt = Join-Path $env:LOCALAPPDATA 'xConsole\payload\runtime'
           foreach ($n in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'vcomp140.dll') {
             if (-not (Test-Path (Join-Path $rt $n))) { throw "裝好的程式少了Visual C++執行階段 $n（推理引擎在新裝的Windows上會起不來）" }
+          }
+          $want = if ($env:RUNNER_ARCH -eq 'ARM64') { 0xAA64 } else { 0x8664 }
+          foreach ($f in $exe, (Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\python.exe')) {
+            $b = [IO.File]::ReadAllBytes($f); $m = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4)
+            if ($m -ne $want) { throw ('{0}不是這台處理器的原生版（0x{1:X}）' -f $f, $m) }
           }
           Write-Host '內附Visual C++執行階段：' ((Get-ChildItem $rt).Name -join ', ')
           $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
@@ -221,7 +241,7 @@ jobs:
           Write-Host '解除安裝 OK'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: xconsole-desktop-${{ runner.os }}
+          name: xconsole-desktop-${{ matrix.os }}
           path: dist/
           retention-days: 14
 
@@ -252,5 +272,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in $(seq 1 30); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 10; done
-          cat dist/SHA256SUMS-* > dist/SHA256SUMS-desktop && rm dist/SHA256SUMS-Windows dist/SHA256SUMS-macOS dist/SHA256SUMS-Linux
+          cat dist/SHA256SUMS-* > SHA256SUMS-desktop && rm dist/SHA256SUMS-* && mv SHA256SUMS-desktop dist/
           gh release upload "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --clobber

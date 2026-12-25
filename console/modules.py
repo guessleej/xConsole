@@ -366,6 +366,7 @@ def _perm_problems(d):
     return bad
 
 
+# 只用.NET，不用任何cmdlet：Windows on ARM載入Get-Item所在的模組要二十幾秒，匯入模組會等到逾時
 _PS_ACL = r"""
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -373,11 +374,20 @@ $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $ok = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464', $me)
 $mask = 0xD0156 -bor 0x40000000 -bor 0x10000000
 $root = $env:XC_MODULE_DIR
-$items = @((Get-Item -LiteralPath (Split-Path -Parent $root)), (Get-Item -LiteralPath $root)) + @(Get-ChildItem -LiteralPath $root -Recurse -Force)
+$queue = [Collections.Generic.Queue[IO.FileSystemInfo]]::new()
+$queue.Enqueue([IO.DirectoryInfo]::new($root))
+$items = [Collections.Generic.List[IO.FileSystemInfo]]::new()
+$items.Add([IO.DirectoryInfo]::new([IO.Path]::GetDirectoryName($root)))
+while ($queue.Count) {
+  $i = $queue.Dequeue()
+  $items.Add($i)
+  if ($i -is [IO.DirectoryInfo] -and -not ($i.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    foreach ($c in $i.GetFileSystemInfos()) { $queue.Enqueue($c) }
+  }
+}
 foreach ($i in $items) {
   if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { "$($i.FullName) 是連結"; continue }
-  # 用.NET讀ACL，不靠Get-Acl（Microsoft.PowerShell.Security模組在某些環境載不起來）
-  $acl = if ($i.PSIsContainer) { (New-Object IO.DirectoryInfo $i.FullName).GetAccessControl() } else { (New-Object IO.FileInfo $i.FullName).GetAccessControl() }
+  $acl = $i.GetAccessControl()
   # 擁有者本身要是系統管理員或主控台的帳號：OWNER RIGHTS（S-1-3-4）與CREATOR OWNER（S-1-3-0）給的權限落在擁有者身上
   $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
   if ($ok -notcontains $owner) { "$($i.FullName) 的擁有者 $owner 不是系統管理員或主控台的帳號" }

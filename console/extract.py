@@ -16,6 +16,7 @@ import zipfile
 MAX_CHARS = 200_000          # 抽出來的字最多留這麼多（約 5～10 萬 token），超過截斷並標出來
 MAX_MEMBER = 64 << 20        # Office 檔裡單一 XML 解開後的上限：擋壓縮炸彈
 MAX_PAGES = 500
+PDF_PYTHON = (3, 10)         # 修好記憶體弱點的pypdf要這一版以上
 TEXT_EXT = {"txt", "md", "markdown", "csv", "tsv", "json", "jsonl", "log", "xml", "yaml", "yml", "html", "htm", "ini", "toml",
             "py", "js", "ts", "tsx", "jsx", "sh", "ps1", "bat", "sql", "c", "h", "cpp", "hpp", "cs", "java", "go", "rs", "rb",
             "php", "css", "scss", "vue", "kt", "swift", "r", "m", "tex", "srt", "vtt"}
@@ -165,6 +166,10 @@ def pptx_text(z):
 
 
 def pdf_text(data):
+    # 看Python版本，不看裝了沒：升級上來的環境可能還留著帶弱點的舊pypdf
+    if sys.version_info < PDF_PYTHON:
+        raise ValueError("這台主控台用的Python太舊（3.9），為了安全不讀PDF。請管理者把主控台那台的Python升級到3.10以上，"
+                         "再執行一次xConsole的安裝程式；也可以先把內容存成Word或純文字再附")
     from pypdf import PdfReader
     from pypdf.errors import PyPdfError
     try:

@@ -102,6 +102,7 @@ try:
         except A.PeerWait as exc:
             return str(exc)
 
+    case("讀得到這台的網段（不只回環）", any(not n.is_loopback for n in A.local_nets()), A.local_nets())
     code, out = A.peer_probe({"addrs": ["127.0.0.1"], "port": PORT, "cert": info["cert"]})
     case("試連：收方連得上送方的互傳埠（驗送方憑證）", code == 200 and out.get("ok") and out.get("addr") == "127.0.0.1", out)
     code, out = A.peer_probe({"addrs": ["127.0.0.1"], "port": PORT, "cert": ""})

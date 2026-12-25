@@ -404,6 +404,9 @@ cp "$SRC/VERSION" "$DST/VERSION"
 
 say "3/6 準備 Python 環境（主控台需要 cryptography）"
 [ -x "$DST/.venv/bin/python" ] || python3 -m venv "$DST/.venv"
+# 虛擬環境跟著建立時的Python：這台升級過之後要重建，不然主控台還是用舊的3.9跑，讀不了PDF
+PY310='import sys; sys.exit(sys.version_info < (3, 10))'
+if ! "$DST/.venv/bin/python" -c "$PY310" 2>/dev/null && python3 -c "$PY310"; then python3 -m venv --clear "$DST/.venv"; fi
 "$DST/.venv/bin/python" -m pip install -q --disable-pip-version-check -r "$DST/requirements.txt" \
   || die "裝不了相依套件；這台要能連 pypi.org，或請 IT 先放行"
 PY="$DST/.venv/bin/python"

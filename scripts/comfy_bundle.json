@@ -14,6 +14,7 @@
    "x86_64-pc-windows-msvc": ["cpython-3.12.16+20261211-x86_64-pc-windows-msvc-install_only.tar.gz", 47531873, "f9dad5bbd14035202bf9598e2032ac15d3036b6ab3e1acaaa13d3f9986168b82"],
    "x86_64-unknown-linux-gnu": ["cpython-3.12.16+20261211-x86_64-unknown-linux-gnu-install_only.tar.gz", 59874132, "cd959f38722c05b785b263c2514ef9fae32ee0f216de415986e673d6af73dda7"],
    "aarch64-unknown-linux-gnu": ["cpython-3.12.16+20261211-aarch64-unknown-linux-gnu-install_only.tar.gz", 47456490, "8a128b065cf47c8bc1a1d2174b590e5a0243f0d9fb70387b006d78129f4934a1"],
+   "aarch64-pc-windows-msvc": ["cpython-3.12.16+20261211-aarch64-pc-windows-msvc-install_only.tar.gz", 44813960, "4b3ad08eb81c6a92a6f2311f2acaf9c38f00e2c73c87c7985c4a42d6062bfc2c"],
    "aarch64-apple-darwin": ["cpython-3.12.16+20261211-aarch64-apple-darwin-install_only.tar.gz", 22866976, "d23c2f686408b109ed02e3ad3aa23cbd7dcc2da2cc98b52a7992f1b368a74d97"]
   }
  },
@@ -33,5 +34,15 @@
   "linux-arm64-nvidia": {"python": "aarch64-unknown-linux-gnu", "platform": "aarch64-manylinux_2_28", "index": "cu130"},
   "linux-arm64-cpu": {"python": "aarch64-unknown-linux-gnu", "platform": "aarch64-manylinux_2_28", "index": "cpu"},
   "macos-arm64": {"python": "aarch64-apple-darwin", "platform": "aarch64-apple-darwin", "index": null}
+ },
+ "windows_arm64": {
+  "torch": "2.16.0.dev20261009",
+  "targets": {
+   "windows-arm64-nvidia": {"python": "aarch64-pc-windows-msvc", "platform": "aarch64-pc-windows-msvc", "index": "cu134",
+                            "index_url": "https://pypi.nvidia.com/nvtorch_oot_nightly/",
+                            "want": ["torch==2.16.0.dev20261009+cu134", "torchvision==0.30.0.dev20261009+cu134", "torchaudio==2.11.0.dev20261009+cu134"]},
+   "windows-arm64-cpu": {"python": "aarch64-pc-windows-msvc", "platform": "aarch64-pc-windows-msvc", "index": "cpu",
+                         "want": ["torch==2.14.1+cpu", "torchvision==0.29.1a0+cpu"]}
+  }
  }
 }

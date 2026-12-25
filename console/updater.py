@@ -105,7 +105,8 @@ def installer_pattern():
     import platform
     arm = platform.machine().lower() in ("arm64", "aarch64")
     if os.name == "nt":
-        return r"xConsole_[\d.]+_(x64|arm64)-setup\.exe" if not arm else r"xConsole_[\d.]+_arm64-setup\.exe"
+        # 已經裝出去的 x64 版會把 _arm64-setup.exe 也當成自己的安裝檔：ARM 版的檔名因此帶 windows-，兩邊不會拿錯
+        return r"xConsole_[\d.]+_" + ("windows-arm64" if arm else "x64") + r"-setup\.exe"
     if sys.platform == "darwin":
         return r"xConsole_[\d.]+_" + ("aarch64" if arm else "x64") + r"\.dmg"
     arch = "arm64" if arm else "amd64"

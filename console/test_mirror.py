@@ -372,5 +372,17 @@ cm.comfy_delete(REL)
 check("ComfyUI套件：刪得掉", cm.status()["comfyui"] == [])
 gh.shutdown()
 
+# Windows on ARM 的套件自成一組正式版：兩組都轉，預先下載時各拿各的
+import xconsole_server as X  # noqa: E402
+one = {"manifest": {"size": 1, "sha256": "a" * 64}}
+d = tempfile.mkdtemp(prefix="xc-pins-")
+with open(os.path.join(d, "engines.json"), "w", encoding="utf-8") as fh:
+    json.dump({"comfyui": {**one, "release": "engines-comfyui-a", "windows_arm64": {**one, "release": "engines-comfyui-b"}}}, fh)
+X.agent_source = lambda: os.path.join(d, "xconsole_agent.py")
+check("ComfyUI套件：Windows on ARM那一組也轉", [p["release"] for p in X.comfy_pins_local()] == ["engines-comfyui-a", "engines-comfyui-b"])
+with open(os.path.join(d, "engines.json"), "w", encoding="utf-8") as fh:
+    json.dump({"comfyui": {**one, "release": "engines-comfyui-a"}}, fh)
+check("  清單沒有那一組：只轉主要的", [p["release"] for p in X.comfy_pins_local()] == ["engines-comfyui-a"])
+
 print("\n全部通過" if OK else "\n有項目失敗")
 sys.exit(0 if OK else 1)

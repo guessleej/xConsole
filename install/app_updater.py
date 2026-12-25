@@ -54,7 +54,7 @@ def asset_rx(version):
     arm = platform.machine().lower() in ("arm64", "aarch64")
     v = re.escape(version)
     if OS == "windows":
-        return rf"xConsole_{v}_{'arm64' if arm else 'x64'}-setup\.exe"
+        return rf"xConsole_{v}_{'windows-arm64' if arm else 'x64'}-setup\.exe"
     if OS == "darwin":
         return rf"xConsole_{v}_{'aarch64' if arm else 'x64'}\.dmg"
     return rf"xConsole_{v}_{'arm64' if arm else 'amd64'}\.deb"

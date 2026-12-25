@@ -102,17 +102,29 @@ pptx2 = ozip({**{n: z for n, z in [("ppt/slides/slide1.xml", "<p:sld><a:p><a:r><
 r = E.extract("搬過.pptx", pptx2)
 case("PowerPoint：照簡報裡實際的順序，頁碼也照這個順序", r["text"] == "## 第 1 頁\n搬到第一頁\n## 第 2 頁\n先建立的", r["text"])
 
-r = E.extract("a.pdf", pdf("BT /F1 12 Tf 20 100 Td (Hello PDF world) Tj ET"))
-case("PDF：抽得出字、標頁碼、回總頁數", "Hello PDF world" in r["text"] and r["text"].startswith("## 第 1 頁") and r["pages"] == 1, r)
-bad("scan.pdf", pdf(""), "抽不出文字")
-bad("broken.pdf", b"%PDF-1.4\n garbage", "損毀")
-from pypdf import PdfWriter  # noqa: E402
-w = PdfWriter()
-w.add_blank_page(200, 200)
-w.encrypt(user_password="secret", owner_password="owner")
-buf = io.BytesIO()
-w.write(buf)
-bad("locked.pdf", buf.getvalue(), "密碼保護")
+
+def pdf_cases():
+    r = E.extract("a.pdf", HELLO)
+    case("PDF：抽得出字、標頁碼、回總頁數", "Hello PDF world" in r["text"] and r["text"].startswith("## 第 1 頁") and r["pages"] == 1, r)
+    bad("scan.pdf", pdf(""), "抽不出文字")
+    bad("broken.pdf", b"%PDF-1.4\n garbage", "損毀")
+    from pypdf import PdfWriter
+    w = PdfWriter()
+    w.add_blank_page(200, 200)
+    w.encrypt(user_password="secret", owner_password="owner")
+    buf = io.BytesIO()
+    w.write(buf)
+    bad("locked.pdf", buf.getvalue(), "密碼保護")
+
+
+HELLO = pdf("BT /F1 12 Tf 20 100 Td (Hello PDF world) Tj ET")
+want, E.PDF_PYTHON = E.PDF_PYTHON, (99,)
+bad("a.pdf", HELLO, "升級到3.10")
+E.PDF_PYTHON = want
+if sys.version_info >= want:
+    pdf_cases()
+else:
+    bad("a.pdf", HELLO, "升級到3.10")
 
 # ---- 2. 純文字
 case("純文字：UTF-8", E.extract("a.txt", "你好，世界".encode())["text"] == "你好，世界")

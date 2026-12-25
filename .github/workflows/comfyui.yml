@@ -19,7 +19,7 @@ jobs:
   plan:
     runs-on: [self-hosted, xconsole]
     outputs:
-      release: ${{ steps.p.outputs.release }}
+      rels: ${{ steps.p.outputs.rels }}
       todo: ${{ steps.p.outputs.todo }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,19 +36,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          rel=$(python3 -c "import json;d=json.load(open('scripts/comfy_bundle.json'));print(f\"engines-comfyui-{d['comfyui']['tag']}-t{d['torch']}\")")
-          if ! gh release view "$rel" >/dev/null 2>&1; then
-            gh release create "$rel" --prerelease --latest=false --target "$GITHUB_SHA" --title "ComfyUI離線套件 ${rel#engines-comfyui-}" \
-              --notes "xConsole「內建ComfyUI」用的離線套件：ComfyUI、Python、PyTorch與所有相依套件，依作業系統與顯示卡分版，切成分割檔。
+          python3 scripts/comfy_bundle.py sets > sets.json
+          for rel in $(python3 -c "import json;print(*[s['release'] for s in json.load(open('sets.json'))])"); do
+            if ! gh release view "$rel" >/dev/null 2>&1; then
+              gh release create "$rel" --prerelease --latest=false --target "$GITHUB_SHA" --title "ComfyUI離線套件 ${rel#engines-comfyui-}" \
+                --notes "xConsole「內建ComfyUI」用的離線套件：ComfyUI、Python、PyTorch與所有相依套件，依作業系統與顯示卡分版，切成分割檔。
           版本與來源固定在scripts/comfy_bundle.json，由comfyui工作流程建置。ComfyUI以GPL-3.0授權散布，原始碼：https://github.com/comfyanonymous/ComfyUI；
           PyTorch與其他套件依各自的授權條款散布（NVIDIA CUDA執行階段依NVIDIA的授權條款）。"
-          fi
-          have=$(gh release view "$rel" --json assets --jq '[.assets[].name]')
-          todo=$(python3 -c "import json,sys;d=json.load(open('scripts/comfy_bundle.json'));tag=d['comfyui']['tag'];have=set(json.loads(sys.argv[1]))
-          print(json.dumps([t for t in d['targets'] if f'xconsole-comfyui-{tag}-{t}.json' not in have]))" "$have")
-          echo "release=$rel" >> "$GITHUB_OUTPUT"
-          echo "todo=$todo" >> "$GITHUB_OUTPUT"
-          echo "要建：$todo"
+            fi
+            gh release view "$rel" --json assets --jq '[.assets[].name]' > "have-$rel.json"
+          done
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          todo, rels = [], []
+          for s in json.load(open("sets.json")):
+              have = set(json.load(open(f"have-{s['release']}.json")))
+              new = [{"target": t, "release": s["release"]} for t, desc in s["targets"].items() if desc not in have]
+              todo += new
+              if new or "xconsole-comfyui-manifest.json" not in have:      # 已經發出去的說明檔，雜湊釘在各版xConsole裡，沒有新東西就不碰
+                  rels.append(s["release"])
+          print("todo=" + json.dumps(todo))
+          print("rels=" + " ".join(rels))
+          PY
+          cat "$GITHUB_OUTPUT"
   build:
     needs: plan
     if: needs.plan.outputs.todo != '[]'
@@ -58,7 +68,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        target: ${{ fromJSON(needs.plan.outputs.todo) }}
+        include: ${{ fromJSON(needs.plan.outputs.todo) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: 自建 runner 沒有 gh：裝到這次的暫存目錄（核對官方 checksum）
@@ -95,7 +105,7 @@ jobs:
       - name: 附到預先發行版（說明檔最後附：有它才算這個版本建好了）
         env:
           GH_TOKEN: ${{ github.token }}
-          REL: ${{ needs.plan.outputs.release }}
+          REL: ${{ matrix.release }}
         run: |
           cd "$W/out"
           gh release upload -R "$GITHUB_REPOSITORY" "$REL" xconsole-comfyui-*.tar.xz.* --clobber
@@ -105,7 +115,7 @@ jobs:
         run: rm -rf "${W:-/nonexistent}"
   manifest:
     needs: [plan, build]
-    if: always() && needs.plan.result == 'success' && needs.build.result != 'failure' && needs.build.result != 'cancelled'
+    if: always() && needs.plan.outputs.rels != '' && needs.plan.result == 'success' && needs.build.result != 'failure' && needs.build.result != 'cancelled'
     runs-on: [self-hosted, xconsole]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,9 +130,35 @@ jobs:
       - name: 產生套件說明檔、附上，雜湊寫進摘要
         env:
           GH_TOKEN: ${{ github.token }}
-          rel: ${{ needs.plan.outputs.release }}
+          RELS: ${{ needs.plan.outputs.rels }}
         run: |
-          d="$RUNNER_TEMP/manifest" && rm -rf "$d" && mkdir -p "$d"
-          gh release download "$rel" --pattern 'xconsole-comfyui-*-*.json' --dir "$d"
-          python3 scripts/comfy_bundle.py manifest "$d" --release "$rel" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh release upload "$rel" "$d/xconsole-comfyui-manifest.json" --clobber
+          for rel in $RELS; do
+            d="$RUNNER_TEMP/manifest" && rm -rf "$d" && mkdir -p "$d"
+            gh release download "$rel" --pattern 'xconsole-comfyui-*-*.json' --dir "$d"
+            python3 scripts/comfy_bundle.py manifest "$d" --release "$rel" | tee -a "$GITHUB_STEP_SUMMARY"
+            gh release upload "$rel" "$d/xconsole-comfyui-manifest.json" --clobber
+          done
+  # 建置機是x64的Linux，Windows on ARM的套件在那裡跑不起來：到真的ARM版Windows上裝一次、產一張圖
+  verify-windows-arm64:
+    needs: [plan, manifest]
+    if: always() && needs.manifest.result == 'success' && contains(needs.plan.outputs.rels, 'windows-arm64')
+    runs-on: windows-11-arm
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [windows-arm64-cpu, windows-arm64-nvidia]
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.12' }
+      - name: 下載、安裝、啟動、產一張圖（${{ matrix.target }}）
+        shell: bash
+        env:
+          RELS: ${{ needs.plan.outputs.rels }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          rel=$(tr ' ' '\n' <<< "$RELS" | grep windows-arm64)
+          python test/e2e_comfy_bundle.py --release "$rel" --target "$TARGET"
