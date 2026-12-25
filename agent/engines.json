@@ -162,6 +162,13 @@
   "manifest": {
    "size": 7216,
    "sha256": "04788661d6c288cc46e3d46ca59802b07af0022f6d8d8ebf6d316abf02da8121"
+  },
+  "windows_arm64": {
+   "release": "engines-comfyui-v0.48.0-t2.16.0.dev20261009-windows-arm64",
+   "manifest": {
+    "size": 1315,
+    "sha256": "710e8b6852aad395ac001cc728e4799a2bec52a73a1b0887bb39707cbd026874"
+   }
   }
  }
 }
