@@ -154,7 +154,7 @@
 | macOS（Apple Silicon） | `bash install/install.sh` | launchd 的 LaunchAgent（登入後自動啟動） |
 | Windows 10／11／Server | 「Windows PowerShell（系統管理員）」執行 `powershell -ExecutionPolicy Bypass -File install\install.ps1` | 工作排程器，開機自啟（SYSTEM 帳號，資料放 `C:\ProgramData\xConsole`、權限只給 SYSTEM 與系統管理員），並開防火牆 9400／9401／9402（工作站連回）／8090～8289 |
 
-需要 Python 3.9 以上（macOS 沒有的話先 `xcode-select --install`）。**Windows用正式版附的`xconsole-<版本>-windows-x64.zip`（Windows完整包）就不必先裝任何東西**：裡面的`winrt\`內附Python、全部相依套件與Visual C++執行階段，安裝程式直接用它，不建虛擬環境、不連pypi.org；只有用原始碼包時才會問要不要用winget裝Python。
+需要 Python 3.9 以上（macOS 沒有的話先 `xcode-select --install`）；對話附PDF要3.10以上，用3.9時畫面會提示升級，升級後重跑一次安裝即可，帳號與設定都留著。**Windows用正式版附的`xconsole-<版本>-windows-x64.zip`（Windows完整包）就不必先裝任何東西**：裡面的`winrt\`內附Python、全部相依套件與Visual C++執行階段，安裝程式直接用它，不建虛擬環境、不連pypi.org；只有用原始碼包時才會問要不要用winget裝Python。
 安裝時會問管理者帳號與密碼；自動化安裝用 `--password-file <檔>`（Windows `-PasswordFile`），檔案第一行帳號、第二行密碼。
 移除：`--uninstall`（Windows `-Uninstall`），資料保留。
 

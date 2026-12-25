@@ -229,6 +229,13 @@ if ($BUNDLED) {
   $vpy = Join-Path $dir '.venv\Scripts\python.exe'
   $vpyw = Join-Path $dir '.venv\Scripts\pythonw.exe'
   if (-not (Test-Path $vpy)) { & $py -m venv (Join-Path $dir '.venv'); if ($LASTEXITCODE) { Die '建不了Python虛擬環境' } }
+  # 虛擬環境跟著建立時的Python：這台升級過之後要重建，不然主控台還是用舊的3.9跑，讀不了PDF
+  $py310 = 'import sys; sys.exit(sys.version_info < (3, 10))'
+  & $vpy -c $py310
+  if ($LASTEXITCODE) {
+    & $py -c $py310
+    if (-not $LASTEXITCODE) { & $py -m venv --clear (Join-Path $dir '.venv'); if ($LASTEXITCODE) { Die '建不了Python虛擬環境' } }
+  }
   & $vpy -m pip install -q --disable-pip-version-check -r (Join-Path $dir 'requirements.txt')
   if ($LASTEXITCODE) { Die '裝不了相依套件；這台要能連pypi.org，或請IT先放行；也可以改用內附Python的Windows完整包' }
 }
