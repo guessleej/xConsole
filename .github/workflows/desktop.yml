@@ -176,8 +176,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download -R $env:GITHUB_REPOSITORY --pattern '*_x64-setup.exe' --dir old
-          if ($LASTEXITCODE) { throw '下載不到目前的正式版' }
+          # 不直接拿latest：打標籤發版時latest就是這一版自己，安裝檔還沒附上去
+          $old = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select((.prerelease or .draft | not) and .tag_name != env.GITHUB_REF_NAME and any(.assets[]; .name | endswith("_x64-setup.exe")))][0].tag_name'
+          if ($LASTEXITCODE -or -not $old) { throw '找不到上一個正式版' }
+          gh release download $old -R $env:GITHUB_REPOSITORY --pattern '*_x64-setup.exe' --dir old
+          if ($LASTEXITCODE) { throw "下載不到上一個正式版 $old" }
           Start-Process (Get-ChildItem old\*.exe).FullName -ArgumentList '/S' -Wait
           if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'xConsole\xConsole.exe'))) { throw 'x64版沒有裝起來' }
       - name: Windows：靜默安裝、啟動、確認主控台與代理起得來
