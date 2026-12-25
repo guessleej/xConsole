@@ -70,4 +70,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    sys.stdout.flush()
     os._exit(0)         # 代理的背景執行緒不會自己結束
