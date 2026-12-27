@@ -1,151 +1,5 @@
 {
- "version": "2026.12.08",
- "llama": {
-  "tag": "b13067",
-  "commit": "321f8bba09dd4a305606f23f4f4318e45c57ebde",
-  "mirror": "engines-llama-b13067",
-  "variants": {
-   "win-cuda-13.x-x64": {
-    "main": {
-     "name": "llama-b13067-bin-win-cuda-13.5-x64.zip",
-     "size": 235321554,
-     "sha256": "44452cce8daef54fbe8e5e782a2cda066a648f18d6a563974ecac87de68fcec7"
-    },
-    "extra": {
-     "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
-     "size": 426314199,
-     "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
-    }
-   },
-   "win-cuda-12.x-x64": {
-    "main": {
-     "name": "llama-b13067-bin-win-cuda-12.4-x64.zip",
-     "size": 376894796,
-     "sha256": "0b9235e147b92f63b469032b257fdf6c27ed8cd7ed78fdfc17474d53fbfb6a62"
-    },
-    "extra": {
-     "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
-     "size": 391443627,
-     "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
-    }
-   },
-   "win-vulkan-x64": {
-    "main": {
-     "name": "llama-b13067-bin-win-vulkan-x64.zip",
-     "size": 38721251,
-     "sha256": "acef282f83af8c102bc215f73ec5d54e0e11c38cb1868af3eed3575f6035da9b"
-    },
-    "extra": null
-   },
-   "win-cpu-x64": {
-    "main": {
-     "name": "llama-b13067-bin-win-cpu-x64.zip",
-     "size": 25639980,
-     "sha256": "bd49390c729fba7d9643db08d0d1d565c3a264162ed9a531dc5614b80a145103"
-    },
-    "extra": null
-   },
-   "win-cuda-13.x-arm64": {
-    "main": {
-     "name": "llama-b13067-bin-win-cuda-13.5-arm64.zip",
-     "size": 222444904,
-     "sha256": "d2275310089f0228d594741cb30a2cf76bfc6da2c2e79cf4deb3c7bb67ed6aaf"
-    },
-    "extra": {
-     "name": "cudart-llama-bin-win-cuda-13.5-arm64.zip",
-     "size": 278821062,
-     "sha256": "f89e7b2457f627d052dd99f42205ddfd01964454809754cdc649cffc74320dca"
-    }
-   },
-   "win-vulkan-arm64": {
-    "main": {
-     "name": "llama-b13067-bin-win-vulkan-arm64.zip",
-     "size": 26207682,
-     "sha256": "4a28fd1f07934dabb8c9f00ff0dccdc0c954259e2d83391d96484d5465c30713"
-    },
-    "extra": null
-   },
-   "win-cpu-arm64": {
-    "main": {
-     "name": "llama-b13067-bin-win-cpu-arm64.zip",
-     "size": 13568133,
-     "sha256": "41cf7dc395498399591087a6a307b2cf7afb681874bd31bcf41df03289e6b30d"
-    },
-    "extra": null
-   },
-   "macos-arm64": {
-    "main": {
-     "name": "llama-b13067-bin-macos-arm64.tar.gz",
-     "size": 17200149,
-     "sha256": "21ebeb4e96c2190466bb678a25c848746dddc6ab21237cb192de88feb34fe4a7"
-    },
-    "extra": null
-   },
-   "macos-x64": {
-    "main": {
-     "name": "llama-b13067-bin-macos-x64.tar.gz",
-     "size": 12816666,
-     "sha256": "c5f7add118b09eb23b3440b83104f5b768cde3d3d39316e6c388a2467af7ddfe"
-    },
-    "extra": null
-   },
-   "ubuntu-cuda-13.x-arm64": {
-    "main": {
-     "name": "llama-b13067-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-     "size": 229195820,
-     "sha256": "ae522f610872a5aa4d7d593bb2641722274d9e5c98472f1172d03517d18ddd74"
-    },
-    "extra": {
-     "name": "cudart-llama-b13067-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-     "size": 559873920,
-     "sha256": "4658bcbacf56fe2efb1c813a28a852bab94aeba1a08444ae5829d01965d1dff6"
-    }
-   }
-  }
- },
- "sd": {
-  "tag": "master-1204-682da3a",
-  "commit": "682da3a5331d58b9b2a42e5374cfef77227441b7",
-  "mirror": "engines-sd-master-1204-682da3a",
-  "variants": {
-   "macos-arm64": {
-    "main": {
-     "name": "sd-master-682da3a-bin-Darwin-macOS-26.7.2-arm64.zip",
-     "size": 48041162,
-     "sha256": "a027e005cf2991ebe67d9f801cc07b30c078a5340b572b88ad7c19d1fae586da"
-    },
-    "extra": null
-   },
-   "win-cuda12-x64": {
-    "main": {
-     "name": "sd-master-682da3a-bin-win-cuda12-x64.zip",
-     "size": 434731500,
-     "sha256": "92f605ce7f732275b18ac066f33ebbab0ddbca9b0aa43aac74d61b55917208cc"
-    },
-    "extra": {
-     "name": "cudart-sd-bin-win-cu12-x64.zip",
-     "size": 563452046,
-     "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
-    }
-   },
-   "win-vulkan-x64": {
-    "main": {
-     "name": "sd-master-682da3a-bin-win-vulkan-x64.zip",
-     "size": 32536929,
-     "sha256": "d78ffb51b56a9a37ff9536438c440f00a824ba8a2a509f64e92268b2d9709224"
-    },
-    "extra": null
-   },
-   "win-cpu-x64": {
-    "main": {
-     "name": "sd-master-682da3a-bin-win-cpu-x64.zip",
-     "size": 20504647,
-     "sha256": "b4e99e64f7a6abd06f6d830716b522ce4c0ee6fbe824427e61fa3dca1ab19121"
-    },
-    "extra": null
-   }
-  }
- },
+ "version": "2026.12.28",
  "strata": {
   "tag": "v0.2.29",
   "commit": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
@@ -168,6 +22,153 @@
    "manifest": {
     "size": 1315,
     "sha256": "710e8b6852aad395ac001cc728e4799a2bec52a73a1b0887bb39707cbd026874"
+   }
+  }
+ },
+ "llama": {
+  "tag": "b13735",
+  "commit": "fd36a77cf9f29abaabf0ab43dbd0667110077e15",
+  "mirror": "engines-llama-b13735",
+  "variants": {
+   "win-cuda-13.x-x64": {
+    "main": {
+     "name": "llama-b13735-bin-win-cuda-13.5-x64.zip",
+     "size": 230395258,
+     "sha256": "c281053887c23a52b7b9e6e637b545e6d866de7eebd1f3d1c8ab54eaa9da48ad"
+    },
+    "extra": {
+     "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+     "size": 426314199,
+     "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+    }
+   },
+   "win-cuda-12.x-x64": {
+    "main": {
+     "name": "llama-b13735-bin-win-cuda-12.4-x64.zip",
+     "size": 394057499,
+     "sha256": "9d54a204222e6483fbf7f3f534f7f68225c7af28720ff88848892b3257e12f47"
+    },
+    "extra": {
+     "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+     "size": 391443627,
+     "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+    }
+   },
+   "win-vulkan-x64": {
+    "main": {
+     "name": "llama-b13735-bin-win-vulkan-x64.zip",
+     "size": 31199813,
+     "sha256": "846bee5b71f06f9b371939bba1d1abcda13944891eb5d7abe24ca66ba386514e"
+    },
+    "extra": null
+   },
+   "win-cpu-x64": {
+    "main": {
+     "name": "llama-b13735-bin-win-cpu-x64.zip",
+     "size": 27794999,
+     "sha256": "00c6c040dd4937e81dd1a0c9960a2e7c26d6b72eb80c0c69d4c42e1f679c21fc"
+    },
+    "extra": null
+   },
+   "win-cuda-13.x-arm64": {
+    "main": {
+     "name": "llama-b13735-bin-win-cuda-13.5-arm64.zip",
+     "size": 217434312,
+     "sha256": "a6e98821b12dfc8173cb05701fa07943d294ba2d85ff252cd1c37c664b3110e3"
+    },
+    "extra": {
+     "name": "cudart-llama-bin-win-cuda-13.5-arm64.zip",
+     "size": 278821062,
+     "sha256": "f89e7b2457f627d052dd99f42205ddfd01964454809754cdc649cffc74320dca"
+    }
+   },
+   "win-vulkan-arm64": {
+    "main": {
+     "name": "llama-b13735-bin-win-vulkan-arm64.zip",
+     "size": 20386225,
+     "sha256": "d1bcd57587aee779f5307e2bf416f0ddea81d765d3773f4d33ec421268ae63d7"
+    },
+    "extra": null
+   },
+   "win-cpu-arm64": {
+    "main": {
+     "name": "llama-b13735-bin-win-cpu-arm64.zip",
+     "size": 15614961,
+     "sha256": "a524589a0ca44e1f4c99a08d9c0070dced51bdf915c4e1d02c38f9050bfedfe7"
+    },
+    "extra": null
+   },
+   "macos-arm64": {
+    "main": {
+     "name": "llama-b13735-bin-macos-arm64.tar.gz",
+     "size": 17927272,
+     "sha256": "2a8e235b089ba4153fda75624be15b431543e180b1824c9f8c4ea7cc7567d578"
+    },
+    "extra": null
+   },
+   "ubuntu-cuda-13.x-arm64": {
+    "main": {
+     "name": "llama-b13735-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+     "size": 223194667,
+     "sha256": "0c2a2847706831fc1c8b1b0be0408452e96a415f701dca7469c9ad15cebbf4f3"
+    },
+    "extra": {
+     "name": "cudart-llama-b13735-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+     "size": 559873907,
+     "sha256": "fed1c6b6d2c9594dace4b860abc4e44df776df17c7a07d4e862543256bbf6936"
+    }
+   },
+   "macos-x64": {
+    "main": {
+     "name": "llama-b13067-bin-macos-x64.tar.gz",
+     "size": 12816666,
+     "sha256": "c5f7add118b09eb23b3440b83104f5b768cde3d3d39316e6c388a2467af7ddfe"
+    },
+    "extra": null,
+    "tag": "b13067"
+   }
+  }
+ },
+ "sd": {
+  "tag": "master-1352-400a530",
+  "commit": "400a53052b71177602590abfb33f8a39829d7d0a",
+  "mirror": "engines-sd-master-1352-400a530",
+  "variants": {
+   "macos-arm64": {
+    "main": {
+     "name": "sd-master-400a530-bin-Darwin-macOS-26.7.3-arm64.zip",
+     "size": 49982121,
+     "sha256": "102e391f5a3cebfba1c31aa78d00bf3f26a6f5fcb013e5100797234af396a904"
+    },
+    "extra": null
+   },
+   "win-cuda12-x64": {
+    "main": {
+     "name": "sd-master-400a530-bin-win-cuda12-x64.zip",
+     "size": 469140199,
+     "sha256": "5418d1f04722f90dcbe6355371769899b677ada42e02af088ad62c6f86093b54"
+    },
+    "extra": {
+     "name": "cudart-sd-bin-win-cu12-x64.zip",
+     "size": 563452046,
+     "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+    }
+   },
+   "win-vulkan-x64": {
+    "main": {
+     "name": "sd-master-400a530-bin-win-vulkan-x64.zip",
+     "size": 23999917,
+     "sha256": "8deed846e8ca3d3aff009f64bbde37b23719b9484e8fd091382640bfecce694a"
+    },
+    "extra": null
+   },
+   "win-cpu-x64": {
+    "main": {
+     "name": "sd-master-400a530-bin-win-cpu-x64.zip",
+     "size": 21088491,
+     "sha256": "3e33a8c40f7527dcf2a9e0942f44df200529badc1ba7e747c3bc023dcd7e4be0"
+    },
+    "extra": null
    }
   }
  }
