@@ -204,7 +204,9 @@ jobs:
             if (-not (Test-Path (Join-Path $rt $n))) { throw "裝好的程式少了Visual C++執行階段 $n（推理引擎在新裝的Windows上會起不來）" }
           }
           $want = if ($env:RUNNER_ARCH -eq 'ARM64') { 0xAA64 } else { 0x8664 }
-          foreach ($f in $exe, (Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\python.exe'), (Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\DLLs\_bz2.pyd')) {
+          $pyd = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\DLLs\*.pyd')
+          if (-not $pyd) { throw '內附的Python沒有DLLs' }
+          foreach ($f in @($exe, (Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\python.exe')) + $pyd.FullName) {
             $b = [IO.File]::ReadAllBytes($f); $m = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4)
             if ($m -ne $want) { throw ('{0}不是這台處理器的原生版（0x{1:X}）' -f $f, $m) }
           }
