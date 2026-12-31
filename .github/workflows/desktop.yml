@@ -171,7 +171,7 @@ jobs:
           $sig = Get-AuthenticodeSignature (Get-ChildItem dist\*-setup.exe | Select-Object -First 1).FullName
           Write-Host "安裝檔簽章狀態：$($sig.Status) $($sig.SignerCertificate.Subject)"
           exit 0   # pwsh步驟會沿用最後一支外部程式的回傳碼；掃到威脅的情況上面已經throw
-      - name: Windows on ARM：先裝目前正式版的x64版，下一步直接蓋過去（已經在用x64版的筆電就是這樣升級）
+      - name: Windows on ARM：先裝目前正式版的x64版並開著，下一步直接蓋過去（已經在用x64版的筆電就是這樣升級）
         if: runner.os == 'Windows' && runner.arch == 'ARM64'
         shell: pwsh
         env:
@@ -183,13 +183,20 @@ jobs:
           gh release download $old -R $env:GITHUB_REPOSITORY --pattern '*_x64-setup.exe' --dir old
           if ($LASTEXITCODE) { throw "下載不到上一個正式版 $old" }
           Start-Process (Get-ChildItem old\*.exe).FullName -ArgumentList '/S' -Wait
-          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'xConsole\xConsole.exe'))) { throw 'x64版沒有裝起來' }
+          $exe = Join-Path $env:LOCALAPPDATA 'xConsole\xConsole.exe'
+          if (-not (Test-Path $exe)) { throw 'x64版沒有裝起來' }
+          Start-Process $exe -ArgumentList '--hidden'
+          $code = ''
+          foreach ($i in 1..90) { Start-Sleep 2; $code = & curl.exe -sk -o NUL -w '%{http_code}' https://127.0.0.1:9400/; if ($code -eq '200') { break } }
+          if ($code -ne '200') { throw '上一個正式版沒有起來，測不到開著更新' }
+          exit 0   # 主控台還沒起來時curl的回傳碼不是0，不能留給這一步
       - name: Windows：靜默安裝、啟動、確認主控台與代理起得來
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $setup = Get-ChildItem dist\*-setup.exe | Select-Object -First 1
-          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $r = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($r.ExitCode) { throw "安裝程式回傳 $($r.ExitCode)" }
           $exe = Join-Path $env:LOCALAPPDATA 'xConsole\xConsole.exe'
           if (-not (Test-Path $exe)) { Get-ChildItem (Join-Path $env:LOCALAPPDATA 'xConsole') -EA SilentlyContinue; throw "裝完找不到 $exe" }
           $rt = Join-Path $env:LOCALAPPDATA 'xConsole\payload\runtime'
@@ -197,7 +204,9 @@ jobs:
             if (-not (Test-Path (Join-Path $rt $n))) { throw "裝好的程式少了Visual C++執行階段 $n（推理引擎在新裝的Windows上會起不來）" }
           }
           $want = if ($env:RUNNER_ARCH -eq 'ARM64') { 0xAA64 } else { 0x8664 }
-          foreach ($f in $exe, (Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\python.exe')) {
+          $pyd = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\DLLs\*.pyd')
+          if (-not $pyd) { throw '內附的Python沒有DLLs' }
+          foreach ($f in @($exe, (Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\python.exe')) + $pyd.FullName) {
             $b = [IO.File]::ReadAllBytes($f); $m = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4)
             if ($m -ne $want) { throw ('{0}不是這台處理器的原生版（0x{1:X}）' -f $f, $m) }
           }
@@ -208,8 +217,9 @@ jobs:
             if ($LASTEXITCODE -eq 2) { throw 'Defender 判定裝好的程式有問題' }
             Write-Host 'Defender 掃描安裝資料夾：沒有發現威脅'
           }
-          $p = Start-Process $exe -ArgumentList '--hidden' -PassThru
           $log = Join-Path $env:LOCALAPPDATA 'tw.xcloudinfo.xconsole\.xconsole\console.log'
+          Remove-Item $log -EA SilentlyContinue   # 上一步的舊版也寫在這裡，留著會把舊版起來過當成新版起來了
+          $p = Start-Process $exe -ArgumentList '--hidden' -PassThru
           $ok = $false
           foreach ($i in 1..90) { Start-Sleep 2; if ((Test-Path $log) -and (Select-String -Path $log -Pattern '桌面版：視窗走' -Quiet)) { $ok = $true; break } }
           Get-Content $log -EA SilentlyContinue | Select-Object -Last 20
@@ -239,6 +249,18 @@ jobs:
           Rename-Item "$py.off" 'python.exe'
           if (-not $stopped) { throw '背景服務起不來時，啟動器沒有停止重試' }
           Write-Host '背景服務起不來：啟動器停止重試並寫下原因'
+          # 開著更新：背景的Python還占用著檔案，安裝程式要等它們結束，每個檔案都要真的換掉
+          $dll = Join-Path $env:LOCALAPPDATA 'xConsole\payload\python\DLLs\_bz2.pyd'
+          $good = (Get-FileHash $dll).Hash
+          $fs = [IO.File]::Open($dll, 'Append'); $fs.WriteByte(0); $fs.Close()   # 尾巴多一個位元組照樣載得起來，換掉了才會變回原樣
+          Start-Process $exe -ArgumentList '--hidden'
+          $locked = $false
+          foreach ($i in 1..60) { Start-Sleep 1; try { [IO.File]::Open($dll, 'Open', 'ReadWrite').Close() } catch { $locked = $true; break } }
+          if (-not $locked) { throw '背景服務沒有占用檔案，測不到開著更新' }
+          $r = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($r.ExitCode) { throw "開著更新：安裝程式回傳 $($r.ExitCode)" }
+          if ((Get-FileHash $dll).Hash -ne $good) { throw '開著更新：被占用的檔案沒有換掉' }
+          Write-Host '開著更新：等背景服務結束後才換檔，檔案都換掉了'
           $un = Join-Path $env:LOCALAPPDATA 'xConsole\uninstall.exe'
           Start-Process $un -ArgumentList '/S' -Wait
           if (Test-Path $exe) { throw '解除安裝後程式還在' }
