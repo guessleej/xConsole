@@ -63,7 +63,7 @@ def check(timeout=20):
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as r:
             rel = json.load(r)
     except Exception as ex:  # noqa: BLE001
-        return 502, {"error": f"連不上 GitHub（{str(ex)[:80]}）。這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」", "offline": True,
+        return 502, {"error": f"連不上 GitHub（{str(ex)[:80]}）。這台不能連外的話，請照下面「不能連外」的說明更新", "offline": True,
                      "current": current_version()}
     tag = str(rel.get("tag_name") or "")
     asset = next((a for a in rel.get("assets") or [] if re.fullmatch(r"xconsole-.+\.tar\.gz", a.get("name") or "")), None)

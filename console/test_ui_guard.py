@@ -154,6 +154,11 @@ _PG = open(os.path.join(_ST, "pages.js"), encoding="utf-8").read()
 check("模型用CPU跑的機器：概覽、執行狀態與分層規劃都不列「0 GiB的顯示卡」", _PG.count("cpuOnlyPools(") == 3 and JS.count("!cpuOnlyPools(st.pools)") == 1,
       (_PG.count("cpuOnlyPools("), JS.count("cpuOnlyPools(")))
 
+_UPD = re.search(r"async function settingsUpdate\(.*?\n\}\n", JS, re.S).group(0) + re.search(r"function updateNoticeModal\(.*?\n\}\n", JS, re.S).group(0)
+check("桌面版更新會結束xConsole、停掉模型：「正在跑的模型不受影響」只給伺服器版看",
+      _UPD.count("正在跑的模型不受影響") == 2 and len(re.findall(r"desktop \? DESKTOP_UPDATE_NOTE\s*: \"[^\"]*正在跑的模型不受影響", _UPD)) == 2)
+check("桌面版的更新頁列安裝檔，不列伺服器版的更新包", "ov.desktop ? r.installer : r.asset" in _UPD and "r.asset." not in _UPD)
+
 _NAME = re.compile("loc[ _-]?" + "model", re.I)
 _files = [f for f in subprocess.run(["git", "ls-files"], cwd=_ROOT, capture_output=True, text=True).stdout.splitlines()
           if os.path.isfile(os.path.join(_ROOT, f))]
