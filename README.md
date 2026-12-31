@@ -129,7 +129,7 @@
 | 系統 | 安裝檔 | 裝在哪 |
 |---|---|---|
 | Windows 10／11 | `xConsole_<版本>_x64-setup.exe` | 使用者自己的 `%LOCALAPPDATA%\xConsole`；開始功能表與桌面捷徑，「設定 › 應用程式」可以解除安裝 |
-| Windows 11 on ARM（RTX Spark、高通Snapdragon筆電） | `xConsole_<版本>_windows-arm64-setup.exe` | 同上；已經裝 x64 版的直接裝這個蓋過去，設定與模型都留著 |
+| Windows 11 on ARM（RTX Spark、高通Snapdragon筆電） | `xConsole_<版本>_windows-arm64-setup.exe` | 同上；已經裝 x64 版的直接裝這個蓋過去，設定與模型都留著。另一個 `_arm64-setup.exe` 是給舊版線上更新用的，不必自己下載 |
 | macOS（Apple Silicon） | `xConsole_<版本>_aarch64.dmg` | 拖進「應用程式」 |
 | Linux | `.AppImage`（點兩下就跑）或 `.deb` | — |
 

@@ -4,8 +4,10 @@
 另驗引擎、內建 ComfyUI、對口型與更新檔名；一般 NVIDIA 顯示卡的行為不變。沒有實機數字，跑過真的筆電後要補上實測值。
 跑法：python3 agent/test_spark_laptop.py（只用標準函式庫＋代理本身）
 """
+import hashlib
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import types
@@ -110,6 +112,28 @@ for m, mine, other in (("ARM64", ARM_EXE, X64_EXE), ("AMD64", X64_EXE, ARM_EXE))
     for who, rx in (("程式內更新", updater.installer_pattern()), ("遠端更新", app_updater.asset_rx("2099.1.1"))):
         case(f"{who}（{m}）：只收自己的安裝檔", (bool(re.fullmatch(rx, mine)), bool(re.fullmatch(rx, other))), (True, False))
 updater.os, app_updater.platform.machine, app_updater.OS = real
+
+# 已經裝出去的舊版：ARM 筆電只認 _arm64-setup.exe，正式版要多附這個檔名；內容一定要是 x64 版，因為舊的 x64 版也會收
+OLD_EXE = "xConsole_2099.1.1_arm64-setup.exe"
+OLD_ARM, OLD_X64 = r"xConsole_[\d.]+_arm64-setup\.exe", r"xConsole_[\d.]+_(x64|arm64)-setup\.exe"
+case("舊版在 ARM 筆電上：找得到能更新的安裝檔", [n for n in (ARM_EXE, X64_EXE, OLD_EXE) if re.fullmatch(OLD_ARM, n)], [OLD_EXE])
+case("  舊的 x64 版：可能收到的兩個檔都不是 ARM 原生版", [n for n in (ARM_EXE, X64_EXE, OLD_EXE) if re.fullmatch(OLD_X64, n)], [X64_EXE, OLD_EXE])
+if sys.platform != "win32":                   # 那一步在 Linux 上跑，Windows 的 bash 不一定能用
+    with open(os.path.join(os.path.dirname(HERE), ".github", "workflows", "desktop.yml"), encoding="utf-8") as fh:
+        step = fh.read().split("- name: 等正式版建好再附上")[1]
+    with tempfile.TemporaryDirectory() as tmp:
+        os.makedirs(os.path.join(tmp, "dist"))
+        for name, data in (("SHA256SUMS-windows", b""), (X64_EXE, b"x64"), (ARM_EXE, b"arm")):
+            with open(os.path.join(tmp, "dist", name), "wb") as fh:
+                fh.write(data)
+        script = "gh() { :; }\nsha256sum() { command sha256sum \"$@\" 2>/dev/null || shasum -a 256 \"$@\"; }\n" + step.split("run: |", 1)[1]
+        r = subprocess.run(["bash", "-e", "-c", script], cwd=tmp, capture_output=True, text=True,
+                           env={**os.environ, "GITHUB_REF_NAME": "v2099.1.1", "GITHUB_REPOSITORY": "o/r"})
+        made = os.path.join(tmp, "dist", OLD_EXE)
+        data = open(made, "rb").read() if os.path.exists(made) else None
+        sums = open(os.path.join(tmp, "dist", "SHA256SUMS-desktop"), encoding="utf-8").read()
+    case("發版流程：多附的那一份內容是 x64 版", (r.returncode, data), (0, b"x64"))
+    case("  也列進 SHA256SUMS-desktop", f"{hashlib.sha256(b'x64').hexdigest()}  {OLD_EXE}" in sums)
 
 print("\n全部通過" if OK else "\n有項目失敗")
 sys.exit(0 if OK else 1)

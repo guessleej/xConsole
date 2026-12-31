@@ -2,6 +2,7 @@
 # - Windows：xConsole_<版本>_x64-setup.exe（NSIS，裝在使用者自己的 AppData，開始功能表與桌面捷徑、可從「應用程式」解除安裝）
 # - Windows on ARM（RTX Spark、高通Snapdragon筆電）：xConsole_<版本>_windows-arm64-setup.exe，同上。檔名不能用Tauri預設的
 #   _arm64-setup.exe：已經裝出去的x64版更新時會把它當成自己的安裝檔
+# - xConsole_<版本>_arm64-setup.exe：內容就是x64版，只給還沒有ARM原生版時就裝在ARM筆電上的舊版線上更新用（它們只認這個檔名）
 # - macOS：xConsole_<版本>_aarch64.dmg
 # - Linux：.AppImage 與 .deb
 # 每個平台都在自己的機器上建（Python 相依有編譯過的套件）；Windows 再實際靜默安裝、啟動、確認主控台起得來。
@@ -276,4 +277,9 @@ jobs:
         run: |
           for i in $(seq 1 30); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 10; done
           cat dist/SHA256SUMS-* > SHA256SUMS-desktop && rm dist/SHA256SUMS-* && mv SHA256SUMS-desktop dist/
+          # 舊版在ARM筆電上只認_arm64-setup.exe，舊的x64版也會收這個檔名：放x64版的內容，兩種電腦抓到都裝得起來
+          x64="xConsole_${GITHUB_REF_NAME#v}_x64-setup.exe"
+          old_arm="${x64%_x64-setup.exe}_arm64-setup.exe"
+          cp "dist/$x64" "dist/$old_arm"
+          (cd dist && sha256sum "$old_arm" >> SHA256SUMS-desktop)
           gh release upload "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --clobber
