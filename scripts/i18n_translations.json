@@ -56488,5 +56488,20 @@
 "en": "Not found on Hugging Face for this model: ",
 "ja": "Hugging Faceに見つからないもの：",
 "ko": "Hugging Face에서 이 모델용으로 찾을 수 없음: "
+},
+"這顆是知識庫用的嵌入模型，不會對話，請用llama.cpp跑": {
+"en": "This is an embedding model for the knowledge base and cannot chat. Run it with llama.cpp",
+"ja": "これはナレッジベース用の埋め込みモデルで、会話はできません。llama.cppで動かしてください",
+"ko": "지식 베이스용 임베딩 모델이라 대화할 수 없습니다. llama.cpp로 실행하세요"
+},
+"不能叫引擎自己去連別的工具服務（MCP），請由你的程式呼叫工具再把結果送進來": {
+"en": "The engine cannot connect to other tool services (MCP) by itself. Call the tool from your own program and send the result in",
+"ja": "エンジンから別のツールサービス（MCP）へ直接接続することはできません。プログラム側でツールを呼び出し、結果を送ってください",
+"ko": "엔진이 다른 도구 서비스(MCP)에 직접 연결할 수 없습니다. 프로그램에서 도구를 호출한 뒤 결과를 보내세요"
+},
+"Magnitude跑不了這顆模型，請改用llama.cpp（": {
+"en": "Magnitude cannot run this model. Use llama.cpp instead (",
+"ja": "Magnitudeではこのモデルを動かせません。llama.cppを使ってください（",
+"ko": "Magnitude로는 이 모델을 실행할 수 없습니다. llama.cpp를 사용하세요("
 }
 }

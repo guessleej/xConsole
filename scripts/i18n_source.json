@@ -36368,6 +36368,10 @@
 "pattern": false
 },
 {
+"zh": "不能叫引擎自己去連別的工具服務（MCP），請由你的程式呼叫工具再把結果送進來",
+"pattern": false
+},
+{
 "zh": "MLX引擎目前只能處理文字；要看圖請改用llama.cpp跑有看圖能力的模型",
 "pattern": false
 },

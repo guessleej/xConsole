@@ -157,6 +157,58 @@ case("Responses與Anthropic格式的網址圖片也擋", [
     refused("magnitude", {"input": [{"role": "user", "content": [{"type": "input_image", "image_url": "https://x/y"}]}]}, "/v1/responses"),
     refused("magnitude", {"messages": [{"role": "user", "content": [{"type": "tool_result", "content": [{"type": "image", "source": {"type": "url", "url": "https://x"}}]}]}]}, "/v1/messages"),
     refused("magnitude", {"messages": [{"role": "user", "content": [{"type": "image", "source": {"type": "base64", "data": "AA"}}]}]}, "/v1/messages")], [400, 400, None])
+IN = "http://127.0.0.1/x"
+
+
+def tool_result(*blocks):
+    return [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t", "content": list(blocks)}]}]
+
+
+NESTED = {
+    "Responses工具輸出裡的圖": ("input", [{"type": "function_call_output", "call_id": "c", "output": [{"type": "input_image", "image_url": IN}]}]),
+    "Responses工具輸出裡的檔案": ("input", [{"type": "function_call_output", "call_id": "c", "output": [{"type": "input_file", "file_url": IN}]}]),
+    "Responses自訂工具的輸出": ("input", [{"type": "custom_tool_call_output", "call_id": "c", "output": [{"type": "input_image", "image_url": IN}]}]),
+    "Responses操作電腦的截圖": ("input", [{"type": "computer_call_output", "call_id": "c", "output": {"type": "computer_screenshot", "image_url": IN}}]),
+    "Responses直接放在最外層": ("input", [{"type": "input_image", "image_url": IN}]),
+    "Responses的input_file": ("input", [{"role": "user", "content": [{"type": "input_file", "file_url": IN}]}]),
+    "把網址寫在file_data": ("input", [{"role": "user", "content": [{"type": "input_file", "file_data": IN}]}]),
+    "OpenAI工具訊息裡的圖": ("messages", [{"role": "tool", "tool_call_id": "c", "content": [{"type": "image_url", "image_url": {"url": IN}}]}]),
+    "OpenAI的file": ("messages", [{"role": "user", "content": [{"type": "file", "file": {"file_data": IN}}]}]),
+    "OpenAI的聲音": ("messages", [{"role": "user", "content": [{"type": "input_audio", "input_audio": {"data": IN}}]}]),
+    "OpenAI的影片": ("messages", [{"role": "user", "content": [{"type": "video_url", "video_url": {"url": IN}}]}]),
+    "Anthropic工具結果裡的圖": ("messages", tool_result({"type": "image", "source": {"type": "url", "url": IN}})),
+    "Anthropic工具結果裡的文件": ("messages", tool_result({"type": "document", "source": {"type": "url", "url": IN}})),
+    "Anthropic文件裡再包一張圖": ("messages", [{"role": "user", "content": [
+        {"type": "document", "source": {"type": "content", "content": [{"type": "image", "source": {"type": "url", "url": IN}}]}}]}]),
+    "Anthropic文件在工具結果裡再包一張圖": ("messages", tool_result(
+        {"type": "document", "source": {"type": "content", "content": [{"type": "image", "source": {"type": "url", "url": IN}}]}})),
+    "Anthropic的系統提示": ("system", [{"type": "image", "source": {"type": "url", "url": IN}}]),
+    "Responses提示範本的變數": ("prompt", {"id": "p", "variables": {"圖": {"type": "input_image", "image_url": IN}}}),
+    "沒見過的外層欄位": ("messages", [{"role": "user", "content": [{"type": "later", "parts": {"deep": [{"type": "image_url", "image_url": IN}]}}]}]),
+}
+for name, (key, talk) in NESTED.items():
+    case(f"網址藏在{name}也擋", refused("magnitude", {key: talk}), 400)
+OWN = [{"type": "function_call_output", "output": [{"type": "input_image", "image_url": "data:image/png;base64,AA"}]},
+       {"type": "function_call_output", "output": f"查到 {IN}"}, {"role": "user", "content": [{"type": "input_file", "filename": "a.pdf", "file_data": "data:application/pdf;base64,AA"}]}]
+case("同樣的位置放圖片本身或純文字照收", refused("magnitude", {"input": OWN}, "/v1/responses"), None)
+case("文字裡提到網址、工具的引數與引用出處不算圖片", [refused("magnitude", {"messages": m}) for m in (
+    [{"role": "user", "content": [{"type": "text", "text": IN}, {"type": "document", "source": {"type": "text", "media_type": "text/plain", "data": IN}}]}],
+    [{"role": "assistant", "content": [{"type": "tool_use", "id": "t", "name": "看圖", "input": {"type": "image", "image_url": IN}}]}],
+    [{"role": "assistant", "tool_calls": [{"type": "function", "function": {"name": "f", "arguments": {"image_url": IN}}}]}],
+    [{"role": "assistant", "content": [{"type": "text", "text": "a", "citations": [{"type": "web_search_result_location", "url": IN}]}]}],
+    tool_result({"type": "search_result", "source": IN, "title": "a", "content": [{"type": "text", "text": "b"}]}))], [None] * 5)
+case("MLX只收文字：藏在工具結果裡的圖與檔案也說不收", [refused("mlx", {"messages": m}) for m in (
+    tool_result({"type": "image", "source": {"type": "base64", "data": "AA"}}),
+    [{"role": "user", "content": [{"type": "file", "file": {"file_data": "data:application/pdf;base64,AA"}}]}],
+    [{"role": "user", "content": "hi"}])], [400, 400, None])
+deep = [{"type": "image_url", "image_url": IN}]
+for _ in range(5000):
+    deep = [{"content": deep}]
+case("包很多層也照樣找得到，不會當掉", refused("magnitude", {"messages": deep}), 400)
+case("叫引擎連到別的工具服務（MCP）也擋", [refused("magnitude", x) for x in (
+    {"messages": [], "mcp_servers": [{"type": "url", "url": IN}]}, {"input": "a", "tools": [{"type": "mcp", "server_url": IN}]},
+    {"input": "a", "tools": [{"type": "function", "name": "f", "parameters": {"properties": {"image_url": {"type": "string"}, "server_url": {"type": "string"}}}}]})],
+    [400, 400, None])
 case("Magnitude說太長的那句也翻成人話", "18,010個字詞（token），超過上下文長度8,192" in A.Gate.error_text({"error": {"message": "prompt is too long: 18010 tokens leave no generation capacity in a 8192-token context"}}))
 case("請求不是物件", refused("mlx", []), 400)
 case("金鑰不出現在引擎的環境裡，也不帶使用者的權杖", [k for k in A.magnitude_env(os.path.join(TMP, "a", "b", "c")) if k in ("HF_TOKEN", "PYTHONPATH")], [])
@@ -288,7 +340,7 @@ case("x-api-key也收（Anthropic的用戶端）", call("/v1/messages", HI, key=
 case("Anthropic格式轉到引擎自己的路徑", json.loads(json.loads(call("/v1/messages", HI)[1])["choices"][0]["message"]["content"])["path"], "/anthropic/v1/messages")
 case("管理與下載的API不對外", [call(p, {}, method=m)[0] for p, m in (("/api/v1/instances", "POST"), ("/api/v1/local-models", "GET"), ("/v1/chat/completions/../../api/v1/instances", "POST"),
                                                          ("//api/v1/instances", "POST"), ("/v1/embeddings", "POST"))], [404] * 5)
-case("不是JSON、少了長度都擋", (call("/v1/chat/completions", raw=b"{oops")[0], call("/v1/chat/completions", HI, headers={"Content-Type": "text/plain"})[0]), (400, 415))
+case("不是JSON、少了長度都擋", (call("/v1/chat/completions", raw=b"{oops")[0], call("/v1/chat/completions", raw=b"[" * 200000)[0], call("/v1/chat/completions", HI, headers={"Content-Type": "text/plain"})[0]), (400, 400, 415))
 case("模型清單報得出名稱與上下文", json.loads(call("/v1/models")[1])["data"][0]["meta"], {"n_ctx": 8192})
 used = A.counters()["slots"]["s1"]["generated"]
 text = call("/v1/chat/completions", {**HI, "stream": True})[1]

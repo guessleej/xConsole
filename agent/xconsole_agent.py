@@ -10733,34 +10733,51 @@ class GateRefuse(Exception):
         self.code = code
 
 
-def gate_remote_media(node):
+GATE_MEDIA_RX = re.compile(r"image|video|audio|file|document|screenshot")
+GATE_URL_KEYS = ("image_url", "file_url", "video_url", "audio_url")
+
+
+def gate_nodes(talk):
+    """對話內容裡每一層的物件。工具呼叫的引數是模型寫的資料，引擎不會照著去抓，不往裡看。"""
+    todo = [talk]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, list):
+            todo += x
+        elif isinstance(x, dict):
+            yield x
+            call = str(x.get("type") or "").endswith("tool_use")
+            todo += [v for k, v in x.items() if k != "arguments" and not (call and k == "input")]
+
+
+def gate_is_media(x):
+    return bool(GATE_MEDIA_RX.search(str(x.get("type") or "")) or x.keys() & set(GATE_URL_KEYS))
+
+
+def gate_remote_media(talk):
     """對話內容裡有沒有用網址指定的圖片或檔案。引擎會自己去抓那個網址，等於讓外人指使這台去連內網。"""
-    if isinstance(node, list):
-        return any(gate_remote_media(x) for x in node)
-    if not isinstance(node, dict):
-        return False
-    if re.search(r"image|video|audio|file|document", str(node.get("type") or "")) or node.keys() & {"image_url", "file_url", "video_url"}:
-        for v in (node.get(k) for k in ("image_url", "file_url", "video_url", "url", "source")):
-            url = (v.get("url") or v.get("file")) if isinstance(v, dict) else v
-            if isinstance(url, str) and not url.startswith("data:"):
-                return True
-    return gate_remote_media(node.get("content"))
-
-
-def gate_has_media(node):
-    if isinstance(node, list):
-        return any(gate_has_media(x) for x in node)
-    return isinstance(node, dict) and (bool(re.search(r"image|video|audio|document", str(node.get("type") or ""))) or gate_has_media(node.get("content")))
+    for x in gate_nodes(talk):
+        if gate_is_media(x) or x.get("type") == "url":
+            for v in (x.get(k) for k in (*GATE_URL_KEYS, "url", "source", "file")):
+                for url in (v.get("url"), v.get("file")) if isinstance(v, dict) else (v,):
+                    if isinstance(url, str) and not url.startswith("data:"):
+                        return True
+        if x.get("type") != "text" and any(re.match(r"\s*[\w+.-]+://", v) for v in (x.get("data"), x.get("file_data")) if isinstance(v, str)):
+            return True
+    return False
 
 
 def gate_body(kind, path, raw, model, body):
     """請求送進引擎前改成由閘口決定的樣子。不收的丟GateRefuse。"""
     if not isinstance(body, dict):
         raise GateRefuse(400, "請求內容要是JSON物件")
-    talk = [body.get(k) for k in ("messages", "input", "system")]
+    talk = [body.get(k) for k in ("messages", "input", "system", "prompt")]
     if gate_remote_media(talk):
         raise GateRefuse(400, "圖片與檔案請直接附在請求裡（data:開頭），不接受網址")
-    if kind == "mlx" and gate_has_media(talk):
+    tools = body.get("tools") if isinstance(body.get("tools"), list) else []
+    if body.get("mcp_servers") or any(isinstance(t, dict) and "server_url" in t for t in tools):
+        raise GateRefuse(400, "不能叫引擎自己去連別的工具服務（MCP），請由你的程式呼叫工具再把結果送進來")
+    if kind == "mlx" and any(map(gate_is_media, gate_nodes(talk))):
         raise GateRefuse(400, "MLX引擎目前只能處理文字；要看圖請改用llama.cpp跑有看圖能力的模型")
     out = {k: v for k, v in body.items() if k not in ("adapters", "draft_model", "num_draft_tokens")}
     out["model"] = model
@@ -11021,7 +11038,7 @@ class _GateHandler(BaseHTTPRequestHandler):
                 raise GateRefuse(503, "模型還在載入，請稍後再試")
             try:
                 body = json.loads(self.rfile.read(int(size)) if data is None else data)
-            except ValueError:
+            except (ValueError, RecursionError):
                 raise GateRefuse(400, "請求內容不是JSON") from None
             body = gate_body(g.kind, path, g.raw, g.model, body)
         except GateRefuse as ex:
