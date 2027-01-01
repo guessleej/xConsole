@@ -684,6 +684,22 @@
 "pattern": false
 },
 {
+"zh": "MLX 引擎（蘋果晶片的Mac）",
+"pattern": false
+},
+{
+"zh": "MLX格式的模型。",
+"pattern": false
+},
+{
+"zh": "Magnitude 引擎（實驗性質）",
+"pattern": false
+},
+{
+"zh": "跟上面同一批GGUF模型檔，換這個引擎來跑。",
+"pattern": false
+},
+{
 "zh": "這台找不到 llama-server，GGUF 模型還不能啟動。請先編好 llama.cpp，或在登錄檔 machine.llama_server 指定路徑。",
 "pattern": false
 },
@@ -1108,7 +1124,7 @@
 "pattern": false
 },
 {
-"zh": "<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th>Basalt</th><th></th></tr></thead>",
+"zh": "<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th>其他引擎</th><th></th></tr></thead>",
 "pattern": false
 },
 {
@@ -1117,6 +1133,10 @@
 },
 {
 "zh": "硬碟",
+"pattern": false
+},
+{
+"zh": "其他引擎",
 "pattern": false
 },
 {
@@ -1160,15 +1180,15 @@
 "pattern": false
 },
 {
-"zh": "管理",
-"pattern": false
+"zh": "・{0}顆",
+"pattern": true
 },
 {
 "zh": "更改",
 "pattern": false
 },
 {
-"zh": "Strata 引擎把大型模型拆開放在顯示卡與系統記憶體，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。",
+"zh": "Strata 引擎把大型模型拆開放在顯示卡與系統記憶體，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；MLX 引擎只在蘋果晶片的 Mac 上跑；其他模型都是 GGUF，走 llama.cpp，也可以換 Magnitude 來跑。",
 "pattern": false
 },
 {
@@ -10548,7 +10568,15 @@
 "pattern": false
 },
 {
-"zh": "會一起刪掉 xConsole 替這格建的 llama.cpp 服務與它的設定、金鑰檔。模型檔留在存放區，不會被刪。",
+"zh": "會一起刪掉 xConsole 替這格建的 {0} 服務與它的設定、金鑰檔。模型檔留在存放區，不會被刪。",
+"pattern": true
+},
+{
+"zh": "會一起刪掉 xConsole 替這格建的",
+"pattern": false
+},
+{
+"zh": "服務與它的設定、金鑰檔。模型檔留在存放區，不會被刪",
 "pattern": false
 },
 {
@@ -10660,6 +10688,94 @@
 "pattern": false
 },
 {
+"zh": "{0}的Basalt引擎",
+"pattern": true
+},
+{
+"zh": "的Basalt引擎",
+"pattern": false
+},
+{
+"zh": "新一代NVIDIA顯示卡上最快",
+"pattern": false
+},
+{
+"zh": "二、下載模型",
+"pattern": false
+},
+{
+"zh": "在新一代 NVIDIA 顯示卡（RTX 50 系列、DGX Spark、RTX Spark 筆電）上跑得最快的引擎，只認得 .basalt 檔。先安裝引擎，再下載一顆模型，就能到「執行模型」啟動。",
+"pattern": false
+},
+{
+"zh": "Basalt在新一代NVIDIA顯示卡上最快，要先安裝引擎、再下載.basalt格式的模型。這台能不能用，打開後會先檢查。",
+"pattern": false
+},
+{
+"zh": "RTX 40 系列用的是社群移植版，屬於實驗性質：能跑的模型比較少，出錯時請改用 llama.cpp。",
+"pattern": false
+},
+{
+"zh": "到「執行模型」把「看圖」打開再重新載入；顯示記憶體不夠時把上下文調短一點。這顆本來就不會看圖的話，請換一顆標了「看圖」的模型。",
+"pattern": false
+},
+{
+"zh": "{0}的Magnitude引擎",
+"pattern": true
+},
+{
+"zh": "的Magnitude引擎",
+"pattern": false
+},
+{
+"zh": "實驗性質：直接用電腦裡已經有的GGUF模型",
+"pattern": false
+},
+{
+"zh": "二、選一顆模型",
+"pattern": false
+},
+{
+"zh": "另一套跑GGUF模型的引擎，屬於實驗性質。直接用電腦裡已經有的模型檔，不必重新下載；先安裝引擎，再從下面選一顆按「執行」。",
+"pattern": false
+},
+{
+"zh": "Magnitude直接用電腦裡已經有的GGUF模型，不必重新下載，只要先安裝引擎。屬於實驗性質，跑不起來時請改回llama.cpp。",
+"pattern": false
+},
+{
+"zh": "第一次啟動要替這台的顯示卡編譯程式，可能要5分鐘以上，之後會快很多。不是每一種模型都能跑，跑不起來時請改回llama.cpp。",
+"pattern": false
+},
+{
+"zh": "這顆模型本身不會看圖，或少了看圖組件（mmproj）。請換一顆標了「看圖」的模型。",
+"pattern": false
+},
+{
+"zh": "{0}的MLX引擎",
+"pattern": true
+},
+{
+"zh": "的MLX引擎",
+"pattern": false
+},
+{
+"zh": "蘋果晶片的Mac專用",
+"pattern": false
+},
+{
+"zh": "蘋果替自家晶片做的引擎，只能在蘋果晶片（M1以後）的Mac上跑，用的是MLX格式的模型。先安裝引擎，再下載一顆模型，就能到「執行模型」啟動。",
+"pattern": false
+},
+{
+"zh": "MLX是蘋果替自家晶片做的引擎，要先安裝引擎、再下載MLX格式的模型。",
+"pattern": false
+},
+{
+"zh": "MLX引擎目前只能處理文字。要看圖請改用llama.cpp，跑一顆標了「看圖」的模型。",
+"pattern": false
+},
+{
 "zh": "上下文縮到{0}以下就放得下。",
 "pattern": true
 },
@@ -10676,19 +10792,11 @@
 "pattern": false
 },
 {
-"zh": "{0}的Basalt引擎",
+"zh": "這台用不了 {0}",
 "pattern": true
 },
 {
-"zh": "的Basalt引擎",
-"pattern": false
-},
-{
-"zh": "在新一代 NVIDIA 顯示卡（RTX 50 系列、DGX Spark、RTX Spark 筆電）上跑得最快的引擎，只認得 .basalt 檔。先安裝引擎，再下載一顆模型，就能到「執行模型」啟動。",
-"pattern": false
-},
-{
-"zh": "這台用不了 Basalt",
+"zh": "這台用不了",
 "pattern": false
 },
 {
@@ -10696,15 +10804,19 @@
 "pattern": false
 },
 {
-"zh": "開始安裝 Basalt，可以關掉這個視窗，之後再回來看進度",
+"zh": "開始安裝 {0}，可以關掉這個視窗，之後再回來看進度",
+"pattern": true
+},
+{
+"zh": "開始安裝",
+"pattern": false
+},
+{
+"zh": "可以關掉這個視窗，之後再回來看進度",
 "pattern": false
 },
 {
 "zh": "一、安裝引擎",
-"pattern": false
-},
-{
-"zh": "二、下載模型",
 "pattern": false
 },
 {
@@ -10726,6 +10838,18 @@
 {
 "zh": "GiB改放系統記憶體",
 "pattern": false
+},
+{
+"zh": "會從 {0} 的磁碟永久刪除這顆模型的檔案（約 {1} GiB），無法復原。",
+"pattern": true
+},
+{
+"zh": "的磁碟永久刪除這顆模型的檔案（約",
+"pattern": false
+},
+{
+"zh": "已刪除{0}",
+"pattern": true
 },
 {
 "zh": "已安裝 {0}",
@@ -10780,7 +10904,11 @@
 "pattern": false
 },
 {
-"zh": "RTX 40 系列用的是社群移植版，屬於實驗性質：能跑的模型比較少，出錯時請改用 llama.cpp。",
+"zh": "電腦裡已經有的GGUF模型；不會複製，也不會改動原本的檔案。",
+"pattern": false
+},
+{
+"zh": "電腦裡還沒有GGUF模型，先到「推薦模型」下載一顆。",
 "pattern": false
 },
 {
@@ -10792,6 +10920,10 @@
 "pattern": false
 },
 {
+"zh": "授權：{0}",
+"pattern": true
+},
+{
 "zh": "下載中 {0}",
 "pattern": true
 },
@@ -10801,6 +10933,34 @@
 },
 {
 "zh": "繼續下載",
+"pattern": false
+},
+{
+"zh": "下載清單以外的模型",
+"pattern": false
+},
+{
+"zh": "貼Hugging Face上的MLX模型名稱",
+"pattern": false
+},
+{
+"zh": "例：mlx-community/granite-4.0-h-1b-4bit",
+"pattern": false
+},
+{
+"zh": "Hugging Face模型名稱",
+"pattern": false
+},
+{
+"zh": "沒有標授權，商用前請先到模型頁確認",
+"pattern": false
+},
+{
+"zh": "這台上下文最長{0}",
+"pattern": true
+},
+{
+"zh": "這台上下文最長",
 "pattern": false
 },
 {
@@ -11024,10 +11184,6 @@
 "pattern": false
 },
 {
-"zh": "開始安裝",
-"pattern": false
-},
-{
 "zh": "（還沒有輸出）",
 "pattern": false
 },
@@ -11178,10 +11334,6 @@
 {
 "zh": "開始{0}，可以關掉這個視窗，之後再回來看進度",
 "pattern": true
-},
-{
-"zh": "可以關掉這個視窗，之後再回來看進度",
-"pattern": false
 },
 {
 "zh": "先請 IT 裝好編譯工具",
@@ -12240,10 +12392,6 @@
 "pattern": false
 },
 {
-"zh": "新一代NVIDIA顯示卡上最快",
-"pattern": false
-},
-{
 "zh": "準備執行",
 "pattern": false
 },
@@ -12308,11 +12456,15 @@
 "pattern": false
 },
 {
-"zh": "Basalt在新一代NVIDIA顯示卡上最快，要先安裝引擎、再下載.basalt格式的模型。這台能不能用，打開後會先檢查。",
+"zh": "檢查並安裝",
 "pattern": false
 },
 {
-"zh": "檢查並安裝",
+"zh": "看哪些模型可以用",
+"pattern": false
+},
+{
+"zh": "下載其他模型或更新",
 "pattern": false
 },
 {
@@ -12328,15 +12480,27 @@
 "pattern": false
 },
 {
-"zh": "這台還沒有Basalt的模型，先下載一顆。",
+"zh": "這台還沒有Magnitude能用的GGUF模型，先到「推薦模型」下載一顆。",
 "pattern": false
 },
 {
-"zh": "這台還沒有模型。先到「模型 › 推薦模型」挑一顆下載，或匯入你已經有的 GGUF。",
+"zh": "這台還沒有{0}的模型，先下載一顆。",
+"pattern": true
+},
+{
+"zh": "這台還沒有",
+"pattern": false
+},
+{
+"zh": "的模型，先下載一顆",
 "pattern": false
 },
 {
 "zh": "看推薦",
+"pattern": false
+},
+{
+"zh": "這台還沒有模型。先到「模型 › 推薦模型」挑一顆下載，或匯入你已經有的 GGUF。",
 "pattern": false
 },
 {
@@ -12645,6 +12809,10 @@
 },
 {
 "zh": "越長能讀越長的文件，但佔記憶體；按不下去的長度是這台放不下的。精度越低越省記憶體，建議用第一個。",
+"pattern": false
+},
+{
+"zh": "越長能讀越長的文件，但佔記憶體；按不下去的長度是這台放不下的。",
 "pattern": false
 },
 {
@@ -14440,7 +14608,7 @@
 "pattern": false
 },
 {
-"zh": "<thead><tr><th>機器</th><th>llama.cpp</th><th>畫圖引擎</th><th>Basalt</th><th></th></tr></thead>",
+"zh": "<thead><tr><th>機器</th><th>llama.cpp</th><th>畫圖引擎</th><th>其他引擎</th><th></th></tr></thead>",
 "pattern": false
 },
 {
@@ -14450,6 +14618,10 @@
 {
 "zh": "安裝中…",
 "pattern": false
+},
+{
+"zh": "{0}安裝中…",
+"pattern": true
 },
 {
 "zh": "更新 llama.cpp",
@@ -15985,10 +16157,6 @@
 },
 {
 "zh": "」現在沒有開看圖，所以看不了圖",
-"pattern": false
-},
-{
-"zh": "到「執行模型」把「看圖」打開再重新載入；顯示記憶體不夠時把上下文調短一點。這顆本來就不會看圖的話，請換一顆標了「看圖」的模型。",
 "pattern": false
 },
 {
@@ -19425,6 +19593,10 @@
 },
 {
 "zh": "內建工具",
+"pattern": false
+},
+{
+"zh": "管理",
 "pattern": false
 },
 {
@@ -36916,6 +37088,22 @@
 "pattern": false
 },
 {
+"zh": "準備中，第一次要先量這台的速度，會久一點",
+"pattern": false
+},
+{
+"zh": "快好了",
+"pattern": false
+},
+{
+"zh": "正在替這台的顯示卡編譯，第一次要好幾分鐘，之後會快很多",
+"pattern": false
+},
+{
+"zh": "正在替這台的顯示卡調整，第一次要好幾分鐘，之後會快很多",
+"pattern": false
+},
+{
 "zh": "（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高）",
 "pattern": false
 },
@@ -37260,6 +37448,10 @@
 "pattern": false
 },
 {
+"zh": "這台的群組設定不准直接連Hugging Face",
+"pattern": false
+},
+{
 "zh": "找不到這個網站，請看這台有沒有連上網路",
 "pattern": false
 },
@@ -37584,7 +37776,11 @@
 "pattern": false
 },
 {
-"zh": "[Unit]\nDescription=xConsole 欄位 {0}：Basalt\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nExecStart={2} {3} --launch-basalt {4}\nRestart={5}\nRestartPreventExitStatus=78\nRestartSec=10\nTimeoutStopSec=60\nStandardOutput=append:{6}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
+"zh": "檢查能不能用",
+"pattern": false
+},
+{
+"zh": "[Unit]\nDescription=xConsole 欄位 {0}：{1}\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={2}\"\nExecStart={3} {4} --launch-{5} {6}\nRestart={7}\nRestartPreventExitStatus=78\nRestartSec=10\nTimeoutStopSec=60\nStandardOutput=append:{8}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
 "pattern": true
 },
 {
@@ -37593,6 +37789,94 @@
 },
 {
 "zh": "GiB顯示記憶體，現在能用的只有",
+"pattern": false
+},
+{
+"zh": "美國・IBM",
+"pattern": false
+},
+{
+"zh": "最小，8 GB記憶體的Mac也跑得動，先拿它試",
+"pattern": false
+},
+{
+"zh": "美國・Hugging Face",
+"pattern": false
+},
+{
+"zh": "小而快，英文較強",
+"pattern": false
+},
+{
+"zh": "一般問答與摘要",
+"pattern": false
+},
+{
+"zh": "8 GB記憶體可用，多語言",
+"pattern": false
+},
+{
+"zh": "美國・Google",
+"pattern": false
+},
+{
+"zh": "繁體中文好，建議16 GB以上",
+"pattern": false
+},
+{
+"zh": "美國・OpenAI",
+"pattern": false
+},
+{
+"zh": "推理型，建議24 GB以上",
+"pattern": false
+},
+{
+"zh": "回答快、繁體中文好，建議32 GB以上",
+"pattern": false
+},
+{
+"zh": "美國・NVIDIA",
+"pattern": false
+},
+{
+"zh": "長文件，建議32 GB以上",
+"pattern": false
+},
+{
+"zh": "長文件，建議36 GB以上",
+"pattern": false
+},
+{
+"zh": "程式與工具呼叫，建議32 GB以上",
+"pattern": false
+},
+{
+"zh": "Magnitude還不支援這種模型（{0}），請用llama.cpp跑",
+"pattern": true
+},
+{
+"zh": "Magnitude還不支援這種模型",
+"pattern": false
+},
+{
+"zh": "請用llama.cpp跑",
+"pattern": false
+},
+{
+"zh": "這次的內容有{0}個字詞（token），超過上下文長度{1}；請縮短內容，或把上下文調大",
+"pattern": true
+},
+{
+"zh": "這次的內容有",
+"pattern": false
+},
+{
+"zh": "個字詞（token），超過上下文長度",
+"pattern": false
+},
+{
+"zh": "請縮短內容，或把上下文調大",
 "pattern": false
 },
 {
@@ -38536,16 +38820,36 @@
 "pattern": false
 },
 {
-"zh": "檢查能不能用",
+"zh": "下載Basalt程式",
 "pattern": false
 },
 {
-"zh": "完成：Basalt可以用了，接著下載一顆模型",
+"zh": "下載NVIDIA計算函式庫（cuBLAS）",
+"pattern": false
+},
+{
+"zh": "準備Python環境",
+"pattern": false
+},
+{
+"zh": "裝好了，但Basalt自己的檢查沒過：{0}",
+"pattern": true
+},
+{
+"zh": "裝好了，但Basalt自己的檢查沒過",
 "pattern": false
 },
 {
 "zh": "Basalt還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝",
 "pattern": false
+},
+{
+"zh": "記憶體不夠",
+"pattern": false
+},
+{
+"zh": "{0}載不起來（{1}{2}）",
+"pattern": true
 },
 {
 "zh": "上下文縮成{0}才放得下",
@@ -38568,12 +38872,112 @@
 "pattern": false
 },
 {
-"zh": "記憶體不夠",
+"zh": "MLX是蘋果替自家晶片做的引擎，只能在蘋果晶片（M1以後）的Mac上跑",
 "pattern": false
 },
 {
-"zh": "{0}載不起來（{1}{2}）",
+"zh": "Magnitude沒有提供這個系統的版本（{0}）",
 "pattern": true
+},
+{
+"zh": "Magnitude沒有提供這個系統的版本",
+"pattern": false
+},
+{
+"zh": "下載Magnitude推理服務",
+"pattern": false
+},
+{
+"zh": "這顆是知識庫用的嵌入模型，不會對話，請用llama.cpp跑",
+"pattern": false
+},
+{
+"zh": "Magnitude還不支援輸入與輸出共用權重的Llama模型（例：Llama 3.2的1B、3B），請用llama.cpp跑",
+"pattern": false
+},
+{
+"zh": "Magnitude還不支援這種模型（",
+"pattern": false
+},
+{
+"zh": "），請用llama.cpp跑",
+"pattern": false
+},
+{
+"zh": "這顆要執行模型附帶的程式才能跑，為了安全不支援",
+"pattern": false
+},
+{
+"zh": "這一版MLX還不支援這種模型（{0}）",
+"pattern": true
+},
+{
+"zh": "這一版MLX還不支援這種模型",
+"pattern": false
+},
+{
+"zh": "config.json裡沒有寫模型架構，認不出來",
+"pattern": false
+},
+{
+"zh": "{0}還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝",
+"pattern": true
+},
+{
+"zh": "還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝",
+"pattern": false
+},
+{
+"zh": "請求內容要是JSON物件",
+"pattern": false
+},
+{
+"zh": "圖片與檔案請直接附在請求裡（data:開頭），不接受網址",
+"pattern": false
+},
+{
+"zh": "不能叫引擎自己去連別的工具服務（MCP），請由你的程式呼叫工具再把結果送進來",
+"pattern": false
+},
+{
+"zh": "MLX引擎目前只能處理文字；要看圖請改用llama.cpp跑有看圖能力的模型",
+"pattern": false
+},
+{
+"zh": "啟動引擎",
+"pattern": false
+},
+{
+"zh": "引擎啟動後一直沒有回應",
+"pattern": false
+},
+{
+"zh": "[xConsole] 模型載好了",
+"pattern": false
+},
+{
+"zh": "讀取模型清單",
+"pattern": false
+},
+{
+"zh": "；請縮短內容，或把上下文調大",
+"pattern": false
+},
+{
+"zh": "金鑰不對，或沒有帶金鑰",
+"pattern": false
+},
+{
+"zh": "沒有這條路徑",
+"pattern": false
+},
+{
+"zh": "讀不到設定檔 {0}",
+"pattern": true
+},
+{
+"zh": "讀不到設定檔",
+"pattern": false
 },
 {
 "zh": "安裝包要是 .zip、.tar.gz 或 .tgz，檔名只能用英數、底線、點、加號、連字號",
@@ -39528,6 +39932,18 @@
 "pattern": false
 },
 {
+"zh": "Basalt沒有輸出上限的設定，請在使用的工具裡設定",
+"pattern": false
+},
+{
+"zh": "{0}開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取",
+"pattern": true
+},
+{
+"zh": "開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取",
+"pattern": false
+},
+{
 "zh": "這個欄位的服務不是由 xConsole 管理設定檔，只能改對外網址",
 "pattern": false
 },
@@ -40472,11 +40888,15 @@
 "pattern": false
 },
 {
-"zh": "{0}所在的磁碟只剩{1} GiB，安裝Basalt要先有{2} GiB；請清出空間，或把存放區換到別的磁碟",
+"zh": "裝好了，但Basalt自己的檢查沒過：",
+"pattern": false
+},
+{
+"zh": "{0}所在的磁碟只剩{1} GiB，安裝{2}要先有{3} GiB；請清出空間，或把存放區換到別的磁碟",
 "pattern": true
 },
 {
-"zh": "GiB，安裝Basalt要先有",
+"zh": "GiB，安裝",
 "pattern": false
 },
 {
@@ -40484,23 +40904,11 @@
 "pattern": false
 },
 {
-"zh": "下載Basalt程式",
-"pattern": false
-},
-{
-"zh": "下載NVIDIA計算函式庫（cuBLAS）",
-"pattern": false
-},
-{
-"zh": "準備Python環境",
-"pattern": false
-},
-{
-"zh": "裝好了，但Basalt自己的檢查沒過：{0}",
+"zh": "完成：{0}可以用了，接著",
 "pattern": true
 },
 {
-"zh": "裝好了，但Basalt自己的檢查沒過",
+"zh": "可以用了，接著",
 "pattern": false
 },
 {
@@ -40536,6 +40944,10 @@
 "pattern": false
 },
 {
+"zh": "載不起來（",
+"pattern": false
+},
+{
 "zh": "這個欄位跑的不是語言模型引擎，不能換成Basalt",
 "pattern": false
 },
@@ -40568,7 +40980,111 @@
 "pattern": false
 },
 {
-"zh": "載不起來（",
+"zh": "MLX要macOS 14以上，請先更新系統",
+"pattern": false
+},
+{
+"zh": "Magnitude沒有提供這個系統的版本（",
+"pattern": false
+},
+{
+"zh": "Magnitude要macOS 15以上，請先更新系統",
+"pattern": false
+},
+{
+"zh": "{0}的版本清單裡沒有這台能用的版本，請先更新xConsole",
+"pattern": true
+},
+{
+"zh": "的版本清單裡沒有這台能用的版本，請先更新xConsole",
+"pattern": false
+},
+{
+"zh": "裝好了，但Magnitude自己的檢查沒過：",
+"pattern": false
+},
+{
+"zh": "下載並安裝MLX",
+"pattern": false
+},
+{
+"zh": "這一版MLX還不支援這種模型（",
+"pattern": false
+},
+{
+"zh": "名稱格式是「作者/模型」，例：mlx-community/granite-4.0-h-1b-4bit",
+"pattern": false
+},
+{
+"zh": "這個repo的config.json不是模型設定",
+"pattern": false
+},
+{
+"zh": "沒有這顆MLX模型",
+"pattern": false
+},
+{
+"zh": "還在下載，先按取消",
+"pattern": false
+},
+{
+"zh": "原本的模型檔不見了",
+"pattern": false
+},
+{
+"zh": "這個欄位跑的不是語言模型引擎，不能換成{0}",
+"pattern": true
+},
+{
+"zh": "這個欄位跑的不是語言模型引擎，不能換成",
+"pattern": false
+},
+{
+"zh": "這台還沒安裝{0}，請先到「推理引擎」安裝",
+"pattern": true
+},
+{
+"zh": "這台還沒安裝",
+"pattern": false
+},
+{
+"zh": "請先到「推理引擎」安裝",
+"pattern": false
+},
+{
+"zh": "這顆不在這台的模型清單裡，請先下載",
+"pattern": false
+},
+{
+"zh": "[xConsole] 錯誤：{0}",
+"pattern": true
+},
+{
+"zh": "[xConsole] 錯誤",
+"pattern": false
+},
+{
+"zh": "Magnitude跑不了這顆模型，請改用llama.cpp（{0}）",
+"pattern": true
+},
+{
+"zh": "Magnitude跑不了這顆模型，請改用llama.cpp",
+"pattern": false
+},
+{
+"zh": "開放給區網一定要有金鑰",
+"pattern": false
+},
+{
+"zh": "{0}還沒安裝",
+"pattern": true
+},
+{
+"zh": "這個服務只給這台電腦自己用",
+"pattern": false
+},
+{
+"zh": "讀不到設定檔 ",
 "pattern": false
 },
 {
@@ -42048,19 +42564,11 @@
 "pattern": false
 },
 {
-"zh": "思考模式只有 llama.cpp 與 Basalt 的欄位能在這裡改",
+"zh": "這個欄位的引擎不能在這裡改思考模式",
 "pattern": false
 },
 {
 "zh": "自訂啟動引數只有 llama.cpp 的欄位能設",
-"pattern": false
-},
-{
-"zh": "Basalt沒有輸出上限的設定，請在使用的工具裡設定",
-"pattern": false
-},
-{
-"zh": "Basalt開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取",
 "pattern": false
 },
 {
@@ -42397,10 +42905,6 @@
 },
 {
 "zh": "已經有一個下載在進行，等它下完再重試",
-"pattern": false
-},
-{
-"zh": "還在下載，先按取消",
 "pattern": false
 },
 {
@@ -42748,7 +43252,11 @@
 "pattern": false
 },
 {
-"zh": " GiB，安裝Basalt要先有",
+"zh": "Python環境建不起來：",
+"pattern": false
+},
+{
+"zh": " GiB，安裝",
 "pattern": false
 },
 {
@@ -42756,11 +43264,19 @@
 "pattern": false
 },
 {
-"zh": "目前沒有在安裝Basalt",
+"zh": "目前沒有在安裝{0}",
+"pattern": true
+},
+{
+"zh": "目前沒有在安裝",
 "pattern": false
 },
 {
-"zh": "裝好了，但Basalt自己的檢查沒過：",
+"zh": "選一顆模型",
+"pattern": false
+},
+{
+"zh": "下載一顆模型",
 "pattern": false
 },
 {
@@ -42773,6 +43289,106 @@
 },
 {
 "zh": "，或先停掉其他佔用記憶體的程式",
+"pattern": false
+},
+{
+"zh": "這台的系統函式庫（glibc {0}.{1}）太舊，要2.35以上，也就是Ubuntu 22.04或更新的版本",
+"pattern": true
+},
+{
+"zh": "太舊，要2.35以上，也就是Ubuntu 22.04或更新的版本",
+"pattern": false
+},
+{
+"zh": "裝好了，但程式起不來：",
+"pattern": false
+},
+{
+"zh": "認不出架構",
+"pattern": false
+},
+{
+"zh": "自己選的模型",
+"pattern": false
+},
+{
+"zh": "Hugging Face沒有回這個模型的版本，晚一點再試",
+"pattern": false
+},
+{
+"zh": "這個repo沒有MLX能用的檔案（要有config.json與.safetensors）；GGUF的模型請到「llama.cpp」那一區下載",
+"pattern": false
+},
+{
+"zh": "連不到Hugging Face：{0}",
+"pattern": true
+},
+{
+"zh": "連不到Hugging Face",
+"pattern": false
+},
+{
+"zh": "，請先到「推理引擎」安裝",
+"pattern": false
+},
+{
+"zh": "{0}只有NVIDIA顯示卡能指定用哪幾張，請改回自動",
+"pattern": true
+},
+{
+"zh": "只有NVIDIA顯示卡能指定用哪幾張，請改回自動",
+"pattern": false
+},
+{
+"zh": "[xConsole] 錯誤：",
+"pattern": false
+},
+{
+"zh": "載入時出了問題：{0}",
+"pattern": true
+},
+{
+"zh": "載入時出了問題",
+"pattern": false
+},
+{
+"zh": "模型載不起來",
+"pattern": false
+},
+{
+"zh": "Magnitude認不出這個模型檔",
+"pattern": false
+},
+{
+"zh": "上下文長度設定不進去",
+"pattern": false
+},
+{
+"zh": "Magnitude跑不了這顆模型，請改用llama.cpp（",
+"pattern": false
+},
+{
+"zh": "這個引擎沒有這條API",
+"pattern": false
+},
+{
+"zh": "請求太大，或沒有寫長度",
+"pattern": false
+},
+{
+"zh": "Content-Type要是application/json",
+"pattern": false
+},
+{
+"zh": "模型還在載入，請稍後再試",
+"pattern": false
+},
+{
+"zh": "引擎回了{0}",
+"pattern": true
+},
+{
+"zh": "引擎回了",
 "pattern": false
 },
 {
@@ -44400,15 +45016,43 @@
 "pattern": false
 },
 {
-"zh": "Basalt已經在安裝了",
-"pattern": false
+"zh": "{0}已經在安裝了",
+"pattern": true
 },
 {
 "zh": "這台正在安裝{0}，等它裝完再裝",
 "pattern": true
 },
 {
-"zh": "Python環境建不起來：",
+"zh": "）太舊，要2.35以上，也就是Ubuntu 22.04或更新的版本",
+"pattern": false
+},
+{
+"zh": "{0}沒有完成：",
+"pattern": true
+},
+{
+"zh": "還沒下載完",
+"pattern": false
+},
+{
+"zh": "Hugging Face回{0}",
+"pattern": true
+},
+{
+"zh": "Hugging Face回",
+"pattern": false
+},
+{
+"zh": "連不到Hugging Face：",
+"pattern": false
+},
+{
+"zh": "載入時出了問題：",
+"pattern": false
+},
+{
+"zh": "請求內容不是JSON",
 "pattern": false
 },
 {
@@ -45164,6 +45808,10 @@
 "pattern": false
 },
 {
+"zh": "error|refus|cannot|failed|out of memory|錯誤",
+"pattern": false
+},
+{
 "zh": "磁碟不夠：安裝包 ",
 "pattern": false
 },
@@ -45509,6 +46157,22 @@
 },
 {
 "zh": "新版起不來",
+"pattern": false
+},
+{
+"zh": "要登入才看得到，或沒有這個repo（請貼Hugging Face權杖）",
+"pattern": false
+},
+{
+"zh": "要先到Hugging Face頁面同意授權條款",
+"pattern": false
+},
+{
+"zh": "找不到這個repo",
+"pattern": false
+},
+{
+"zh": "引擎自己結束了",
 "pattern": false
 },
 {
