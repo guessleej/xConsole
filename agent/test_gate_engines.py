@@ -404,6 +404,9 @@ j = fetch("good/Tampered")
 case("權重內容跟公布的不同就刪掉、不算下載完成", (j["state"], "SHA-256" in j["error"], next(m for m in A.mlx_models() if "tampered" in m["id"])["complete"]), ("failed", True, False))
 case("沒下載完的不給啟動", A.set_gate_model("s2", "mlx", A.mlx_folder("good/Tampered"))[0], 400)
 case("沒下載完的刪得掉", A.delete_mlx_model(A.mlx_folder("good/Tampered"))[0], 200)
+real, A.mirror_base = A.mirror_base, lambda: "http://127.0.0.1:9/mirror"
+case("指定版本的檔不走只放最新版的內部鏡像", (len(A.hf_bases()), [n for n, _ in A.hf_bases("main")]), (2, ["Hugging Face官方"]))
+A.mirror_base = real
 case("刪除的名稱跳不出資料夾", [A.delete_mlx_model(x)[0] for x in ("../gguf", "", ".")], [404] * 3)
 
 code, out = A.set_gate_model("s1", "mlx", mid, 4096)
@@ -463,7 +466,11 @@ for sid in ("s1", "s2"):
         A.sysctl(slot(sid)["unit"], "stop")
     case(f"移除欄位{sid}", A.delete_slot(sid)[0], 200)
 case("  設定、金鑰與記錄一起刪掉", [f for f in os.listdir(A.ENGINE_DIR) if f.startswith(("s1", "s2"))], [])
-case("沒人用就能刪模型", (A.delete_mlx_model(mid)[0], os.path.exists(mpath)), (200, False))
+code, out = A.delete_mlx_model(mid)
+case("沒人用就能刪模型：整個資料夾進資源回收筒", (code, os.path.exists(mpath), mid in [m["id"] for m in A.mlx_models()], [x["id"] for x in A.trash_list()["items"]]), (200, False, False, [out["trash"]]))
+case("  還原之後照樣能用", (A.trash_restore(out["trash"])[0], next(m["complete"] for m in A.mlx_models() if m["id"] == mid)), (200, True))
+A.trash_days_set({"days": 0})
+case("  回收筒關掉時直接刪", (A.delete_mlx_model(mid)[1]["trash"], os.path.exists(mpath)), (None, False))
 case("  下載紀錄跟著寫檔案已刪除", next(j.get("gone") for j in A.downloads_list() if j["repo"] == "good/Model-4bit"), "all")
 
 print(f"\n{'全部通過' if not FAILS else '失敗：' + '、'.join(FAILS)}")

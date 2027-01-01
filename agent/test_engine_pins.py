@@ -319,7 +319,15 @@ try:
     case("  畫圖引擎照舊在這台編譯", A.prebuilt_chain("sd"), None)
     case("Jetson AGX Thor（sm_110）：在這台編譯", linux_box("11.0, 595.78"), None)
     case("沒實測過的 sm_120：在這台編譯", linux_box("12.0, 595.84"), None)
-    case("x64：在這台編譯", linux_box(GB10, arch="x86_64"), None)
+    for name, smi, want in (("RTX 5090、驅動580以上用CUDA 13", "12.0, 595.84", "13"), ("RTX 6000 Ada也是", "8.9, 580.95.05", "13"),
+                            ("驅動還沒到580用CUDA 12", "8.9, 550.54.15", "12"), ("Tesla P100（sm_60）CUDA 13不支援，用CUDA 12", "6.0, 580.95.05", "12"),
+                            ("新舊兩張卡混插，照舊的那張挑", "8.9, 580.95.05\n6.1, 580.95.05", "12")):
+        case(f"一般PC（x64）：{name}", [v for v, _, _ in linux_box(smi, arch="x86_64") or []], [f"ubuntu-cuda-{want}.x-x64"])
+        code, r = A.resolve_prebuilt()
+        case("  清單裡有這一種", (code, r.get("source"), r["extra"]["name"].startswith("cudart-llama-")), (200, "pinned", True))
+    case("一般PC：新卡配太舊的驅動，在這台編譯", linux_box("12.0, 570.10", arch="x86_64"), None)
+    case("一般PC：驅動比525舊，在這台編譯", linux_box("7.5, 470.199.02", arch="x86_64"), None)
+    case("一般PC：Ubuntu 22.04的glibc比官方版要的舊，在這台編譯", linux_box("8.9, 580.95.05", arch="x86_64", glibc="2.35"), None)
     case("兩張卡有一張沒實測過：在這台編譯", linux_box(GB10 + "\n9.0, 580.173.02"), None)
     case("驅動太舊：在這台編譯", linux_box("12.1, 575.57.08"), None)
     case("系統的 glibc 太舊：在這台編譯", linux_box(GB10, glibc="2.35"), None)
@@ -330,6 +338,42 @@ try:
     case("官方新版：認得檔名帶版本號的執行階段檔", (tag, x["name"]), ("b99999", "cudart-llama-b99999-bin-ubuntu-cuda-13.5-arm64.tar.gz"))
 finally:
     A.OS, A.gpu_override, A.platform_machine, A.sh, A.engine_pins, A._gh_json, platform.libc_ver = saved
+
+# ---- Windows on ARM：x64版的Python是模擬執行的，也要認得出這台是ARM64
+import ctypes  # noqa: E402
+
+
+class Kernel:
+    """假的kernel32：IsWow64Process2把實際的處理器架構寫進第三個參數。"""
+    def __init__(self, native):
+        self.native = native
+
+    class GetCurrentProcess:
+        restype = None
+
+        def __new__(cls):
+            return 1
+
+    def IsWow64Process2(self, _proc, _me, native):  # noqa: N802
+        native._obj.value = self.native
+        return 1
+
+
+saved = (A.OS, list(A._NATIVE_ARCH), platform.machine, getattr(ctypes, "windll", None), A.gpu_override, A.has_nvidia, A.probe_win_adapters)
+try:
+    for native, want in ((0xAA64, "arm64"), (0x8664, "x64")):
+        A._NATIVE_ARCH.clear()
+        platform.machine = lambda: "AMD64"
+        ctypes.windll = type("W", (), {"kernel32": Kernel(native)})()
+        A.OS, A.gpu_override, A.has_nvidia, A.probe_win_adapters = "windows", (lambda: "cpu"), (lambda: False), (lambda: [])
+        case(f"Windows：Python說自己是x64，實際是{want}，裝{want}版引擎", A.prebuilt_chain()[0][0], f"win-cpu-{want}")
+finally:
+    A.OS, arch, platform.machine, windll, A.gpu_override, A.has_nvidia, A.probe_win_adapters = saved
+    A._NATIVE_ARCH[:] = arch
+    if windll is None:
+        del ctypes.windll
+    else:
+        ctypes.windll = windll
 
 # ---- Linux：從按下安裝到裝好。引擎是假的（shell 腳本），官方儲存庫是本機的 git，編譯工具也是假的
 BENCH_OK = """#!/bin/sh

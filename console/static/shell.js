@@ -94,6 +94,7 @@ const PAGES = {
   "set:issues": { t: "問題回報", why: "看大家回報的問題、回覆與改進度", i: "flag" },
   "set:report": { t: "使用報告", why: "多少人在用、設備有沒有用到，給主管看的月報", i: "report" },
   "set:logs": { t: "記錄", why: "模型服務的輸出與誰做過什麼", i: "log" },
+  "set:data": { t: "資料放在哪", why: "硬碟快滿了，把對話與記錄搬到別的磁碟", i: "disk" },
   "set:mirror": { t: "內部鏡像", why: "機器不必每台都連外網下載模型", i: "copy" },
   "set:brand": { t: "品牌與外觀", why: "換單位名稱、系統名稱與 Logo", i: "brush" },
   "set:modules": { t: "企業版模組", why: "上傳云碩提供的模組套件", i: "box" },
@@ -128,12 +129,12 @@ function uiAreas() {
   const set = { id: "set", label: "設定", setup: true, items: S.appWindow
     ? [page("set:overview"), page("set:license", "金鑰與帳號"), page("set:account", "金鑰與帳號"),
       page("set:providers", "接外部服務", { optional: true }), page("set:mcp", "接外部服務", { optional: true }),
-      page("set:update", "日常維護"), page("set:logs", "日常維護"), ...(S.lanOn ? [page("set:tls", ADVANCED)] : [])]
+      page("set:update", "日常維護"), page("set:data", "日常維護"), page("set:logs", "日常維護"), ...(S.lanOn ? [page("set:tls", ADVANCED)] : [])]
     : [page("set:overview"), page("set:machines", "加入機器"), page("set:groups", "加入機器", { optional: true }),
       page("set:license", "設好安全"), page("set:tls", "設好安全"), page("set:account", "設好安全"),
       page("set:users", "開帳號", { optional: true }),
       page("set:providers", "接外部服務", { optional: true }), page("set:mcp", "接外部服務", { optional: true }),
-      page("set:update", "日常維護"), page("set:issues", "日常維護"), page("set:report", "日常維護"), page("set:logs", "日常維護"), ...ent,
+      page("set:update", "日常維護"), page("set:data", "日常維護"), page("set:issues", "日常維護"), page("set:report", "日常維護"), page("set:logs", "日常維護"), ...ent,
       page("set:mirror", ADVANCED), page("set:brand", ADVANCED), page("set:modules", ADVANCED)] };
   return [desk, model, chat, agent, create, set];
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- 內附的Python要載入使用者之後才裝的套件（畫圖、語音的環境），那些不是用我們的身分簽的 -->
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+  <!-- ctypes與推論套件在執行時產生機器碼 -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+  <!-- 「用麥克風錄」 -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+</dict>
+</plist>

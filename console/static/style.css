@@ -810,6 +810,9 @@ pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size:
 .hw-main > p { margin: 0 0 14px; max-width: 62ch; }
 .hw-side { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hw-side > .linkbtn { align-self: flex-start; margin-top: 6px; }
+.line-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 7px 0; }
+.line-row select { width: auto; }
+.trash-list { max-height: 320px; overflow-y: auto; }
 .hw-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; padding: 7px 0; }
 .hw-row + .hw-row { border-top: 1px solid var(--line); }
 .hw-row .k { font-size: 14px; color: var(--ink-3); padding-top: 1px; }
@@ -1292,6 +1295,15 @@ input.switch:checked::after { transform: translateX(18px); }
 .prov-model-row > .btn { margin-bottom: 1px; }
 
 .prov-ca-pick { margin-top: 6px; }
+.prov-pick-list { max-height: 260px; overflow-y: auto; margin: 6px 0; padding: 4px 10px; background: var(--panel); border-radius: var(--radius-sm); }
+.prov-pick { display: grid; grid-template-columns: minmax(0, 1fr) 170px auto; gap: 10px; align-items: center; padding: 6px 0; }
+.prov-pick-id { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; overflow-wrap: anywhere; cursor: pointer; }
+.prov-pick-id input { flex: none; }
+.prov-pick-id .mono { flex: 1; min-width: 0; }
+.prov-pick-id .small { flex-basis: 100%; padding-left: 26px; }
+.prov-pick-out { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.prov-pick-out input { width: 96px; }
+@media (max-width: 720px) { .prov-pick { grid-template-columns: minmax(0, 1fr); } }
 
 /* 畫圖：參考圖縮圖、一次多張的縮圖列；引擎手動匯入 */
 .sd-init { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

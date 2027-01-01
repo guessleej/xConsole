@@ -55664,6 +55664,1311 @@
 "ja": "埋め込みモデルがベクトルを返しませんでした",
 "ko": "임베딩 모델이 벡터를 반환하지 않았습니다"
 },
+"資源回收筒（{0}）": {
+"en": "Recycle bin ({0})",
+"ja": "ごみ箱（{0}）",
+"ko": "휴지통({0})"
+},
+"這顆模型（約{0} GiB）會先放進資源回收筒，{1}天內都能還原。這段時間還是占著硬碟空間，急著要空間就到「存放區」清空資源回收筒。": {
+"en": "This model (about {0} GiB) goes to the recycle bin first and can be restored for {1} days. It still takes up disk space during that time. If you need the space now, empty the recycle bin under “Model storage”.",
+"ja": "このモデル（約{0} GiB）はまずごみ箱に入り、{1}日以内なら元に戻せます。その間もディスク容量は使われたままです。すぐに空けたいときは「モデル保存先」でごみ箱を空にしてください。",
+"ko": "이 모델(약 {0} GiB)은 먼저 휴지통으로 이동하며 {1}일 안에는 복원할 수 있습니다. 그동안은 디스크 공간을 계속 차지합니다. 공간이 급하면 “모델 저장소”에서 휴지통을 비우세요."
+},
+"會從{0}的硬碟直接刪除這顆模型的檔案（約{1} GiB），無法復原。": {
+"en": "This deletes the model files (about {1} GiB) directly from the disk of {0}. It cannot be undone.",
+"ja": "{0}のディスクからこのモデルのファイル（約{1} GiB）を直接削除します。元に戻せません。",
+"ko": "{0}의 디스크에서 이 모델의 파일(약 {1} GiB)을 바로 삭제합니다. 되돌릴 수 없습니다."
+},
+"移到資源回收筒": {
+"en": "Move to recycle bin",
+"ja": "ごみ箱に移動",
+"ko": "휴지통으로 이동"
+},
+"已移到資源回收筒，可以到「存放區」還原": {
+"en": "Moved to the recycle bin. You can restore it under “Model storage”",
+"ja": "ごみ箱に移動しました。「モデル保存先」で元に戻せます",
+"ko": "휴지통으로 옮겼습니다. “모델 저장소”에서 복원할 수 있습니다"
+},
+"放模型的外接硬碟沒接上，接回來就會出現。": {
+"en": "The external drive that holds the models is not connected. They will appear once you reconnect it.",
+"ja": "モデルを置いた外付けドライブが接続されていません。接続し直すと表示されます。",
+"ko": "모델이 들어 있는 외장 드라이브가 연결되어 있지 않습니다. 다시 연결하면 나타납니다."
+},
+"{0}放模型的外接硬碟沒接上": {
+"en": "{0}: the external drive that holds the models is not connected",
+"ja": "{0}：モデルを置いた外付けドライブが接続されていません",
+"ko": "{0}: 모델이 들어 있는 외장 드라이브가 연결되어 있지 않습니다"
+},
+"模型沒有不見，都還在那顆硬碟上（原本的位置：{0}）。把硬碟接回來，大約10秒內會自動認出來，換了插孔或磁碟代號也可以。": {
+"en": "Your models are not lost. They are still on that drive (original location: {0}). Reconnect it and it will be recognised within about 10 seconds, even on a different port or drive letter.",
+"ja": "モデルは消えていません。すべてそのドライブにあります（元の場所：{0}）。接続し直すと約10秒で自動的に認識します。別のポートやドライブ文字でもかまいません。",
+"ko": "모델은 사라지지 않았습니다. 모두 그 드라이브에 있습니다(원래 위치: {0}). 다시 연결하면 약 10초 안에 자동으로 인식하며, 다른 포트나 드라이브 문자여도 됩니다."
+},
+"上面有{0}顆：{1}{2}": {
+"en": "{0} models on it: {1}{2}",
+"ja": "中には{0}個：{1}{2}",
+"ko": "들어 있는 모델 {0}개: {1}{2}"
+},
+"硬碟不用了，改放別的位置": {
+"en": "Drive no longer in use, choose another location",
+"ja": "このドライブはもう使わない、別の場所にする",
+"ko": "이 드라이브를 더 쓰지 않음, 다른 위치로 변경"
+},
+"已清掉，騰出{0} GiB": {
+"en": "Cleared. Freed {0} GiB",
+"ja": "空にしました。{0} GiB空きました",
+"ko": "비웠습니다. {0} GiB를 확보했습니다"
+},
+"{0}筆，占用{1} GiB": {
+"en": "{0} items, {1} GiB used",
+"ja": "{0}件、{1} GiB使用",
+"ko": "{0}건, {1} GiB 사용"
+},
+"是空的。刪掉的模型會先放在這裡。": {
+"en": "Empty. Deleted models are kept here first.",
+"ja": "空です。削除したモデルはまずここに入ります。",
+"ko": "비어 있습니다. 삭제한 모델은 먼저 여기에 보관됩니다."
+},
+"不保留，直接刪除": {
+"en": "Do not keep, delete immediately",
+"ja": "残さずにすぐ削除",
+"ko": "보관하지 않고 바로 삭제"
+},
+"保留3天": {
+"en": "Keep for 3 days",
+"ja": "3日間残す",
+"ko": "3일 보관"
+},
+"保留7天": {
+"en": "Keep for 7 days",
+"ja": "7日間残す",
+"ko": "7일 보관"
+},
+"保留14天": {
+"en": "Keep for 14 days",
+"ja": "14日間残す",
+"ko": "14일 보관"
+},
+"保留30天": {
+"en": "Keep for 30 days",
+"ja": "30日間残す",
+"ko": "30일 보관"
+},
+"保留90天": {
+"en": "Keep for 90 days",
+"ja": "90日間残す",
+"ko": "90일 보관"
+},
+"刪掉的模型保留多久": {
+"en": "How long to keep deleted models",
+"ja": "削除したモデルを残す期間",
+"ko": "삭제한 모델 보관 기간"
+},
+"已改好保留天數": {
+"en": "Retention period updated",
+"ja": "残す日数を変更しました",
+"ko": "보관 기간을 변경했습니다"
+},
+"全部清空": {
+"en": "Empty all",
+"ja": "すべて空にする",
+"ko": "모두 비우기"
+},
+"裡面的{0}筆會永久刪除，騰出約{1} GiB，無法復原。": {
+"en": "{0} items will be permanently deleted, freeing about {1} GiB. This cannot be undone.",
+"ja": "中の{0}件を完全に削除し、約{1} GiB空きます。元に戻せません。",
+"ko": "안의 {0}건을 영구 삭제하고 약 {1} GiB를 확보합니다. 되돌릴 수 없습니다."
+},
+"{0} GiB・{1}後自動刪除": {
+"en": "{0} GiB · deleted automatically after {1}",
+"ja": "{0} GiB・{1}以降に自動削除",
+"ko": "{0} GiB · {1} 이후 자동 삭제"
+},
+"已還原{0}": {
+"en": "Restored {0}",
+"ja": "{0}を元に戻しました",
+"ko": "{0}을(를) 복원했습니다"
+},
+"立刻刪除": {
+"en": "Delete now",
+"ja": "今すぐ削除",
+"ko": "지금 삭제"
+},
+"永久刪除{0}": {
+"en": "Permanently delete {0}",
+"ja": "{0}を完全に削除",
+"ko": "{0} 영구 삭제"
+},
+"會騰出約{0} GiB，無法復原。": {
+"en": "This frees about {0} GiB and cannot be undone.",
+"ja": "約{0} GiB空きます。元に戻せません。",
+"ko": "약 {0} GiB를 확보하며 되돌릴 수 없습니다."
+},
+"每台一次下載一個；大檔會分好幾條線同時下載，斷線自動重連": {
+"en": "One download at a time per machine. Large files use several connections and reconnect automatically",
+"ja": "1台につき一度に1件。大きいファイルは複数の接続で同時にダウンロードし、切れても自動で再接続します",
+"ko": "기기마다 한 번에 하나씩 받습니다. 큰 파일은 여러 연결로 동시에 받고 끊기면 자동으로 다시 연결합니다"
+},
+"中斷了，按重試接著下載": {
+"en": "Interrupted. Press Retry to continue the download",
+"ja": "中断しました。「再試行」を押すと続きから始まります",
+"ko": "중단되었습니다. 다시 시도를 누르면 이어서 받습니다"
+},
+"接著下載，已經下載的部分不會重來": {
+"en": "Continuing the download. The part already downloaded is kept",
+"ja": "続きからダウンロードします。済んだ部分はやり直しません",
+"ko": "이어서 받습니다. 이미 받은 부분은 다시 받지 않습니다"
+},
+"從{0}下載": {
+"en": "Downloading from {0}",
+"ja": "{0}からダウンロード",
+"ko": "{0}에서 다운로드"
+},
+"{0}，第{1}次重新連線": {
+"en": "{0}, reconnect attempt {1}",
+"ja": "{0}、{1}回目の再接続",
+"ko": "{0}, {1}번째 재연결"
+},
+"資料放在哪": {
+"en": "Where data is stored",
+"ja": "データの保存場所",
+"ko": "데이터 저장 위치"
+},
+"下載新版，解壓縮到一個新的資料夾。": {
+"en": "Download the new version and unzip it into a new folder.",
+"ja": "新しいバージョンをダウンロードし、新しいフォルダーに展開します。",
+"ko": "새 버전을 내려받아 새 폴더에 압축을 풉니다."
+},
+"在系統匣的xConsole圖示按右鍵，選「結束xConsole」。": {
+"en": "Right-click the xConsole icon in the system tray and choose “Quit xConsole”.",
+"ja": "システムトレイのxConsoleアイコンを右クリックし、「xConsoleを終了」を選びます。",
+"ko": "시스템 트레이의 xConsole 아이콘을 마우스 오른쪽 버튼으로 누르고 “xConsole 종료”를 선택합니다."
+},
+"把這一份的data資料夾整個搬到新資料夾裡（現在在{0}）。": {
+"en": "Move this copy’s whole data folder into the new folder (it is now at {0}).",
+"ja": "今のdataフォルダーを丸ごと新しいフォルダーへ移します（現在は{0}）。",
+"ko": "지금 쓰는 data 폴더를 통째로 새 폴더로 옮깁니다(현재 위치: {0})."
+},
+"打開新資料夾裡的xConsole.exe；確認都正常之後，舊的資料夾就可以刪掉。": {
+"en": "Open xConsole.exe in the new folder. Once everything works, you can delete the old folder.",
+"ja": "新しいフォルダーのxConsole.exeを開きます。問題がないことを確かめたら、古いフォルダーは削除してかまいません。",
+"ko": "새 폴더의 xConsole.exe를 엽니다. 모두 정상인지 확인한 뒤 이전 폴더를 삭제해도 됩니다."
+},
+"下載新版{0}": {
+"en": "Download new version {0}",
+"ja": "新しいバージョン{0}をダウンロード",
+"ko": "새 버전 {0} 다운로드"
+},
+"這是免安裝版，不會自己更新，換新版照這樣做：": {
+"en": "This is the portable version. It does not update itself. To move to a new version:",
+"ja": "これはインストール不要版で、自動では更新されません。次の手順で新しくします：",
+"ko": "무설치 버전이라 스스로 업데이트하지 않습니다. 새 버전으로 바꾸려면 다음과 같이 하세요:"
+},
+"下載後可以核對sha256：{0}": {
+"en": "After downloading you can check the sha256: {0}",
+"ja": "ダウンロード後にsha256を照合できます：{0}",
+"ko": "다운로드 후 sha256을 확인할 수 있습니다: {0}"
+},
+"・FAT32格式，超過4 GB的模型放不下": {
+"en": " · FAT32, cannot hold models larger than 4 GB",
+"ja": "・FAT32形式、4 GBを超えるモデルは入りません",
+"ko": " · FAT32 형식, 4 GB가 넘는 모델은 저장할 수 없음"
+},
+"{0}{1}・剩 {2} GiB{3}": {
+"en": "{0}{1} · {2} GiB free{3}",
+"ja": "{0}{1}・空き {2} GiB{3}",
+"ko": "{0}{1} · 여유 {2} GiB{3}"
+},
+"一顆模型一個資料夾；建議放SSD。這裡只改位置、不搬檔案；要連模型一起搬，到「模型 › 存放區」按「選新位置」": {
+"en": "One folder per model; an SSD is recommended. This only changes the location and does not move files. To move the models too, go to “Models › Model storage” and press “Choose new location”",
+"ja": "モデルごとに1フォルダー。SSDをおすすめします。ここでは場所を変えるだけで、ファイルは移動しません。モデルごと移すときは「モデル › モデル保存先」で「新しい場所を選ぶ」を押してください",
+"ko": "모델마다 폴더 하나씩이며 SSD를 권장합니다. 여기서는 위치만 바꾸고 파일은 옮기지 않습니다. 모델까지 옮기려면 “모델 › 모델 저장소”에서 “새 위치 선택”을 누르세요"
+},
+"硬碟快滿了，把對話與記錄搬到別的磁碟": {
+"en": "Disk almost full? Move chats and records to another disk",
+"ja": "ディスクがいっぱいになりそうなとき、会話と記録を別のディスクへ移す",
+"ko": "디스크가 거의 찼다면 대화와 기록을 다른 디스크로 옮기세요"
+},
+"找別的模型：輸入關鍵字（例：gemma 4），或貼Hugging Face網址": {
+"en": "Find another model: type a keyword (e.g. gemma 4) or paste a Hugging Face URL",
+"ja": "ほかのモデルを探す：キーワード（例：gemma 4）を入力、またはHugging FaceのURLを貼り付け",
+"ko": "다른 모델 찾기: 키워드(예: gemma 4)를 입력하거나 Hugging Face 주소를 붙여 넣으세요"
+},
+"搜尋Hugging Face上的模型": {
+"en": "Search models on Hugging Face",
+"ja": "Hugging Faceのモデルを検索",
+"ko": "Hugging Face에서 모델 검색"
+},
+"本機模型放不下、或要用更強的模型時，接雲端服務；對話、Agent與定時任務裡可以切換本機或這些服務": {
+"en": "Connect a cloud service when a model does not fit on this machine or you need a stronger one. Chat, Agent and scheduled tasks can switch between local models and these services",
+"ja": "手元のモデルでは入りきらない、またはもっと強力なモデルを使いたいときにクラウドサービスをつなぎます。会話・Agent・定時タスクでローカルとこれらのサービスを切り替えられます",
+"ko": "로컬 모델이 들어가지 않거나 더 강력한 모델이 필요할 때 클라우드 서비스를 연결합니다. 대화, Agent, 예약 작업에서 로컬과 이 서비스들을 바꿔 쓸 수 있습니다"
+},
+"可以選的模型：{0}": {
+"en": "Models to choose from: {0}",
+"ja": "選べるモデル：{0}",
+"ko": "선택할 수 있는 모델: {0}"
+},
+"近30天用了{0}次，讀入{1} token，輸出{2} token": {
+"en": "Used {0} times in the last 30 days, {1} tokens in, {2} tokens out",
+"ja": "直近30日で{0}回使用、入力{1}トークン、出力{2}トークン",
+"ko": "최근 30일 동안 {0}회 사용, 입력 {1} 토큰, 출력 {2} 토큰"
+},
+"快取命中率{0}%：重複的前文由對方從快取讀，費用比較低": {
+"en": "Cache hit rate {0}%: repeated context is read from the provider’s cache, which costs less",
+"ja": "キャッシュヒット率{0}%：繰り返しの文脈は相手のキャッシュから読むため、費用が安くなります",
+"ko": "캐시 적중률 {0}%: 반복되는 앞부분은 제공자의 캐시에서 읽어 비용이 더 적습니다"
+},
+"找模型": {
+"en": "Find a model",
+"ja": "モデルを探す",
+"ko": "모델 찾기"
+},
+"勾了{0}個，對話、Agent與定時任務只列這幾個": {
+"en": "{0} selected. Chat, Agent and scheduled tasks list only these",
+"ja": "{0}個を選択。会話・Agent・定時タスクにはこれだけが表示されます",
+"ko": "{0}개 선택됨. 대화, Agent, 예약 작업에는 이것만 표시됩니다"
+},
+"都沒勾＝不限制，這個服務的模型都可以選": {
+"en": "None selected means no limit. Every model of this service can be chosen",
+"ja": "1つも選ばなければ制限なし。このサービスのモデルをすべて選べます",
+"ko": "아무것도 선택하지 않으면 제한이 없으며 이 서비스의 모든 모델을 선택할 수 있습니다"
+},
+"{0}的顯示名稱": {
+"en": "Display name for {0}",
+"ja": "{0}の表示名",
+"ko": "{0}의 표시 이름"
+},
+"照對方": {
+"en": "Provider default",
+"ja": "相手の設定に従う",
+"ko": "제공자 기본값"
+},
+"{0}一次最多回幾個token": {
+"en": "Maximum tokens per reply for {0}",
+"ja": "{0}の1回の最大返答トークン数",
+"ko": "{0}의 한 번 최대 응답 토큰 수"
+},
+"要給大家選的模型": {
+"en": "Models people can choose",
+"ja": "みんなが選べるモデル",
+"ko": "사용자가 선택할 수 있는 모델"
+},
+"OpenAI相容（大部分服務）": {
+"en": "OpenAI-compatible (most services)",
+"ja": "OpenAI互換（ほとんどのサービス）",
+"ko": "OpenAI 호환(대부분의 서비스)"
+},
+"Anthropic原生（Claude）": {
+"en": "Native Anthropic (Claude)",
+"ja": "Anthropicネイティブ（Claude）",
+"ko": "Anthropic 네이티브(Claude)"
+},
+"對方文件寫「OpenAI compatible」就選第一種；接Claude選第二種，才用得到快取與思考強度": {
+"en": "Choose the first if the provider’s documentation says “OpenAI compatible”. For Claude choose the second, which enables caching and thinking strength",
+"ja": "相手の資料に「OpenAI compatible」とあれば1番目を選びます。Claudeにつなぐときは2番目を選ぶと、キャッシュと思考の強さが使えます",
+"ko": "제공자 문서에 “OpenAI compatible”이라고 되어 있으면 첫 번째를 선택하세요. Claude에 연결할 때는 두 번째를 선택해야 캐시와 사고 강도를 쓸 수 있습니다"
+},
+"金鑰可用（{0} 毫秒），有 {1} 個模型可選；點「預設模型」欄就會列出來，要給大家選的在下面打勾。": {
+"en": "The key works ({0} ms), {1} models available. Click “Default model” to list them, and tick below the ones people can choose.",
+"ja": "キーは使えます（{0} ミリ秒）。{1}個のモデルがあります。「既定のモデル」欄をクリックすると一覧が出ます。みんなに選ばせるものは下でチェックしてください。",
+"ko": "키를 사용할 수 있습니다({0} ms). 모델 {1}개가 있습니다. “기본 모델” 칸을 누르면 목록이 나오며, 사용자가 선택할 모델은 아래에서 체크하세요."
+},
+"快取命中{0}%": {
+"en": "Cache hit {0}%",
+"ja": "キャッシュヒット{0}%",
+"ko": "캐시 적중 {0}%"
+},
+"第三方API・{0}（{1}）": {
+"en": "Third-party API · {0} ({1})",
+"ja": "外部API・{0}（{1}）",
+"ko": "타사 API · {0}({1})"
+},
+"例：/Volumes/Data/xConsole 或 D:\\xConsole": {
+"en": "e.g. /Volumes/Data/xConsole or D:\\xConsole",
+"ja": "例：/Volumes/Data/xConsole または D:\\xConsole",
+"ko": "예: /Volumes/Data/xConsole 또는 D:\\xConsole"
+},
+"搬到哪裡": {
+"en": "Move to",
+"ja": "移動先",
+"ko": "옮길 위치"
+},
+"把模型搬到別的磁碟": {
+"en": "Move models to another disk",
+"ja": "モデルを別のディスクへ移す",
+"ko": "모델을 다른 디스크로 옮기기"
+},
+"還是要改回去": {
+"en": "Change back anyway",
+"ja": "それでも元に戻す",
+"ko": "그래도 되돌리기"
+},
+"現在放在{0}。硬碟快滿、想換到比較大或比較快的磁碟時用；複製的時候照常使用，最後切換時用到的模型會停一下再自動開回來。": {
+"en": "Now stored in {0}. Use this when the disk is almost full or you want a larger or faster one. Models keep working while files are copied; at the final switch, models in use stop briefly and restart automatically.",
+"ja": "現在の場所は{0}です。ディスクがいっぱいになりそうなとき、より大きい・速いディスクに替えたいときに使います。コピー中もふだんどおり使え、最後の切り替えで使用中のモデルが一時停止したあと自動で再開します。",
+"ko": "현재 위치는 {0}입니다. 디스크가 거의 찼거나 더 크거나 빠른 디스크로 바꾸고 싶을 때 사용하세요. 복사하는 동안 평소처럼 쓸 수 있고, 마지막 전환 때 사용 중인 모델이 잠시 멈췄다가 자동으로 다시 켜집니다."
+},
+"選新位置": {
+"en": "Choose new location",
+"ja": "新しい場所を選ぶ",
+"ko": "새 위치 선택"
+},
+"機械硬碟，載入會變慢": {
+"en": "hard disk, slower loading",
+"ja": "ハードディスク、読み込みが遅くなります",
+"ko": "하드 디스크, 로딩이 느려짐"
+},
+"{0}（{1}{2}・剩{3} GiB）": {
+"en": "{0} ({1}{2} · {3} GiB free)",
+"ja": "{0}（{1}{2}・空き{3} GiB）",
+"ko": "{0}({1}{2} · 여유 {3} GiB)"
+},
+"要選一個空的或還不存在的資料夾": {
+"en": "Choose an empty folder or one that does not exist yet",
+"ja": "空のフォルダー、またはまだ存在しないフォルダーを選んでください",
+"ko": "비어 있거나 아직 없는 폴더를 선택하세요"
+},
+"要搬{0}個檔、{1} GiB；新位置剩{2} GiB，放得下。": {
+"en": "{0} files, {1} GiB to move. The new location has {2} GiB free, so they fit.",
+"ja": "{0}個のファイル、{1} GiBを移します。新しい場所の空きは{2} GiBで、入ります。",
+"ko": "파일 {0}개, {1} GiB를 옮깁니다. 새 위치의 여유 공간은 {2} GiB로 충분합니다."
+},
+"這是外接硬碟：拔掉的時候，上面的模型都用不了，接回來會自動恢復。": {
+"en": "This is an external drive. While it is unplugged its models cannot be used; they come back automatically when you reconnect it.",
+"ja": "これは外付けドライブです。外している間は中のモデルを使えません。つなぎ直すと自動で元に戻ります。",
+"ko": "외장 드라이브입니다. 분리된 동안에는 그 안의 모델을 쓸 수 없고, 다시 연결하면 자동으로 복구됩니다."
+},
+"切換時會停一下、再自動開回來：{0}": {
+"en": "These stop briefly during the switch and restart automatically: {0}",
+"ja": "切り替えのとき一時停止し、自動で再開します：{0}",
+"ko": "전환할 때 잠시 멈췄다가 자동으로 다시 켜집니다: {0}"
+},
+"開始搬": {
+"en": "Start moving",
+"ja": "移動を始める",
+"ko": "옮기기 시작"
+},
+"先算放不放得下": {
+"en": "Check if it fits",
+"ja": "入るか確かめる",
+"ko": "들어가는지 확인"
+},
+"已暫停。模型還在舊位置，照常使用；接著搬不會重來。": {
+"en": "Paused. Models are still at the old location and work as usual. Continuing does not start over.",
+"ja": "一時停止しました。モデルは元の場所にあり、ふだんどおり使えます。再開してもやり直しにはなりません。",
+"ko": "일시 중지했습니다. 모델은 이전 위치에 있어 평소처럼 쓸 수 있습니다. 계속해도 처음부터 다시 하지 않습니다."
+},
+"不搬了": {
+"en": "Cancel the move",
+"ja": "移動をやめる",
+"ko": "옮기기 취소"
+},
+"會刪掉新位置那一份還沒搬完的檔。舊位置的模型不受影響。": {
+"en": "This deletes the partly moved files at the new location. Models at the old location are not affected.",
+"ja": "新しい場所にある移動途中のファイルを削除します。元の場所のモデルには影響しません。",
+"ko": "새 위치에 있는 옮기다 만 파일을 삭제합니다. 이전 위치의 모델에는 영향이 없습니다."
+},
+"舊的那一份刪掉了，騰出{0} GiB。": {
+"en": "The old copy was deleted, freeing {0} GiB.",
+"ja": "古いほうを削除し、{0} GiB空きました。",
+"ko": "이전 사본을 삭제해 {0} GiB를 확보했습니다."
+},
+"有{0}個檔不是搬過去的那一批，沒有替你刪，還在{1}。": {
+"en": "{0} files were not part of the move and were left in place, in {1}.",
+"ja": "移動した分ではないファイルが{0}個あり、削除せずに{1}に残しています。",
+"ko": "옮긴 파일이 아닌 {0}개는 삭제하지 않고 {1}에 남겨 두었습니다."
+},
+"已經改回舊位置。確認模型都正常後，再刪掉新位置那一份。": {
+"en": "Changed back to the old location. Once you have confirmed the models work, delete the copy at the new location.",
+"ja": "元の場所に戻しました。モデルに問題がないことを確かめてから、新しい場所のほうを削除してください。",
+"ko": "이전 위치로 되돌렸습니다. 모델이 모두 정상인지 확인한 뒤 새 위치의 사본을 삭제하세요."
+},
+"搬好了，現在用的是新位置。舊的那一份還留著；先用用看，確認模型都正常再刪。": {
+"en": "Move complete. The new location is now in use. The old copy is still there; try things out and delete it once the models work.",
+"ja": "移動が終わり、新しい場所を使っています。古いほうも残っています。使ってみて、モデルに問題がなければ削除してください。",
+"ko": "옮기기가 끝나 새 위치를 쓰고 있습니다. 이전 사본도 남아 있으니 사용해 보고 모델이 모두 정상이면 삭제하세요."
+},
+"{0}沒有自動開回來：{1}。請到「執行」頁按一次啟動。": {
+"en": "{0} did not restart automatically: {1}. Go to the “Run” page and press Start once.",
+"ja": "{0}は自動で再開しませんでした：{1}。「実行」ページで起動を1回押してください。",
+"ko": "{0}이(가) 자동으로 다시 켜지지 않았습니다: {1}. “실행” 페이지에서 시작을 한 번 누르세요."
+},
+"刪掉不用的那一份": {
+"en": "Delete the unused copy",
+"ja": "使っていないほうを削除",
+"ko": "쓰지 않는 사본 삭제"
+},
+"會永久刪除{0}裡搬過的檔，無法復原。": {
+"en": "This permanently deletes the moved files in {0}. It cannot be undone.",
+"ja": "{0}にある移動済みのファイルを完全に削除します。元に戻せません。",
+"ko": "{0}에 있는 옮긴 파일을 영구 삭제합니다. 되돌릴 수 없습니다."
+},
+"先留著": {
+"en": "Keep it for now",
+"ja": "今は残す",
+"ko": "일단 보관"
+},
+"複製中，模型照常使用": {
+"en": "Copying. Models work as usual",
+"ja": "コピー中。モデルはふだんどおり使えます",
+"ko": "복사 중. 모델은 평소처럼 사용할 수 있습니다"
+},
+"等正在做的事做完": {
+"en": "Waiting for current work to finish",
+"ja": "今の作業が終わるのを待っています",
+"ko": "진행 중인 작업이 끝나기를 기다리는 중"
+},
+"切換中，用到的模型會停一下": {
+"en": "Switching. Models in use stop briefly",
+"ja": "切り替え中。使用中のモデルが一時停止します",
+"ko": "전환 중. 사용 중인 모델이 잠시 멈춥니다"
+},
+"刪除舊的那一份": {
+"en": "Deleting the old copy",
+"ja": "古いほうを削除中",
+"ko": "이전 사본 삭제 중"
+},
+"主控台的資料": {
+"en": "Console data",
+"ja": "コンソールのデータ",
+"ko": "콘솔 데이터"
+},
+"對話、知識庫、記錄、附件與內部鏡像；模型檔另外放在每台機器上": {
+"en": "Chats, knowledge bases, records, attachments and the internal mirror. Model files are kept separately on each machine",
+"ja": "会話・ナレッジ・記録・添付ファイル・社内ミラー。モデルファイルは各マシンに別に置かれます",
+"ko": "대화, 지식 베이스, 기록, 첨부 파일, 내부 미러. 모델 파일은 각 기기에 따로 저장됩니다"
+},
+"每台機器各放各的，到「模型 › 存放區」搬": {
+"en": "Each machine keeps its own. Move them under “Models › Model storage”",
+"ja": "マシンごとに置かれています。「モデル › モデル保存先」で移します",
+"ko": "기기마다 따로 저장됩니다. “모델 › 모델 저장소”에서 옮기세요"
+},
+"去存放區": {
+"en": "Go to Model storage",
+"ja": "モデル保存先へ",
+"ko": "모델 저장소로 이동"
+},
+"開始搬主控台的資料": {
+"en": "Start moving the console data",
+"ja": "コンソールのデータの移動を始める",
+"ko": "콘솔 데이터 옮기기 시작"
+},
+"搬回預設位置": {
+"en": "Move back to the default location",
+"ja": "既定の場所に戻す",
+"ko": "기본 위치로 되돌리기"
+},
+"先在背景複製，主控台照常使用。複製完要你按「切換」，主控台會重新啟動約十秒，這時候正在產生的回答會中斷；執行中的模型不受影響。": {
+"en": "Files are copied in the background first and the console works as usual. When copying is done you press “Switch” and the console restarts for about ten seconds. Answers being generated at that moment are interrupted; running models are not affected.",
+"ja": "まず裏でコピーし、その間もコンソールはふだんどおり使えます。終わったら「切り替え」を押すと、コンソールが約10秒かけて再起動します。このとき生成中の回答は中断されますが、実行中のモデルには影響しません。",
+"ko": "먼저 백그라운드에서 복사하며 콘솔은 평소처럼 쓸 수 있습니다. 복사가 끝난 뒤 “전환”을 누르면 콘솔이 약 10초 동안 다시 시작됩니다. 이때 생성 중인 답변은 중단되지만 실행 중인 모델에는 영향이 없습니다."
+},
+"{0}（剩{1}）": {
+"en": "{0} ({1} free)",
+"ja": "{0}（空き{1}）",
+"ko": "{0}(여유 {1})"
+},
+"要選一個空的或還不存在的資料夾。放在外接硬碟的話，拔掉時主控台會停在提示頁，接回來才繼續": {
+"en": "Choose an empty folder or one that does not exist yet. On an external drive, the console stops at a notice page while it is unplugged and continues when you reconnect it",
+"ja": "空のフォルダー、またはまだ存在しないフォルダーを選んでください。外付けドライブの場合、外している間コンソールは案内ページで止まり、つなぎ直すと続きます",
+"ko": "비어 있거나 아직 없는 폴더를 선택하세요. 외장 드라이브라면 분리된 동안 콘솔이 안내 페이지에서 멈추고 다시 연결하면 계속됩니다"
+},
+"請填新位置": {
+"en": "Enter the new location",
+"ja": "新しい場所を入力してください",
+"ko": "새 위치를 입력하세요"
+},
+"要搬{0}，放得下。": {
+"en": "{0} to move. It fits.",
+"ja": "{0}を移します。入ります。",
+"ko": "{0}을(를) 옮깁니다. 공간이 충분합니다."
+},
+"加密金鑰、帳號密碼、憑證與機器名單留在原本的系統碟，不會跟著搬：那顆硬碟被拿走，也解不開裡面的對話。": {
+"en": "Encryption keys, passwords, certificates and the machine list stay on the system disk and are not moved. If someone takes the drive, they cannot decrypt the chats on it.",
+"ja": "暗号鍵・アカウントのパスワード・証明書・マシン一覧は元のシステムディスクに残り、一緒には移りません。そのドライブを持ち去られても、中の会話は復号できません。",
+"ko": "암호화 키, 계정 비밀번호, 인증서, 기기 목록은 시스템 디스크에 남고 함께 옮겨지지 않습니다. 누가 그 드라이브를 가져가도 안의 대화를 풀 수 없습니다."
+},
+"檔案已經複製到{0}。按「切換」後主控台會重新啟動約十秒，把資料庫也搬過去；沒有成功的話會自動用回舊位置。": {
+"en": "Files have been copied to {0}. Press “Switch” and the console restarts for about ten seconds and moves the database too. If that fails it goes back to the old location automatically.",
+"ja": "ファイルを{0}にコピーしました。「切り替え」を押すとコンソールが約10秒かけて再起動し、データベースも移します。うまくいかないときは自動で元の場所に戻ります。",
+"ko": "파일을 {0}에 복사했습니다. “전환”을 누르면 콘솔이 약 10초 동안 다시 시작되며 데이터베이스도 옮깁니다. 실패하면 자동으로 이전 위치를 다시 사용합니다."
+},
+"搬好了，現在用的是新位置。舊的那一份還留著；先看看對話與記錄都在，再刪。": {
+"en": "Move complete. The new location is now in use. The old copy is still there; check that chats and records are all present, then delete it.",
+"ja": "移動が終わり、新しい場所を使っています。古いほうも残っています。会話と記録がそろっているか確かめてから削除してください。",
+"ko": "옮기기가 끝나 새 위치를 쓰고 있습니다. 이전 사본도 남아 있으니 대화와 기록이 모두 있는지 확인한 뒤 삭제하세요."
+},
+"刪掉舊的那一份": {
+"en": "Delete the old copy",
+"ja": "古いほうを削除",
+"ko": "이전 사본 삭제"
+},
+"會永久刪除{0}裡搬過的資料，無法復原。": {
+"en": "This permanently deletes the moved data in {0}. It cannot be undone.",
+"ja": "{0}にある移動済みのデータを完全に削除します。元に戻せません。",
+"ko": "{0}에 있는 옮긴 데이터를 영구 삭제합니다. 되돌릴 수 없습니다."
+},
+"舊的那一份刪掉了，騰出{0}。": {
+"en": "The old copy was deleted, freeing {0}.",
+"ja": "古いほうを削除し、{0}空きました。",
+"ko": "이전 사본을 삭제해 {0}을(를) 확보했습니다."
+},
+"複製中，主控台照常使用": {
+"en": "Copying. The console works as usual",
+"ja": "コピー中。コンソールはふだんどおり使えます",
+"ko": "복사 중. 콘솔은 평소처럼 사용할 수 있습니다"
+},
+"走Anthropic原生的協定，重複的前文會用快取，比較省；金鑰在 platform.claude.com 產生": {
+"en": "Uses Anthropic’s native protocol. Repeated context is cached, which costs less. Create the key at platform.claude.com",
+"ja": "Anthropicネイティブのプロトコルを使います。繰り返しの文脈はキャッシュされて安くなります。キーは platform.claude.com で作成します",
+"ko": "Anthropic 네이티브 프로토콜을 사용합니다. 반복되는 앞부분은 캐시되어 비용이 줄어듭니다. 키는 platform.claude.com에서 만듭니다"
+},
+"管理者沒有勾選 {0}，請換一個模型": {
+"en": "The administrator has not enabled {0}. Choose another model",
+"ja": "管理者が{0}を有効にしていません。別のモデルを選んでください",
+"ko": "관리자가 {0}을(를) 선택하지 않았습니다. 다른 모델을 선택하세요"
+},
+"協定只能選OpenAI相容或Anthropic原生": {
+"en": "The protocol must be OpenAI-compatible or native Anthropic",
+"ja": "プロトコルはOpenAI互換かAnthropicネイティブだけです",
+"ko": "프로토콜은 OpenAI 호환 또는 Anthropic 네이티브만 선택할 수 있습니다"
+},
+"免安裝版不會自己更新：下載新版解壓縮到新的資料夾，再把這一份的data資料夾整個搬過去": {
+"en": "The portable version does not update itself. Download the new version, unzip it into a new folder, then move this copy’s whole data folder there",
+"ja": "インストール不要版は自動では更新されません。新しいバージョンを新しいフォルダーに展開し、今のdataフォルダーを丸ごと移してください",
+"ko": "무설치 버전은 스스로 업데이트하지 않습니다. 새 버전을 새 폴더에 풀고 지금의 data 폴더를 통째로 옮기세요"
+},
+"（對方的安全規則不讓這個模型回答這一題，請換個問法或換一個模型）": {
+"en": "(The provider’s safety rules do not let this model answer this question. Rephrase it or choose another model)",
+"ja": "（相手の安全ルールにより、このモデルはこの質問に答えられません。言い方を変えるか、別のモデルを使ってください）",
+"ko": "(제공자의 안전 규칙 때문에 이 모델은 이 질문에 답할 수 없습니다. 질문을 바꾸거나 다른 모델을 사용하세요)"
+},
+"模型最多勾{0}個": {
+"en": "Select at most {0} models",
+"ja": "モデルは最大{0}個まで選べます",
+"ko": "모델은 최대 {0}개까지 선택할 수 있습니다"
+},
+"模型名稱只能用英數與 . _ : / @ + -，最多 120 字": {
+"en": "Model names may only use letters, digits and . _ : / @ + -, up to 120 characters",
+"ja": "モデル名に使えるのは英数字と . _ : / @ + - だけで、120文字までです",
+"ko": "모델 이름에는 영문, 숫자와 . _ : / @ + - 만 쓸 수 있으며 최대 120자입니다"
+},
+"「{0}」的顯示名稱最多60個字，不能有 < >": {
+"en": "The display name for “{0}” can have up to 60 characters and must not contain < >",
+"ja": "「{0}」の表示名は60文字までで、< > は使えません",
+"ko": "“{0}”의 표시 이름은 최대 60자이며 < > 는 쓸 수 없습니다"
+},
+"「{0}」的{1}要是大於0的整數": {
+"en": "{1} for “{0}” must be a whole number greater than 0",
+"ja": "「{0}」の{1}は0より大きい整数にしてください",
+"ko": "“{0}”의 {1}은(는) 0보다 큰 정수여야 합니다"
+},
+"（接續先前的對話）": {
+"en": "(continued from the earlier conversation)",
+"ja": "（前の会話の続き）",
+"ko": "(이전 대화에서 이어짐)"
+},
+"請接著上一則沒寫完的地方繼續。": {
+"en": "Continue from where the previous message stopped.",
+"ja": "前のメッセージで途切れたところから続けてください。",
+"ko": "이전 메시지가 끊긴 곳에서 이어서 작성하세요."
+},
+"對方中途回了錯誤": {
+"en": "The provider returned an error partway through",
+"ja": "相手が途中でエラーを返しました",
+"ko": "제공자가 도중에 오류를 반환했습니다"
+},
+"對話、知識庫與記錄放在": {
+"en": "Chats, knowledge bases and records are stored in",
+"ja": "会話・ナレッジ・記録の保存場所は",
+"ko": "대화, 지식 베이스, 기록이 저장된 위치:"
+},
+"把那顆硬碟接回來，這一頁會自己恢復，資料不會少。模型照常服務，不受影響": {
+"en": "Reconnect that drive and this page recovers by itself. No data is lost. Models keep running and are not affected",
+"ja": "そのドライブをつなぎ直すと、このページは自動で元に戻り、データは失われません。モデルは動き続け、影響はありません",
+"ko": "그 드라이브를 다시 연결하면 이 페이지가 저절로 복구되며 데이터는 사라지지 않습니다. 모델은 계속 작동하며 영향이 없습니다"
+},
+"{0}。資料還是用舊位置，沒有受影響": {
+"en": "{0}. The old location is still in use and your data is unaffected",
+"ja": "{0}。データは元の場所のままで、影響はありません",
+"ko": "{0}. 데이터는 이전 위치를 그대로 사용하며 영향이 없습니다"
+},
+"新位置的硬碟滿了。清出空間後再按一次「開始搬」，搬好的不用重來；資料還是用舊位置": {
+"en": "The disk at the new location is full. Free some space and press “Start moving” again; finished files are not copied again. Your data still uses the old location",
+"ja": "新しい場所のディスクがいっぱいです。空きを作ってからもう一度「移動を始める」を押してください。済んだ分はやり直しません。データは元の場所のままです",
+"ko": "새 위치의 디스크가 가득 찼습니다. 공간을 확보한 뒤 “옮기기 시작”을 다시 누르세요. 끝난 파일은 다시 복사하지 않습니다. 데이터는 이전 위치를 그대로 사용합니다"
+},
+"「{0}」寫過去之後讀回來不一樣，這顆硬碟可能有問題": {
+"en": "“{0}” read back differently after it was written. This drive may be faulty",
+"ja": "「{0}」は書き込んだあと読み直すと内容が違いました。このドライブに問題があるかもしれません",
+"ko": "“{0}”을(를) 쓴 뒤 다시 읽으니 내용이 다릅니다. 이 드라이브에 문제가 있을 수 있습니다"
+},
+"資料庫{0}還有沒寫完的部分": {
+"en": "Database {0} still has unfinished writes",
+"ja": "データベース{0}にまだ書き終わっていない部分があります",
+"ko": "데이터베이스 {0}에 아직 다 쓰지 못한 부분이 있습니다"
+},
+"放資料的硬碟沒有接上：{0}": {
+"en": "The drive that holds the data is not connected: {0}",
+"ja": "データを置いたドライブが接続されていません：{0}",
+"ko": "데이터가 있는 드라이브가 연결되어 있지 않습니다: {0}"
+},
+"資料庫{0}複製過去之後檢查沒過": {
+"en": "Database {0} failed the check after copying",
+"ja": "データベース{0}はコピー後の検査に通りませんでした",
+"ko": "데이터베이스 {0}이(가) 복사 후 검사를 통과하지 못했습니다"
+},
+"資料夾的位置格式不對": {
+"en": "The folder location is not in a valid format",
+"ja": "フォルダーの場所の書き方が正しくありません",
+"ko": "폴더 위치 형식이 올바르지 않습니다"
+},
+"請寫完整路徑，而且是磁碟裡的一個資料夾，例：/Volumes/Data/xConsole-data 或 D:\\xConsole-data": {
+"en": "Enter a full path to a folder on a disk, e.g. /Volumes/Data/xConsole-data or D:\\xConsole-data",
+"ja": "ディスク内のフォルダーを完全なパスで入力してください。例：/Volumes/Data/xConsole-data または D:\\xConsole-data",
+"ko": "디스크 안의 폴더를 전체 경로로 입력하세요. 예: /Volumes/Data/xConsole-data 또는 D:\\xConsole-data"
+},
+"不能放在系統資料夾裡": {
+"en": "It cannot be inside a system folder",
+"ja": "システムフォルダーの中には置けません",
+"ko": "시스템 폴더 안에는 둘 수 없습니다"
+},
+"新位置跟現在的位置重疊，請選另一個資料夾": {
+"en": "The new location overlaps the current one. Choose another folder",
+"ja": "新しい場所が今の場所と重なっています。別のフォルダーを選んでください",
+"ko": "새 위치가 현재 위치와 겹칩니다. 다른 폴더를 선택하세요"
+},
+"那個資料夾裡面已經有東西。為了不蓋掉它，請換一個空的資料夾": {
+"en": "That folder already contains files. Choose an empty folder so they are not overwritten",
+"ja": "そのフォルダーにはすでに中身があります。上書きしないよう、空のフォルダーを選んでください",
+"ko": "그 폴더에 이미 파일이 있습니다. 덮어쓰지 않도록 빈 폴더를 선택하세요"
+},
+"主控台的帳號寫不進這個位置，請先調整資料夾的權限": {
+"en": "The console’s account cannot write to this location. Adjust the folder permissions first",
+"ja": "コンソールのアカウントではここに書き込めません。先にフォルダーの権限を変更してください",
+"ko": "콘솔 계정이 이 위치에 쓸 수 없습니다. 먼저 폴더 권한을 조정하세요"
+},
+"新位置剩{0} GiB，資料有{1} GiB，再加上預留的2 GiB，放不下": {
+"en": "The new location has {0} GiB free. The data is {1} GiB plus a 2 GiB reserve, so it does not fit",
+"ja": "新しい場所の空きは{0} GiB、データは{1} GiBです。予備の2 GiBを足すと入りません",
+"ko": "새 위치의 여유 공간은 {0} GiB이고 데이터는 {1} GiB입니다. 예비 2 GiB를 더하면 들어가지 않습니다"
+},
+"現在這一步不能做這個動作，請重新整理看最新進度": {
+"en": "This action is not available at this step. Refresh to see the latest progress",
+"ja": "今の段階ではこの操作はできません。ページを更新して最新の進み具合を見てください",
+"ko": "현재 단계에서는 이 작업을 할 수 없습니다. 새로 고침해 최신 진행 상황을 확인하세요"
+},
+"主控台重新啟動過，複製停在一半。再按一次「開始搬」會接著搬": {
+"en": "The console restarted and copying stopped halfway. Press “Start moving” again to continue",
+"ja": "コンソールが再起動し、コピーが途中で止まりました。もう一度「移動を始める」を押すと続きから始まります",
+"ko": "콘솔이 다시 시작되어 복사가 중간에 멈췄습니다. “옮기기 시작”을 다시 누르면 이어서 진행합니다"
+},
+"資料本來就在預設位置": {
+"en": "The data is already at the default location",
+"ja": "データはもともと既定の場所にあります",
+"ko": "데이터가 이미 기본 위치에 있습니다"
+},
+"上一次的搬家還沒有結束，先把它處理完": {
+"en": "The previous move is not finished. Deal with it first",
+"ja": "前回の移動がまだ終わっていません。先にそちらを済ませてください",
+"ko": "이전 옮기기가 아직 끝나지 않았습니다. 먼저 처리하세요"
+},
+"有檔案刪不掉（{0}），可能正被別的程式開著。關掉那個程式再按一次": {
+"en": "Some files could not be deleted ({0}). Another program may have them open. Close it and press again",
+"ja": "削除できないファイルがあります（{0}）。ほかのプログラムが開いているかもしれません。閉じてからもう一度押してください",
+"ko": "삭제할 수 없는 파일이 있습니다({0}). 다른 프로그램이 열고 있을 수 있습니다. 그 프로그램을 닫고 다시 누르세요"
+},
+"讀寫硬碟時出錯（{0}）。按「接著搬」再試一次；模型還是用舊位置": {
+"en": "Disk read or write error ({0}). Press “Continue moving” to try again; models still use the old location",
+"ja": "ディスクの読み書きでエラーが出ました（{0}）。「続きを移す」でもう一度試してください。モデルは元の場所のままです",
+"ko": "디스크를 읽거나 쓰는 중 오류가 발생했습니다({0}). “이어서 옮기기”를 눌러 다시 시도하세요. 모델은 이전 위치를 그대로 사용합니다"
+},
+"這顆硬碟是FAT32格式，單一檔案最多4 GB，放不下這個模型。請換一顆硬碟，或把它重新格式化成exFAT（格式化會清掉裡面的資料，請先備份）": {
+"en": "This drive is formatted as FAT32, which limits a file to 4 GB, so this model does not fit. Use another drive or reformat it as exFAT (formatting erases everything on it, so back up first)",
+"ja": "このドライブはFAT32形式で、1ファイル4 GBまでのためこのモデルは入りません。別のドライブを使うか、exFATで初期化し直してください（初期化すると中のデータは消えるので、先にバックアップしてください）",
+"ko": "이 드라이브는 FAT32 형식이라 파일 하나가 최대 4 GB이며 이 모델은 들어가지 않습니다. 다른 드라이브를 쓰거나 exFAT로 다시 포맷하세요(포맷하면 안의 데이터가 지워지므로 먼저 백업하세요)"
+},
+"寫不進硬碟：{0}": {
+"en": "Cannot write to the disk: {0}",
+"ja": "ディスクに書き込めません：{0}",
+"ko": "디스크에 쓸 수 없습니다: {0}"
+},
+"正在切換到新的存放位置，模型會停一下再自動開回來，請等一會兒": {
+"en": "Switching to the new storage location. Models stop briefly and restart automatically. Please wait a moment",
+"ja": "新しい保存場所に切り替えています。モデルは一時停止し、自動で再開します。少しお待ちください",
+"ko": "새 저장 위치로 전환하는 중입니다. 모델이 잠시 멈췄다가 자동으로 다시 켜집니다. 잠시 기다리세요"
+},
+"模型正在搬到別的磁碟，搬完才能做這個動作；到「模型 › 存放區」可以看進度或暫停": {
+"en": "Models are being moved to another disk. This can be done once the move finishes. See progress or pause it under “Models › Model storage”",
+"ja": "モデルを別のディスクへ移しています。終わってからこの操作ができます。「モデル › モデル保存先」で進み具合の確認と一時停止ができます",
+"ko": "모델을 다른 디스크로 옮기는 중입니다. 끝난 뒤에 이 작업을 할 수 있습니다. “모델 › 모델 저장소”에서 진행 상황을 보거나 일시 중지할 수 있습니다"
+},
+"畫圖、語音這類功能的環境裡有捷徑檔，這顆硬碟的格式（FAT32、exFAT）放不了。請換一顆硬碟，或選系統原生格式的": {
+"en": "The environments for image and voice features contain symbolic links, which this drive’s format (FAT32, exFAT) cannot store. Use another drive, or one in your system’s native format",
+"ja": "画像や音声の環境にはシンボリックリンクがあり、このドライブの形式（FAT32、exFAT）では保存できません。別のドライブか、システム標準の形式のものを選んでください",
+"ko": "이미지, 음성 기능의 환경에는 심볼릭 링크가 있는데 이 드라이브의 형식(FAT32, exFAT)에는 저장할 수 없습니다. 다른 드라이브나 시스템 기본 형식의 드라이브를 선택하세요"
+},
+"新位置剩{0} GiB，要搬的有{1} GiB，再加上預留的2 GiB，放不下": {
+"en": "The new location has {0} GiB free. There is {1} GiB to move plus a 2 GiB reserve, so it does not fit",
+"ja": "新しい場所の空きは{0} GiB、移す分は{1} GiBです。予備の2 GiBを足すと入りません",
+"ko": "새 위치의 여유 공간은 {0} GiB이고 옮길 용량은 {1} GiB입니다. 예비 2 GiB를 더하면 들어가지 않습니다"
+},
+"新位置的硬碟滿了。清出空間後按「接著搬」，已經搬好的不用重來；模型還是用舊位置": {
+"en": "The disk at the new location is full. Free some space and press “Continue moving”; finished files are not moved again. Models still use the old location",
+"ja": "新しい場所のディスクがいっぱいです。空きを作って「続きを移す」を押してください。済んだ分はやり直しません。モデルは元の場所のままです",
+"ko": "새 위치의 디스크가 가득 찼습니다. 공간을 확보한 뒤 “이어서 옮기기”를 누르세요. 끝난 파일은 다시 옮기지 않습니다. 모델은 이전 위치를 그대로 사용합니다"
+},
+"新位置的硬碟不見了，可能被拔掉。接回來後按「接著搬」；模型還是用舊位置": {
+"en": "The disk at the new location is gone. It may have been unplugged. Reconnect it and press “Continue moving”; models still use the old location",
+"ja": "新しい場所のディスクが見つかりません。外された可能性があります。つなぎ直して「続きを移す」を押してください。モデルは元の場所のままです",
+"ko": "새 위치의 디스크가 보이지 않습니다. 분리되었을 수 있습니다. 다시 연결한 뒤 “이어서 옮기기”를 누르세요. 모델은 이전 위치를 그대로 사용합니다"
+},
+"找不到這個網站，請看這台有沒有連上網路": {
+"en": "Cannot find this website. Check that this machine is online",
+"ja": "このサイトが見つかりません。このマシンがネットにつながっているか確かめてください",
+"ko": "이 웹사이트를 찾을 수 없습니다. 이 기기가 인터넷에 연결되어 있는지 확인하세요"
+},
+"對方的安全憑證驗不過，可能是公司或學校的防火牆擋在中間": {
+"en": "The site’s security certificate could not be verified. A company or school firewall may be in the way",
+"ja": "相手の証明書を確認できません。会社や学校のファイアウォールが間に入っている可能性があります",
+"ko": "상대의 보안 인증서를 확인할 수 없습니다. 회사나 학교의 방화벽이 중간에 있을 수 있습니다"
+},
+"等太久沒有回應": {
+"en": "No response for too long",
+"ja": "応答がなく時間切れになりました",
+"ko": "너무 오래 응답이 없습니다"
+},
+"對方拒絕連線": {
+"en": "The other side refused the connection",
+"ja": "相手が接続を拒否しました",
+"ko": "상대가 연결을 거부했습니다"
+},
+"連線中斷": {
+"en": "Connection lost",
+"ja": "接続が切れました",
+"ko": "연결이 끊겼습니다"
+},
+"硬碟滿了，請先清出空間再按重試；已經下載的會接著用": {
+"en": "The disk is full. Free some space and press Retry; the downloaded part is reused",
+"ja": "ディスクがいっぱいです。空きを作ってから「再試行」を押してください。ダウンロード済みの分は続きに使います",
+"ko": "디스크가 가득 찼습니다. 공간을 확보한 뒤 다시 시도를 누르세요. 이미 받은 부분은 이어서 사용합니다"
+},
+"寫不進硬碟：外接硬碟可能被拔掉了，接回來再按重試": {
+"en": "Cannot write to the disk. The external drive may have been unplugged. Reconnect it and press Retry",
+"ja": "ディスクに書き込めません。外付けドライブが外された可能性があります。つなぎ直して「再試行」を押してください",
+"ko": "디스크에 쓸 수 없습니다. 외장 드라이브가 분리되었을 수 있습니다. 다시 연결하고 다시 시도를 누르세요"
+},
+"對口型　{0}": {
+"en": "Lip sync　{0}",
+"ja": "リップシンク　{0}",
+"ko": "립싱크　{0}"
+},
+"正在安裝推理引擎": {
+"en": "installing the inference engine",
+"ja": "推論エンジンをインストール中",
+"ko": "추론 엔진 설치 중"
+},
+"正在安裝ComfyUI": {
+"en": "installing ComfyUI",
+"ja": "ComfyUIをインストール中",
+"ko": "ComfyUI 설치 중"
+},
+"正在安裝對口型": {
+"en": "installing lip sync",
+"ja": "リップシンクをインストール中",
+"ko": "립싱크 설치 중"
+},
+"正在安裝語音": {
+"en": "installing voice",
+"ja": "音声機能をインストール中",
+"ko": "음성 기능 설치 중"
+},
+"正在畫圖或做影片": {
+"en": "creating an image or video",
+"ja": "画像または動画を作成中",
+"ko": "이미지 또는 동영상 생성 중"
+},
+"正在做語音": {
+"en": "creating speech",
+"ja": "音声を作成中",
+"ko": "음성 생성 중"
+},
+"「{0}」寫到新位置之後讀回來不一樣，這顆硬碟可能有問題。模型還是用舊位置，沒有受影響": {
+"en": "“{0}” read back differently at the new location. This drive may be faulty. Models still use the old location and are not affected",
+"ja": "「{0}」は新しい場所に書いたあと読み直すと内容が違いました。このドライブに問題があるかもしれません。モデルは元の場所のままで影響ありません",
+"ko": "“{0}”을(를) 새 위치에 쓴 뒤 다시 읽으니 내용이 다릅니다. 이 드라이브에 문제가 있을 수 있습니다. 모델은 이전 위치를 그대로 사용하며 영향이 없습니다"
+},
+"NVIDIA 顯示卡（sm_{0}），用 CUDA {1}（驅動 {2}）": {
+"en": "NVIDIA GPU (sm_{0}), using CUDA {1} (driver {2})",
+"ja": "NVIDIA GPU（sm_{0}）、CUDA {1}を使用（ドライバー {2}）",
+"ko": "NVIDIA 그래픽 카드(sm_{0}), CUDA {1} 사용(드라이버 {2})"
+},
+"放模型的外接硬碟沒接上（{0}）。把硬碟接回來，xConsole會自動認出它；硬碟壞了或不用了，到「模型 › 存放區」改成別的位置": {
+"en": "The external drive that holds the models is not connected ({0}). Reconnect it and xConsole recognises it automatically. If the drive is broken or no longer used, choose another location under “Models › Model storage”",
+"ja": "モデルを置いた外付けドライブが接続されていません（{0}）。つなぎ直すとxConsoleが自動で認識します。故障した、もう使わない場合は「モデル › モデル保存先」で別の場所に変えてください",
+"ko": "모델이 있는 외장 드라이브가 연결되어 있지 않습니다({0}). 다시 연결하면 xConsole이 자동으로 인식합니다. 드라이브가 고장 났거나 더 쓰지 않는다면 “모델 › 모델 저장소”에서 다른 위치로 바꾸세요"
+},
+"保留天數要在0～90之間（0＝不保留，直接刪除）": {
+"en": "Retention must be between 0 and 90 days (0 = do not keep, delete immediately)",
+"ja": "残す日数は0～90日の間にしてください（0＝残さずにすぐ削除）",
+"ko": "보관 기간은 0~90일이어야 합니다(0 = 보관하지 않고 바로 삭제)"
+},
+"還有模型在下載": {
+"en": "a model is still downloading",
+"ja": "ダウンロード中のモデルがあります",
+"ko": "아직 다운로드 중인 모델이 있습니다"
+},
+"請選要搬到哪裡": {
+"en": "Choose where to move to",
+"ja": "移動先を選んでください",
+"ko": "옮길 위치를 선택하세요"
+},
+"Hugging Face官方": {
+"en": "Hugging Face (official)",
+"ja": "Hugging Face公式",
+"ko": "Hugging Face 공식"
+},
+"對方的伺服器出錯（{0}）": {
+"en": "Server error on the other side ({0})",
+"ja": "相手のサーバーでエラーが起きました（{0}）",
+"ko": "상대 서버에 오류가 발생했습니다({0})"
+},
+"對方拒絕（{0}）": {
+"en": "The other side refused the request ({0})",
+"ja": "相手に拒否されました（{0}）",
+"ko": "상대가 거부했습니다({0})"
+},
+"沒有可以下載的地方": {
+"en": "There is nowhere to download it from",
+"ja": "ダウンロードできる場所がありません",
+"ko": "다운로드할 수 있는 곳이 없습니다"
+},
+"{0}：沒有說檔案多大": {
+"en": "{0}: file size not reported",
+"ja": "{0}：ファイルの大きさが示されていません",
+"ko": "{0}: 파일 크기를 알려 주지 않았습니다"
+},
+"{0}下載不完整：{1}。重新按準備會接著下載": {
+"en": "{0} did not download completely: {1}. Press Prepare again to continue",
+"ja": "{0}のダウンロードが完了していません：{1}。もう一度「準備」を押すと続きから始まります",
+"ko": "{0} 다운로드가 완료되지 않았습니다: {1}. 준비를 다시 누르면 이어서 받습니다"
+},
+"語音　{0}": {
+"en": "Voice　{0}",
+"ja": "音声　{0}",
+"ko": "음성　{0}"
+},
+"資源回收筒裡沒有這一筆，可能已經過期清掉了": {
+"en": "This item is not in the recycle bin. It may have expired and been cleared",
+"ja": "ごみ箱にこの項目はありません。期限が過ぎて削除された可能性があります",
+"ko": "휴지통에 이 항목이 없습니다. 기간이 지나 지워졌을 수 있습니다"
+},
+"原本的位置已經有同名的檔（{0}），先把它改名或刪掉再還原": {
+"en": "A file with the same name already exists at the original location ({0}). Rename or delete it first, then restore",
+"ja": "元の場所に同じ名前のファイルがあります（{0}）。先に名前を変えるか削除してから元に戻してください",
+"ko": "원래 위치에 같은 이름의 파일이 있습니다({0}). 먼저 이름을 바꾸거나 삭제한 뒤 복원하세요"
+},
+"資源回收筒裡沒有這一筆，可能已經清掉了": {
+"en": "This item is not in the recycle bin. It may already have been cleared",
+"ja": "ごみ箱にこの項目はありません。すでに削除された可能性があります",
+"ko": "휴지통에 이 항목이 없습니다. 이미 지워졌을 수 있습니다"
+},
+"{0} 裡面已經有東西。為了不蓋掉它，請換一個空的資料夾": {
+"en": "{0} already contains files. Choose an empty folder so they are not overwritten",
+"ja": "{0} にはすでに中身があります。上書きしないよう、空のフォルダーを選んでください",
+"ko": "{0}에 이미 파일이 있습니다. 덮어쓰지 않도록 빈 폴더를 선택하세요"
+},
+"現在這一步不能暫停": {
+"en": "This step cannot be paused",
+"ja": "今の段階では一時停止できません",
+"ko": "현재 단계는 일시 중지할 수 없습니다"
+},
+"正在把模型開回來，等一下再按": {
+"en": "Models are being restarted. Wait a moment and press again",
+"ja": "モデルを再開しています。少し待ってから押してください",
+"ko": "모델을 다시 켜는 중입니다. 잠시 후 다시 누르세요"
+},
+"還在搬，先按暫停": {
+"en": "Still moving. Press Pause first",
+"ja": "まだ移動中です。先に一時停止を押してください",
+"ko": "아직 옮기는 중입니다. 먼저 일시 중지를 누르세요"
+},
+"沒有停下來的搬家可以接著做": {
+"en": "There is no stopped move to continue",
+"ja": "続きから再開できる移動はありません",
+"ko": "이어서 할 수 있는 멈춘 옮기기가 없습니다"
+},
+"這台設定的鏡像": {
+"en": "The mirror set for this machine",
+"ja": "このマシンに設定したミラー",
+"ko": "이 기기에 설정된 미러"
+},
+"{0} 大小不對（{1}／{2}），請按重試": {
+"en": "{0} has the wrong size ({1}/{2}). Press Retry",
+"ja": "{0} の大きさが違います（{1}／{2}）。「再試行」を押してください",
+"ko": "{0}의 크기가 다릅니다({1}/{2}). 다시 시도를 누르세요"
+},
+"這筆不用重試：已經下載完，或還在下載": {
+"en": "No need to retry: it has finished or is still downloading",
+"ja": "再試行は不要です。すでに完了したか、ダウンロード中です",
+"ko": "다시 시도할 필요가 없습니다. 이미 끝났거나 다운로드 중입니다"
+},
+"已經有一個下載在進行，等它下完再重試": {
+"en": "Another download is in progress. Retry when it finishes",
+"ja": "ほかのダウンロードが進行中です。終わってから再試行してください",
+"ko": "이미 진행 중인 다운로드가 있습니다. 끝난 뒤 다시 시도하세요"
+},
+"{0} 下載中斷（{1}），重新連線接著下載": {
+"en": "{0} download interrupted ({1}). Reconnecting to continue",
+"ja": "{0} のダウンロードが中断しました（{1}）。再接続して続けます",
+"ko": "{0} 다운로드가 중단되었습니다({1}). 다시 연결해 이어서 받습니다"
+},
+"這一筆的說明檔壞了，不知道原本放在哪，沒辦法還原": {
+"en": "The record for this item is damaged, so its original location is unknown and it cannot be restored",
+"ja": "この項目の説明ファイルが壊れていて元の場所がわからないため、元に戻せません",
+"ko": "이 항목의 설명 파일이 손상되어 원래 위치를 알 수 없으므로 복원할 수 없습니다"
+},
+"這一步沒做完：{0}": {
+"en": "This step did not finish: {0}",
+"ja": "この段階は終わりませんでした：{0}",
+"ko": "이 단계를 끝내지 못했습니다: {0}"
+},
+"已經切換過去了，要回舊位置請按「改回舊位置」": {
+"en": "The switch is already done. To return to the old location press “Change back to old location”",
+"ja": "すでに切り替わっています。元の場所に戻すには「元の場所に戻す」を押してください",
+"ko": "이미 전환되었습니다. 이전 위치로 돌아가려면 “이전 위치로 되돌리기”를 누르세요"
+},
+"要登入才能下載，請填Hugging Face令牌": {
+"en": "Sign-in is required to download this. Enter a Hugging Face token",
+"ja": "ダウンロードにはログインが必要です。Hugging Faceトークンを入力してください",
+"ko": "로그인해야 다운로드할 수 있습니다. Hugging Face 토큰을 입력하세요"
+},
+"沒有權限，請先到模型頁面同意條款，再填Hugging Face令牌": {
+"en": "No permission. Accept the terms on the model page first, then enter a Hugging Face token",
+"ja": "権限がありません。先にモデルのページで規約に同意し、Hugging Faceトークンを入力してください",
+"ko": "권한이 없습니다. 먼저 모델 페이지에서 약관에 동의한 뒤 Hugging Face 토큰을 입력하세요"
+},
+"那裡沒有這個檔": {
+"en": "The file is not there",
+"ja": "そこにこのファイルはありません",
+"ko": "그곳에 이 파일이 없습니다"
+},
+"下載的人太多，被限制了": {
+"en": "Too many people are downloading and access is limited",
+"ja": "利用者が多く、ダウンロードが制限されています",
+"ko": "다운로드하는 사람이 많아 제한되었습니다"
+},
+"{0} 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請按重試重新下載": {
+"en": "The SHA-256 of {0} differs from the one published by Hugging Face. It was deleted; press Retry to download it again",
+"ja": "{0} のSHA-256がHugging Faceの公表値と違うため削除しました。「再試行」を押してダウンロードし直してください",
+"ko": "{0}의 SHA-256이 Hugging Face가 공개한 값과 달라 삭제했습니다. 다시 시도를 눌러 다시 받으세요"
+},
+"說明檔壞了，只能清掉": {
+"en": "The record is damaged. It can only be cleared",
+"ja": "説明ファイルが壊れているため、削除しかできません",
+"ko": "설명 파일이 손상되어 지우기만 할 수 있습니다"
+},
+"沒有可以改回去的搬家": {
+"en": "There is no move to change back",
+"ja": "元に戻せる移動はありません",
+"ko": "되돌릴 수 있는 옮기기가 없습니다"
+},
+"舊位置已經不在了，改不回去": {
+"en": "The old location no longer exists, so it cannot be changed back",
+"ja": "元の場所がもうないため、戻せません",
+"ko": "이전 위치가 더 이상 없어 되돌릴 수 없습니다"
+},
+"搬過去之後新增了{0}個檔（{1} GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來": {
+"en": "{0} files ({1} GiB) were added after the move. If you change back to the old location, they stay at the new location and do not come back",
+"ja": "移動したあとに{0}個のファイル（{1} GiB）が増えています。元の場所に戻しても、これらは新しい場所に残り、一緒には戻りません",
+"ko": "옮긴 뒤에 파일 {0}개({1} GiB)가 추가되었습니다. 이전 위치로 되돌리면 이 파일들은 새 위치에 남고 함께 돌아오지 않습니다"
+},
+"，等它做完再改回去": {
+"en": ". Change back after it finishes",
+"ja": "。終わってから戻してください",
+"ko": ". 끝난 뒤 되돌리세요"
+},
+"現在沒有可以刪的舊資料": {
+"en": "There is no old data to delete now",
+"ja": "今は削除できる古いデータがありません",
+"ko": "지금 삭제할 수 있는 이전 데이터가 없습니다"
+},
+"存放區後來又改過位置，不敢替你刪，請自己確認後再刪": {
+"en": "The storage location was changed again later, so this will not be deleted for you. Check and delete it yourself",
+"ja": "保存場所がその後また変更されているため、自動では削除しません。ご自分で確かめてから削除してください",
+"ko": "저장 위치가 이후 다시 변경되어 대신 삭제하지 않습니다. 직접 확인한 뒤 삭제하세요"
+},
+"現在用的那一份所在的硬碟沒接上，這時候刪掉另一份就沒有模型可用了。把硬碟接回來再刪": {
+"en": "The drive with the copy in use is not connected. Deleting the other copy now would leave no usable models. Reconnect the drive first",
+"ja": "使用中のほうのドライブが接続されていません。今もう一方を削除すると、使えるモデルがなくなります。つなぎ直してから削除してください",
+"ko": "지금 쓰는 사본이 있는 드라이브가 연결되어 있지 않습니다. 지금 다른 사본을 삭제하면 쓸 수 있는 모델이 없습니다. 드라이브를 다시 연결한 뒤 삭제하세요"
+},
+"搬家還沒有結束": {
+"en": "The move is not finished yet",
+"ja": "移動がまだ終わっていません",
+"ko": "옮기기가 아직 끝나지 않았습니다"
+},
+"接著搬": {
+"en": "Continue moving",
+"ja": "続きを移す",
+"ko": "이어서 옮기기"
+},
+"改回舊位置": {
+"en": "Change back to old location",
+"ja": "元の場所に戻す",
+"ko": "이전 위치로 되돌리기"
+},
+"切換": {
+"en": "Switch",
+"ja": "切り替え",
+"ko": "전환"
+},
+"外接": {
+"en": "external ",
+"ja": "外付け",
+"ko": "외장"
+},
+"資源回收筒": {
+"en": "Recycle bin",
+"ja": "ごみ箱",
+"ko": "휴지통"
+},
+"清空資源回收筒": {
+"en": "Empty the recycle bin",
+"ja": "ごみ箱を空にする",
+"ko": "휴지통 비우기"
+},
+"重試": {
+"en": "Retry",
+"ja": "再試行",
+"ko": "다시 시도"
+},
+"放模型的外接硬碟沒接上": {
+"en": "The external drive that holds the models is not connected",
+"ja": "モデルを置いた外付けドライブが接続されていません",
+"ko": "모델이 있는 외장 드라이브가 연결되어 있지 않습니다"
+},
+"模型檔": {
+"en": "Model files",
+"ja": "モデルファイル",
+"ko": "모델 파일"
+},
+"協定": {
+"en": "Protocol",
+"ja": "プロトコル",
+"ko": "프로토콜"
+},
+"可以選的模型": {
+"en": "Models to choose from",
+"ja": "選べるモデル",
+"ko": "선택할 수 있는 모델"
+},
+"快取命中率": {
+"en": "Cache hit rate",
+"ja": "キャッシュヒット率",
+"ko": "캐시 적중률"
+},
+"已還原": {
+"en": "Restored",
+"ja": "元に戻しました",
+"ko": "복원했습니다"
+},
+"下載新版": {
+"en": "Download new version",
+"ja": "新しいバージョンをダウンロード",
+"ko": "새 버전 다운로드"
+},
+"下載後可以核對sha256": {
+"en": "After downloading you can check the sha256",
+"ja": "ダウンロード後にsha256を照合できます",
+"ko": "다운로드 후 sha256을 확인할 수 있습니다"
+},
+"放資料的硬碟沒有接上": {
+"en": "The drive that holds the data is not connected",
+"ja": "データを置いたドライブが接続されていません",
+"ko": "데이터가 있는 드라이브가 연결되어 있지 않습니다"
+},
+"硬碟壞了、接不回來的話，請管理這台主機的人在啟動主控台的指令後面加上": {
+"en": "If the drive is broken and cannot be reconnected, ask whoever manages this host to start the console with",
+"ja": "ドライブが故障して接続できないときは、このホストの管理者にコンソールの起動コマンドの後ろに次を付けてもらってください：",
+"ko": "드라이브가 고장 나 연결할 수 없다면 이 호스트 관리자에게 콘솔 시작 명령 뒤에 다음을 붙여 달라고 하세요:"
+},
+"改回用系統碟上的資料": {
+"en": "to go back to the data on the system disk",
+"ja": "システムディスクのデータに戻します",
+"ko": "시스템 디스크의 데이터로 되돌립니다"
+},
+"硬碟壞了、接不回來": {
+"en": "The drive is broken and cannot be reconnected",
+"ja": "ドライブが故障して接続できない",
+"ko": "드라이브가 고장 나 연결할 수 없음"
+},
+"改用系統碟上的資料": {
+"en": "Use the data on the system disk",
+"ja": "システムディスクのデータを使う",
+"ko": "시스템 디스크의 데이터 사용"
+},
+"資料還是用舊位置，沒有受影響": {
+"en": "The old location is still in use and your data is unaffected",
+"ja": "データは元の場所のままで、影響はありません",
+"ko": "데이터는 이전 위치를 그대로 사용하며 영향이 없습니다"
+},
+"有檔案刪不掉": {
+"en": "Some files could not be deleted",
+"ja": "削除できないファイルがあります",
+"ko": "삭제할 수 없는 파일이 있습니다"
+},
+"可能正被別的程式開著。關掉那個程式再按一次": {
+"en": "Another program may have them open. Close it and press again",
+"ja": "ほかのプログラムが開いているかもしれません。閉じてからもう一度押してください",
+"ko": "다른 프로그램이 열고 있을 수 있습니다. 그 프로그램을 닫고 다시 누르세요"
+},
+"讀寫硬碟時出錯": {
+"en": "Disk read or write error",
+"ja": "ディスクの読み書きでエラーが出ました",
+"ko": "디스크를 읽거나 쓰는 중 오류가 발생했습니다"
+},
+"按「接著搬」再試一次；模型還是用舊位置": {
+"en": "Press “Continue moving” to try again; models still use the old location",
+"ja": "「続きを移す」でもう一度試してください。モデルは元の場所のままです",
+"ko": "“이어서 옮기기”를 눌러 다시 시도하세요. 모델은 이전 위치를 그대로 사용합니다"
+},
+"寫不進硬碟": {
+"en": "Cannot write to the disk",
+"ja": "ディスクに書き込めません",
+"ko": "디스크에 쓸 수 없습니다"
+},
+"對方的伺服器出錯": {
+"en": "Server error on the other side",
+"ja": "相手のサーバーでエラーが起きました",
+"ko": "상대 서버에 오류가 발생했습니다"
+},
+"對方拒絕": {
+"en": "The other side refused the request",
+"ja": "相手に拒否されました",
+"ko": "상대가 거부했습니다"
+},
+"沒有說檔案多大": {
+"en": "file size not reported",
+"ja": "ファイルの大きさが示されていません",
+"ko": "파일 크기를 알려 주지 않았습니다"
+},
+"請按重試": {
+"en": "Press Retry",
+"ja": "「再試行」を押してください",
+"ko": "다시 시도를 누르세요"
+},
+"重新連線接著下載": {
+"en": "Reconnecting to continue the download",
+"ja": "再接続して続きをダウンロードします",
+"ko": "다시 연결해 이어서 받습니다"
+},
+"重新按準備會接著下載": {
+"en": "Press Prepare again to continue the download",
+"ja": "もう一度「準備」を押すと続きから始まります",
+"ko": "준비를 다시 누르면 이어서 받습니다"
+},
+"這一步沒做完": {
+"en": "This step did not finish",
+"ja": "この段階は終わりませんでした",
+"ko": "이 단계를 끝내지 못했습니다"
+},
+"原本的位置已經有同名的檔": {
+"en": "A file with the same name already exists at the original location",
+"ja": "元の場所に同じ名前のファイルがあります",
+"ko": "원래 위치에 같은 이름의 파일이 있습니다"
+},
+"先把它改名或刪掉再還原": {
+"en": "Rename or delete it first, then restore",
+"ja": "先に名前を変えるか削除してから元に戻してください",
+"ko": "먼저 이름을 바꾸거나 삭제한 뒤 복원하세요"
+},
+"裡面已經有東西。為了不蓋掉它，請換一個空的資料夾": {
+"en": "It already contains files. Choose an empty folder so they are not overwritten",
+"ja": "すでに中身があります。上書きしないよう、空のフォルダーを選んでください",
+"ko": "이미 파일이 있습니다. 덮어쓰지 않도록 빈 폴더를 선택하세요"
+},
+"沒有自動開回來": {
+"en": "did not restart automatically",
+"ja": "自動で再開しませんでした",
+"ko": "자동으로 다시 켜지지 않았습니다"
+},
+"請到「執行」頁按一次啟動": {
+"en": "Go to the “Run” page and press Start once",
+"ja": "「実行」ページで起動を1回押してください",
+"ko": "“실행” 페이지에서 시작을 한 번 누르세요"
+},
+"把硬碟接回來，xConsole會自動認出它；硬碟壞了或不用了，到「模型 › 存放區」改成別的位置": {
+"en": "Reconnect it and xConsole recognises it automatically. If the drive is broken or no longer used, choose another location under “Models › Model storage”",
+"ja": "つなぎ直すとxConsoleが自動で認識します。故障した、もう使わない場合は「モデル › モデル保存先」で別の場所に変えてください",
+"ko": "다시 연결하면 xConsole이 자동으로 인식합니다. 드라이브가 고장 났거나 더 쓰지 않는다면 “모델 › 모델 저장소”에서 다른 위치로 바꾸세요"
+},
+"把硬碟接回來，大約10秒內會自動認出來，換了插孔或磁碟代號也可以": {
+"en": "Reconnect it and it will be recognised within about 10 seconds, even on a different port or drive letter",
+"ja": "接続し直すと約10秒で自動的に認識します。別のポートやドライブ文字でもかまいません",
+"ko": "다시 연결하면 약 10초 안에 자동으로 인식하며, 다른 포트나 드라이브 문자여도 됩니다"
+},
+"切換時會停一下、再自動開回來": {
+"en": "These stop briefly during the switch and restart automatically",
+"ja": "切り替えのとき一時停止し、自動で再開します",
+"ko": "전환할 때 잠시 멈췄다가 자동으로 다시 켜집니다"
+},
+"舊的那一份刪掉了，騰出": {
+"en": "The old copy was deleted, freeing",
+"ja": "古いほうを削除して空いた容量：",
+"ko": "이전 사본을 삭제해 확보한 용량:"
+},
+"硬碟快滿、想換到比較大或比較快的磁碟時用；複製的時候照常使用，最後切換時用到的模型會停一下再自動開回來": {
+"en": "Use this when the disk is almost full or you want a larger or faster one. Models keep working while files are copied; at the final switch, models in use stop briefly and restart automatically",
+"ja": "ディスクがいっぱいになりそうなとき、より大きい・速いディスクに替えたいときに使います。コピー中もふだんどおり使え、最後の切り替えで使用中のモデルが一時停止したあと自動で再開します",
+"ko": "디스크가 거의 찼거나 더 크거나 빠른 디스크로 바꾸고 싶을 때 사용하세요. 복사하는 동안 평소처럼 쓸 수 있고, 마지막 전환 때 사용 중인 모델이 잠시 멈췄다가 자동으로 다시 켜집니다"
+},
+"建立不了資料夾": {
+"en": "Cannot create the folder",
+"ja": "フォルダーを作成できません",
+"ko": "폴더를 만들 수 없습니다"
+},
+"關機指令失敗": {
+"en": "The shutdown command failed",
+"ja": "シャットダウンに失敗しました",
+"ko": "종료 명령이 실패했습니다"
+},
+"登錄檔暫時讀不到，請稍後再試": {
+"en": "The registry file cannot be read right now. Try again later",
+"ja": "登録ファイルを今は読めません。しばらくしてからお試しください",
+"ko": "등록 파일을 지금 읽을 수 없습니다. 잠시 후 다시 시도하세요"
+},
+"對話備份沒做成": {
+"en": "The chat backup was not created",
+"ja": "会話のバックアップを作成できませんでした",
+"ko": "대화 백업을 만들지 못했습니다"
+},
+"請換一個模型": {
+"en": "Choose another model",
+"ja": "別のモデルを選んでください",
+"ko": "다른 모델을 선택하세요"
+},
+"管理者沒有勾選": {
+"en": "The administrator has not enabled",
+"ja": "管理者が有効にしていません：",
+"ko": "관리자가 선택하지 않음:"
+},
+"裝好了，但Basalt自己的檢查沒過": {
+"en": "Installed, but Basalt’s own check failed",
+"ja": "インストールしましたが、Basalt自身の検査に通りませんでした",
+"ko": "설치했지만 Basalt 자체 검사를 통과하지 못했습니다"
+},
+"{0}（預設位置）": {
+"en": "{0} (default location)",
+"ja": "{0}（既定の場所）",
+"ko": "{0}(기본 위치)"
+},
+"現在放在{0}，共{1}；這顆碟還剩{2}。": {
+"en": "Now stored in {0}, {1} in total. {2} free on this disk.",
+"ja": "現在の場所は{0}、合計{1}。このディスクの空きは{2}です。",
+"ko": "현재 위치는 {0}, 총 {1}입니다. 이 디스크의 여유 공간은 {2}입니다."
+},
 "手機與Telegram": {
 "en": "Phone and Telegram",
 "ja": "スマホとTelegram",
@@ -56133,11 +57438,6 @@
 "en": "The data arrived in the wrong order",
 "ja": "受信した内容の順序が正しくありません",
 "ko": "받은 내용의 순서가 맞지 않습니다"
-},
-"連線中斷": {
-"en": "Connection lost",
-"ja": "接続が切れました",
-"ko": "연결이 끊겼습니다"
 },
 "主控台剛剛重新啟動過，不確定這一則有沒有送到。請先看一下清單，沒有的話再送一次": {
 "en": "The console has just restarted, so it is unclear whether this was delivered. Check the list first and send it again only if it is missing",

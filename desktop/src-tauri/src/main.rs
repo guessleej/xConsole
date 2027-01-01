@@ -4,6 +4,7 @@
 //   交給主控台、放在網址 # 後面給視窗，不寫檔、不進指令列與環境變數）。別台電腦要連進來，到設定打開「區網存取」，走 HTTPS＋密碼。
 // - 子行程掛了（含主控台更新完、切換區網存取時自己結束）就重新帶起；應用程式結束時子行程看到父行程不在，自己收掉（含模型服務）。
 // - 關視窗＝縮到系統匣，模型照常服務；系統匣選「結束 xConsole」才真的停。同一時間只開一份，再點捷徑就把視窗叫出來。
+// - 免安裝版（執行檔旁邊有 portable.txt）：資料全部放在執行檔旁邊的 data 資料夾，整個資料夾可以搬走。
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::fs::{self, OpenOptions};
@@ -22,6 +23,10 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 const MAIN: &str = "main";
+const PORTABLE_MARK: &str = "portable.txt";
+const WEBVIEW2_PAGE: &str = "https://developer.microsoft.com/microsoft-edge/webview2/";
+const WIN_W: f64 = 1360.0;
+const WIN_H: f64 = 880.0;
 
 struct Ports {
     https: u16,
@@ -34,6 +39,7 @@ struct Runtime {
     ports: Ports,
     data: PathBuf,
     payload: PathBuf,
+    portable: bool,
     ready: AtomicBool,
     quitting: AtomicBool,
     /// 背景服務一直起不來時的診斷（啟動畫面顯示）：有值就不再重試，免得Windows每兩秒跳一次「已封鎖」通知
@@ -153,6 +159,65 @@ fn url_encode(s: &str) -> String {
 }
 
 
+/// 免安裝版的資料夾：執行檔旁邊有標記檔才算，回那個資料夾
+fn portable_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    (cfg!(windows) && dir.join(PORTABLE_MARK).is_file()).then(|| dir.to_path_buf())
+}
+
+/// 視窗還開不起來時，用系統自己的對話框講原因（沒有它的話，點了捷徑什麼都不會發生）
+#[cfg(windows)]
+fn tell(text: &str) {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(owner: *mut std::ffi::c_void, text: *const u16, title: *const u16, kind: u32) -> i32;
+    }
+    let wide = |s: &str| std::ffi::OsStr::new(s).encode_wide().chain(Some(0)).collect::<Vec<u16>>();
+    let (t, c) = (wide(text), wide("xConsole"));
+    // SAFETY: 兩個字串都以0結尾，而且活到這個呼叫結束
+    unsafe { MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), 0x30) };
+}
+
+#[cfg(not(windows))]
+fn tell(text: &str) {
+    eprintln!("{text}");
+}
+
+/// 開視窗之前先確認少不了的東西都在；缺了就講清楚怎麼補，回false不往下走
+fn can_start(payload: &Path, portable: bool) -> bool {
+    if portable && !payload.join("app").is_dir() {
+        tell("請先把下載的壓縮檔整個解壓縮，再打開裡面的xConsole.exe。\n\nPlease extract the whole zip file first, then open xConsole.exe.");
+        return false;
+    }
+    if cfg!(windows) && tauri::webview_version().is_err() {
+        tell("這台電腦沒有Microsoft Edge WebView2，xConsole的視窗要靠它顯示。\n\n能上網的話：按確定會打開微軟的下載頁，裝好後再開一次xConsole。\n不能上網的話：請改用檔名有offline的安裝檔，裡面已經附了。\n\nMicrosoft Edge WebView2 Runtime is required.");
+        let _ = Command::new("explorer").arg(WEBVIEW2_PAGE).spawn();
+        return false;
+    }
+    true
+}
+
+/// 視窗大小：螢幕比預設的小就縮到放得下（留一點給工作列與標題列）
+fn fit(screen: Option<(f64, f64)>) -> (f64, f64) {
+    screen.map_or((WIN_W, WIN_H), |(w, h)| (WIN_W.min(w - 40.0), WIN_H.min(h - 100.0)))
+}
+
+/// 視窗的標題列有沒有落在任何一個螢幕裡（拔掉外接螢幕之後，縮到系統匣的視窗會留在看不到的地方）
+fn reachable(win: (i32, i32, i32), screens: &[(i32, i32, i32, i32)]) -> bool {
+    let (x, y, w) = win;
+    screens.iter().any(|&(sx, sy, sw, sh)| x + w - 120 > sx && x + 120 < sx + sw && y >= sy - 10 && y + 40 < sy + sh)
+}
+
+fn bring_back(w: &tauri::WebviewWindow) {
+    let (Ok(p), Ok(s), Ok(ms)) = (w.outer_position(), w.outer_size(), w.available_monitors()) else { return };
+    let screens: Vec<_> = ms.iter().map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32)).collect();
+    if !screens.is_empty() && !reachable((p.x, p.y, s.width as i32), &screens) {
+        let _ = w.center();
+    }
+}
+
 fn random_key() -> String {
     let mut b = [0u8; 32];
     getrandom::getrandom(&mut b).expect("系統亂數不可用");
@@ -224,6 +289,9 @@ fn spawn_console(rt: &Runtime) -> std::io::Result<Child> {
     let app = rt.ports.app.to_string();
     let mut c = command(rt, &["console/xconsole_server.py", "--home", &home, "--desktop", "--app-port", &app, "--parent-pid", &pid], "console.log");
     c.env("XCONSOLE_PORT", rt.ports.https.to_string());
+    if rt.portable {
+        c.env("XCONSOLE_PORTABLE", "1");
+    }
     c.stdin(Stdio::piped());
     let mut child = c.spawn()?;
     if let Some(mut si) = child.stdin.take() {
@@ -348,6 +416,7 @@ fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(MAIN) {
         let _ = w.show();
         let _ = w.unminimize();
+        bring_back(&w);
         let _ = w.set_focus();
         return;
     }
@@ -362,10 +431,16 @@ fn show(app: &AppHandle) {
     let app_port = rt.ports.app;
     let opener = app.clone();
     let popup = app.clone();
-    let _ = WebviewWindowBuilder::new(app, MAIN, url)
+    let screen = app.primary_monitor().ok().flatten().map(|m| m.size().to_logical::<f64>(m.scale_factor()));
+    let (width, height) = fit(screen.map(|s| (s.width, s.height)));
+    let mut win = WebviewWindowBuilder::new(app, MAIN, url);
+    if rt.portable {
+        win = win.data_directory(rt.data.join("webview"));
+    }
+    let _ = win
         .title("xConsole")
-        .inner_size(1360.0, 880.0)
-        .min_inner_size(960.0, 640.0)
+        .inner_size(width, height)
+        .min_inner_size(960.0_f64.min(width), 640.0_f64.min(height))
         .center()
         .on_navigation(move |u| {
             // 只在視窗裡開主控台自己的頁面；其他網址（模型的 Hugging Face 頁、說明連結）交給系統的瀏覽器
@@ -412,14 +487,25 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
-            let data = app.path().app_local_data_dir()?;
-            fs::create_dir_all(&data)?;
+            let portable = portable_dir();
             let payload = app.path().resource_dir()?.join("payload");
+            if !can_start(&payload, portable.is_some()) {
+                std::process::exit(1);
+            }
+            let data = match &portable {
+                Some(d) => d.join("data"),
+                None => app.path().app_local_data_dir()?,
+            };
+            if let Err(e) = fs::create_dir_all(&data) {
+                tell(&format!("寫不進{}（{e}）。請把xConsole整個資料夾放到可以寫入的地方再打開。", data.display()));
+                std::process::exit(1);
+            }
             let rt = Arc::new(Runtime {
                 key: random_key(),
                 ports: Ports { https: pick_port(9400), agent: pick_port(9401), app: pick_port(0) },
                 data,
                 payload,
+                portable: portable.is_some(),
                 ready: AtomicBool::new(false),
                 quitting: AtomicBool::new(false),
                 fault: Mutex::new(None),
@@ -475,6 +561,11 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("xConsole 啟動失敗")
         .run(|app, ev| {
+            // macOS再點一次程式或Dock圖示時不會開第二份，只送這個事件：把縮起來的視窗叫出來
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = ev {
+                show(app);
+            }
             if let tauri::RunEvent::ExitRequested { api, code, .. } = ev {
                 // 沒有視窗時 Tauri 會想結束：除非是從系統匣按「結束」，否則留在系統匣
                 if code.is_none() && !app.state::<Arc<Runtime>>().quitting.load(Ordering::SeqCst) {
@@ -482,4 +573,25 @@ fn main() {
                 }
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn window_fits_small_screens() {
+        assert_eq!(fit(Some((2560.0, 1440.0))), (WIN_W, WIN_H));
+        assert_eq!(fit(Some((1366.0, 768.0))), (1326.0, 668.0));
+        assert_eq!(fit(None), (WIN_W, WIN_H));
+    }
+
+    #[test]
+    fn hidden_window_left_on_an_unplugged_screen_comes_back() {
+        let laptop = [(0, 0, 1920, 1080)];
+        assert!(reachable((280, 100, 1360), &laptop));
+        assert!(!reachable((2200, 100, 1360), &laptop));
+        assert!(!reachable((280, -900, 1360), &laptop));
+        assert!(reachable((2200, 100, 1360), &[(0, 0, 1920, 1080), (1920, 0, 2560, 1440)]));
+    }
 }

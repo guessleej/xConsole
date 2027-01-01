@@ -80,6 +80,8 @@ import modules  # noqa: E402
 import activation  # noqa: E402
 import winrt  # noqa: E402
 import gateway  # noqa: E402
+import providers  # noqa: E402
+import datadir  # noqa: E402
 from store import Store  # noqa: E402
 
 # Windows 以 SYSTEM 帳號開機自啟時沒有一般的家目錄：安裝程式用 --home 指到 C:\ProgramData\xConsole
@@ -101,7 +103,7 @@ def _arg(name):
 # 別台電腦要連進來（區網存取）才走 HTTPS＋密碼。鑰匙從標準輸入讀（不進指令列、環境變數、檔案）
 DESKTOP = "--desktop" in sys.argv
 APP_PORT = int(_arg("--app-port") or 0)
-DESKTOP_KEY = None
+DESKTOP_KEY = None                # 由_read_key()從標準輸入讀一次
 PARENT_PID = int(_arg("--parent-pid") or 0)
 SESSION_HOURS = 12
 SAMPLE_EVERY = 300
@@ -228,9 +230,63 @@ _LOGIN_LOCK = threading.Lock()
 _THROTTLE_LOGGED = {}
 
 os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
-STORE = Store(os.path.join(STATE_DIR, "xconsole.db"))
 CERTS = tls.CertManager(STATE_DIR, PORT)
-SKILLS = agentskills.Skills(os.path.join(STATE_DIR, "skills"))
+
+
+def _watch_parent(pid):
+    """應用程式（父行程）不在了就跟著結束：應用程式當掉或被強制關掉時，不留下沒人管的主控台。"""
+    while True:
+        time.sleep(3)
+        if not _pid_alive(pid):
+            os._exit(0)
+
+
+def _pid_alive(pid):
+    if os.name == "nt":
+        import ctypes
+        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(h)
+        return code.value == 259                                          # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _read_key():
+    return (sys.stdin.readline() if sys.stdin else "").strip()
+
+
+def _hold_servers(handler):
+    """放資料的硬碟沒接上時掛說明頁的地方：跟平常一樣的埠。"""
+    if DESKTOP:
+        return datadir.serve_plain(APP_PORT)(handler)
+    CERTS.ensure([])
+    srv = tls.TLSServer(("0.0.0.0", PORT), handler)
+    srv.certs = CERTS
+    return [srv]
+
+
+# 對話、知識庫、記錄與附件可以搬到別的磁碟；金鑰、憑證與機器名單一律留在STATE_DIR
+if "--data-reset" in sys.argv:
+    datadir.reset(STATE_DIR)
+DATA_DIR, DATA_GONE = datadir.begin(STATE_DIR)
+if DATA_GONE:
+    print(DATA_GONE, flush=True)
+    if __name__ != "__main__" or "--set-credentials" in sys.argv or "--set-password" in sys.argv:
+        raise SystemExit(DATA_GONE)
+    DESKTOP_KEY = _read_key() if DESKTOP else None
+    if PARENT_PID:
+        threading.Thread(target=_watch_parent, args=(PARENT_PID,), daemon=True).start()
+    DATA_DIR = datadir.hold(STATE_DIR, DATA_DIR, _hold_servers, DESKTOP_KEY)
+STORE = Store(os.path.join(DATA_DIR, "xconsole.db"))
+DATA = datadir.Mover(STATE_DIR, DATA_DIR)
+SKILLS = agentskills.Skills(os.path.join(DATA_DIR, "skills"))
 RING = linkcert.Ring(STATE_DIR)       # 通道憑證：換管理網頁的憑證不影響它
 # 使用金鑰：沒有或過期就只能看、不能操作（ACTIVATION_OPEN以外的寫入一律擋，對外API也擋）
 ACTIVATION = activation.Activation(STATE_DIR, "desktop" if DESKTOP else "server", modules.console_id(STATE_DIR))
@@ -3749,8 +3805,12 @@ PROVIDER_PRESETS = [
      "note": "金鑰在 platform.openai.com 的 API keys 頁產生"},
     {"key": "gemini", "name": "Google Gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
      "default_model": "", "note": "Gemini 的 OpenAI 相容端點；金鑰在 Google AI Studio 產生"},
-    {"key": "anthropic", "name": "Anthropic Claude", "base_url": "https://api.anthropic.com/v1", "default_model": "",
-     "note": "Anthropic 的 OpenAI 相容端點；金鑰在 console.anthropic.com 產生"},
+    {"key": "anthropic", "name": "Anthropic Claude", "base_url": "https://api.anthropic.com/v1", "default_model": "claude-opus-5-6",
+     "protocol": "anthropic", "models": [
+         {"id": "claude-opus-5-6", "label": "Claude Opus 5.6", "ctx": 1000000, "out": 128000},
+         {"id": "claude-sonnet-5-6", "label": "Claude Sonnet 5.6", "ctx": 1000000, "out": 128000},
+         {"id": "claude-haiku-5-5", "label": "Claude Haiku 5.5", "ctx": 1000000, "out": 128000}],
+     "note": "走Anthropic原生的協定，重複的前文會用快取，比較省；金鑰在 platform.claude.com 產生"},
     {"key": "mistral", "name": "Mistral", "base_url": "https://api.mistral.ai/v1", "default_model": "",
      "note": "金鑰在 console.mistral.ai 產生"},
     {"key": "custom", "name": "自訂（OpenAI 相容）", "base_url": "", "default_model": "",
@@ -3881,9 +3941,7 @@ def provider_open(prov, method, path, body=None, timeout=60):
     h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
          "User-Agent": "xconsole", "Host": u.netloc}
     if key:
-        h["Authorization"] = f"Bearer {key}"
-        if (u.hostname or "") == "api.anthropic.com" or (u.hostname or "").endswith(".anthropic.com"):
-            h.update({"x-api-key": key, "anthropic-version": "2023-06-01"})   # 模型清單走它原生的 API
+        h.update(providers.auth_headers(prov, u.hostname or "", key))
     try:
         conn.request(method, (u.path or "").rstrip("/") + path,
                      body=json.dumps(body).encode() if body is not None else None, headers=h)
@@ -3935,7 +3993,7 @@ def provider_json(prov, method, path, body=None, timeout=120):
         conn.close()
 
 
-HF_TOKEN_PATHS = re.compile(r"/api/node/[\w.-]+/(?:library/(?:hf|hf/tree|hf/search|download|mmproj)|sd/download|mlx/(?:check|download))")
+HF_TOKEN_PATHS = re.compile(r"/api/node/[\w.-]+/(?:library/(?:hf|hf/tree|hf/search|download|download/[0-9a-f]{8}/retry|mmproj)|sd/download|mlx/(?:check|download))")
 
 
 def mirror_urls():
@@ -3965,7 +4023,7 @@ def issue_mailer(to, subject, text):
     return issues.send_mail(smtp, pw, to, mask_secret(subject), mask_secret(text))
 
 
-ISSUES = issues.Issues(os.path.join(STATE_DIR, "issues.db"), os.path.join(STATE_DIR, "issue-files"), issue_mailer)
+ISSUES = issues.Issues(os.path.join(DATA_DIR, "issues.db"), os.path.join(DATA_DIR, "issue-files"), issue_mailer)
 
 
 def issue_public(it, full=False):
@@ -3998,7 +4056,7 @@ def hf_token():
 
 
 # 內部鏡像（清單 #13）：主控台先從 Hugging Face 取得並核對 sha256，群組裡的機器跟主控台拿；Hugging Face 位址測試時可指到假站
-MIRROR = mirror.Mirror(os.path.join(STATE_DIR, "mirror"), os.environ.get("XCONSOLE_HF_BASE", "https://huggingface.co"), hf_token)
+MIRROR = mirror.Mirror(os.path.join(DATA_DIR, "mirror"), os.environ.get("XCONSOLE_HF_BASE", "https://huggingface.co"), hf_token)
 
 
 def open_with_system(path):
@@ -4139,7 +4197,7 @@ def update_overview():
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(16, len(fl)))) as ex:
         nodes = list(ex.map(probe, fl))
     return {"current": cur, "job": job, "backups": [] if DESKTOP else updater.backups(STATE_DIR), "agent_sha256": sha,
-            "nodes": nodes, "repo": updater.REPO, "desktop": DESKTOP}
+            "nodes": nodes, "repo": updater.REPO, "desktop": DESKTOP, "portable": updater.portable(), "data": os.path.dirname(STATE_DIR) if updater.portable() else None}
 
 
 def chat_seal(data: bytes) -> str:
@@ -4190,7 +4248,7 @@ def _kb_setup_done(user, node, choice, job):
 
 KB = knowledge.Knowledge(STORE, chat_seal, chat_unseal,
                          lambda name, b64, most, chars: extract_doc(name, b64, most, chars, 120), kb_embedders)
-CHAT_BACKUP = chatbackup.Backup(STORE, os.path.join(STATE_DIR, "backups", "chats"), lambda m: print(m, flush=True))
+CHAT_BACKUP = chatbackup.Backup(STORE, os.path.join(DATA_DIR, "backups", "chats"), lambda m: print(m, flush=True))
 KB_SETUP = knowledge.Setup(_kb_setup_call, _kb_setup_done)
 
 
@@ -4313,7 +4371,7 @@ MODULES = modules.Modules(_ModCore, os.path.dirname(os.path.abspath(__file__)))
 
 
 def provider_public(p, pol=None):
-    return {"id": p["id"], "name": p["name"], "base_url": p["base_url"], "default_model": p.get("default_model") or "",
+    return {"protocol": providers.protocol(p), "models": providers.stored_models(p), "id": p["id"], "name": p["name"], "base_url": p["base_url"], "default_model": p.get("default_model") or "",
             "blocked": provider_blocked(urlparse(p["base_url"]).hostname, pol) if pol else None,
             "key_set": bool(p.get("api_key")), "ca_set": bool(p.get("ca_pem")),
             "cn_origin": cn_origin_host(urlparse(p["base_url"]).hostname, p.get("default_model")),
@@ -4341,6 +4399,13 @@ def provider_save(body):
     model = str((body.get("default_model") if "default_model" in body else (cur or {}).get("default_model")) or "").strip()
     if not PROVIDER_MODEL_RX.fullmatch(model):
         return 400, {"error": "預設模型名稱只能用英數與 . _ : / @ + -，最多 120 字"}, None
+    proto = str((body.get("protocol") if "protocol" in body else (cur or {}).get("protocol")) or "openai")
+    if proto not in providers.PROTOCOLS:
+        return 400, {"error": "協定只能選OpenAI相容或Anthropic原生"}, None
+    try:
+        models = providers.clean_models(body["models"]) if "models" in body else providers.stored_models(cur or {})
+    except ValueError as exc:
+        return 400, {"error": str(exc)}, None
     key_in = body.get("api_key")
     key_in = "" if key_in is None else str(key_in).strip()
     if key_in and (len(key_in) > 512 or re.search(r"[\s\x00-\x1f]", key_in)):
@@ -4360,18 +4425,18 @@ def provider_save(body):
             return 400, {"error": "CA 憑證讀不出來：" + "；".join(r.get("errors") or [])}, None
         ca = pem.decode()
     row = {"id": pid or secrets.token_hex(6), "name": name, "base_url": url, "api_key": sealed,
-           "default_model": model, "ca_pem": ca}
+           "default_model": model, "ca_pem": ca, "protocol": proto, "models": json.dumps(models, ensure_ascii=False) if models else ""}
     STORE.provider_put(row)
     saved = STORE.provider_get(row["id"])
     return 200, {"ok": True, "provider": provider_public(saved)}, {
-        "name": name, "base_url": url, "default_model": model, "credential": key_change, "new": not cur,
+        "name": name, "base_url": url, "default_model": model, "credential": key_change, "new": not cur, "protocol": proto, "models": len(models),
         "ca": bool(ca), "cn_origin": provider_public(saved)["cn_origin"]}
 
 
 # ---------------------------------------------------------------- ComfyUI串接（畫圖、影片的另一種跑法）
 # 管理者在網頁設定網址與金鑰、匯入工作流；使用者挑工作流、填欄位、送出。主控台直接連ComfyUI，產出存在主控台這台。
 
-COMFY_DIR = os.path.join(STATE_DIR, "comfy")
+COMFY_DIR = os.path.join(DATA_DIR, "comfy")
 COMFY_WF_MAX = 200
 COMFY_KEEP = 200                  # 每人留最近幾件
 COMFY_LIVE_PER_USER = 3
@@ -4785,7 +4850,7 @@ def purge_comfy_jobs(username):
 
 # ---------------------------------------------------------------- 遠端畫圖服務（A1111／Forge／sd-server、OpenAI相容）
 # 管理者在網頁上設定；使用者在畫圖頁的模型選單直接挑。主控台直接連對方，產出存在主控台這台。
-SDR_DIR = os.path.join(STATE_DIR, "sdremote")
+SDR_DIR = os.path.join(DATA_DIR, "sdremote")
 SDR_MAX = 10
 SDR_KEEP = 200                    # 每人留最近幾件
 SDR_LIVE_PER_USER = 2
@@ -5633,6 +5698,8 @@ def provider_chat_request(prov, body):
     model = str(body.get("model") or prov.get("default_model") or "").strip()
     if not model or not PROVIDER_MODEL_RX.fullmatch(model):
         return None, "請先選模型（這筆第三方 API 沒有設預設模型）"
+    if not providers.allowed(prov, model):
+        return None, f"管理者沒有勾選 {model}，請換一個模型"
     req = {"model": model, "messages": msgs, "stream": bool(body.get("stream", True))}
     if req["stream"]:
         req["stream_options"] = {"include_usage": True}
@@ -5656,6 +5723,7 @@ def provider_chat_request(prov, body):
 # 一個小網站就要四五十步，本機模型寫一個大檔一步就要好幾分鐘，40步、30分鐘做不完一般專案
 AGENT_MAX_STEPS = 150
 AGENT_MAX_SEC = 7200
+AGENT_OUT_PROVIDER = 32000          # 供應商收得下時，Agent一次回覆放寬到這麼長
 AGENT_OUT_TOKENS = 8192              # 一次回覆的上限：4096只夠寫三百行左右的檔案；第三方API不收就退回AGENT_OUT_MIN
 AGENT_OUT_MIN = 4096
 AGENT_CTX_API = 240000               # 第三方API的上下文預算（字數）：多半有128K token以上
@@ -6796,15 +6864,22 @@ def node_chat_open(node_id, slot, body):
 def provider_post(prov, req, level=None):
     """送一次第三方的對話請求。回 (連線, 回應, 金鑰, 對方說的錯誤或"", 思考強度有沒有被拿掉)。
     有的相容端點不認stream_options或思考的參數：拿掉再送一次，不讓整則失敗。"""
-    added = chats.provider_think(urlparse(prov["base_url"]).hostname, level, req) if level else []
+    top = providers.clamp(prov, req)
+    if providers.protocol(prov) == "anthropic":
+        req = providers.to_native(req, level if level in chats.THINK_LEVELS else None, top)
+        added = [k for k in ("thinking", "output_config") if k in req]
+    else:
+        added = chats.provider_think(urlparse(prov["base_url"]).hostname, level, req) if level else []
     dropped = False
     while True:
-        conn, resp, key = provider_open(prov, "POST", "/chat/completions", req, timeout=600)
+        conn, resp, key = provider_open(prov, "POST", providers.chat_path(prov), req, timeout=600)
         if resp.status != 400:
             return conn, resp, key, "", dropped
         err = _provider_err(resp, key)
         if req.get("stream_options") and ("stream_options" in err or "include_usage" in err):
             req.pop("stream_options")
+        elif "max_completion_tokens" in err and "max_tokens" in req:
+            req["max_completion_tokens"] = req.pop("max_tokens")      # OpenAI較新的模型只收新的欄位名稱
         elif added and chats.THINK_REJECT_RX.search(err):
             for k in added:
                 req.pop(k, None)
@@ -6812,6 +6887,23 @@ def provider_post(prov, req, level=None):
         else:
             return conn, resp, key, err, dropped
         conn.close()
+
+
+def provider_lines(prov, resp):
+    """串流的每一行，一律是OpenAI格式；收完記用量。"""
+    lines = _stream_lines(resp)
+    if providers.protocol(prov) == "anthropic":
+        lines = providers.native_lines(lines)
+    return providers.metered(lines, lambda u: STORE.provider_used(prov["id"], *(u or (0, 0, 0))))
+
+
+def provider_reply(prov, raw):
+    """一次回完的內容，一律換成OpenAI格式並記用量。不是JSON丟ValueError。"""
+    out = json.loads(raw or b"{}")
+    if providers.protocol(prov) == "anthropic" and isinstance(out, dict):
+        out = providers.from_native(out)
+    STORE.provider_used(prov["id"], *(providers.usage_of(out) or (0, 0, 0)))
+    return out
 
 
 def agent_chat_open(m, body):
@@ -6825,6 +6917,11 @@ def agent_chat_open(m, body):
     level = body.pop("think_level", None)
     if not body["model"]:
         return 400, {"error": "這筆第三方API沒有設預設模型"}, None, _noop
+    if not providers.allowed(prov, body["model"]):
+        return 400, {"error": f"管理者沒有勾選 {body['model']}，請換一個模型"}, None, _noop
+    top = providers.model_info(prov, body["model"]).get("out")
+    if top:                                          # 知道對方的上限就放寬：思考也算在這個長度裡，太短會寫到一半被切
+        body["max_tokens"] = max(body.get("max_tokens") or 0, min(top, AGENT_OUT_PROVIDER))
     if body.get("stream"):
         body["stream_options"] = {"include_usage": True}
     try:
@@ -6840,7 +6937,7 @@ def agent_chat_open(m, body):
         finally:
             conn.close()
     if "event-stream" in (resp.getheader("Content-Type") or ""):
-        return 200, None, _stream_lines(resp), conn.close
+        return 200, None, provider_lines(prov, resp), conn.close
     try:
         raw = resp.read(NODE_REPLY_MAX + 1)
     finally:
@@ -6848,7 +6945,7 @@ def agent_chat_open(m, body):
     if len(raw) > NODE_REPLY_MAX:
         return 502, {"error": "對方回應太大"}, None, _noop
     try:
-        return 200, json.loads(raw or b"{}"), None, _noop
+        return 200, provider_reply(prov, raw), None, _noop
     except ValueError:
         return 502, {"error": "對方回的不是JSON（網址可能不是OpenAI相容的API）"}, None, _noop
 
@@ -7998,7 +8095,7 @@ class Handler(BaseHTTPRequestHandler):
                 made = SKILLS.import_zip(base64.b64decode(raw, validate=True), self.user, target)
             elif kind == "folder":
                 target = str(body.get("path") or "").strip()[:500]
-                made = SKILLS.import_dir(target, self.user, os.path.expanduser("~"), deny=(STATE_DIR,))
+                made = SKILLS.import_dir(target, self.user, os.path.expanduser("~"), deny=(STATE_DIR, DATA_DIR))
             else:
                 return 400, {"error": "匯入來源只有GitHub網址、zip檔與主控台上的資料夾"}
         except (agentskills.SkillError, chattools.FetchError) as exc:
@@ -8731,7 +8828,7 @@ class Handler(BaseHTTPRequestHandler):
             if "event-stream" not in (resp.getheader("Content-Type") or "") or not req["stream"]:
                 raw = resp.read(NODE_REPLY_MAX)
                 try:
-                    return self._json(200, json.loads(raw or b"{}"))
+                    return self._json(200, provider_reply(prov, raw))
                 except ValueError:
                     return self._json(502, {"error": "對方回的不是 JSON"})
             self.send_response(200)
@@ -8743,15 +8840,15 @@ class Handler(BaseHTTPRequestHandler):
             self._sec_headers()
             self.end_headers()
             self.close_connection = True
+            lines = provider_lines(prov, resp)
             try:
-                while True:
-                    line = resp.readline(1 << 20)
-                    if not line:
-                        break
+                for line in lines:
                     self.wfile.write(line)
                     self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):
                 pass
+            finally:
+                lines.close()
             return None
         finally:
             conn.close()
@@ -9551,6 +9648,12 @@ class Handler(BaseHTTPRequestHandler):
                                                       run.get("speed_fit"), run.get("speed_factor"))
                 run["load_est_sec"] = recommend.load_seconds(run.get("size_gib"), run.get("hdd"))
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/move", path)
+        if m:
+            return self._json(*call_node(m.group(1), "/library/move", timeout=20))
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/trash", path)
+        if m:
+            return self._json(*call_node(m.group(1), "/library/trash", timeout=30))
         m = re.fullmatch(r"/api/node/([\w.-]+)/library", path)
         if m:
             code, lib = call_node(m.group(1), "/library", timeout=90)
@@ -9622,6 +9725,8 @@ class Handler(BaseHTTPRequestHandler):
                 rows = sorted((t for t in AGENT_TASKS.values() if self.is_admin or t.user == self.user), key=lambda x: -x.created)
             return self._json(200, {"items": [t.public(full=False) for t in rows],
                                     "limits": {"steps": AGENT_MAX_STEPS, "seconds": AGENT_MAX_SEC}})
+        if path == "/api/data":
+            return self._json(200, DATA.info())
         if path == "/api/update":
             return self._json(200, update_overview())
         if path == "/api/update/campaigns":
@@ -9701,7 +9806,9 @@ class Handler(BaseHTTPRequestHandler):
             if not self.is_admin:                    # 第三方 API 用的是單位付費的金鑰：只有管理員能用
                 return self._json(200, {"items": [], "presets": []})
             pol = provider_policy()
-            return self._json(200, {"items": [provider_public(p, pol) for p in STORE.provider_list()],
+            used = STORE.provider_usage()
+            return self._json(200, {"items": [{**provider_public(p, pol), "usage": used.get(p["id"])}
+                                              for p in STORE.provider_list()],
                                     "presets": PROVIDER_PRESETS, "allowed": pol[0], "policy_error": pol[1]})
         m = re.fullmatch(r"/api/node/([\w.-]+)/recommend", path)
         if m:
@@ -10447,14 +10554,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._audit("provider.delete", pid, True, {"name": prov["name"], "base_url": prov["base_url"]})
                 return self._json(200, {"ok": True})
             t0 = time.time()
-            code, out = provider_json(prov, "GET", "/models", timeout=30)
-            ids = [str(x.get("id")) for x in (out.get("data") or []) if isinstance(x, dict) and x.get("id")] if code == 200 else []
+            code, out = provider_json(prov, "GET", providers.models_path(prov), timeout=30)
+            ids = providers.read_models(out) if code == 200 else []
             self._audit("provider.models", pid, code == 200, {"count": len(ids), "message": out.get("error")})
             if code != 200:
                 return self._json(code, out)
             return self._json(200, {"ok": True, "ms": int((time.time() - t0) * 1000),
-                                    "models": [{"id": i, "cn_origin": any(c in i.lower() for c in recommend.CN_ORIGIN)}
-                                               for i in sorted(ids)][:500]})
+                                    "models": [{**m, "cn_origin": any(c in m["id"].lower() for c in recommend.CN_ORIGIN)} for m in ids]})
         # ---- Agent：工作資料夾與任務
         m = re.fullmatch(r"/api/node/([\w.-]+)/llama/args", path)
         if m:
@@ -10503,6 +10609,20 @@ class Handler(BaseHTTPRequestHandler):
                         {"task": out.get("id"), "model": out.get("model"), "prompt_chars": len(str(body.get("prompt") or "")),
                          "message": out.get("error")})
             return self._json(code, out)
+        m = re.fullmatch(r"/api/data/(check|move|switch|clean|cancel|dismiss)", path)
+        if m:
+            act, again = m.group(1), False
+            if act == "check":
+                where, err = DATA.check(body.get("path"))
+                return self._json(400 if err else 200, {"error": err} if err else {"path": where, "size": DATA.size()})
+            if act == "move":
+                code, out = DATA.start(body.get("path"))
+            else:
+                code, out, again = DATA.act(act)
+            self._audit("data." + act, str(body.get("path") or "")[:200], code < 300, {"message": out.get("error")})
+            if again:
+                threading.Timer(0.8, restart_console).start()
+            return self._json(code, out)
         if path == "/api/update/skip":
             ver = str(body.get("version") or "").strip()
             if ver and not updater.VER_RX.fullmatch(ver):
@@ -10533,6 +10653,8 @@ class Handler(BaseHTTPRequestHandler):
             code, out = updater.cancel()
             self._audit("update.cancel", "", code == 200, {"message": out.get("error")})
             return self._json(code, out)
+        if path == "/api/update/apply" and DESKTOP and updater.portable():
+            return self._json(400, {"error": "免安裝版不會自己更新：下載新版解壓縮到新的資料夾，再把這一份的data資料夾整個搬過去"})
         if path == "/api/update/apply" and DESKTOP:
             # 桌面版：換的是整個應用程式（含內附的 Python），所以下載新版安裝檔、核對 sha256、打開它
             code, info = updater.check()
@@ -11136,6 +11258,27 @@ class Handler(BaseHTTPRequestHandler):
             code, out = call_node(m.group(1), f"/library/download/{m.group(2)}/remove", "POST", {})
             self._audit("library.download_remove", f"{m.group(1)}/{m.group(2)}", code == 200)
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/download/([0-9a-f]{8})/retry", path)
+        if m:
+            code, out = call_node(m.group(1), f"/library/download/{m.group(2)}/retry", "POST", {"token": body.get("token")}, timeout=60)
+            self._audit("library.download_retry", f"{m.group(1)}/{m.group(2)}", code == 200, {"message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/move(?:/(check|pause|resume|abandon|revert|clean|dismiss))?", path)
+        if m:
+            nid, act = m.group(1), m.group(2) or "start"
+            want = {k: body[k] for k in ("path", "force") if k in body}
+            code, out = call_node(nid, "/library/move" + ("" if act == "start" else "/" + act), "POST", {**want, "by": self.user or ""}, timeout=300)
+            if act != "check":
+                self._audit("library.move_" + act, nid, code < 300, {"path": str(body.get("path") or "")[:200], "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/trash/(restore|purge|days)", path)
+        if m:
+            nid, act = m.groups()
+            want = {k: body[k] for k in ("id", "all", "days") if k in body}
+            code, out = call_node(nid, f"/library/trash/{act}", "POST", want, timeout=300)
+            self._audit("library.trash_" + act, f"{nid}/{'全部' if want.get('all') else str(want.get('id') or '')[:12]}", code == 200,
+                        {"name": out.get("name"), "freed_gib": out.get("freed_gib"), "days": out.get("days"), "message": out.get("error")})
+            return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/admit/([\w.-]+)", path)
         if m:
             return self._json(*call_node(m.group(1), f"/admit/{m.group(2)}", "POST", body))
@@ -11683,31 +11826,6 @@ def is_ip(text):
         return False
 
 
-def _watch_parent(pid):
-    """應用程式（父行程）不在了就跟著結束：應用程式當掉或被強制關掉時，不留下沒人管的主控台。"""
-    while True:
-        time.sleep(3)
-        if not _pid_alive(pid):
-            os._exit(0)
-
-
-def _pid_alive(pid):
-    if os.name == "nt":
-        import ctypes
-        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
-        if not h:
-            return False
-        code = ctypes.c_ulong()
-        ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code))
-        ctypes.windll.kernel32.CloseHandle(h)
-        return code.value == 259                                          # STILL_ACTIVE
-    try:
-        os.kill(pid, 0)
-        return True
-    except OSError:
-        return False
-
-
 def main():
     for st in (sys.stdout, sys.stderr):
         # Windows 的主控台或管線預設 cp1252／cp950，印中文會直接例外結束：一律改 UTF-8，印不出的字換掉
@@ -11719,7 +11837,7 @@ def main():
     global DESKTOP_KEY
     cfg = fleet()
     if DESKTOP:
-        DESKTOP_KEY = (sys.stdin.readline() if sys.stdin else "").strip()
+        DESKTOP_KEY = DESKTOP_KEY or _read_key()
         if len(DESKTOP_KEY) < 32 or not APP_PORT:
             raise SystemExit("桌面版要由 xConsole 應用程式帶起來（缺鑰匙或本機通道的埠）")
         if not (cfg.get("auth") or {}).get("hash"):
