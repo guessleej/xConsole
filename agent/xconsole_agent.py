@@ -5697,7 +5697,7 @@ def library():
     else:
         os.makedirs(root, exist_ok=True)
         free_gib, total_gib = disk_free(root)
-    return {"root": root, "free_gib": free_gib, "hdd": store_hdd(root), "store": store,
+    return {"root": root, "free_gib": free_gib, "hdd": store_hdd(root), "store": store, "move": move_public(),
             "trash": {"count": len(trash["items"]), "total_gib": trash["total_gib"], "days": trash["days"]},
             "total_gib": total_gib,
             "gguf": ggufs, "strata": strata, "basalt": basalt, "problems": problems,
@@ -5825,7 +5825,8 @@ def _swap_paths(obj, pairs):
 @_locked
 def paths_moved(pairs):
     """模型換了位置之後，把欄位設定、登錄檔與紀錄裡的舊位置一起改掉。pairs：[(舊, 新)]。"""
-    files = [REGISTRY, *glob.glob(os.path.join(ENGINE_DIR, "*.json")), DOWNLOADS_FILE, COMFY_STATE]
+    files = {*glob.glob(os.path.join(ENGINE_DIR, "*.json")), *glob.glob(os.path.join(STATE_DIR, "*.json")),
+             *(s["config"] for s in registry()["slots"] if s.get("config"))} - {MOVE_FILE}
     for f in files:
         d = load_json(f, None)
         new = _swap_paths(d, pairs) if d is not None else None
@@ -5998,6 +5999,494 @@ def trash_days_set(body):
 
 
 STORE_EVERY = 10
+
+
+# ---- 整個模型存放區搬到別的磁碟：先複製並逐檔核對，最後才切換；舊的由人確認才刪
+# 進度寫在檔案裡，關機或當機之後從停下來的地方接著搬。切換之前任何一步失敗，都還是用舊位置。
+MOVE_FILE = os.path.join(STATE_DIR, "store-move.json")
+MOVE_SIBLINGS = ("sd", "strata", "basalt", "lipsync", "voice", "comfyui")      # 跟著存放區走、放在它旁邊的資料夾
+MOVE_SPARE = 2 * GIB                          # 搬完至少還要剩這麼多，硬碟塞滿連記錄都寫不下去
+MOVE_PART = ".xc-part"
+MOVE_TEXT_MAX = 1 << 20
+_MOVE = {"thread": None, "stop": False}
+_MOVE_LOCK = threading.Lock()
+MOVE_ACTIVE = ("copying", "waiting", "switching", "cleaning")
+MOVE_HOLD = re.compile(r"/library/(upload|mmproj|download|delete|trash/\w+|dirs)|/library/download/[0-9a-f]{8}/retry|/slots/add|/machine"
+                       r"|/slot/[\w.-]+/(model|edit|delete)|/basalt/(install|download|delete)|/strata/install|/comfy/(starter|share|bundle/(install|starter))"
+                       r"|/sd/(download|delete|upload|generate|lora/delete)|/lipsync/(setup|variant|delete|upload|reuse|generate)|/remake/\w+"
+                       r"|/voice/(?!setup/cancel)[\w/-]+")
+MOVE_HOLD_ALL = re.compile(r"/slot/.*|/all/.*|/chat/.*|/relay/.*|/profile/.*|/profiles/.*|/comfy/.*|/comfyui(/.*)?|/self/.*|/group/sync")
+
+
+class MoveStop(Exception):
+    pass
+
+
+class MoveError(Exception):
+    pass
+
+
+def move_state():
+    st = load_json(MOVE_FILE, None)
+    return st if isinstance(st, dict) else {"phase": "none"}
+
+
+def _move_save(st, **kw):
+    st.update(kw)
+    save_json(MOVE_FILE, st)
+
+
+def move_hold(path):
+    """搬家時先不要做的動作：會改到存放區的整段都擋，正在切換的那一小段連模型的啟動與對話也擋。回說明或None。"""
+    phase = move_state()["phase"]
+    if phase not in MOVE_ACTIVE:
+        return None
+    if phase == "switching" and MOVE_HOLD_ALL.fullmatch(path):
+        return "正在切換到新的存放位置，模型會停一下再自動開回來，請等一會兒"
+    return "模型正在搬到別的磁碟，搬完才能做這個動作；到「模型 › 存放區」可以看進度或暫停" if MOVE_HOLD.fullmatch(path) else None
+
+
+def _move_walk(root):
+    """root底下的每一項：(相對位置, 種類, 大小, 修改時間)。不跟著符號連結走出去。"""
+    for dp, dns, fns in os.walk(root):
+        for n in [d for d in dns if os.path.islink(os.path.join(dp, d))]:
+            dns.remove(n)
+            fns.append(n)
+        rel = os.path.relpath(dp, root)
+        if rel != ".":
+            yield rel, "dir", 0, 0
+        for n in fns:
+            if n.endswith(MOVE_PART) or (rel == "." and n == STORE_MARK):
+                continue
+            full, r = os.path.join(dp, n), n if rel == "." else os.path.join(rel, n)
+            try:
+                if os.path.islink(full):
+                    yield r, "link", 0, 0
+                elif os.path.isfile(full):
+                    st = os.stat(full)
+                    yield r, "file", st.st_size, st.st_mtime
+            except FileNotFoundError:
+                continue                            # 剛好在這時候被刪掉
+
+
+def move_rows(new, reg=None):
+    """要搬的資料夾：[(舊, 新)]，第一組是存放區本身，其他是放在它旁邊的。"""
+    reg = reg or registry()
+    old = os.path.realpath(gguf_root(reg))
+    rows = [(old, new)]
+    for n in MOVE_SIBLINGS:
+        p = os.path.join(os.path.dirname(old), n)
+        if os.path.isdir(p) and not os.path.islink(p) and p != old and not (n == "strata" and reg["machine"].get("strata_root")):
+            rows.append((p, os.path.join(os.path.dirname(new), n)))
+    return rows
+
+
+def move_busy():
+    """正在寫存放區的工作：這些做完才能切換。"""
+    out = []
+    with _DL_LOCK:
+        if any(j.get("state") in ("running", "queued") for j in _DL.values()):
+            out.append("還有模型在下載")
+    if _BUILD.get("thread_alive"):
+        out.append("正在安裝推理引擎")
+    for box, name in ((_COMFY["job"], "正在安裝ComfyUI"), (_LIP["setup"], "正在安裝對口型"), (_VOICE["setup"], "正在安裝語音")):
+        if box and box.get("state") == "running":
+            out.append(name)
+    if any(j.get("state") in ("running", "queued") for j in sd_jobs_list()):
+        out.append("正在畫圖或做影片")
+    if any(j.get("state") in ("running", "queued") for j in _voice_rows()):
+        out.append("正在做語音")
+    return out
+
+
+def _move_users(pairs, reg):
+    """用到要搬的檔案、而且正在跑的服務：[(單元, 名稱, 欄位id或None)]。"""
+    out = []
+    for sl in reg["slots"]:
+        cfg = load_json(sl["config"], None) if sl.get("config") else None
+        if sl.get("unit") and cfg is not None and _swap_paths(cfg, pairs) != cfg and unit_active(sl["unit"]):
+            out.append((sl["unit"], sl.get("role") or sl["id"], sl["id"]))
+    st = load_json(COMFY_STATE, None)
+    if st and _swap_paths(st, pairs) != st and unit_active(COMFY_UNIT):
+        out.append((COMFY_UNIT, "ComfyUI", None))
+    return out
+
+
+def move_check(raw, reg=None):
+    """先算給人看：搬哪些、多大、放不放得下、哪些模型會停一下。不動任何東西。回 (HTTP碼, 內容)。"""
+    reg = reg or registry()
+    bad = store_guard()
+    if bad:
+        return bad
+    if not str(raw or "").strip():
+        return 400, {"error": "請選要搬到哪裡"}
+    new, err = _place_ok(raw, True)
+    if err:
+        return 400, {"error": err}
+    rows = move_rows(new, reg)
+    if any(_under(a, b) or _under(b, a) for a, _ in rows for _, b in rows):
+        return 400, {"error": "新位置跟現在的位置重疊，請選另一個資料夾"}
+    for _, b in rows:
+        if os.path.lexists(b) and (not os.path.isdir(b) or any(n != STORE_MARK for n in os.listdir(b))):
+            return 409, {"error": f"{b} 裡面已經有東西。為了不蓋掉它，請換一個空的資料夾"}
+    up = _exist_up(new)
+    if up is None or not os.access(up, os.W_OK):
+        return 400, {"error": f"代理的帳號寫不進 {new}，請先調整這個資料夾的權限"}
+    out, total, count, big, links = [], 0, 0, 0, 0
+    for a, b in rows:
+        size = n = 0
+        for _, kind, sz, _ in _move_walk(a):
+            size, n, big, links = size + sz, n + (kind == "file"), max(big, sz), links + (kind == "link")
+        total, count = total + size, count + n
+        out.append({"from": a, "to": b, "gib": round(size / GIB, 2), "files": n})
+    err = fs_limit_error(new, big)
+    if not err and links and fs_type(new) in (*FAT_TYPES, "exfat"):
+        err = "畫圖、語音這類功能的環境裡有捷徑檔，這顆硬碟的格式（FAT32、exFAT）放不了。請換一顆硬碟，或選系統原生格式的"
+    free = shutil.disk_usage(up).free
+    if not err and free < total + MOVE_SPARE:
+        err = f"新位置剩{free / GIB:.1f} GiB，要搬的有{total / GIB:.1f} GiB，再加上預留的2 GiB，放不下"
+    return 200, {"ok": not err, "error": err, "path": new, "rows": out, "total_gib": round(total / GIB, 2), "total_bytes": total,
+                 "files": count, "free_gib": round(free / GIB, 1), "external": is_external(new), "busy": move_busy(),
+                 "stops": [u[1] for u in _move_users(_move_pairs(rows, reg), reg)]}
+
+
+def _move_pairs(rows, reg):
+    """設定檔裡可能出現的每一種寫法：實際位置、登錄檔裡的寫法、~開頭的。"""
+    raw = gguf_root(reg)
+    out = []
+    for a, b in rows:
+        alias = raw if a == rows[0][0] else os.path.join(os.path.dirname(raw), os.path.basename(a))
+        for x in (a, alias):
+            out.append((x, b))
+            if x.startswith(HOME + os.sep):
+                out.append(("~" + x[len(HOME):], b))
+    return list(dict.fromkeys(out))
+
+
+def _drop_cache(fd):
+    """核對時要讀到硬碟上真的寫進去的內容，不是記憶體裡剛剛那一份。"""
+    try:
+        if hasattr(os, "posix_fadvise"):
+            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        elif OS == "darwin":
+            import fcntl
+            fcntl.fcntl(fd, 48, 1)                  # F_NOCACHE
+    except OSError:
+        pass
+
+
+def _move_file(src, dst, tick):
+    """複製一個檔並核對：讀來源時算雜湊，寫完重新從新位置讀一遍比對，一樣才改成正式檔名。"""
+    part, h = dst + MOVE_PART, hashlib.sha256()
+    with open(src, "rb") as a, open(part, "wb") as b:
+        for chunk in iter(lambda: a.read(4 << 20), b""):
+            h.update(chunk)
+            b.write(chunk)
+            tick(len(chunk))
+        b.flush()
+        if b.tell() > 1 << 20:
+            os.fsync(b.fileno())
+    back = hashlib.sha256()
+    with open(part, "rb") as f:
+        _drop_cache(f.fileno())
+        for chunk in iter(lambda: f.read(4 << 20), b""):
+            back.update(chunk)
+            tick(0)
+    if back.digest() != h.digest():
+        os.remove(part)
+        raise MoveError(f"「{os.path.basename(src)}」寫到新位置之後讀回來不一樣，這顆硬碟可能有問題。模型還是用舊位置，沒有受影響")
+    shutil.copystat(src, part)
+    os.replace(part, dst)
+
+
+def _move_pass(st, final=False):
+    """把舊位置的內容補到新位置；已經搬過、沒有變的跳過。final時把舊位置已經沒有的也拿掉。"""
+    done, t0, last = 0, time.time(), 0.0
+    swap = [(a, b) for a, b in st["rows"]]
+    base = {"bytes": 0}
+
+    def tick(n):
+        nonlocal done, last
+        done += n
+        base["bytes"] += n
+        if _MOVE["stop"] and not final:
+            raise MoveStop
+        if time.time() - last > 1:
+            last = time.time()
+            st.update(done_bytes=done, speed=round(base["bytes"] / max(last - t0, 1)))
+            _move_save(st)
+    for a, b in st["rows"]:
+        os.makedirs(b, exist_ok=True)
+        seen = set()
+        for rel, kind, size, mtime in _move_walk(a):
+            seen.add(rel)
+            src, dst = os.path.join(a, rel), os.path.join(b, rel)
+            if kind == "dir":
+                os.makedirs(dst, mode=os.stat(src).st_mode & 0o777 | 0o700, exist_ok=True)
+                continue
+            if kind == "link":
+                want = _swap_path(os.readlink(src), swap)
+                if not os.path.islink(dst) or os.readlink(dst) != want:
+                    if os.path.lexists(dst):
+                        os.remove(dst)
+                    os.symlink(want, dst)
+                continue
+            try:
+                have = os.stat(dst)
+                if have.st_size == size and abs(have.st_mtime - mtime) <= 2:      # FAT系列的時間只記到兩秒
+                    done += size
+                    continue
+            except FileNotFoundError:
+                pass
+            st["file"] = rel
+            try:
+                _move_file(src, dst, tick)
+            except FileNotFoundError:
+                if os.path.exists(src):
+                    raise
+                seen.discard(rel)                   # 搬到一半被刪掉：不用搬了
+        if final:
+            for rel, kind, _, _ in list(_move_walk(b)):
+                if rel not in seen and kind != "dir":
+                    os.remove(os.path.join(b, rel))
+    st.update(done_bytes=done, file="")
+    _move_save(st)
+
+
+def _move_retext(st):
+    """Python環境與設定裡記著自己的完整位置：搬過去之後改成新的，不然還會去找舊位置。"""
+    pairs = [(a.encode(), b.encode()) for a, b in st["rows"]]
+    for _, b in st["rows"][1:]:
+        for rel, kind, size, _ in _move_walk(b):
+            name, where = os.path.basename(rel), os.path.basename(os.path.dirname(rel))
+            if kind != "file" or size > MOVE_TEXT_MAX or not (
+                    name.endswith((".cfg", ".pth", ".yaml", ".json")) or where in ("bin", "Scripts")):
+                continue
+            p = os.path.join(b, rel)
+            with open(p, "rb") as fh:
+                raw = fh.read()
+            if b"\0" in raw:
+                continue
+            new = raw
+            for x, y in pairs:
+                new = re.sub(re.escape(x) + rb"(?![\w.-])", lambda _m, y=y: y, new)
+            if new != raw:
+                with open(p, "wb") as fh:
+                    fh.write(new)
+
+
+def _move_apply(pairs, root):
+    paths_moved(pairs)
+    with REG_LOCK:
+        reg = registry()
+        m = reg["machine"]
+        m["gguf_root"] = root
+        for k in ("store_id", "store_path", "store_rel"):
+            m.pop(k, None)
+        save_json(REGISTRY, reg)
+    store_sync()
+
+
+def _move_restart(st):
+    """把剛剛停下來的開回去，並看它真的回得出話。"""
+    rows, slots = [], {s["id"]: s for s in registry()["slots"]}
+    for unit, name, sid in st.get("stopped") or []:
+        rc, _, err = sysctl(unit, "start")
+        ok, why = (rc == 0, err)
+        if ok and sid in slots and slots[sid].get("port"):
+            ok, why = wait_healthy(slots[sid], seconds=300)
+        rows.append({"name": name, "ok": bool(ok), "error": "" if ok else str(why or "")[:300]})
+    st.pop("stopped", None)
+    _move_save(st, restart=rows)
+
+
+def _move_switch(st, pairs, root, phase):
+    """真正切換：停掉用到的模型、補上最後的差異、改設定、開回來。st["phase"]在改設定之前都還是switching。"""
+    st["stopped"] = st.get("stopped") or _move_users(pairs, registry())
+    _move_save(st, phase="switching")
+    try:
+        for unit, _, _ in st["stopped"]:
+            sysctl(unit, "stop", timeout=120)
+        if phase == "switched":
+            _move_pass(st, final=True)
+            _move_retext(st)
+        _move_apply(pairs, root)
+        _move_save(st, phase=phase, switched_at=int(time.time()), error=None)
+    finally:
+        _move_restart(st)
+
+
+def _move_run():
+    st = move_state()
+    try:
+        if st["phase"] == "cleaning":
+            _move_clean(st)
+            return
+        if st["phase"] == "switching" and st.get("back"):
+            _move_back(st)
+            return
+        if st["phase"] in MOVE_ACTIVE:
+            if st["phase"] != "switching":
+                _move_save(st, phase="copying", error=None)
+                _move_pass(st)
+                while move_busy():
+                    if _MOVE["stop"]:
+                        raise MoveStop
+                    _move_save(st, phase="waiting", waiting=move_busy())
+                    time.sleep(2)
+            _move_switch(st, [tuple(p) for p in st["pairs"]], st["rows"][0][1], "switched")
+    except MoveStop:
+        _move_save(st, phase="paused")
+    except (MoveError, OSError) as ex:
+        why = str(ex) if isinstance(ex, MoveError) else _move_reason(ex, st)
+        if st.get("back") or st["phase"] in ("cleaning", "switched", "reverted"):      # 已經在新位置上：沒做完的是後面那一步，不是搬家本身
+            st["back"] = st["phase"] == "reverted" or (st["phase"] == "cleaning" and st.get("back"))
+            _move_save(st, phase="reverted" if st["back"] else "switched", error=f"這一步沒做完：{getattr(ex, 'strerror', None) or ex}")
+        else:
+            _move_save(st, phase="failed", error=why)
+
+
+def _move_reason(ex, st):
+    import errno
+    if ex.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)) or getattr(ex, "winerror", None) == 112:
+        return "新位置的硬碟滿了。清出空間後按「接著搬」，已經搬好的不用重來；模型還是用舊位置"
+    if not os.path.isdir(os.path.dirname(st["rows"][0][1])):
+        return "新位置的硬碟不見了，可能被拔掉。接回來後按「接著搬」；模型還是用舊位置"
+    return f"讀寫硬碟時出錯（{ex.strerror or ex}）。按「接著搬」再試一次；模型還是用舊位置"
+
+
+def _move_go():
+    with _MOVE_LOCK:
+        t = _MOVE["thread"]
+        if t and t.is_alive():
+            return False
+        _MOVE["stop"] = False
+        _MOVE["thread"] = threading.Thread(target=_move_run, daemon=True, name="store-move")
+        _MOVE["thread"].start()
+        return True
+
+
+def move_start(body):
+    if move_state()["phase"] not in ("none", "done"):
+        return 409, {"error": "上一次的搬家還沒有結束，先把它處理完"}
+    reg = registry()
+    code, plan = move_check(body.get("path"), reg)
+    if code != 200:
+        return code, plan
+    if not plan["ok"]:
+        return 409, {"error": plan["error"]}
+    rows = [(r["from"], r["to"]) for r in plan["rows"]]
+    _move_save({}, phase="copying", rows=rows, pairs=_move_pairs(rows, reg), raw=reg["machine"].get("gguf_root") or "",
+               total_bytes=plan["total_bytes"], done_bytes=0, at=int(time.time()), by=str(body.get("by") or "")[:64])
+    _move_go()
+    return 202, move_public()
+
+
+def _move_left(keep, drop):
+    """drop裡面、keep沒有的檔：刪掉就真的沒有了。"""
+    out = []
+    for (k, d) in zip(keep, drop):
+        for rel, kind, size, _ in _move_walk(d):
+            if kind != "file":
+                continue
+            other = os.path.join(k, rel)
+            same = os.path.isfile(other) and (size <= MOVE_TEXT_MAX or os.path.getsize(other) == size)
+            if not same:
+                out.append((os.path.join(d, rel), size))
+    return out
+
+
+def _move_sides(st):
+    """(留著的那一邊, 可以刪的那一邊)。"""
+    olds, news = [a for a, _ in st["rows"]], [b for _, b in st["rows"]]
+    return (olds, news) if st.get("back") else (news, olds)
+
+
+def _move_back(st):
+    olds = [a for a, _ in st["rows"]]
+    _move_switch(st, [(b, a) for a, b in st["rows"]], st.get("raw") or olds[0], "reverted")
+
+
+def _move_clean(st):
+    """刪掉不用的那一份。另一邊沒有的檔一律留著，不猜它能不能刪。"""
+    keep, drop = _move_sides(st)
+    left = {p for p, _ in _move_left(keep, drop)}
+    freed = 0
+    for d in drop:
+        for rel, kind, size, _ in list(_move_walk(d)):
+            p = os.path.join(d, rel)
+            if kind != "dir" and p not in left:
+                os.remove(p)
+                freed += size
+        mark = os.path.join(d, STORE_MARK)
+        if os.path.isfile(mark):
+            os.remove(mark)
+        for dp, _, _ in os.walk(d, topdown=False):
+            try:
+                os.rmdir(dp)
+            except OSError:
+                pass                                # 還有留著的檔，資料夾也留著
+    _move_save(st, phase="done", freed_gib=round(freed / GIB, 2), kept=len(left), kept_in=drop[0] if left else "")
+
+
+def move_act(act, body):
+    st = move_state()
+    phase = st["phase"]
+    if act == "pause":
+        if phase not in ("copying", "waiting"):
+            return 409, {"error": "現在這一步不能暫停"}
+        _MOVE["stop"] = True
+        return 200, {"ok": True}
+    if _MOVE["thread"] and _MOVE["thread"].is_alive():
+        return 409, {"error": "正在把模型開回來，等一下再按" if phase in ("switched", "reverted") else "還在搬，先按暫停"}
+    if act == "resume":
+        if phase not in ("paused", "failed"):
+            return 409, {"error": "沒有停下來的搬家可以接著做"}
+        _move_save(st, phase="copying", error=None)
+    elif act == "abandon":
+        if phase not in ("paused", "failed"):
+            return 409, {"error": "已經切換過去了，要回舊位置請按「改回舊位置」"}
+        for _, b in st["rows"]:
+            shutil.rmtree(b, ignore_errors=True)
+        _move_save(st, phase="none")
+        return 200, {"ok": True}
+    elif act == "revert":
+        if phase != "switched":
+            return 409, {"error": "沒有可以改回去的搬家"}
+        if not all(os.path.isdir(a) for a, _ in st["rows"]):
+            return 409, {"error": "舊位置已經不在了，改不回去"}
+        if move_busy():
+            return 409, {"error": "、".join(move_busy()) + "，等它做完再改回去"}
+        extra = _move_left([a for a, _ in st["rows"]], [b for _, b in st["rows"]])
+        if extra and body.get("force") is not True:
+            return 409, {"error": f"搬過去之後新增了{len(extra)}個檔（{sum(s for _, s in extra) / GIB:.1f} GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來", "extra": len(extra)}
+        _move_save(st, phase="switching", back=True)
+    elif act == "clean":
+        if phase not in ("switched", "reverted"):
+            return 409, {"error": "現在沒有可以刪的舊資料"}
+        keep, drop = _move_sides(st)
+        if not _under(gguf_root(), keep[0]) or any(_under(gguf_root(), d) for d in drop):
+            return 409, {"error": "存放區後來又改過位置，不敢替你刪，請自己確認後再刪"}
+        _move_save(st, phase="cleaning")
+    elif act == "dismiss":
+        if phase not in ("done", "switched", "reverted"):
+            return 409, {"error": "搬家還沒有結束"}
+        _move_save(st, phase="none")
+        return 200, {"ok": True}
+    else:
+        return 404, {"error": "找不到"}
+    _move_go()
+    return 202, move_public()
+
+
+def move_public():
+    st = move_state()
+    if st["phase"] == "none":
+        return {"phase": "none"}
+    out = {k: st.get(k) for k in ("phase", "done_bytes", "total_bytes", "speed", "file", "error", "waiting", "restart", "at", "switched_at",
+                                  "freed_gib", "kept", "kept_in", "back")}
+    out.update({"from": st["rows"][0][0], "to": st["rows"][0][1], "rows": [{"from": a, "to": b} for a, b in st["rows"]]})
+    return out
 
 
 def store_loop():
@@ -7443,6 +7932,8 @@ def do_control(slot_id, action, force=False):
     if action not in ("start", "stop", "restart"):
         return 400, {"error": f"不支援的動作：{action}"}
 
+    if move_state()["phase"] == "switching":
+        return 409, {"error": move_hold("/slot/x/start")}
     if action in ("start", "restart"):
         gone = store_offline(reg)
         if gone and str((slot_config(slot) or {}).get("_native") or "").startswith(os.path.dirname(gone) + os.sep):
@@ -16998,6 +17489,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*apikey_info(m.group(1)))
         if path == "/library":
             return self._send(200, library())
+        if path == "/library/move":
+            return self._send(200, move_public())
         if path == "/library/trash":
             return self._send(200, trash_list())
         if path == "/machine":
@@ -17096,6 +17589,9 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0].rstrip("/") or "/"
         if not self._auth():
             return None
+        hold = move_hold(path)
+        if hold:
+            return self._send(409, {"error": hold, "moving": True})
         if path == "/comfyui" or path.startswith("/comfyui/"):
             return self._comfy_proxy()
         if safety_disabled() and re.fullmatch(r"/library/upload|/(llama|sd)/import|/sd/upload", path):
@@ -17258,6 +17754,13 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/library/download/([0-9a-f]{8})/retry", path)
         if m:
             return self._send(*retry_download(m.group(1), str(body.get("token") or "")))
+        if path == "/library/move/check":
+            return self._send(*move_check(body.get("path")))
+        if path == "/library/move":
+            return self._send(*move_start(body))
+        m = re.fullmatch(r"/library/move/(pause|resume|abandon|revert|clean|dismiss)", path)
+        if m:
+            return self._send(*move_act(m.group(1), body))
         if path == "/library/trash/restore":
             return self._send(*trash_restore(body.get("id")))
         if path == "/library/trash/purge":
@@ -20521,6 +21024,8 @@ def main():
     threading.Thread(target=resume_loop, daemon=True).start()         # 使用者優先卸載的模型：記憶體夠了自動開回來
     threading.Thread(target=gen_watch, daemon=True).start()           # 每 5 分鐘真的生 1 個 token，抓「清單回得來但算不出來」
     threading.Thread(target=store_loop, daemon=True).start()          # 外接硬碟插拔、回收筒到期
+    if move_state()["phase"] in MOVE_ACTIVE:
+        _move_go()                                                     # 搬到一半關機的，接著搬
     threading.Thread(target=crash_watch, daemon=True).start()         # 模型行程意外退出：記原因、照開關重啟、顯示卡出錯退兼容模式
     GROUP_WAKE.set()    # 沒有 agent-link.json 就只是每 5 秒看一次
     if "--user-channel" in sys.argv[:-1]:

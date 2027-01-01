@@ -899,7 +899,7 @@ async function viewLibPage() {
       sdBtn.onclick = () => openSdManual((ok.find((x) => x.n.id === only) || ok[0]).n);
       sdNote.append("已經有 GGUF 檔案就按右上「匯入本機 GGUF」。畫圖與影片模型請到「創作 › 畫圖與影片模型」一鍵下載（主體、文字編碼器、VAE 一起）。", sdBtn);
       body.appendChild(sdNote);
-    } else body.append(libStoreCard(ok), ...ok.filter(({ lib }) => lib.trash).map((x) => trashCard(x, ok.length > 1)));
+    } else body.append(libStoreCard(ok), ...(isAdmin() ? ok.filter(({ lib }) => lib.move).map((x) => storeMoveCard(x, ok.length > 1)) : []), ...ok.filter(({ lib }) => lib.trash).map((x) => trashCard(x, ok.length > 1)));
     return true;
   }
   S.libPaint = paint;
@@ -1308,6 +1308,7 @@ function libDownloadCard(ok, only) {
   dc.appendChild(la);
   const choices = el("div");
   dc.appendChild(choices);
+  if (S.hfQ) { fQ.value = S.hfQ; S.hfQ = null; setTimeout(search); }
   fNode.onchange = (_e) => { choices.textContent = ""; };
   [fRepo, fTok].forEach((i) => imeGuard(i, () => listBtn.click()));
   listBtn.onclick = async () => {
@@ -6229,7 +6230,7 @@ function viewSettings() {
   main.appendChild(wrap);
   ({ overview: viewSetOverview, machines: settingsMachines, groups: settingsGroups, engine: settingsEngine, providers: settingsProviders, tls: settingsTls, report: settingsReport,
      users: settingsUsers, account: settingsAccount, update: settingsUpdate, license: settingsLicense, brand: settingsBrand, me: myAccountInto,
-     modules: settingsModules, mirror: settingsMirror, issues: settingsIssues, mcp: settingsMcp, ...Object.fromEntries(ENT_PAGES.map((p) => [p.key, p.render])) }[tab] || viewSetOverview)(wrap);
+     modules: settingsModules, mirror: settingsMirror, data: settingsData, issues: settingsIssues, mcp: settingsMcp, ...Object.fromEntries(ENT_PAGES.map((p) => [p.key, p.render])) }[tab] || viewSetOverview)(wrap);
 }
 
 /* ---------------------------------------------------------------- 問題回報（清單 #19）
@@ -9147,7 +9148,7 @@ async function openMachineSettings(nid) {
     fRootC = textInput(rootOpts.some(([v]) => v === curRoot) ? "" : curRoot, "例：/media/data/models/gguf");
     fRootC.hidden = fRoot.value !== "__custom";
     fRoot.onchange = (e) => { fRootC.hidden = e.target.value !== "__custom"; };
-    const rootBox = fieldBox("存放區", fRoot, "一顆模型一個資料夾；建議放 SSD。換了位置，舊位置的模型不會自動搬過去");
+    const rootBox = fieldBox("存放區", fRoot, "一顆模型一個資料夾；建議放SSD。這裡只改位置、不搬檔案；要連模型一起搬，到「模型 › 存放區」按「選新位置」");
     rootBox.appendChild(fRootC);
     const llOpts = [["", `自動挑選（目前：${info.effective.llama_server || "找不到"}）`],
       ...info.llama.map((x) => [x.path, `${x.path}（${x.build ? "build " + x.build + "・" : ""}${x.backend}${x.ok ? "" : "・跑不起來"}）`]),

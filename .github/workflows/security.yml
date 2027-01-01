@@ -76,6 +76,10 @@ jobs:
         run: cd console && python test_mirror.py
       - name: 下載（分線、斷線重連、換路線、壞檔重抓、資源回收筒、外接硬碟認回）
         run: cd agent && python test_downloads.py
+      - name: 模型存放區搬到別的磁碟（核對、切換、中斷接續、改回舊位置）
+        run: cd agent && python test_store_move.py
+      - name: 主控台資料搬到別的磁碟（資料庫核對、重啟切換、硬碟沒接上）
+        run: cd console && python test_datadir.py
       - name: 模型庫轉送（權限、只轉認得的欄位、令牌不進記錄）
         run: cd console && python test_library_routes.py
       - name: 第三方API（金鑰加密、格式退讓）

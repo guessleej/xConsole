@@ -68,13 +68,18 @@ x.set_credentials("amy@cloudinfo.com.tw", "libr-user-pw", role="user")
 amy = Who("amy@cloudinfo.com.tw", "libr-user-pw")
 
 WRITES = [("/library/download/0a1b2c3d/retry", {}), ("/library/trash/restore", {"id": "a" * 12}),
-          ("/library/trash/purge", {"all": True}), ("/library/trash/days", {"days": 7})]
+          ("/library/trash/purge", {"all": True}), ("/library/trash/days", {"days": 7}),
+          ("/library/move/check", {"path": "/mnt/new"}), ("/library/move", {"path": "/mnt/new"}), *((f"/library/move/{a}", {}) for a in
+          ("pause", "resume", "abandon", "revert", "clean", "dismiss"))]
 for p, b in WRITES:
     n0 = len(CALLS)
     a, c = Who().req("POST", "/api/node/n1" + p, b)[0], amy.req("POST", "/api/node/n1" + p, b)[0]
     check(f"沒登入與一般使用者不能用 {p}", a == 401 and c == 403 and len(CALLS) == n0, (a, c))
 check("沒登入與一般使用者看不到回收筒", Who().req("GET", "/api/node/n1/library/trash")[0] == 401
       and amy.req("GET", "/api/node/n1/library/trash")[0] == 403)
+check("搬移進度也一樣", Who().req("GET", "/api/node/n1/library/move")[0] == 401 and amy.req("GET", "/api/node/n1/library/move")[0] == 403)
+check("主控台的資料放在哪：只有管理員看得到、搬得動", Who().req("GET", "/api/data")[0] == 401 and amy.req("GET", "/api/data")[0] == 403
+      and amy.req("POST", "/api/data/move", {"path": "/tmp/x"})[0] == 403 and admin.req("GET", "/api/data")[1].get("is_default") is True)
 check("管理員看得到回收筒", admin.req("GET", "/api/node/n1/library/trash")[1].get("days") == 14)
 for p, b in WRITES:
     st, out = admin.req("POST", "/api/node/n1" + p, {**b, "evil": "x"})
@@ -91,7 +96,8 @@ x.hf_token = lambda: ""
 admin.req("POST", "/api/node/n1/library/download/0a1b2c3d/retry", {"token": TOK})
 check("  自己填的也送得到代理", CALLS[-1][3].get("token") == TOK)
 dump = json.dumps(admin.req("GET", "/api/admin/audit?limit=100")[1], ensure_ascii=False)
-check("稽核有記重試、還原、清空、改天數", all(k in dump for k in ("library.download_retry", "library.trash_restore", "library.trash_purge", "library.trash_days")))
+check("稽核有記重試、還原、清空、改天數", all(k in dump for k in ("library.download_retry", "library.trash_restore", "library.trash_purge", "library.trash_days",
+                                                  "library.move_start", "library.move_clean")))
 check("  稽核裡沒有令牌", TOK not in dump)
 srv.shutdown()
 print("\n全部通過" if OK else "\n有項目失敗")

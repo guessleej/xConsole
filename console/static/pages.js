@@ -167,9 +167,25 @@ function viewHome() {
     if (launch) wrap.appendChild(launch);
     if (ew) wrap.appendChild(ew);
     if (rs) wrap.appendChild(statusBar(n, rs));
+    if (isAdmin() && !n.managed) wrap.appendChild(hfSearchRow());
     recInto(wrap, n, (c) => wrap.appendChild(hwCard(n, c.data)));
   }
   paintMain(wrap);
+}
+
+// 知道想要哪一顆、推薦清單裡又沒有：直接在工作台搜，結果在「搜尋 Hugging Face」那一頁
+function hfSearchRow() {
+  const c = el("section", "card"), row = el("div", "search-row");
+  const q = textInput("", "找別的模型：輸入關鍵字（例：gemma 4），或貼Hugging Face網址");
+  q.type = "search";
+  q.setAttribute("aria-label", "搜尋Hugging Face上的模型");
+  const go1 = el("button", "btn sm", "搜尋");
+  const run = () => { if (!q.value.trim()) { q.focus(); return; } S.hfQ = q.value.trim(); goPage("hf"); };
+  go1.onclick = (_e) => run();
+  imeGuard(q, run);
+  row.append(q, go1);
+  c.appendChild(row);
+  return c;
 }
 
 // 執行中的狀態列：模型、生成速度、記憶體、API 網址（複製）、去對話、停止

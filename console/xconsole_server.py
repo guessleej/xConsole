@@ -77,6 +77,7 @@ import activation  # noqa: E402
 import winrt  # noqa: E402
 import gateway  # noqa: E402
 import providers  # noqa: E402
+import datadir  # noqa: E402
 from store import Store  # noqa: E402
 
 # Windows 以 SYSTEM 帳號開機自啟時沒有一般的家目錄：安裝程式用 --home 指到 C:\ProgramData\xConsole
@@ -222,9 +223,31 @@ _LOGIN_LOCK = threading.Lock()
 _THROTTLE_LOGGED = {}
 
 os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
-STORE = Store(os.path.join(STATE_DIR, "xconsole.db"))
 CERTS = tls.CertManager(STATE_DIR, PORT)
-SKILLS = agentskills.Skills(os.path.join(STATE_DIR, "skills"))
+
+
+def _hold_servers(handler):
+    """放資料的硬碟沒接上時掛說明頁的地方：跟平常一樣的埠。"""
+    if DESKTOP:
+        return datadir.serve_plain(APP_PORT)(handler)
+    CERTS.ensure([])
+    srv = tls.TLSServer(("0.0.0.0", PORT), handler)
+    srv.certs = CERTS
+    return [srv]
+
+
+# 對話、知識庫、記錄與附件可以搬到別的磁碟；金鑰、憑證與機器名單一律留在STATE_DIR
+if "--data-reset" in sys.argv:
+    datadir.reset(STATE_DIR)
+DATA_DIR, DATA_GONE = datadir.begin(STATE_DIR)
+if DATA_GONE:
+    print(DATA_GONE, flush=True)
+    if __name__ != "__main__" or "--set-credentials" in sys.argv or "--set-password" in sys.argv:
+        raise SystemExit(DATA_GONE)
+    datadir.hold(STATE_DIR, DATA_DIR, _hold_servers)
+STORE = Store(os.path.join(DATA_DIR, "xconsole.db"))
+DATA = datadir.Mover(STATE_DIR, DATA_DIR)
+SKILLS = agentskills.Skills(os.path.join(DATA_DIR, "skills"))
 RING = linkcert.Ring(STATE_DIR)       # 通道憑證：換管理網頁的憑證不影響它
 # 使用金鑰：沒有或過期就只能看、不能操作（ACTIVATION_OPEN以外的寫入一律擋，對外API也擋）
 ACTIVATION = activation.Activation(STATE_DIR, "desktop" if DESKTOP else "server", modules.console_id(STATE_DIR))
@@ -3860,7 +3883,7 @@ def issue_mailer(to, subject, text):
     return issues.send_mail(smtp, pw, to, mask_secret(subject), mask_secret(text))
 
 
-ISSUES = issues.Issues(os.path.join(STATE_DIR, "issues.db"), os.path.join(STATE_DIR, "issue-files"), issue_mailer)
+ISSUES = issues.Issues(os.path.join(DATA_DIR, "issues.db"), os.path.join(DATA_DIR, "issue-files"), issue_mailer)
 
 
 def issue_public(it, full=False):
@@ -3893,7 +3916,7 @@ def hf_token():
 
 
 # 內部鏡像（清單 #13）：主控台先從 Hugging Face 取得並核對 sha256，群組裡的機器跟主控台拿；Hugging Face 位址測試時可指到假站
-MIRROR = mirror.Mirror(os.path.join(STATE_DIR, "mirror"), os.environ.get("XCONSOLE_HF_BASE", "https://huggingface.co"), hf_token)
+MIRROR = mirror.Mirror(os.path.join(DATA_DIR, "mirror"), os.environ.get("XCONSOLE_HF_BASE", "https://huggingface.co"), hf_token)
 
 
 def open_with_system(path):
@@ -4085,7 +4108,7 @@ def _kb_setup_done(user, node, choice, job):
 
 KB = knowledge.Knowledge(STORE, chat_seal, chat_unseal,
                          lambda name, b64, most, chars: extract_doc(name, b64, most, chars, 120), kb_embedders)
-CHAT_BACKUP = chatbackup.Backup(STORE, os.path.join(STATE_DIR, "backups", "chats"), lambda m: print(m, flush=True))
+CHAT_BACKUP = chatbackup.Backup(STORE, os.path.join(DATA_DIR, "backups", "chats"), lambda m: print(m, flush=True))
 KB_SETUP = knowledge.Setup(_kb_setup_call, _kb_setup_done)
 
 
@@ -4273,7 +4296,7 @@ def provider_save(body):
 # ---------------------------------------------------------------- ComfyUI串接（畫圖、影片的另一種跑法）
 # 管理者在網頁設定網址與金鑰、匯入工作流；使用者挑工作流、填欄位、送出。主控台直接連ComfyUI，產出存在主控台這台。
 
-COMFY_DIR = os.path.join(STATE_DIR, "comfy")
+COMFY_DIR = os.path.join(DATA_DIR, "comfy")
 COMFY_WF_MAX = 200
 COMFY_KEEP = 200                  # 每人留最近幾件
 COMFY_LIVE_PER_USER = 3
@@ -4687,7 +4710,7 @@ def purge_comfy_jobs(username):
 
 # ---------------------------------------------------------------- 遠端畫圖服務（A1111／Forge／sd-server、OpenAI相容）
 # 管理者在網頁上設定；使用者在畫圖頁的模型選單直接挑。主控台直接連對方，產出存在主控台這台。
-SDR_DIR = os.path.join(STATE_DIR, "sdremote")
+SDR_DIR = os.path.join(DATA_DIR, "sdremote")
 SDR_MAX = 10
 SDR_KEEP = 200                    # 每人留最近幾件
 SDR_LIVE_PER_USER = 2
@@ -7932,7 +7955,7 @@ class Handler(BaseHTTPRequestHandler):
                 made = SKILLS.import_zip(base64.b64decode(raw, validate=True), self.user, target)
             elif kind == "folder":
                 target = str(body.get("path") or "").strip()[:500]
-                made = SKILLS.import_dir(target, self.user, os.path.expanduser("~"), deny=(STATE_DIR,))
+                made = SKILLS.import_dir(target, self.user, os.path.expanduser("~"), deny=(STATE_DIR, DATA_DIR))
             else:
                 return 400, {"error": "匯入來源只有GitHub網址、zip檔與主控台上的資料夾"}
         except (agentskills.SkillError, chattools.FetchError) as exc:
@@ -9287,6 +9310,9 @@ class Handler(BaseHTTPRequestHandler):
                                                       run.get("speed_fit"), run.get("speed_factor"))
                 run["load_est_sec"] = recommend.load_seconds(run.get("size_gib"), run.get("hdd"))
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/move", path)
+        if m:
+            return self._json(*call_node(m.group(1), "/library/move", timeout=20))
         m = re.fullmatch(r"/api/node/([\w.-]+)/library/trash", path)
         if m:
             return self._json(*call_node(m.group(1), "/library/trash", timeout=30))
@@ -9345,6 +9371,8 @@ class Handler(BaseHTTPRequestHandler):
                 rows = sorted((t for t in AGENT_TASKS.values() if self.is_admin or t.user == self.user), key=lambda x: -x.created)
             return self._json(200, {"items": [t.public(full=False) for t in rows],
                                     "limits": {"steps": AGENT_MAX_STEPS, "seconds": AGENT_MAX_SEC}})
+        if path == "/api/data":
+            return self._json(200, DATA.info())
         if path == "/api/update":
             return self._json(200, update_overview())
         if path == "/api/update/campaigns":
@@ -10215,6 +10243,20 @@ class Handler(BaseHTTPRequestHandler):
                         {"task": out.get("id"), "model": out.get("model"), "prompt_chars": len(str(body.get("prompt") or "")),
                          "message": out.get("error")})
             return self._json(code, out)
+        m = re.fullmatch(r"/api/data/(check|move|switch|clean|cancel|dismiss)", path)
+        if m:
+            act, again = m.group(1), False
+            if act == "check":
+                where, err = DATA.check(body.get("path"))
+                return self._json(400 if err else 200, {"error": err} if err else {"path": where, "size": DATA.size()})
+            if act == "move":
+                code, out = DATA.start(body.get("path"))
+            else:
+                code, out, again = DATA.act(act)
+            self._audit("data." + act, str(body.get("path") or "")[:200], code < 300, {"message": out.get("error")})
+            if again:
+                threading.Timer(0.8, restart_console).start()
+            return self._json(code, out)
         if path == "/api/update/skip":
             ver = str(body.get("version") or "").strip()
             if ver and not updater.VER_RX.fullmatch(ver):
@@ -10843,6 +10885,14 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             code, out = call_node(m.group(1), f"/library/download/{m.group(2)}/retry", "POST", {"token": body.get("token")}, timeout=60)
             self._audit("library.download_retry", f"{m.group(1)}/{m.group(2)}", code == 200, {"message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/move(?:/(check|pause|resume|abandon|revert|clean|dismiss))?", path)
+        if m:
+            nid, act = m.group(1), m.group(2) or "start"
+            want = {k: body[k] for k in ("path", "force") if k in body}
+            code, out = call_node(nid, "/library/move" + ("" if act == "start" else "/" + act), "POST", {**want, "by": self.user or ""}, timeout=300)
+            if act != "check":
+                self._audit("library.move_" + act, nid, code < 300, {"path": str(body.get("path") or "")[:200], "message": out.get("error")})
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/library/trash/(restore|purge|days)", path)
         if m:
