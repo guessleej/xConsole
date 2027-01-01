@@ -1713,6 +1713,8 @@ class Supervisor:
             raise ValueError(f"讀不到 {m['cfg']}")
         if m.get("kind") == "strata":
             argv, env, cwd = strata_launch(m["cfg"])
+        elif m.get("kind") == "basalt":
+            argv, env, cwd = basalt_launch(m["cfg"])
         elif m.get("kind") == "comfyui":
             argv, env, cwd = comfy_launch(m["cfg"])
         else:
@@ -1838,6 +1840,9 @@ class Supervisor:
                     self._put(unit, pid=None)
                     if p.returncode == 0:
                         st["want"] = False                     # Restart=on-failure：正常結束不重開
+                        continue
+                    if p.returncode == 78 and (self._meta().get(unit) or {}).get("kind") == "basalt":
+                        st.update(failed=True, want=False)     # 設定跑不了（例：放不下），重開幾次都一樣
                         continue
                     hint = win_exit_hint(p.returncode)
                     if hint:                                   # 記錄頁看得到原因，不只是一個結束碼
@@ -2016,6 +2021,8 @@ def slot_config(slot):
         cfg = strata_config(slot["config"])
     elif slot.get("kind") == "llama" and slot.get("config"):
         cfg = llama_config(slot["config"])
+    elif slot.get("kind") == "basalt" and slot.get("config"):
+        cfg = basalt_config(slot["config"])
     if cfg is None and slot.get("max_context"):
         cfg = {"max_context": int(slot["max_context"]), "kv": slot.get("kv", "fp16"),
                "kv_grow": False, "parallel": int(slot.get("parallel", 1)),
@@ -2029,8 +2036,8 @@ def slot_config(slot):
 
 MEASURE_RX = re.compile(
     r"prompt (\d+) tokens.*?\(([\d.]+) tok/s\).*?(\d+) generated in \d+ ms \(([\d.]+) tok/s\)")
-# xConsole 帶起來的 Strata（STRATA_REQUEST_LINES=1）每個請求在服務輸出印一行：提示、沿用快取、生成與兩段速度
-STRATA_REQ_RX = re.compile(r"\[strata\] request prompt (\d+) cached (\d+) output (\d+) prompt_read [\d.]+ ms "
+# xConsole 帶起來的 Strata（STRATA_REQUEST_LINES=1）與 Basalt（request-lines）每個請求在服務輸出印一行：提示、沿用快取、生成與兩段速度
+STRATA_REQ_RX = re.compile(r"\[(?:strata|server)\] request prompt (\d+) cached (\d+) output (\d+) prompt_read [\d.]+ ms "
                            r"total [\d.]+ ms prefill ([\d.]+) tok/s decode ([\d.]+) tok/s")
 
 
@@ -2048,7 +2055,7 @@ def harvest_measurements(slot, reg):
             pre.append(float(m.group(2)))
             dec.append(float(m.group(4)))
             continue
-        m = STRATA_REQ_RX.search(line) if "[strata] request" in line else None
+        m = STRATA_REQ_RX.search(line) if "] request prompt" in line else None
         if m:
             ctx = max(ctx, int(m.group(1)))
             pre.append(float(m.group(4)))
@@ -2229,13 +2236,13 @@ def catalog(slot_id=None):
     reg = registry()
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None) if slot_id else None
     probe = dict(slot) if slot else None
-    if probe and probe.get("kind") == "llama" and (probe.get("engines") or {}).get("strata"):
+    if probe and probe.get("kind") in ("llama", "basalt") and (probe.get("engines") or {}).get("strata"):
         probe.update(kind="strata", **probe["engines"]["strata"])      # 欄位現在跑 llama.cpp，Strata 的清單照它原本的服務算
     out = catalog_for(probe, reg) if probe and probe.get("kind") == "strata" else {"models": [], "orphans": []}
     for m in out.get("models", []):
         m["folder"] = m["name"]
         m["name"], m["quant"] = pretty_model(m["native"])      # 畫面顯示權重檔名的模型名稱，不是資料夾名
-        if slot and slot.get("kind") == "llama":
+        if slot and slot.get("kind") in ("llama", "basalt"):
             m["current"] = False
     root, ggufs, problems = scan_gguf(reg)
     cur = (slot_config(slot) or {}) if slot else {}
@@ -2255,7 +2262,7 @@ def catalog(slot_id=None):
                  current=bool(slot and slot.get("kind") == "llama" and os.path.abspath(cur.get("_native") or "") == os.path.abspath(m["path"])))
     out.update(gguf=ggufs, gguf_problems=problems, gguf_root=root,
                llama_server=llama_server_exe(reg), engine=(slot or {}).get("kind"),
-               can_llama=bool(slot) and slot.get("kind") in (None, "strata", "llama"))
+               can_llama=bool(slot) and slot.get("kind") in (None, *GEN_KINDS))
     return out
 
 
@@ -2389,6 +2396,14 @@ def wait_healthy(slot, seconds=240):
         if st == "active":
             if not port:
                 return True, ""
+            if slot.get("kind") == "basalt":
+                # Basalt 一起來就會回 /v1/models，權重還在慢慢載；要看到 loaded 才算好
+                hs, hd, _ = _http_json(f"http://127.0.0.1:{int(port)}/health", key=_api_parts(slot)[2], timeout=6)
+                if hs == 200 and (hd or {}).get("loaded"):
+                    return True, ""
+                last = "還在載入模型"
+                time.sleep(2)
+                continue
             code = str(_http_json(f"http://127.0.0.1:{int(port)}/v1/models", timeout=6)[0])
             # 401＝服務活著、只是設了金鑰（不帶金鑰打 /v1/models 一定 401）。
             # 只認 200 的話，開了金鑰之後每次重啟都會被判成「起不來」而自動還原
@@ -2871,7 +2886,7 @@ def _api_parts(slot):
     if slot.get("kind") == "strata" and slot.get("config"):
         raw = load_json(slot["config"], None)
         key = _first_key((raw or {}).get("api_key"))
-    elif slot.get("kind") == "llama" and slot.get("config"):
+    elif slot.get("kind") in ("llama", "basalt") and slot.get("config"):
         raw = load_json(slot["config"], None)
         key = llama_key(raw)
         if raw is not None:
@@ -2907,10 +2922,11 @@ def api_info(slot_id, brief=False):
     ip = reg["machine"].get("ip") or _local_ip()
     strata = slot.get("kind") == "strata" and raw is not None
     llama = slot.get("kind") == "llama" and raw is not None
+    basalt = slot.get("kind") == "basalt" and raw is not None
     return 200, {
         "slot": slot_id, "role": slot.get("role"), "tier": slot.get("tier", ""),
         "model": slot.get("model"), "kind": slot.get("kind"), "critical": bool(slot.get("critical")),
-        "editable": strata or llama, "engine": slot.get("kind"), "port": int(port),
+        "editable": strata or llama or basalt, "engine": slot.get("kind"), "port": int(port),
         "bind": (raw or {}).get("host") or "0.0.0.0",
         "default_url": f"http://{ip}:{int(port)}/v1",
         "public_url": slot.get("api_public_url") or f"http://{ip}:{int(port)}/v1",
@@ -2922,10 +2938,10 @@ def api_info(slot_id, brief=False):
         "fit_max_tokens": bool(cfg.get("fit_max_tokens")),
         "parallel": cfg.get("parallel"),
         "api_key_set": bool(key),
-        # Strata 同時講三種方言；其他引擎只保證 OpenAI 那種
-        "dialects": ["openai", "anthropic", "responses"] if strata else ["openai"],
+        # Strata 與 Basalt 同時講三種方言；llama.cpp 只保證 OpenAI 那種
+        "dialects": ["openai", "anthropic", "responses"] if strata or basalt else ["openai"],
         # llama.cpp 能不能呼叫工具要看模型自己的對話範本，實測那一項會告訴你
-        "tools": True if strata else None,
+        "tools": True if strata or basalt else None,
         "vision": any(m["vision"] for m in served),
         "last_test": slot.get("api_last_test"),
         "run": run_options(slot, raw) if llama and not brief else None,
@@ -3049,7 +3065,7 @@ def record_speed(slot_id, tok_s, n_tokens):
     if not tok_s or not n_tokens or n_tokens < 32 or not 0.01 < tok_s < 100000:
         return
     slot = _slot(slot_id) or {}
-    raw = (load_json(slot.get("config"), {}) or {}) if slot.get("kind") == "llama" and slot.get("config") else {}
+    raw = (load_json(slot.get("config"), {}) or {}) if slot.get("kind") in ("llama", "basalt") and slot.get("config") else {}
     key = os.path.abspath(raw["model"]) if raw.get("model") else f"{slot.get('kind')}:{slot.get('model')}"
     # 載入後的第一個回答不算：Vulkan／Metal 第一次要編譯著色器，HP 實測第一次 22.6、第二次 47.6 tok/s
     loaded = (_LOAD.get(slot_id) or {}).get("t0") or 0
@@ -3163,8 +3179,8 @@ def api_settings(slot_id, body, force=False):
                 elif mt != raw.get("max_tokens"):
                     want["max_tokens"] = mt
         if "thinking" in body:
-            if slot.get("kind") != "llama":
-                errors.append("思考模式只有 llama.cpp 的欄位能在這裡改")
+            if slot.get("kind") not in ("llama", "basalt"):
+                errors.append("思考模式只有 llama.cpp 與 Basalt 的欄位能在這裡改")
             else:
                 th = body.get("thinking")
                 if th is not None:
@@ -3199,6 +3215,11 @@ def api_settings(slot_id, body, force=False):
             auto = lan_key(want["lan"], key, raw.get("host") or "0.0.0.0")
             if auto:
                 want["api_key"] = auto
+        if slot.get("kind") == "basalt":
+            if want.get("max_tokens"):
+                errors.append("Basalt沒有輸出上限的設定，請在使用的工具裡設定")
+            if not want.get("api_key", key) and want.get("lan", raw.get("host")) != "127.0.0.1":
+                errors.append("Basalt開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取")
     elif any(x in body for x in ("model_name", "max_context", "max_tokens", "key")):
         errors.append("這個欄位的服務不是由 xConsole 管理設定檔，只能改對外網址")
     if errors:
@@ -3209,7 +3230,14 @@ def api_settings(slot_id, body, force=False):
     if not want:
         return 200, {"ok": True, "restarted": False, "message": "已儲存" if url is not None else "沒有變更"}
 
-    if slot.get("kind") == "llama":
+    if slot.get("kind") == "basalt" and "max_context" in want:
+        # 上下文變了，放進顯示卡與系統記憶體的量要重算，走換模型那一套（失敗會自己換回來）
+        code, out = set_basalt_model(slot_id, os.path.basename(raw.get("model") or ""), want.pop("max_context"), force=force)
+        if code != 200 or not want:
+            return code, out if code != 200 else {"ok": True, "restarted": True, "changed": ["max_context"], "message": "已套用並重啟"}
+        slot = _slot(slot_id)
+        raw, port, _ = _api_parts(slot)
+    if slot.get("kind") in ("llama", "basalt"):
         return _api_apply_llama(slot, raw, port, want, force)
     old = dict(raw)
     new = dict(raw)
@@ -3372,7 +3400,7 @@ def set_custom_args(model_path, toks):
 
 
 def _api_apply_llama(slot, raw, port, want, force):
-    """llama.cpp 欄位的 API 設定寫回：名稱＝--alias、上下文＝ctx、輸出上限＝-n、金鑰＝--api-key-file。"""
+    """llama.cpp 與 Basalt 欄位的 API 設定寫回：名稱＝--alias、上下文＝ctx、輸出上限＝-n、金鑰＝--api-key-file。"""
     slot_id = slot["id"]
     cfg_path = slot["config"]
     old = load_json(cfg_path, {}) or {}
@@ -4073,7 +4101,7 @@ def resume_loop():
 # 所以每隔一段時間真的請它生 1 個 token。只有「明確回錯誤」才算數；逾時、連不上、忙線、還在載入
 # 都當「這次量不到」不改判定（單請求的引擎正在服務長請求時，探測會排隊排到逾時，不能因此判壞）。
 GEN_EVERY, GEN_FAILS, GEN_TIMEOUT = 300, 2, 60   # 5 分鐘探一次，連續 2 次明確失敗才標「生不出字」
-GEN_KINDS = ("llama", "strata")
+GEN_KINDS = ("llama", "strata", "basalt")
 _GEN = {}                                         # 欄位 id → {"ok", "at", "error", "fails"}
 _GEN_LOCK = threading.Lock()
 _GEN_BUSY = set()                                 # 探測還沒回來的欄位
@@ -5081,6 +5109,8 @@ def set_run_prefs(body):
         strata = sl if sl.get("kind") == "strata" else (sl.get("engines") or {}).get("strata") or {}
         if strata_managed_unit(strata.get("unit"), sl["id"]) and strata.get("config"):
             ensure_strata_unit(sl["id"], strata["config"])
+        if sl.get("kind") == "basalt" and sl.get("config"):
+            ensure_basalt_unit(sl["id"], sl["config"])
     return 200, {"ok": True, "auto_restart": body["auto_restart"]}
 
 
@@ -5175,7 +5205,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         return 400, {"error": perr}
     if not SAFE_ID_RX.fullmatch(slot_id):
         return 400, {"error": "欄位 id 只能用英數、底線與連字號，才能替它建 llama.cpp 服務"}
-    if slot.get("kind") not in (None, "strata", "llama") or (slot.get("unit") and not slot.get("kind")):
+    if slot.get("kind") not in (None, *GEN_KINDS) or (slot.get("unit") and not slot.get("kind")):
         return 400, {"error": "這個欄位跑的不是語言模型引擎，不能換成 GGUF"}
     _, models, _ = scan_gguf(reg)
     m = next((x for x in models if x["id"] == model_id), None)
@@ -5230,7 +5260,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     if slot.get("kind") == "strata" and slot.get("config"):
         sraw = load_json(slot["config"], {}) or {}
         carry_key, carry_max = _first_key(sraw.get("api_key")), sraw.get("max_tokens")
-    elif slot.get("kind") == "llama" and slot.get("config"):
+    elif slot.get("kind") in ("llama", "basalt") and slot.get("config"):
         lraw = load_json(slot["config"], {}) or {}
         carry_key, carry_max = llama_key(lraw), lraw.get("max_tokens")
     want_ctx = int(ctx or old_cfg.get("max_context") or 32768)
@@ -5239,9 +5269,9 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     want_ctx = max(2048, want_ctx)
     par = int(parallel or old_cfg.get("parallel") or 1)      # parallel：群組設定指定的並行數
     # 思考模式與區網存取：這次有帶就用帶的，沒帶就沿用欄位原本的（換引擎也一樣）；全新的欄位預設 auto、區網開
-    prev_raw = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in ("llama", "strata") else {}
+    prev_raw = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in GEN_KINDS else {}
     if thinking is None:
-        thinking = (prev_raw.get("reasoning") if slot.get("kind") == "llama" else None) or ("off" if DESKTOP_AGENT else "auto")
+        thinking = (prev_raw.get("reasoning") if slot.get("kind") in ("llama", "basalt") else None) or ("off" if DESKTOP_AGENT else "auto")
     # 桌面版：只有使用者自己打開過區網存取（lan_chosen）才沿用；舊版留下的 0.0.0.0 不算，預設只給這台自己用
     lan_chosen = lan is not None or bool(prev_raw.get("lan_chosen"))
     if lan is not None:
@@ -5299,7 +5329,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
                 sl.update(fields)
         save_json(REGISTRY, r)
 
-    fields = {k: v for k, v in old.items() if k != "gpu_ids"}
+    fields = {k: v for k, v in old.items() if k != "gpu_ids" and not (k == "log" and slot.get("kind") == "basalt")}
     if gpu_ids:
         fields["gpu_ids"] = gpu_ids
     put({**fields, "kind": "llama", "unit": unit, "config": cfg_path, "engines": engines,
@@ -5504,12 +5534,12 @@ def _usage_reclaim(old_slot, hw=None):
 
 
 def back_to_strata(slot_id, pack, native, force=False):
-    """欄位現在跑 llama.cpp，要換回 Strata 家族的某顆：先切回 Strata 的服務，再走原本的 Strata 換模型流程；
-    任何一步失敗就整組換回 llama.cpp。"""
+    """欄位現在跑 llama.cpp 或 Basalt，要換回 Strata 家族的某顆：先切回 Strata 的服務，再走原本的 Strata 換模型流程；
+    任何一步失敗就整組換回原本的引擎。"""
     reg = registry()
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
     eng = (slot or {}).get("engines", {}).get("strata")
-    if not slot or slot.get("kind") != "llama" or not eng:
+    if not slot or slot.get("kind") not in ("llama", "basalt") or not eng:
         return 400, {"error": "這個欄位沒有記錄原本的 Strata 服務，無法切回"}
     old = json.loads(json.dumps(slot))
     lunit = slot["unit"]
@@ -5548,7 +5578,6 @@ def back_to_strata(slot_id, pack, native, force=False):
     code, out = set_model(slot_id, pack, native, force=force, extra_free=(lv, lr))
     if code == 200:
         return code, {**out, "engine": "strata", "switched_engine": True}
-    # 換回 llama.cpp
     sysctl(eng["unit"], "stop")
     sysctl(eng["unit"], "disable", timeout=30)
     save_json(eng["config"], sold)
@@ -5559,7 +5588,7 @@ def back_to_strata(slot_id, pack, native, force=False):
     sysctl(lunit, "restart")
     back_ok, _ = wait_healthy(old, seconds=900)
     out = dict(out)
-    out["error"] = (out.get("error") or "切回 Strata 失敗") + "；已換回原本的 llama.cpp 模型" + ("" if back_ok else "，但它還沒起來，請查記錄")
+    out["error"] = (out.get("error") or "切回 Strata 失敗") + "；已換回原本的模型" + ("" if back_ok else "，但它還沒起來，請查記錄")
     out["reverted"] = True
     out["restored_ok"] = back_ok
     return code, out
@@ -5610,11 +5639,12 @@ def library():
                            "quant": pretty_model(m["native"])[1], "folder": m["name"], "size_gib": m["size_gib"],
                            "ready": m["ready"], "in_use": in_use.get(os.path.abspath(m["native"])),
                            "cn_origin": True, "arch": "qwen3.8-flash-next"})
+    basalt = basalt_library(reg, loads)
     os.makedirs(root, exist_ok=True)
     free_gib, total_gib = disk_free(root)
     return {"root": root, "free_gib": free_gib, "hdd": store_hdd(root),
             "total_gib": total_gib,
-            "gguf": ggufs, "strata": strata, "problems": problems,
+            "gguf": ggufs, "strata": strata, "basalt": basalt, "problems": problems,
             "model_dirs": [{"path": d, "exists": os.path.isdir(d),
                             "count": sum(1 for m in ggufs if m.get("external") == d)} for d in model_dirs(reg)],
             "dir_suggestions": model_dir_suggestions(reg),
@@ -6009,7 +6039,7 @@ def relay_target(slot_id, sub, method):
     slot = _slot(slot_id)
     if not slot or not slot.get("unit"):
         return None, None, (404, "沒有這個欄位")
-    allowed = dict(RELAY_PATHS, **(RELAY_STRATA if slot.get("kind") == "strata" else {}))
+    allowed = dict(RELAY_PATHS, **(RELAY_STRATA if slot.get("kind") in ("strata", "basalt") else {}))
     hit = allowed.get(sub)
     if not hit or hit[0] != method:
         return None, None, (404, "這個欄位沒有這條 API")
@@ -7477,7 +7507,8 @@ def _fetch_from(url, asset, path, base_pct, span, note):
     hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={have}-"} if have else {})}
     # GitHub 加速字首（例 https://ghfast.top/）只用在下載安裝包；sha256 來自固定版本清單或 GitHub API，
     # 所以就算加速站被動手腳，下載下來的檔對不上就不會裝
-    req = urllib.request.Request((registry()["machine"].get("github_proxy") or "") + url, headers=hdr)
+    proxy = registry()["machine"].get("github_proxy") if urllib.parse.urlparse(url).hostname == "github.com" else ""
+    req = urllib.request.Request((proxy or "") + url, headers=hdr)
     with urllib.request.urlopen(req, timeout=60) as resp:
         if have and resp.status != 206:   # 對方不支援續傳：從頭來
             h, done = hashlib.sha256(), 0
@@ -7778,7 +7809,7 @@ PAGEFILE_RX = re.compile(r"Windows commit limit|ExpertCache.*cudaMalloc|cudaMall
 
 
 def engine_name(kind):
-    return "Strata" if kind == "strata" else ENGINES[kind]["name"]
+    return {"strata": "Strata", "basalt": "Basalt"}.get(kind) or ENGINES[kind]["name"]
 
 
 def mask_keys(text):
@@ -8015,7 +8046,7 @@ def _strata_options(body, reg):
             return None, f"沒有這個欄位：{target}"
         if slot.get("kind") == "strata" and not slot.get("strata_managed"):
             return None, "這個欄位跑的是另外手動裝的 Strata，xConsole 不改它；請選「新增欄位」"
-        if slot.get("kind") not in (None, "llama", "strata"):
+        if slot.get("kind") not in (None, *GEN_KINDS):
             return None, "這個欄位是登記進來的服務，不能換成 Strata"
     return {"family": fam, "model": model, "context": ctx, "vision": vision, "target": target}, None
 
@@ -8246,8 +8277,8 @@ def strata_managed_cfg(base, slot, sid, context, reg):
     不依賴 setup 保留（重跑 setup 會把它們洗回預設）。"""
     cfg = json.loads(json.dumps(base))
     old = slot_config(slot) or {}
-    prev = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in ("llama", "strata") else {}
-    if slot.get("kind") == "llama":
+    prev = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in GEN_KINDS else {}
+    if slot.get("kind") in ("llama", "basalt"):
         key = llama_key(prev)
     elif slot.get("kind") == "strata":
         key = _first_key(prev.get("api_key"))
@@ -8333,10 +8364,10 @@ def strata_attach(st, run_config):
         else:
             put(old)
 
-    if old.get("kind") == "llama":
+    if old.get("kind") in ("llama", "basalt"):
         put({**old, **strata_fields, "engines": {**(old.get("engines") or {}), "strata": {"unit": unit, "config": cfg_path}}})
         code, out = back_to_strata(sid, pack, native)
-        if code != 200:                      # back_to_strata 已經換回 llama.cpp；只要把這次加的欄位資訊拿掉
+        if code != 200:                      # back_to_strata 已經換回原本的引擎；只要把這次加的欄位資訊拿掉
             put(old)
             return code, out
     else:
@@ -8349,7 +8380,756 @@ def strata_attach(st, run_config):
                 undo()
             return code, out
     return 200, {"slot": sid, "model": out.get("model"), "api_model_name": out.get("api_model_name"), "port": mc["port"],
-                 "auto_key": bool(mc.get("api_key")) and old.get("kind") not in ("llama", "strata")}
+                 "auto_key": bool(mc.get("api_key")) and old.get("kind") not in GEN_KINDS}
+
+
+# ---------------------------------------------------------------- Basalt：安裝、下載模型、啟動與換模型
+# 只跑自己的 .basalt 檔，只支援 NVIDIA Blackwell 世代（RTX 50 系列、DGX Spark、RTX Spark 筆電）；RTX 40 系列走社群移植版。
+# 版本釘在程式裡而不放 engines.json：舊版代理看到不認得的引擎會整份清單不用，連 llama.cpp 都拿不到新版。
+# 欄位的設定檔跟 llama.cpp 欄位用同一組鍵（埠、名稱、金鑰檔），啟動時才轉成 Basalt 自己的格式，
+# API 串接、金鑰與區網設定因此走同一條路。
+BASALT_FILE = os.path.join(STATE_DIR, "basalt-install.json")
+BASALT_BUILDS = {
+    "basalt": {"tag": "v0.12.0", "name": "Basalt", "base": "https://github.com/jesdga95/basalt/releases/download/v0.12.0/", "assets": {
+        "linux-x86_64": ("basalt-v0.12.0-linux-x64.tar.gz", 88526560, "c8366c300cf896b3bf5221b9a15a52dae27735c1429af51ae7b4712e5f948244"),
+        "linux-aarch64": ("basalt-v0.12.0-linux-arm64.tar.gz", 85413390, "90a45fb1c242c5e9cdc1ffe568cdab10bcc05a08d92501acb020b53fe53410e4"),
+        "windows-x86_64": ("basalt-v0.12.0-windows-x64.zip", 83197970, "80cb6ca543be672c2c8e9bbd63cfaf6680dfaf6cd9686bf8a2d43c2adaf626a8"),
+        "windows-aarch64": ("basalt-v0.12.0-windows-arm64.zip", 80598407, "da57167f61ac09960415403832fba00fb7cae7e7e32e098903de5ccac2eb9bca")}},
+    "ada": {"tag": "v0.8.2", "name": "Basalt（RTX 40社群版）", "assets": {
+        "linux-x86_64": ("basalt-ada-v0.8.2-linux-x64.tar.gz", 113433384, "b384e3321d12928291a1624cfab455cbca445939b47fda12d0faf23b7300a593")},
+        "base": "https://github.com/ilfarpro/basalt-ada/releases/download/untagged-e64b14709b19a8bed6d1/"},
+}
+BASALT_CUBLAS_BASE = "https://developer.download.nvidia.com/compute/cuda/redist/libcublas/"
+BASALT_CUBLAS = {
+    "linux-x86_64": ("linux-x86_64/libcublas-linux-x86_64-13.11.0.59-archive.tar.xz", 803143824,
+                     "ac479efa183ae2e7913b4fe13299ad5c093613b525f88e55433d9c7ffda04ed1"),
+    "linux-aarch64": ("linux-sbsa/libcublas-linux-sbsa-13.11.0.59-archive.tar.xz", 1025022508,
+                      "098ae392605094a4eefef012fe39b1dabdb8df9e92639e1d997c946d6f1b3d20"),
+    "windows-x86_64": ("windows-x86_64/libcublas-windows-x86_64-13.11.0.59-archive.zip", 382834265,
+                       "4519f1f5e6db7659b2b586cdfbdffa27a1f67366b47f62adbf31a41b8c088ee8"),
+    "windows-aarch64": ("windows-arm64/libcublas-windows-arm64-13.11.0.59-archive.zip", 221069119,
+                        "a5ecda39bcd7b39cf376cf4c7fce69582c5fc0196c2edd9be3c2243d8cd42f45"),
+}
+BASALT_CUBLAS_RX = re.compile(r"(?:.*/)?(libcublas(?:Lt)?\.so\.13)\.[\d.]+|(?:.*/)?(cublas(?:Lt)?64_13\.dll)")
+BASALT_UV_WIN_ARM = ("uv-aarch64-pc-windows-msvc.zip", 15906291, "c01879cbb34ff21add63abe9a3ff44ce164eebf630b559b9a0fc3776604a86b9")
+BASALT_INSTALL_GIB = 6.0           # 程式、cuBLAS（解壓前後都要放）、Python 環境
+BASALT_OVER_GIB, BASALT_VISION_GIB = 1.5, 2.0      # 權重與 KV 以外的固定用量、開看圖時多占的量
+BASALT_KV_RX = re.compile(r"fp16|fp8|int8|nvfp4")
+_K = 1024
+# 家族 → 名稱、KV 可選精度與每個 token 占的位元組（第一個是建議值）、最長上下文、看圖、放不下的專家能不能改放系統記憶體、
+# 不必載進記憶體的表（留在硬碟，GB）
+BASALT_FAMILIES = {
+    "gemma4-31b": ("Gemma 4 31B", {"fp8": 27 * _K, "fp16": 54 * _K}, 262144, True, False, 0),
+    "gemma4-26b": ("Gemma 4 26B A4B", {"fp8": 8 * _K, "fp16": 16 * _K}, 262144, True, True, 0),
+    "gemma4-12b": ("Gemma 4 12B", {"fp8": 8 * _K, "fp16": 16 * _K}, 262144, False, False, 0),
+    "glimmer": ("Muse Glimmer 1.5 30B", {"int8": 7066, "fp8": 6656, "fp16": 13 * _K, "nvfp4": 3789}, 1048576, True, False, 0),
+    "inkling2": ("Inkling 2 Mini", {"fp8": 16 * _K, "nvfp4": 10 * _K, "int8": 18 * _K, "fp16": 32 * _K}, 1048576, True, True, 0),
+    "mistral5": ("Mistral 5 Nano", {"fp8": 528 * 8, "int8": 530 * 8, "fp16": 1056 * 8}, 1048576, True, True, 0),
+    "qwen4-35b": ("Qwen4 35B A3B", {"int8": 2 * _K, "nvfp4": _K, "fp16": 4 * _K}, 1048576, True, True, 10.7),
+    "qwen36-35b": ("Qwen3.6 35B A3B", {"int8": 10548, "nvfp4": 5632, "fp16": 20 * _K}, 262144, True, False, 0),
+    "qwen38-27b": ("Qwen3.8 27B", {"int8": 33 * _K, "nvfp4": 18 * _K, "fp16": 64 * _K}, 262144, True, False, 0),
+    "qwen38-fn": ("Qwen3.8 Flash Next", {"int8": 1056, "nvfp4": 528, "fp16": 2048}, 262144, True, True, 0),
+    "deepseek41": ("DeepSeek V4.1 Flash", {"fp8": 920, "fp16": 3200}, 1048576, True, True, 150.2),
+    "hy41": ("Hy4.1 flash", {"fp16": 14950, "fp8": 8806}, 1048576, True, True, 0),
+    "hy4": ("Hy4 flash", {"fp8": 8806, "fp16": 14950}, 1048576, True, True, 0),
+    "ernie55": ("ERNIE 5.5 Flash", {"fp8": 4608, "fp16": 8909}, 1048576, False, True, 0),
+}
+_BJ = "jesdga/"
+# (家族, 來源 repo, 檔名, 位元組數, 這一檔的說明)；照非中國來源在前、由小到大排
+BASALT_MODELS = [
+    ("gemma4-12b", _BJ + "Gemma-4-Basalt", "Gemma-4-12B-it-F8.basalt", 14386134288, "16 GB顯示卡就能跑"),
+    ("gemma4-26b", _BJ + "Gemma-4-Basalt", "Gemma-4-26B-A4B-it-NVFP4-F8.basalt", 18425226881, "回答快、能看圖，24 GB顯示卡很合適"),
+    ("glimmer", _BJ + "Muse-Glimmer-1.5-Basalt", "Muse-Glimmer-1.5-30B-NVFP4.basalt", 19307681408, "長文件與看圖，24 GB顯示卡"),
+    ("inkling2", _BJ + "Inkling-2-Mini-Basalt", "Inkling-2-Mini-NVFP4-MX8.basalt", 19606374189, "推理型，24 GB顯示卡"),
+    ("gemma4-31b", _BJ + "Gemma-4-Basalt", "Gemma-4-31B-it-NVFP4-F8.basalt", 26128119876, "品質最好的Gemma 4，要32 GB顯示卡"),
+    ("mistral5", _BJ + "Mistral-5-Nano-Basalt", "Mistral-5-Nano-Preview-MXFP4.basalt", 59214119810, "放不下的專家改放系統記憶體，建議64 GB以上"),
+    ("qwen38-27b", _BJ + "Qwen3.8-27B-Basalt", "Qwen3.8-27B-QUASAR-NVFP4.basalt", 21149505930, "24 GB以上顯示卡"),
+    ("qwen36-35b", _BJ + "Qwen3.6-35B-A3B-Basalt", "Qwen3.6-35B-A3B-NVFP4.basalt", 22642604981, "24 GB以上顯示卡"),
+    ("qwen4-35b", _BJ + "Qwen4-35B-A3B-Basalt", "Qwen4-35B-A3B-NVFP4.basalt", 34384266513, "程式與工具呼叫強，16 GB顯示卡起"),
+    ("qwen4-35b", _BJ + "Qwen4-35B-A3B-Basalt", "Qwen4-35B-A3B-MXFP8.basalt", 61871688510, "8位元，品質較好"),
+    *(("qwen38-fn", _BJ + "Qwen3.8-Flash-Next-Basalt", f"Qwen3.8-FN-{q}.basalt", n, d) for q, n, d in (
+        ("UD-IQ1_S", 70405386113, "最省記憶體"), ("UD-IQ1_M", 72032776054, "省記憶體"), ("UD-IQ2_XS", 79859347594, "2位元"),
+        ("UD-IQ3_XXS", 87602085467, "3位元"), ("UD-IQ4_XS", 97645345884, "約4位元"), ("UD-Q4_K_XL", 115307561176, "4位元"),
+        ("NVFP4-DQ6_K", 131681979197, "4位元加6位元"), ("NVFP4-DQ8", 132367747589, "4位元加8位元"),
+        ("UD-Q5_K_XL", 162260697835, "5位元"), ("UD-Q6_K_XL", 173138625260, "6位元"), ("Q8_0", 192197543485, "8位元，品質最好"))),
+    ("hy4", _BJ + "Hy4-flash-Basalt", "Hy4-flash-NVFP4.basalt", 158746168309, "大型模型，系統記憶體要128 GB以上"),
+    ("hy41", _BJ + "Hy4.1-flash-Basalt", "Hy4.1-flash-NVFP4.basalt", 158758767345, "大型模型，系統記憶體要128 GB以上"),
+    ("ernie55", "florian862-art/ERNIE-5.5-Flash-Preview-Basalt", "ERNIE-5.5-Flash-Preview-MXFP4.basalt", 166719235602, "大型模型，建議192 GB系統記憶體"),
+    ("deepseek41", _BJ + "DeepSeek-V4.1-Flash-1214-Basalt", "DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt", 259957052610, "大型模型，硬碟要留260 GB"),
+    ("deepseek41", _BJ + "DeepSeek-V4.1-Flash-1017-Basalt", "DeepSeek-V4.1-Flash-1017-UD-IQ1_M.basalt", 259973824987, "1017版"),
+    ("deepseek41", _BJ + "DeepSeek-V4.1-Flash-1017-Basalt", "DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt", 285468901981, "1017版，2位元"),
+    ("deepseek41", _BJ + "DeepSeek-V4.1-Flash-1017-Basalt", "DeepSeek-V4.1-Flash-1017-NVFP4.basalt", 428417220228, "1017版，4位元"),
+    *(("deepseek41", "florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt", f"DeepSeek-V4.1-Flash-1214-STQ-{q}.basalt", n, d) for q, n, d in (
+        ("2.250bpw", 334067602651, "RTX 40社群版可用"), ("2.750bpw", 368041465051, "RTX 40社群版可用，品質較好"))),
+]
+# RTX 40 社群版只驗證過這幾顆
+BASALT_ADA_FILES = {"Qwen3.8-FN-UD-Q4_K_XL.basalt", "Qwen3.8-FN-UD-Q5_K_XL.basalt", "Qwen3.8-FN-UD-Q6_K_XL.basalt",
+                    "DeepSeek-V4.1-Flash-1214-STQ-2.250bpw.basalt", "DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt"}
+BASALT_DRIVER_MIN = (580, 95, 5)
+BASALT_ALT = "一般的GGUF模型照樣可以用llama.cpp在這台跑"
+
+
+def basalt_root(reg=None):
+    """Basalt 的程式與模型放在存放區旁邊（~/models/gguf → ~/models/basalt），換存放區就跟著換磁碟。"""
+    return os.path.join(os.path.dirname(gguf_root(reg or registry())), "basalt")
+
+
+def nvidia_compute():
+    """每張 NVIDIA 卡的世代（compute capability）與驅動版本：[{"id","name","cap","driver","vram_gib"}]。"""
+    rc, out, _ = sh(["nvidia-smi", "--query-gpu=index,name,compute_cap,driver_version,memory.total", "--format=csv,noheader,nounits"], timeout=15)
+    cards = []
+    for line in (out or "").splitlines() if rc == 0 else []:
+        f = [x.strip() for x in line.split(",")]
+        if len(f) < 5 or not re.fullmatch(r"\d+\.\d+", f[2]):
+            continue
+        drv = tuple(int(x) for x in re.findall(r"\d+", f[3])[:3])
+        cards.append({"id": f[0], "name": f[1], "cap": tuple(int(x) for x in f[2].split(".")), "driver": drv, "driver_text": f[3],
+                      "vram_gib": round(float(f[4]) / 1024, 1) if re.fullmatch(r"[\d.]+", f[4]) else 0.0})
+    return cards
+
+
+def glibc_version():
+    try:
+        m = re.fullmatch(r"glibc (\d+)\.(\d+).*", os.confstr("CS_GNU_LIBC_VERSION") or "")
+    except (AttributeError, OSError, ValueError):       # Windows、macOS 沒有這一項
+        m = None
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def basalt_support(cards=None, plat=None, libc=...):
+    """這台能不能用 Basalt。回 {"ok","variant","gpus","reason","alternative","experimental"}；不能用時 reason 是給人看的一句話。"""
+    plat = plat or _lip_plat() or ""
+    cards = nvidia_compute() if cards is None else cards
+    no = {"ok": False, "variant": None, "gpus": [], "experimental": False, "alternative": BASALT_ALT}
+    if not cards:
+        return {**no, "reason": "Basalt只支援NVIDIA顯示卡（RTX 50系列、DGX Spark、RTX Spark筆電，RTX 40系列有社群版），這台沒有偵測到"}
+    arm = plat.endswith("aarch64")
+    main = [c for c in cards if c["cap"] == ((12, 1) if arm else (12, 0))]
+    ada = [c for c in cards if c["cap"] == (8, 9)]
+    variant, use = ("basalt", main) if main else ("ada", ada) if ada else (None, [])
+    if not variant:
+        return {**no, "reason": f"{cards[0]['name']}不在支援範圍：Basalt要RTX 50系列、DGX Spark或RTX Spark筆電，RTX 40系列有社群版"}
+    if plat not in BASALT_BUILDS[variant]["assets"]:
+        return {**no, "reason": "RTX 40系列的社群版目前只有Linux能直接安裝，Windows版的作者還沒有提供安裝檔" if variant == "ada"
+                else f"Basalt沒有提供這個系統的版本（{plat or OS}）"}
+    drv, text = use[0]["driver"], use[0]["driver_text"]
+    need = (616,) if plat == "windows-aarch64" else BASALT_DRIVER_MIN if OS == "linux" or plat.startswith("linux") else (580,)
+    if drv < need:
+        return {**no, "reason": f"NVIDIA驅動是{text}，太舊了；請更新到{'.'.join(str(x) for x in need)}以上再回來安裝",
+                "alternative": "更新驅動之前，" + BASALT_ALT}
+    if plat.startswith("linux") and drv[0] == 615 and drv < (615, 71, 9):
+        return {**no, "reason": f"NVIDIA驅動{text}有已知問題，Basalt會卡住不動；請更新到615.71.09以上", "alternative": "更新驅動之前，" + BASALT_ALT}
+    libc = glibc_version() if libc is ... else libc
+    if plat.startswith("linux") and libc and libc < (2, 38):
+        return {**no, "reason": f"這台的系統函式庫（glibc {libc[0]}.{libc[1]}）太舊，要2.38以上，也就是Ubuntu 24.04或更新的版本"}
+    return {"ok": True, "variant": variant, "gpus": [{"id": c["id"], "name": c["name"], "vram_gib": c["vram_gib"]} for c in use],
+            "reason": "", "alternative": "", "experimental": variant == "ada"}
+
+
+def basalt_installed(reg=None):
+    """裝好的那一份：{"dir","variant","tag"}，沒有就 None。同時有好幾版時取最後裝的。"""
+    base = os.path.join(basalt_root(reg), "engine")
+    found = []
+    for d in (os.listdir(base) if os.path.isdir(base) else []):
+        ok = os.path.join(base, d, ".xc-ok")
+        meta = load_json(ok, None)
+        if meta:
+            found.append((os.path.getmtime(ok), {"dir": os.path.join(base, d), "variant": meta.get("variant"), "tag": meta.get("tag")}))
+    return max(found, key=lambda x: x[0])[1] if found else None
+
+
+def basalt_cmd(folder):
+    return [os.path.join(folder, "bin", "basalt" + EXE)]
+
+
+def basalt_env(folder):
+    """cuBLAS 放在程式旁邊：Linux 靠 LD_LIBRARY_PATH；Windows 找 DLL 會先看執行檔所在資料夾，不必設。"""
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
+    env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    if OS == "linux":
+        env["LD_LIBRARY_PATH"] = os.path.join(folder, "cublas") + (os.pathsep + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
+    return env
+
+
+def basalt_info(name, path=None, size=None):
+    """一個 .basalt 檔的資料。表裡有的照表；使用者自己放進來的用保守的預設值。"""
+    row = next((r for r in BASALT_MODELS if r[2] == name), None)
+    fam = row[0] if row else ""
+    title, kvs, top, vision, ram_ok, on_disk = BASALT_FAMILIES.get(fam, (name[:-len(".basalt")], {"fp16": 32 * _K}, 131072, False, False, 0))
+    size = size if size is not None else row[3]
+    quant = re.search(r"(UD-I?Q\w+|NVFP4[\w-]*|MXFP\w+|STQ-[\d.]+bpw|Q8_0|F8)\.basalt$", name)
+    words = f"{title} {name}".lower()
+    return {"engine": "basalt", "id": name, "file": name, "path": path, "family": fam or None, "name": title,
+            "quant": quant.group(1) if quant else None, "repo": row[1] if row else None, "size_gib": round(size / GIB, 1),
+            "load_gib": round(max(1.0, (size - on_disk * 1e9) / GIB), 1), "about": row[4] if row else "自己放進來的檔案",
+            "ctx_train": top, "kv_options": list(kvs), "kv_bpt": kvs, "vision": vision, "experts_in_ram": ram_ok,
+            "ada": name in BASALT_ADA_FILES, "cn_origin": any(c in words for c in (*CN_ORIGIN, "hy4"))}
+
+
+def basalt_models(reg=None):
+    """已下載的 .basalt 檔。"""
+    d = os.path.join(basalt_root(reg), "models")
+    names = sorted(f for f in (os.listdir(d) if os.path.isdir(d) else []) if f.endswith(".basalt"))
+    return [basalt_info(f, os.path.join(d, f), os.path.getsize(os.path.join(d, f))) for f in names]
+
+
+def basalt_kv(m, want=None):
+    return want if want in m["kv_bpt"] else m["kv_options"][0]
+
+
+def basalt_layout(m, kv, ctx, par, vision, cap, unified):
+    """放不放得下、各占多少（GiB，KV 另計）。cap：這張卡能給模型用的量。
+    回 {"ok","vram","ram","spill","max_ctx"}；放不下時 max_ctx 是縮短上下文能到多少（0＝怎麼縮都放不下）。"""
+    bpt = m["kv_bpt"][kv] * par
+    over = BASALT_OVER_GIB + (BASALT_VISION_GIB if vision else 0)
+    need, kvg = m["load_gib"] + over, bpt * ctx / GIB
+    room = cap - need
+    top = min(m["ctx_train"], int(max(0, room) * GIB / bpt) // 1024 * 1024)
+    if unified or kvg <= room:
+        return {"ok": True, "vram": round(need, 1), "ram": 2.0, "spill": 0.0, "max_ctx": top}
+    if m["experts_in_ram"] and cap - over - kvg >= 4:
+        spill = need + kvg - cap
+        return {"ok": True, "vram": round(cap - kvg, 1), "ram": round(spill + 4, 1), "spill": round(spill, 1), "max_ctx": m["ctx_train"]}
+    return {"ok": False, "vram": round(need, 1), "ram": 2.0, "spill": 0.0, "max_ctx": top if top >= 4096 else 0}
+
+
+def basalt_plans(m, sup, mm, fl):
+    """執行頁的試算：每種 KV 精度、每種上下文放不放得下（照整張卡的容量，不是現在剩多少）。"""
+    unified = mm != "discrete"
+    cap = ram_pool()["total_gib"] - fl["ram"] if unified else max((g["vram_gib"] for g in sup["gpus"]), default=0) - fl["vram"]
+    steps = [c for c in (*RUN_CTX, 262144, 524288, 1048576) if c <= m["ctx_train"]]
+    out = {}
+    for kv in m["kv_options"]:
+        rows = []
+        for c in steps:
+            lay = basalt_layout(m, kv, c, 1, False, cap, unified)
+            kvg = m["kv_bpt"][kv] * c / GIB
+            ok = lay["ok"] and (not unified or lay["vram"] + kvg <= cap)
+            rows.append({"ctx": c, "ok": ok, "vram_gib": round(lay["vram"] + kvg, 1), "ram_gib": lay["ram"], "spill_gib": lay["spill"]})
+        out[kv] = rows
+    return out
+
+
+def _basalt_cublas(archive, dest):
+    """從 cuBLAS 的壓縮檔只取執行要用的兩個函式庫（整包解開要好幾 GB）。"""
+    import tarfile
+    import zipfile
+    os.makedirs(dest, mode=0o700, exist_ok=True)
+    got = set()
+
+    def put(name, src):
+        with open(os.path.join(dest, name), "wb") as fh:
+            shutil.copyfileobj(src, fh)
+        got.add(name)
+    if archive.endswith(".zip"):
+        with zipfile.ZipFile(archive) as z:
+            for n in z.namelist():
+                m = BASALT_CUBLAS_RX.fullmatch(n)
+                if m and m.group(2):
+                    with z.open(n) as src:
+                        put(m.group(2), src)
+    else:
+        with tarfile.open(archive) as t:
+            for mem in t:
+                m = BASALT_CUBLAS_RX.fullmatch(mem.name) if mem.isfile() else None
+                if m and m.group(1):
+                    put(m.group(1), t.extractfile(mem))
+    if len(got) != 2:
+        raise RuntimeError("cuBLAS的壓縮檔裡找不到需要的兩個函式庫，來源的檔案結構可能改了")
+
+
+def _basalt_step(st, argv, env, note, cwd=None):
+    """跑一個安裝步驟；取消時把整棵行程樹停掉。回 (結束碼, 輸出)。"""
+    kw = {"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True}
+    with tempfile.TemporaryFile() as out:
+        p = subprocess.Popen([str(a) for a in argv], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env, cwd=cwd, **kw)
+        with _BUILD_LOCK:
+            _BUILD["proc"] = p
+        rc = p.wait()
+        out.seek(0)
+        text = out.read().decode("utf-8", "replace")
+    for ln in text.splitlines()[-40:]:
+        note(ln)
+    if _BUILD["cancel"]:
+        raise RuntimeError("已取消；再按「安裝」會從斷掉的地方接著下載")
+    return rc, text
+
+
+def _basalt_uv(root, note):
+    uv = os.path.join(root, "tools", "uv" + EXE)
+    if os.path.isfile(uv):
+        return uv
+    name, size, sha = LIP_UV.get(_lip_plat()) or BASALT_UV_WIN_ARM
+    arc, tmp = os.path.join(root, "download", name), os.path.join(root, "tools", ".uv")
+    fetch_asset({"name": name, "size": size, "digest": "sha256:" + sha, "browser_download_url": LIP_UV_BASE + name}, arc, 0, 1, note)
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    _safe_extract(arc, tmp)
+    os.replace(os.path.join(_unwrap(tmp), "uv" + EXE), uv)
+    os.chmod(uv, 0o700)
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.remove(arc)
+    return uv
+
+
+def basalt_doctor(folder, env, note=lambda _t: None, st=None):
+    """問 Basalt 自己：驅動、顯示卡、cuBLAS、Python 環境齊不齊。回 (可以用嗎, 沒過的項目的說明)。"""
+    rc, text = _basalt_step(st or {}, [*basalt_cmd(folder), "doctor", "--json"], env, note, cwd=folder)
+    try:
+        d = json.loads(text[text.index("{"):text.rindex("}") + 1])
+    except ValueError:
+        return False, win_exit_hint(rc) or (text.strip().splitlines() or [f"結束碼 {rc}"])[-1][:200]
+    bad = [str(c.get("message") or c.get("id")) for c in d.get("checks") or [] if c.get("status") == "fail"]
+    return bool(d.get("ok")) and not bad, "；".join(bad)[:400]
+
+
+def start_basalt_install():
+    if os.environ.get("XCONSOLE_BASALT_SRC"):                     # 測試：用本機的假程式，不下載
+        sup = {"ok": True, "variant": "basalt"}
+    else:
+        sup = basalt_support()
+    if not sup["ok"]:
+        return 400, {"error": sup["reason"], "alternative": sup["alternative"]}
+    root, build = basalt_root(), BASALT_BUILDS[sup["variant"]]
+    try:
+        os.makedirs(root, exist_ok=True)
+    except OSError as ex:
+        return 400, {"error": f"建立不了資料夾{root}：{explain_oserror(ex)}"}
+    free_gib, _ = disk_free(root)
+    if free_gib is not None and free_gib < BASALT_INSTALL_GIB:
+        return 400, {"error": f"{root}所在的磁碟只剩{free_gib:.0f} GiB，安裝Basalt要先有{BASALT_INSTALL_GIB:.0f} GiB；請清出空間，或把存放區換到別的磁碟"}
+    with _BUILD_LOCK:
+        if _BUILD.get("thread_alive"):
+            k = _BUILD.get("kind")
+            return 409, {"error": "Basalt已經在安裝了" if k == "basalt" else f"這台正在安裝{engine_name(k)}，等它裝完再裝"}
+        os.makedirs(ENGINE_DIR, mode=0o700, exist_ok=True)
+        log = engine_file("build", "-basalt-install.log")
+        open(log, "w").close()
+        st = {"state": "running", "phase": "準備", "variant": sup["variant"], "tag": build["tag"], "root": root, "log": log, "started": time.time()}
+        save_json(BASALT_FILE, st)
+        _BUILD.update(cancel=False, thread_alive=True, kind="basalt", proc=None)
+    threading.Thread(target=_basalt_run, args=(st,), daemon=True).start()
+    return 200, {"ok": True, "tag": build["tag"], "variant": sup["variant"]}
+
+
+def cancel_basalt_install():
+    with _BUILD_LOCK:
+        if not (_BUILD.get("thread_alive") and _BUILD.get("kind") == "basalt"):
+            return 409, {"error": "目前沒有在安裝Basalt"}
+        _BUILD["cancel"] = True
+        p = _BUILD.get("proc")
+    if p and p.poll() is None:
+        kill_tree(p.pid)
+    return 200, {"ok": True}
+
+
+def _basalt_run(st):
+    def note(text):
+        with open(st["log"], "a", encoding="utf-8") as fh:
+            fh.write(mask_keys(str(text)) + "\n")
+
+    def phase(text):
+        if _BUILD["cancel"]:
+            raise RuntimeError("已取消；再按「安裝」會從斷掉的地方接著下載")
+        st["phase"] = text
+        save_json(BASALT_FILE, st)
+        note(text)
+    root, build, plat = st["root"], BASALT_BUILDS[st["variant"]], _lip_plat()
+    dest = os.path.join(root, "engine", f"{st['variant']}-{st['tag'].lstrip('v')}")
+    part, dl, src = dest + ".part", os.path.join(root, "download"), os.environ.get("XCONSOLE_BASALT_SRC")
+    try:
+        for d in (dl, os.path.join(root, "tools"), os.path.join(root, "models"), os.path.dirname(dest)):
+            os.makedirs(d, exist_ok=True)
+        shutil.rmtree(part, ignore_errors=True)
+        if src:
+            shutil.copytree(src, part)
+        else:
+            phase("下載Basalt程式")
+            name, size, sha = build["assets"][plat]
+            arc = os.path.join(dl, name)
+            fetch_asset({"name": name, "size": size, "digest": "sha256:" + sha, "browser_download_url": build["base"] + name}, arc, 0, 10, note)
+            phase("下載NVIDIA計算函式庫（cuBLAS）")
+            path, csize, csha = BASALT_CUBLAS[plat]
+            carc = os.path.join(dl, os.path.basename(path))
+            fetch_asset({"name": os.path.basename(path), "size": csize, "digest": "sha256:" + csha,
+                         "browser_download_url": BASALT_CUBLAS_BASE + path}, carc, 10, 70, note)
+            phase("解壓縮")
+            tmp = part + ".x"
+            shutil.rmtree(tmp, ignore_errors=True)
+            os.makedirs(tmp)
+            _safe_extract(arc, tmp)
+            move_dir(_unwrap(tmp), part)
+            shutil.rmtree(tmp, ignore_errors=True)
+            _basalt_cublas(carc, os.path.join(part, "bin" if OS == "windows" else "cublas"))
+            if OS != "windows":
+                for f in os.listdir(os.path.join(part, "bin")):
+                    os.chmod(os.path.join(part, "bin", f), 0o700)
+            else:
+                win_crt_fill(os.path.join(part, "bin"))
+            phase("準備Python環境")
+            uv = _basalt_uv(root, note)
+            env = {**basalt_env(part), "UV_PYTHON_INSTALL_DIR": os.path.join(root, "tools", "python"), "UV_CACHE_DIR": os.path.join(root, "tools", "cache"),
+                   "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed", "UV_HTTP_TIMEOUT": "300"}
+            # 環境裡記的是絕對路徑：先搬到最後的位置再建，建好之後就不能再搬
+            shutil.rmtree(dest, ignore_errors=True)
+            move_dir(part, dest)
+            part = dest
+            rc, text = _basalt_step(st, [uv, "sync", "--frozen", "--no-dev", "--project", dest], env, note, cwd=dest)
+            if rc != 0:
+                raise RuntimeError("Python環境建不起來：" + (text.strip().splitlines() or [f"結束碼{rc}"])[-1][:240])
+        phase("檢查能不能用")
+        if src:
+            shutil.rmtree(dest, ignore_errors=True)
+            move_dir(part, dest)
+        ok, why = basalt_doctor(dest, basalt_env(dest), note, st)
+        if not ok:
+            raise RuntimeError(f"裝好了，但Basalt自己的檢查沒過：{why}")
+        save_json(os.path.join(dest, ".xc-ok"), {"variant": st["variant"], "tag": st["tag"], "at": int(time.time())})
+        # 舊版留到新版確認能用才刪；正在跑的那份在 Windows 刪不掉，下次安裝再清
+        for d in os.listdir(os.path.dirname(dest)):
+            if os.path.join(os.path.dirname(dest), d) != dest:
+                shutil.rmtree(os.path.join(os.path.dirname(dest), d), ignore_errors=True)
+        shutil.rmtree(dl, ignore_errors=True)
+        st.update(state="done", phase="完成")
+        note("完成：Basalt可以用了，接著下載一顆模型")
+    except Exception as ex:  # noqa: BLE001
+        if not os.path.exists(os.path.join(dest, ".xc-ok")):
+            shutil.rmtree(dest, ignore_errors=True)
+        shutil.rmtree(dest + ".part", ignore_errors=True)
+        st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:600])
+        note(f"沒有完成：{ex}" if isinstance(ex, RuntimeError) else traceback.format_exc())
+    st["ended"] = time.time()
+    save_json(BASALT_FILE, st)
+    with _BUILD_LOCK:
+        _BUILD.update(thread_alive=False, proc=None)
+
+
+def basalt_status():
+    """推理引擎頁與執行頁要的全部資料：能不能用、裝了哪一版、可下載與已下載的模型、安裝進度。"""
+    reg = registry()
+    st = load_json(BASALT_FILE, None) or {"state": "none"}
+    if st.get("state") == "running" and not (_BUILD.get("thread_alive") and _BUILD.get("kind") == "basalt"):
+        st.update(state="interrupted", error="代理重新啟動過，安裝中斷了；再按「安裝」會從斷掉的地方接著下載")
+        save_json(BASALT_FILE, st)
+    sup, inst = basalt_support(), basalt_installed(reg)
+    have = {m["id"]: m for m in basalt_models(reg)}
+    mm, fl = reg["machine"].get("memory_model", "discrete"), floors(reg["machine"])
+    jobs = {f[3]: j for j in downloads_list() for f in j.get("files") or [] if isinstance(f, list) and j.get("basalt")}
+    rows = []
+    for fam, repo, name, size, _about in BASALT_MODELS:
+        m = have.get(name) or basalt_info(name, size=size)
+        if sup.get("variant") == "ada" and not m["ada"]:
+            continue
+        rows.append({**m, "downloaded": name in have, "plans": basalt_plans(m, sup, mm, fl) if sup["ok"] else None,
+                     "job": {k: jobs[name].get(k) for k in ("id", "state", "done", "total", "error")} if name in jobs else None})
+    rows += [{**m, "downloaded": True, "plans": basalt_plans(m, sup, mm, fl) if sup["ok"] else None, "job": None}
+             for n, m in have.items() if not any(r["id"] == n for r in rows)]
+    tail = [mask_keys(x) for x in tail_lines(st["log"], 40)] if st.get("log") and os.path.exists(st["log"]) else []
+    pct = next((int(m.group(1)) for x in reversed(tail) if (m := re.match(r"\[\s*(\d+)%\]", x))), None)
+    build = BASALT_BUILDS[sup["variant"]] if sup.get("variant") else BASALT_BUILDS["basalt"]
+    free_gib, _ = disk_free(basalt_root(reg) if os.path.isdir(basalt_root(reg)) else HOME)
+    return 200, {"support": sup, "installed": inst, "latest": build["tag"], "update": bool(inst and sup["ok"] and (inst["tag"], inst["variant"]) != (build["tag"], sup["variant"])),
+                 "root": basalt_root(reg), "free_gib": free_gib, "models": rows,
+                 "install": {**{k: v for k, v in st.items() if k != "root"}, "pct": pct, "log_tail": tail}}
+
+
+def start_basalt_download(name, token=""):
+    """下載一個 .basalt 檔。走跟 GGUF 同一條下載（續傳、核對 SHA-256、一次一個）。"""
+    row = next((r for r in BASALT_MODELS if r[2] == name), None)
+    if not row:
+        return 400, {"error": "這個檔不在Basalt的模型清單內"}
+    dest = os.path.join(basalt_root(), "models")
+    os.makedirs(dest, exist_ok=True)
+    final = inside(dest, name)
+    if os.path.exists(final):
+        return 400, {"error": "這顆已經下載過了"}
+    part = os.path.getsize(final + ".part") if os.path.exists(final + ".part") else 0
+    need, (free_gib, _) = (row[3] - part) / GIB, disk_free(dest)
+    if free_gib is not None and need + 10 >= free_gib:
+        return 400, {"error": f"磁碟不夠：還要{need:.0f} GiB，只剩{free_gib:.0f} GiB（另外保留10 GiB）"}
+    with _DL_LOCK:
+        if any(j["state"] in ("running", "queued") for j in _DL.values()):
+            return 409, {"error": "已經有一個下載在進行，一次只下載一個，避免把網路與磁碟塞滿"}
+        jid = secrets.token_hex(4)
+        _DL[jid] = {"id": jid, "repo": row[1], "stem": name[:-len(".basalt")], "folder": "basalt", "files": [[row[1], name, "basalt", name]],
+                    "dest": dest, "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None, "basalt": True,
+                    "_token": token, "_cancel": False}
+    threading.Thread(target=_download_job, args=(jid, dest), daemon=True).start()
+    return 200, {"ok": True, "id": jid, "size_gib": round(row[3] / GIB, 1)}
+
+
+def delete_basalt_model(name):
+    m = next((x for x in basalt_models() if x["id"] == name), None)
+    if not m:
+        return 404, {"error": "沒有這顆Basalt模型"}
+    if basalt_users().get(os.path.abspath(m["path"])):
+        return 409, {"error": "有欄位正在使用這顆，先換成別的模型再刪"}
+    os.remove(m["path"])
+    return 200, {"ok": True, "freed_gib": m["size_gib"]}
+
+
+def basalt_library(reg, loads):
+    """模型庫與執行頁的 Basalt 清單：已下載的，加上每種精度與上下文的試算。"""
+    models = basalt_models(reg)
+    if not models:
+        return []
+    sup, users, speeds = basalt_support(), basalt_users(reg), reg.get("speed") or {}
+    mm, fl = reg["machine"].get("memory_model", "discrete"), floors(reg["machine"])
+    for m in models:
+        key = os.path.abspath(m["path"])
+        m.update(in_use=users.get(key), load_sec=loads.get(key), measured_tok_s=(speeds.get(key) or {}).get("tok_s"),
+                 plans=basalt_plans(m, sup, mm, fl) if sup["ok"] else None)
+    return models
+
+
+def basalt_users(reg=None):
+    """模型檔 → 用它的欄位。"""
+    return {os.path.abspath((load_json(s["config"], {}) or {}).get("model") or ""): s["id"]
+            for s in (reg or registry())["slots"] if s.get("kind") == "basalt" and s.get("config")}
+
+
+def basalt_config(path):
+    """欄位設定 → 跟其他引擎同一組鍵（上下文、KV、埠、名稱），准入與畫面共用。"""
+    raw = load_json(path, None)
+    if not raw:
+        return None
+    m = basalt_info(os.path.basename(raw.get("model") or "x.basalt"), size=int(raw.get("size") or 0))
+    kv = basalt_kv(m, raw.get("kv"))
+    return {"max_context": int(raw.get("ctx") or 32768), "kv": kv, "kv_grow": False, "parallel": int(raw.get("parallel") or 1),
+            "expert_cache": None, "resident_budget_gib": 0.0, "fit_max_tokens": True, "port": raw.get("port"), "model_name": raw.get("alias"),
+            "exe": None, "kv_bytes_per_cell": m["kv_bpt"][kv], "_native": raw.get("model"), "_pack": None, "engine": "basalt",
+            "thinking": raw.get("reasoning") or "auto", "vision": bool(raw.get("vision"))}
+
+
+def basalt_native(raw):
+    """轉成 Basalt 自己的設定格式（第 2 版）。金鑰不寫進去，用檔案給。"""
+    gpu = (raw.get("gpus") or [0])[0]
+    entry = {"model": raw["model"], "alias": raw["alias"], "gpu": int(gpu), "kv": raw["kv"], "max-context": int(raw["ctx"]), "fit-max-tokens": True}
+    if int(raw.get("parallel") or 1) > 1:
+        entry["max-running"] = int(raw["parallel"])
+    if raw.get("vision"):
+        entry["vision"] = int(gpu)
+    if raw.get("reasoning") == "off":
+        entry["reasoning-effort"] = "none"
+    fam = basalt_info(os.path.basename(raw["model"]), size=0)["family"]
+    host = raw.get("host") or "127.0.0.1"
+    names = sorted({n for n in (socket.gethostname(), socket.gethostname().split(".")[0] + ".local") if n}) if host != "127.0.0.1" else []
+    return {"version": 2, "models": [entry], "engine": {"resident-experts": True} if fam in ("qwen38-fn", "qwen4-35b") else {},
+            "server": {"host": host, "port": int(raw["port"]), "open": False, "request-lines": True, **({"allowed-host": names} if names else {})}}
+
+
+def basalt_launch(cfg_path):
+    """服務怎麼起：(argv, env, cwd)。每次啟動都重寫一份 Basalt 格式的設定，改了欄位設定一定會生效。"""
+    raw, inst = load_json(cfg_path, None), basalt_installed()
+    if not raw:
+        raise ValueError(f"讀不到 {cfg_path}")
+    if not inst:
+        raise ValueError("Basalt還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝")
+    native = cfg_path[:-len(".json")] + "-native.json"
+    save_json(native, basalt_native(raw))
+    os.chmod(native, 0o600)
+    argv = [*basalt_cmd(inst["dir"]), "serve", "--config", native]
+    if raw.get("api_key_file"):
+        argv += ["--api-key-file", raw["api_key_file"]]
+    return argv, basalt_env(inst["dir"]), inst["dir"]
+
+
+def launch_basalt(cfg_path):
+    argv, env, cwd = basalt_launch(cfg_path)
+    os.chdir(cwd)
+    os.execve(argv[0], argv, env)
+
+
+def basalt_unit(slot_id):
+    if not SAFE_ID_RX.fullmatch(slot_id or ""):
+        raise ValueError("欄位 id 不合法")
+    return f"xc-{slot_id}-basalt.service"
+
+
+def ensure_basalt_unit(slot_id, cfg_path):
+    unit, log = basalt_unit(slot_id), engine_file(slot_id, "-basalt.log")
+    if not SYSTEMD:
+        SUP.define(unit, cfg_path, log, kind="basalt")
+        return unit
+    # 結束碼 78＝設定跑不了（例：放不下），重開幾次都一樣，不要一直重啟
+    write_user_unit(unit, f"[Unit]\nDescription=xConsole 欄位 {slot_id}：Basalt\nAfter=network.target\n\n"
+                          f"[Service]\nType=simple\nEnvironment=\"HOME={HOME}\"\n"
+                          f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-basalt {cfg_path}\n"
+                          f"Restart={'on-failure' if auto_restart_on() else 'no'}\nRestartPreventExitStatus=78\nRestartSec=10\nTimeoutStopSec=60\n"
+                          f"StandardOutput=append:{log}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n")
+    return unit
+
+
+def basalt_fail_hint(text):
+    """記錄裡最後一行像錯誤的話；沒有就取最後一行。"""
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    return mask_keys(next((ln for ln in reversed(lines) if re.search(r"error|refus|cannot|failed|out of memory", ln, re.I)), lines[-1] if lines else ""))[:240]
+
+
+def set_basalt_model(slot_id, name, ctx=None, force=False, gpus=..., thinking=None, lan=None, kv=None, vision=None, parallel=None):
+    """把欄位換成一顆 .basalt 模型。原本跑什麼引擎都可以；任何一步失敗就整組換回原本的設定。"""
+    reg = registry()
+    slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
+    if not slot:
+        return 404, {"error": f"沒有這個欄位：{slot_id}"}
+    if not SAFE_ID_RX.fullmatch(slot_id) or slot.get("kind") not in (None, *GEN_KINDS) or (slot.get("unit") and not slot.get("kind")):
+        return 400, {"error": "這個欄位跑的不是語言模型引擎，不能換成Basalt"}
+    if thinking not in (None, "auto", "on", "off") or not isinstance(lan, (bool, type(None))) or not isinstance(vision, (bool, type(None))) \
+            or (kv is not None and not BASALT_KV_RX.fullmatch(str(kv))):
+        return 400, {"error": "執行設定的格式不對"}
+    inst = basalt_installed(reg)
+    if not inst:
+        return 400, {"error": "這台還沒安裝Basalt，請先到「推理引擎」安裝"}
+    m = next((x for x in basalt_models(reg) if x["id"] == name), None)
+    if not m:
+        return 400, {"error": "這顆還沒下載，或不在Basalt的模型資料夾裡"}
+    if inst["variant"] == "ada" and not m["ada"]:
+        return 400, {"error": "RTX 40系列的社群版跑不了這一顆，請改用標示「RTX 40可用」的模型"}
+    sup = basalt_support()
+    cards = pools(reg, hardware())["gpus"]
+    usable = [g["id"] for g in sup["gpus"]] or [str(c["id"]) for c in cards]
+    want, err = pick_gpus(slot.get("gpu_ids") if gpus is ... else gpus, cards)
+    if err:
+        return 400, {"error": err}
+    sel = [str(c) for c in want or [] if str(c) in usable]
+    if want and len(sel) != 1:
+        return 400, {"error": "Basalt一次用一張卡，請只選一張支援的顯示卡"}
+    old, old_unit, old_cfg = json.loads(json.dumps(slot)), slot.get("unit"), slot_config(slot) or {}
+    old_alive, old_enabled = _alive(slot), unit_enabled(slot["unit"]) if slot.get("unit") else False
+    reclaim = _usage_reclaim(old) if old_unit and old_alive else (0.0, 0.0)
+    back = card_split(reclaim[0], old.get("gpu_ids"), cards)
+    if not sel and cards:
+        sel = [str(max((c for c in cards if str(c["id"]) in usable), key=lambda c: c["free_gib"] + back.get(str(c["id"]), 0), default=cards[0])["id"])]
+    port = old_cfg.get("port") or slot.get("port") or _free_port(reg)
+    if not port:
+        return 500, {"error": "找不到可用的埠"}
+
+    raw0 = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in GEN_KINDS else {}
+    key = _first_key(raw0.get("api_key")) if slot.get("kind") == "strata" else llama_key(raw0) if raw0 else ""
+    if lan is not None:
+        host = "0.0.0.0" if lan else "127.0.0.1"
+    elif DESKTOP_AGENT and not raw0.get("lan_chosen"):
+        host = "127.0.0.1"
+    else:
+        host = raw0.get("host") or "0.0.0.0"
+    auto_key = new_api_key() if host != "127.0.0.1" and not key else None      # Basalt 沒有金鑰就不肯對區網開放
+    key = auto_key or key
+    thinking = thinking or (raw0.get("reasoning") if slot.get("kind") in ("llama", "basalt") else None) or ("off" if DESKTOP_AGENT else "auto")
+    kv = basalt_kv(m, kv or (raw0.get("kv") if slot.get("kind") == "basalt" else None))
+    par = int(parallel or old_cfg.get("parallel") or 1)
+    if vision is None:
+        vision = bool(raw0.get("vision", True)) if slot.get("kind") == "basalt" else True
+    vision = vision and m["vision"]
+    unified, fl = reg["machine"].get("memory_model", "discrete") != "discrete", floors(reg["machine"])
+    card = next((c for c in cards if str(c["id"]) in sel), None)
+    cap = (ram_pool()["free_gib"] + sum(reclaim) - fl["ram"]) if unified else (card["free_gib"] + back.get(str(card["id"]), 0) - fl["vram"]) if card else 0
+    full = ram_pool()["total_gib"] - fl["ram"] if unified else (card or {}).get("total_gib", 0) - fl["vram"]
+    asked = ctx is not None
+    ctx = max(4096, min(int(ctx or old_cfg.get("max_context") or 32768), m["ctx_train"]))
+    lay = basalt_layout(m, kv, ctx, par, vision, cap, unified)
+    notes = []
+    if not lay["ok"] and vision:
+        slim = basalt_layout(m, kv, ctx, par, False, cap, unified)
+        if slim["ok"]:
+            lay, vision = slim, False
+            notes.append("顯示記憶體不夠同時放看圖元件，這次先關掉看圖")
+    if not lay["ok"] and not asked and lay["max_ctx"]:
+        ctx = lay["max_ctx"]
+        lay = basalt_layout(m, kv, ctx, par, vision, cap, unified)
+        notes.append(f"上下文縮成{ctx:,}才放得下")
+    if not lay["ok"] and not force:
+        tip = f"上下文縮到{lay['max_ctx']:,}以下就放得下" if lay["max_ctx"] else "請換小一點的模型" + ("，或先停掉其他佔用記憶體的程式" if cap < full - 1 else "")
+        text = f"{m['name']}要約{lay['vram'] + kv_gib(m, kv, ctx, par):.0f} GiB顯示記憶體，現在能用的只有{max(0, cap):.0f} GiB；{tip}"
+        return 409, {"error": text, "admit": {"allow": False, "reasons": [text], "warnings": [], "kv_note": None, "pools": {}}}
+
+    alias = slot.get("api_model_name") or _slug(name[:-len(".basalt")])
+    cfg_path = engine_file(slot_id, "-basalt.json")
+    prev_cfg, prev_key = load_json(cfg_path, None), load_text(engine_file(slot_id, ".key"))
+    raw = {"engine": "basalt", "model": m["path"], "size": os.path.getsize(m["path"]), "host": host, "port": int(port), "ctx": ctx, "kv": kv,
+           "parallel": par, "alias": alias, "gpus": sel, "vision": vision, "api_key_file": write_llama_key(slot_id, key),
+           **({"reasoning": thinking} if thinking != "auto" else {}), **({"lan_chosen": True} if lan is not None or raw0.get("lan_chosen") else {})}
+    save_json(cfg_path, raw)
+    os.chmod(cfg_path, 0o600)
+    unit, log = ensure_basalt_unit(slot_id, cfg_path), engine_file(slot_id, "-basalt.log")
+    _load_begin(slot_id, m["path"], log, unit, int(port))
+    engines = dict(slot.get("engines") or {})
+    if slot.get("kind") == "strata":
+        engines["strata"] = {"unit": old_unit, "config": slot.get("config")}
+
+    def put(fields):
+        with REG_LOCK:
+            r = registry()
+            for sl in r["slots"]:
+                if sl["id"] == slot_id:
+                    sl.clear()
+                    sl.update(fields)
+            save_json(REGISTRY, r)
+
+    def undo(msg, code=500, extra=None, restart_old=True):
+        if old_unit != unit:
+            sysctl(unit, "stop")
+            sysctl(unit, "disable", timeout=30)
+        elif not old_alive:
+            sysctl(unit, "stop")
+        if prev_cfg is not None:
+            save_json(cfg_path, prev_cfg)
+        write_llama_key(slot_id, (prev_key or "").strip())
+        put(old)
+        back_ok = True
+        if old_unit and old_enabled:
+            sysctl(old_unit, "enable", timeout=30)
+        if old_unit and old_alive and restart_old:
+            sysctl(old_unit, "reset-failed", timeout=20)
+            sysctl(old_unit, "restart")
+            back_ok, _ = wait_healthy(old, seconds=600)
+        _load_end(slot_id, False, msg)
+        return code, {"error": msg + ("，已換回原本的設定" if old_unit else "，欄位維持空的") + ("" if back_ok else "，但原本的服務還沒起來，請查記錄"),
+                      "reverted": True, "restored_ok": back_ok, **(extra or {})}
+
+    fields = {k: v for k, v in old.items() if k not in ("gpu_ids", "cpu_moe", "actual", "quant")}
+    put({**fields, "kind": "basalt", "unit": unit, "config": cfg_path, "engines": engines, "port": int(port), "log": log,
+         "est_vram_gib": lay["vram"], "est_ram_gib": lay["ram"], "caps": model_caps(old, {"vision": vision, "thinking": True}),
+         "model": m["name"], "quant": m["quant"], **({"gpu_ids": sel} if sel and len(cards) > 1 else {})})
+    other = old_unit and old_unit != unit and old_alive
+    verdict = admit(slot_id, extra_free=reclaim if other else None, reclaim_cards=back)
+    if not verdict["allow"] and not force:
+        return undo("記憶體不夠", 409, {"admit": verdict}, restart_old=False)
+
+    used = gpu_used_gib()
+    if old_unit and old_alive:
+        sysctl(old_unit, "stop")
+    if old_unit and old_unit != unit and old_enabled:
+        sysctl(old_unit, "disable", timeout=30)
+    if old_alive:
+        wait_vram_released(used, reclaim[0])
+    sysctl(unit, "reset-failed", timeout=20)
+    sysctl(unit, "enable", timeout=30)
+    _load_mark(slot_id)
+    sysctl(unit, "restart")
+    t0 = time.time()
+    ok, why = wait_healthy(_slot(slot_id), seconds=1800)
+    if not ok:
+        with _LOAD_LOCK:
+            hint = basalt_fail_hint(_load_log(dict(_LOAD.get(slot_id) or {})))
+        return undo(f"{m['name']}載不起來（{why}{'；' + hint if hint else ''}）")
+    record_load(m["path"], time.time() - t0)
+    with REG_LOCK:
+        r = registry()
+        for sl in r["slots"]:
+            if sl["id"] == slot_id:
+                sl.pop("api_last_test", None)
+        r["measure"].pop(slot_id, None)
+        save_json(REGISTRY, r)
+    _load_end(slot_id, True)
+    watchdog_clear(slot_id)
+    return 200, {"ok": True, "engine": "basalt", "model": m["name"], "quant": m["quant"], "api_model_name": alias, "port": int(port), "ctx": ctx,
+                 "switched_engine": old.get("kind") not in (None, "basalt"), "kv": kv, "vision": vision, "gpus": sel, "spill_gib": lay["spill"],
+                 "thinking": thinking, "lan": host != "127.0.0.1", "est_vram_gib": lay["vram"], "kv_gib": round(kv_gib(m, kv, ctx, par), 2),
+                 **({"api_key": auto_key} if auto_key else {}), "warnings": (verdict.get("warnings") or []) + notes}
+
+
+def kv_gib(m, kv, ctx, par=1):
+    return m["kv_bpt"][kv] * ctx * par / GIB
 
 
 # ---- 手動匯入安裝包：不能連外的機器，把官方的壓縮檔（或自己編好的）從瀏覽器送上來裝
@@ -9264,7 +10044,7 @@ def _slot_fields(body, base):
     if len(note) > 300 or re.search(r"[\x00-\x08\x0b-\x1f]", note):
         return None, "備註最多 300 字"
     out["note"] = note
-    if "model" in body and base.get("kind") not in ("strata", "llama"):
+    if "model" in body and base.get("kind") not in GEN_KINDS:
         name = str(body.get("model") or "").strip()
         if len(name) > 60 or re.search(r"[\x00-\x1f<>]", name):
             return None, "顯示名稱最多 60 個字"
@@ -9305,7 +10085,7 @@ def edit_slot(sid, body):
     if err:
         return 400, {"error": err}
     for k, v in fields.items():
-        if k == "port" and slot.get("kind") in ("strata", "llama"):
+        if k == "port" and slot.get("kind") in GEN_KINDS:
             continue        # 引擎欄位的埠跟著引擎設定走（API 串接頁改），這裡改了會跟服務實際的埠對不上
         if v is None:
             slot.pop(k, None)
@@ -9333,6 +10113,14 @@ def delete_slot(sid):
                 os.remove(f)
                 removed.append(os.path.basename(f))
         sh(["systemctl", "--user", "daemon-reload"], timeout=30)
+    if os.path.exists(engine_file(sid, "-basalt.json")):
+        sysctl(basalt_unit(sid), "disable", timeout=30)
+        for f in (inside(unit_dir(), basalt_unit(sid)), *(engine_file(sid, x) for x in ("-basalt.json", "-basalt-native.json", "-basalt.log", ".key"))):
+            if os.path.exists(f):
+                os.remove(f)
+                removed.append(os.path.basename(f))
+        if SYSTEMD:
+            sh(["systemctl", "--user", "daemon-reload"], timeout=30)
     strata = slot if slot.get("kind") == "strata" else (slot.get("engines") or {}).get("strata") or {}
     if strata_managed_unit(strata.get("unit"), sid):
         # xConsole 替這個欄位建的 Strata 服務與它的設定一起收掉；裝好的 Strata 程式與模型留著，別的欄位還能用
@@ -13845,6 +14633,8 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/(llama|sd)/build(/progress)?", path)
         if m:
             return self._send(200, (build_progress if m.group(2) else build_status)(m.group(1)))
+        if path == "/basalt":
+            return self._send(*basalt_status())
         if path == "/strata/install":
             return self._send(*strata_recommend())
         if path == "/strata/install/progress":
@@ -14044,7 +14834,11 @@ class Handler(BaseHTTPRequestHandler):
                                             thinking=body.get("thinking"), lan=body.get("lan"),
                                             fa=body.get("fa"), kv=body.get("kv"), spec=body.get("spec"),
                                             **({"gpus": body.get("gpus")} if "gpus" in body else {}))
-            elif cur.get("kind") == "llama":
+            elif body.get("engine") == "basalt":
+                code, out = set_basalt_model(sid, str(body.get("model") or ""), body.get("ctx"), force=force, thinking=body.get("thinking"),
+                                             lan=body.get("lan"), kv=body.get("kv"), vision=body.get("vision"),
+                                             **({"gpus": body.get("gpus")} if "gpus" in body else {}))
+            elif cur.get("kind") in ("llama", "basalt"):
                 code, out = back_to_strata(sid, body.get("pack") or "", body.get("native") or "", force=force)
             else:
                 code, out = set_model(sid, body.get("pack") or "", body.get("native") or "", force=force)
@@ -14159,6 +14953,14 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/(llama|sd)/build(/cancel)?", path)
         if m:
             return self._send(*(cancel_build if m.group(2) else start_build)(m.group(1)))
+        if path == "/basalt/install":
+            return self._send(*start_basalt_install())
+        if path == "/basalt/install/cancel":
+            return self._send(*cancel_basalt_install())
+        if path == "/basalt/download":
+            return self._send(*start_basalt_download(str(body.get("model") or ""), str(body.get("token") or "")))
+        if path == "/basalt/delete":
+            return self._send(*delete_basalt_model(str(body.get("model") or "")))
         if path == "/strata/install":
             return self._send(*start_strata_install(body))
         if path == "/strata/install/cancel":
@@ -15331,7 +16133,7 @@ def _group_fetch(st, spec):
 
 def _group_slots(reg):
     """可以放語言模型的欄位，依登錄檔順序：群組的第 1 顆放第 1 個欄位，依此類推。"""
-    return [x for x in reg["slots"] if x.get("kind") in (None, "strata", "llama") and not (x.get("unit") and not x.get("kind"))]
+    return [x for x in reg["slots"] if x.get("kind") in (None, *GEN_KINDS) and not (x.get("unit") and not x.get("kind"))]
 
 
 def _slot_model_path(sl):
@@ -15458,7 +16260,7 @@ def llama_precheck(slot_id, m, ctx=None, parallel=None):
 
 
 def _slot_snapshot(sl):
-    snap = {"slot": json.loads(json.dumps(sl)), "llama": None, "strata": None}
+    snap = {"slot": json.loads(json.dumps(sl)), "llama": None, "strata": None, "basalt": None}
     if sl.get("kind") == "llama" and sl.get("config"):
         raw = load_json(sl["config"], {}) or {}
         snap["llama"] = {"path": os.path.abspath(raw.get("model") or ""), "ctx": raw.get("ctx"), "parallel": raw.get("parallel"),
@@ -15466,6 +16268,10 @@ def _slot_snapshot(sl):
     elif sl.get("kind") == "strata":
         c = slot_config(sl) or {}
         snap["strata"] = {"pack": c.get("_pack") or "", "native": c.get("_native") or ""}
+    elif sl.get("kind") == "basalt" and sl.get("config"):
+        raw = load_json(sl["config"], {}) or {}
+        snap["basalt"] = {"name": os.path.basename(raw.get("model") or ""), "ctx": raw.get("ctx"), "kv": raw.get("kv"), "vision": bool(raw.get("vision")),
+                          "thinking": raw.get("reasoning"), "parallel": raw.get("parallel")}
     return snap
 
 
@@ -15478,6 +16284,10 @@ def _slot_restore(sid, snap):
                                       parallel=snap["llama"]["parallel"])
             return code == 200
         return False
+    if snap["basalt"]:
+        b = snap["basalt"]
+        code, _ = set_basalt_model(sid, b["name"], b["ctx"], kv=b["kv"], vision=b["vision"], thinking=b["thinking"], parallel=b["parallel"])
+        return code == 200
     if snap["strata"] and (_slot(sid) or {}).get("kind") == "llama":
         code, _ = back_to_strata(sid, snap["strata"]["pack"], snap["strata"]["native"])
         return code == 200
@@ -17310,6 +18120,8 @@ if __name__ == "__main__":
         launch_llama(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-strata":
         launch_strata(sys.argv[2])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-basalt":
+        launch_basalt(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-comfyui":
         launch_comfyui(sys.argv[2])
     elif "--desktop-helper" in sys.argv:
