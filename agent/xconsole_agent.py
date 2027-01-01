@@ -12905,7 +12905,7 @@ def remake_cuts(body):
         return 400, {"error": "這個檔讀不出影片內容，請換一個檔"}
     if info["secs"] > REMAKE_MAX_SECS:
         return 400, {"error": f"參考影片最長 {REMAKE_MAX_SECS // 60} 分鐘，這支有 {info['secs'] / 60:.1f} 分鐘；請先剪出要學的那一段"}
-    if info["w"] * info["h"] > 8192 * 4320:
+    if info["w"] * info["h"] > 4096 * 2304:
         return 400, {"error": "參考影片的尺寸太大，請先轉成 4K 以下"}
     log = []
     err = ffmpeg_run(["-i", f, "-an", "-vf", f"scale=320:-2,select='gt(scene,{FF_SCENE})',showinfo", "-f", "null", "-"],

@@ -47394,7 +47394,7 @@
 "ja": "公式のopenaiパッケージを使います（pip install openai）。",
 "ko": "공식 openai 패키지를 사용합니다(pip install openai)."
 },
-"畫圖與影片的接口": {
+"畫圖與影片的API": {
 "en": "Image and video API",
 "ja": "画像と動画のAPI",
 "ko": "이미지·동영상 API"

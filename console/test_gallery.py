@@ -265,6 +265,8 @@ global.$ = () => HOST;
 global.copyText = () => {}; global.toast = () => {};
 global.sdShot = (nid, jid, i) => Promise.resolve({ mime: jid.startsWith("v") ? "video/webm" : "image/png", url: `blob:${jid}/${i}`, name: `${jid}.png` });
 global.sdDownload = () => {};
+global.sdIsVideo = (j) => j.kind === "video";
+global.sdStreamUrl = (nid, j) => `/api/node/${nid}/sd/jobs/${j.id}/file/0`;
 let store = {};
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 eval(SRC + "; Object.assign(global, { sdViewer, sdWallSlice, sdWallPageList, sdFormLoad, sdFormSave, sdModelLabel, originText, SD_WALL_PAGE });");

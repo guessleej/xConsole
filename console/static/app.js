@@ -5047,7 +5047,7 @@ function showGatewayKey(key, url, name) {
   keyModal("新的金鑰", d);
 }
 
-/* ---- 畫圖與影片的接口範例：網址與金鑰跟對話模型共用，模型名稱帶這裡實際裝好的 */
+/* ---- 畫圖與影片的API範例：網址與金鑰跟對話模型共用，模型名稱帶這裡實際裝好的 */
 function mediaExamples(d) {
   const key = S.gwKey?.key || "<貼上金鑰>", url = d.url;
   const of = (kind) => (d.media_models || []).find((m) => m.kind === kind)?.id || "（模型名稱）";
@@ -5075,7 +5075,7 @@ function mediaExamples(d) {
   ];
 }
 function mediaApiCard() {
-  const c = card("畫圖與影片的接口", "網址與金鑰跟上面同一組，格式跟OpenAI相同");
+  const c = card("畫圖與影片的API", "網址與金鑰跟上面同一組，格式跟OpenAI相同");
   const body = el("div");
   c.appendChild(body);
   c.fill = (d) => {
