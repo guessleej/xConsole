@@ -549,15 +549,15 @@ function slotCard(node, s, unified) {
   } else {
     acts.appendChild(mk("啟動", "start", "primary"));
   }
-  if (s.kind === "strata" || s.kind === "llama") {
+  if (isLlm(s)) {
     const sw = el("button", "btn sm", "換模型");
     sw.onclick = () => openSwap(node, s);
     acts.appendChild(sw);
   }
-  if (s.kind === "llama" && s.unit) {
+  if ((s.kind === "llama" || s.kind === "basalt") && s.unit) {
     const rb = el("button", "btn sm", "執行設定");
     rb.title = "上下文長度、思考模式、區網存取；看預估速度與載入時間";
-    rb.onclick = () => openRunSettings(node, s);
+    rb.onclick = () => { if (s.kind === "llama") { openRunSettings(node, s); return; } setNode(node.id); S.runSlot = s.id; S.runEng = s.kind; go("run"); };
     acts.appendChild(rb);
   }
   if (isApiSlot(s)) {
@@ -598,6 +598,7 @@ async function openSwap(node, s, pre) {
   let chosen = null;
   const ctxRow = el("div", "form-row");
   ctxRow.hidden = true;
+  const sizable = (engine) => engine === "llama" || engine === "basalt";
   const ctxIn = el("input");
   ctxIn.type = "number";
   const ctxHint = el("div", "assume");
@@ -670,12 +671,12 @@ async function openSwap(node, s, pre) {
     radio.name = "model";
     radio.dataset.id = m.id || "";
     // llama.cpp 的現役模型可以再選一次：用來改上下文或改綁卡
-    const blocked = (m.current && engine !== "llama") || (engine === "strata" ? !m.has_tokenizer || !m.ready : false);
+    const blocked = (m.current && !sizable(engine)) || (engine === "strata" ? !m.has_tokenizer || !m.ready : false);
     radio.disabled = blocked;
     radio.onchange = (_e) => {
       chosen = { ...m, engine };
       okBtn.disabled = false;
-      ctxRow.hidden = engine !== "llama";
+      ctxRow.hidden = !sizable(engine);
       gpuRow.hidden = !(multi && engine === "llama");
       if (engine === "llama") {
         ctxIn.value = m.ctx_default;
@@ -690,6 +691,12 @@ async function openSwap(node, s, pre) {
         };
         ctxIn.oninput = upd;
         upd();
+      } else if (engine === "basalt") {
+        const best = basaltBest(m);
+        ctxIn.value = Math.min(best || 32768, 32768);
+        ctxIn.oninput = null;
+        ctxHint.textContent = best ? `這顆最多 ${int(m.ctx_train)}；整張卡都給它時，這台最長約 ${int(best)}。套用前還會再做一次記憶體試算。`
+          : "這台的記憶體放不下這顆，套用時會被擋下來。";
       }
     };
     r.appendChild(radio);
@@ -697,11 +704,12 @@ async function openSwap(node, s, pre) {
     t.appendChild(el("div", "model", `${m.name}${m.quant ? " " + m.quant : ""}`));
     const meta = engine === "llama"
       ? `${m.size_gib} GiB${m.shards > 1 ? `・${m.shards} 個分片` : ""}・${m.arch}・最長 ${int(m.ctx_train)}・預估約 ${fmt(m.est_vram_gib + m.est_kv_gib)} GiB`
+      : engine === "basalt" ? `${m.size_gib} GiB・最長 ${int(m.ctx_train)}`
       : `${m.size_gib} GiB・${m.shards} 個分片`;
-    t.appendChild(el("div", "small muted", meta + (m.current ? (engine === "llama" ? "・目前使用中（可改上下文或用哪幾張卡）" : "・目前使用中") : "")));
+    t.appendChild(el("div", "small muted", meta + (m.current ? (engine === "llama" ? "・目前使用中（可改上下文或用哪幾張卡）" : engine === "basalt" ? "・目前使用中（可改上下文）" : "・目前使用中") : "")));
     r.appendChild(t);
     const chips = el("div", "chips");
-    if (engine === "llama" && m.vision) chips.appendChild(el("span", "chip", "看圖"));
+    if (sizable(engine) && m.vision) chips.appendChild(el("span", "chip", "看圖"));
     chips.appendChild(originChips(m));
     if (engine === "llama" && m.fits_total === false) chips.appendChild(el("span", "chip bad", "這台放不下"));
     if (engine === "llama" && m.auto_cpu_moe) chips.appendChild(el("span", "chip warn", `自動分層：${m.auto_cpu_moe} 層專家放系統記憶體`));
@@ -724,6 +732,11 @@ async function openSwap(node, s, pre) {
   }
   if (cat.can_llama) {
     sec("llama.cpp 引擎（GGUF）", `其他模型都走這裡（Gemma、gpt-oss、Llama…）。存放區：${cat.gguf_root}`, cat.gguf || [], "llama");
+    if (cat.basalt?.length) {
+      sec("Basalt 引擎（NVIDIA RTX 50、DGX Spark）", "只跑 .basalt 檔，在新一代 NVIDIA 顯示卡上速度最快。",
+        cat.basalt.map((m) => ({ ...m, current: m.in_use === s.id })), "basalt");
+      if (!cat.basalt_engine) body.appendChild(el("p", "note bad", "這台還沒安裝 Basalt 引擎，請先到「推理引擎」安裝。"));
+    }
     if (!cat.llama_server) body.appendChild(el("p", "note bad", "這台找不到 llama-server，GGUF 模型還不能啟動。請先編好 llama.cpp，或在登錄檔 machine.llama_server 指定路徑。"));
   }
   [...(cat.orphans || []), ...(cat.gguf_problems || [])].forEach((o) => body.appendChild(el("p", "note warn", `${o.name}：${o.missing}`)));
@@ -752,6 +765,7 @@ async function openSwap(node, s, pre) {
     const req = m.engine === "llama"
       ? { engine: "llama", model: m.id, ctx: Number(ctxIn.value) || m.ctx_default,
         ...(multi ? { gpus: (() => { const g = boxes.filter((b) => b.checked).map((b) => b.value); return g.length && g.length < cards.length ? g : null; })() } : {}) }
+      : m.engine === "basalt" ? { engine: "basalt", model: m.id, ctx: Number(ctxIn.value) || 32768 }
       : { pack: m.pack, native: m.native };
     const go2 = async (force) => {
       ov.remove();
@@ -759,7 +773,7 @@ async function openSwap(node, s, pre) {
       S.busy.add(node.id + "/" + s.id);
       try {
         const r = await api(`/api/node/${node.id}/slot/${s.id}/model`, { method: "POST", body: { ...req, force } });
-        toast(`已換成 ${r.model}${r.switched_engine ? `（引擎改為 ${r.engine === "llama" ? "llama.cpp" : "Strata"}）` : ""}`
+        toast(`已換成 ${r.model}${r.switched_engine ? `（引擎改為 ${ENGINE[r.engine]?.name || "Strata"}）` : ""}`
           + (multi && r.engine === "llama" ? (r.gpus ? `，用卡 ${r.gpus.join("、")}` : "，全部卡一起用") : ""), "ok");
         S.apiNotice = S.apiNotice || {};
         S.apiNotice[node.id + "/" + s.id] = `已換成 ${r.model}。IDE 裡的模型名稱請改成 ${r.api_model_name || "下面的模型名稱"}，`
@@ -846,7 +860,7 @@ async function viewLibPage() {
   down.forEach((t) => wrap.appendChild(el("p", "note bad", t)));
   if (!ok.length) return;
 
-  const models = ok.flatMap(({ n, lib }) => [...(lib.strata || []), ...(lib.gguf || [])].map((m) => ({ ...m, node: n })));
+  const models = ok.flatMap(({ n, lib }) => [...(lib.strata || []), ...(lib.basalt || []).map((m) => ({ ...m, plan: basaltPlan(m) })), ...(lib.gguf || [])].map((m) => ({ ...m, node: n })));
   const body = el("div", "stack");
   const jobs = ok.map(({ n, lib }) => ({ n, jobs: lib.downloads || [] })).filter((x) => x.jobs.length);
   if (jobs.some((x) => x.jobs.some(jobActive))) {
@@ -943,7 +957,7 @@ function libInstalledCard(ok, models, jobs) {
     if (m.just_imported) { nm.firstChild.append(" ", el("span", "chip brand", "剛匯入")); tr.classList.add("hl"); }
     else if (m.imported) nm.firstChild.append(" ", el("span", "chip idle", "匯入"));
     nm.firstChild.append(" ", originChips(m));
-    nm.appendChild(el("div", "small muted", [m.engine === "llama" ? "llama.cpp" : "Strata",
+    nm.appendChild(el("div", "small muted", [ENGINE[m.engine]?.name || "Strata",
       m.external ? `其他資料夾${m.external}` : null].filter(Boolean).join("・")));
     tr.appendChild(nm);
     if (ok.length > 1) tr.appendChild(el("td", null, n.name));
@@ -951,7 +965,7 @@ function libInstalledCard(ok, models, jobs) {
     const pc = el("td");
     pc.appendChild(planCell(m.plan));
     tr.appendChild(pc);
-    tr.appendChild(el("td", "small", m.engine === "llama" ? archText(m) : "Qwen3.8-Flash-Next"));
+    tr.appendChild(el("td", "small", m.engine === "llama" ? archText(m) : m.engine === "basalt" ? `${m.vision ? "看圖／" : ""}最長${int(m.ctx_train)}` : "Qwen3.8-Flash-Next"));
     const slot = (n.state?.slots || []).find((x) => x.id === m.in_use);
     tr.appendChild(el("td", "small", m.in_use ? (slot ? `${slot.role}${slot.tier ? "・" + slot.tier : ""}${slot.busy ? "・執行中" : ""}` : m.in_use) : "—"));
     const td = el("td", "row-acts");
@@ -963,15 +977,17 @@ function libInstalledCard(ok, models, jobs) {
       loc.onclick = () => openModelFolder(n, m);
       td.appendChild(loc);
     }
-    if (m.engine === "llama" && !m.external) {
+    if ((m.engine === "llama" && !m.external) || m.engine === "basalt") {
+      const bs = m.engine === "basalt";
       const b = el("button", "btn sm danger", "刪除");
       b.disabled = !!m.in_use;
       b.title = m.in_use ? "有欄位正在用，先換成別的模型" : "";
       b.onclick = () => {
         const d = el("div");
-        d.appendChild(el("p", "note bad", `會從 ${n.name} 的磁碟永久刪除 ${m.id.startsWith("./") ? "存放區根目錄" : m.folder + "/"} 裡這顆模型的檔案（約 ${fmt(m.size_gib)} GiB），無法復原。`));
+        d.appendChild(el("p", "note bad", bs ? `會從 ${n.name} 的磁碟永久刪除這顆模型的檔案（約 ${fmt(m.size_gib)} GiB），無法復原。`
+          : `會從 ${n.name} 的磁碟永久刪除 ${m.id.startsWith("./") ? "存放區根目錄" : m.folder + "/"} 裡這顆模型的檔案（約 ${fmt(m.size_gib)} GiB），無法復原。`));
         modal({ title: `刪除 ${m.name}${m.quant ? " " + m.quant : ""}`, bodyNode: d, confirmText: "永久刪除", danger: true, onConfirm: async () => {
-          try { const r = await api(`/api/node/${n.id}/library/delete`, { method: "POST", body: { id: m.id } }); toast(`已刪除，釋出 ${r.freed_gib} GiB`, "ok"); } catch (ex) { toast(ex.message, "bad"); }
+          try { const r = await api(`/api/node/${n.id}/${bs ? "basalt" : "library"}/delete`, { method: "POST", body: bs ? { model: m.id } : { id: m.id } }); toast(`已刪除，釋出 ${r.freed_gib} GiB`, "ok"); } catch (ex) { toast(ex.message, "bad"); }
           if (S.rec) delete S.rec[n.id];
           viewLib();
         } });
@@ -1016,7 +1032,7 @@ function libStoreCard(ok) {
   const sc = card("存放區", ok.length > 1 ? `${ok.length} 台` : "");
   sc.id = "lib-store";
   const stb = el("table", "api-table");
-  stb.innerHTML = "<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th></th></tr></thead>";
+  stb.innerHTML = "<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th>Basalt</th><th></th></tr></thead>";
   const sbody = el("tbody");
   ok.forEach(({ n, lib }) => {
     const tr = el("tr");
@@ -1039,6 +1055,14 @@ function libStoreCard(ok) {
       tds.append(" ", b);
     }
     tr.appendChild(tds);
+    const bn = (lib.basalt || []).length;
+    const tdb = el("td", "small", bn ? `已裝 ${bn} 顆` : "還沒裝");
+    if (isAdmin()) {
+      const b = el("button", "btn sm", "管理");
+      b.onclick = () => openBasalt(n.id, () => viewLib());
+      tdb.append(" ", b);
+    }
+    tr.appendChild(tdb);
     const set = el("td", "row-acts");
     const sb = el("button", "btn sm", "更改");
     sb.onclick = () => openMachineSettings(n.id);
@@ -1050,7 +1074,7 @@ function libStoreCard(ok) {
   const ssb = el("div", "scrollbox");
   ssb.appendChild(stb);
   sc.appendChild(ssb);
-  sc.appendChild(el("p", "small muted", "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；其他模型都是 GGUF，走 llama.cpp。"));
+  sc.appendChild(el("p", "small muted", "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。"));
   ok.forEach(({ n, lib }) => sc.appendChild(modelDirsBox(n, lib, ok.length > 1)));
   return sc;
 }
@@ -3059,7 +3083,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     const m = model();
     // 中文提示詞：這台有執行中的對話模型就先翻成英文（多數畫圖、影片模型看英文效果最好），翻好的放回框裡讓人看得到
     if (/[㐀-鿿]/.test(fPrompt.value) && !m.remote) {
-      const chat = (n.state?.slots || []).find((x) => (x.kind === "llama" || x.kind === "strata") && x.busy && (x.caps || ["文字"]).includes("文字"));
+      const chat = (n.state?.slots || []).find((x) => isLlm(x) && x.busy && (x.caps || ["文字"]).includes("文字"));
       if (chat) {
         const zh = fPrompt.value;
         go.textContent = "翻譯提示詞中…";
@@ -4371,7 +4395,8 @@ async function run(node, s, action, force) {
    打哪個網址、模型名稱、上下文多長、要不要金鑰。這裡讓管理者在網頁上改、看範例、實測。 */
 
 // 哪些欄位算「有 API」：Strata 引擎，或能力標了文字／嵌入且有埠
-const isApiSlot = (s) => !!s.unit && !!s.port && (s.kind === "strata" || s.kind === "llama" || (s.caps || []).some((c) => c === "文字" || c === "嵌入"));
+const isLlm = (s) => s.kind === "llama" || s.kind === "strata" || s.kind === "basalt";
+const isApiSlot = (s) => !!s.unit && !!s.port && (isLlm(s) || (s.caps || []).some((c) => c === "文字" || c === "嵌入"));
 
 // 剛產生的金鑰只放在這個分頁的記憶體裡，重新整理就沒了（後端也只回這一次）
 S.newKeys = S.newKeys || {};
@@ -8780,7 +8805,7 @@ function removeMachine(rec) {
 // 新增或修改一個欄位。欄位只收白名單欄位：記錄檔與設定檔的路徑不能從網頁改（改得到就能讀任意檔案）
 async function openSlotEditor(n, s) {
   const isNew = !s;
-  const engine = s && (s.kind === "strata" || s.kind === "llama");
+  const engine = s && isLlm(s);
   const body = el("div");
   loading(body);
   const ov = modal({ title: isNew ? `${n.name} 新增欄位` : `${slotName(s)} 的設定`, bodyNode: body, hasInput: true });
@@ -8961,7 +8986,130 @@ function openProfileEditor(n, key, p) {
 // 在網頁上編譯 llama.cpp：系統套件要 IT 用 sudo 裝，這裡只檢查並列出指令；下載、設定、編譯由代理在背景做
 // 在網頁上編譯推理引擎：kind＝llama（文字模型用的 llama-server）或 sd（畫圖與影片用的 sd-cli）
 const ENGINE = { llama: { name: "llama.cpp", exe: "llama-server" }, sd: { name: "stable-diffusion.cpp", exe: "sd-cli" },
-  strata: { name: "Strata", exe: "Strata" } };
+  strata: { name: "Strata", exe: "Strata" }, basalt: { name: "Basalt", exe: "basalt" } };
+
+/* Basalt 引擎：安裝、更新、下載模型都在同一個視窗。進度每 3 秒只換狀態與數字，不重畫整個視窗。 */
+// 這台最長能開多長的上下文：整張卡都給它、用建議的 KV 精度
+const basaltBest = (m) => Math.max(0, ...((m.plans || {})[m.kv_options[0]] || []).filter((x) => x.ok).map((x) => x.ctx));
+// 換成跟其他引擎一樣的規劃格式，分層圖與等級標示共用
+function basaltPlan(m, ctx, kv) {
+  const rows = (m.plans || {})[kv || m.kv_options[0]];
+  if (!rows) return null;
+  const fit = rows.filter((x) => x.ok);
+  const p = ctx ? rows.find((x) => x.ctx === ctx) : fit.find((x) => x.ctx >= 32768) || fit[fit.length - 1] || rows[0];
+  if (!p) return null;
+  return { level: !p.ok ? "no" : p.spill_gib ? "ok" : "smooth", ctx: p.ctx, tok_s: m.measured_tok_s ?? null, measured: m.measured_tok_s != null,
+    load_sec: m.load_sec, split: { gpu: p.vram_gib, ram: p.ram_gib, disk: 0 }, spill: p.spill_gib,
+    place: p.ok ? null : fit.length ? `上下文縮到${int(fit[fit.length - 1].ctx)}以下就放得下。` : "這台放不下這顆。" };
+}
+async function openBasalt(nid, onDone) {
+  const n = S.fleet.nodes.find((x) => x.id === nid);
+  const body = el("div", "stack");
+  loading(body);
+  const ov = modal({ title: `${n?.name || ""}的Basalt引擎`, bodyNode: body });
+  ov.querySelector(".modal").classList.add("wide");
+  const closeBtn = ov.querySelector(".actions .btn");
+  if (closeBtn) closeBtn.textContent = "關閉";
+  let r;
+  try { r = await api(`/api/node/${nid}/basalt`); } catch (ex) { body.textContent = ""; errNote(body, ex.message); return; }
+  if (!ov.isConnected) return;
+  body.textContent = "";
+  body.appendChild(el("p", "small muted", "在新一代 NVIDIA 顯示卡（RTX 50 系列、DGX Spark、RTX Spark 筆電）上跑得最快的引擎，只認得 .basalt 檔。先安裝引擎，再下載一顆模型，就能到「執行模型」啟動。"));
+  if (!r.support.ok) {
+    const w = el("div", "note warn");
+    w.append(el("b", null, "這台用不了 Basalt"), el("p", "small", `${r.support.reason}。${r.support.alternative}。`));
+    body.appendChild(w);
+  }
+  const post = async (path, b, okText) => {
+    try { await api(`/api/node/${nid}/basalt/${path}`, { method: "POST", body: b || {} }); } catch (ex) { toast(ex.message + (ex.data?.alternative ? `。${ex.data.alternative}。` : ""), "bad"); return; }
+    if (okText) toast(okText, "ok");
+    poll(true);
+  };
+  // 第一步：引擎
+  const s1 = el("section", "stack");
+  const h1 = el("div", "run-top-row");
+  const ver = el("span", "small muted");
+  const inst = el("button", "btn sm primary"), cancel = el("button", "btn sm danger", "取消安裝");
+  inst.onclick = () => post("install", {}, "開始安裝 Basalt，可以關掉這個視窗，之後再回來看進度");
+  cancel.onclick = () => post("install/cancel");
+  h1.append(el("h4", "pick-h", "一、安裝引擎"), ver, el("span", "spacer"), cancel, inst);
+  const state = el("p", "note"), log = el("pre", "log build-log");
+  s1.append(h1, state, log);
+  // 第二步：模型
+  const s2 = el("section", "stack");
+  s2.appendChild(el("h4", "pick-h", "二、下載模型"));
+  const note = el("p", "small muted"), sb = el("div", "scrollbox"), tb = el("table", "api-table");
+  tb.innerHTML = "<thead><tr><th>模型</th><th class='num'>大小</th><th>這台跑起來</th><th></th></tr></thead>";
+  const tbody = el("tbody"), rows = {};
+  tb.appendChild(tbody);
+  sb.appendChild(tb);
+  s2.append(note, sb);
+  body.append(s1, s2);
+  const fitText = (m) => {
+    const best = basaltBest(m);
+    const p = basaltPlan(m, best || undefined);
+    return !m.plans ? "—" : !best ? "放不下" : `上下文最長${int(best)}` + (p?.spill ? `，約${fmt(p.spill, 0)} GiB改放系統記憶體` : "");
+  };
+  const draw = (d) => {
+    r = d;
+    const j = d.install || {}, running = j.state === "running";
+    ver.textContent = d.installed ? `已安裝 ${d.installed.tag}` + (d.update ? `，有新版 ${d.latest}` : "，是最新版") : `還沒安裝（最新版 ${d.latest}）`;
+    inst.hidden = running || !d.support.ok || !isAdmin();
+    inst.className = "btn sm" + (d.installed && !d.update ? "" : " primary");
+    inst.textContent = !d.installed ? (["failed", "cancelled", "interrupted"].includes(j.state) ? "繼續安裝" : "安裝") : d.update ? "更新" : "重新安裝";
+    cancel.hidden = !running || !isAdmin();
+    const text = { running: `安裝中：${j.phase || ""}${j.pct != null ? `（${j.pct}%）` : ""}`, failed: `沒有完成：${j.error || ""}`, cancelled: j.error || "已取消",
+      interrupted: j.error || "" }[j.state] || (d.support.experimental ? "RTX 40 系列用的是社群移植版，屬於實驗性質：能跑的模型比較少，出錯時請改用 llama.cpp。" : "");
+    state.hidden = !text;
+    state.className = "note" + (running ? "" : ["failed", "cancelled", "interrupted"].includes(j.state) ? " bad" : " warn");
+    if (state.textContent !== text) state.textContent = text;
+    log.hidden = !running && j.state !== "failed";
+    const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+    const lines = (j.log_tail || []).join("\n");
+    if (log.textContent !== lines) log.textContent = lines;
+    if (atEnd) log.scrollTop = log.scrollHeight;
+    note.textContent = `放在 ${d.root}，剩 ${fmt(d.free_gib, 0)} GiB。`;
+    const busy = d.models.some((m) => m.job && ["running", "queued"].includes(m.job.state));
+    d.models.forEach((m) => {
+      let x = rows[m.id];
+      if (!x) {
+        const tr = el("tr"), nm = el("td"), act = el("td", "row-acts");
+        const head = el("div", null, `${m.name}${m.quant ? "・" + m.quant : ""} `);
+        head.appendChild(originChips(m));
+        if (m.vision) head.append(" ", el("span", "chip", "看圖"));
+        nm.append(head, el("div", "small muted", m.about || ""));
+        const b = el("button", "btn sm"), st = el("span", "small muted");
+        act.append(st, " ", b);
+        tr.append(nm, el("td", "num", `${fmt(m.size_gib, 0)} GiB`), el("td", "small", fitText(m)), act);
+        tbody.appendChild(tr);
+        x = rows[m.id] = { b, st };
+      }
+      const act = m.job && ["running", "queued"].includes(m.job.state);
+      const pct = act && m.job.total ? `${Math.floor(m.job.done / m.job.total * 100)}%` : "";
+      const t = act ? `下載中 ${pct}` : m.job?.state === "error" || m.job?.state === "failed" ? "下載沒有完成" : "";
+      if (x.st.textContent !== t) x.st.textContent = t;
+      x.b.hidden = act || (!m.downloaded && !isAdmin());
+      x.b.disabled = !m.downloaded && (busy || !d.support.ok);
+      x.b.textContent = m.downloaded ? "執行" : m.job ? "繼續下載" : "下載";
+      x.b.className = "btn sm" + (m.downloaded ? " primary" : "");
+      x.b.onclick = () => { if (m.downloaded) { ov.remove(); runModel(n, m); } else post("download", { model: m.id }, `開始下載 ${m.name}`); };
+    });
+    return running || busy;
+  };
+  let timer = 0, was = false;
+  const step = (d) => {
+    const active = draw(d);
+    if (was && !active) { if (S.rec) delete S.rec[nid]; onDone?.(); }
+    was = active;
+    clearTimeout(timer);
+    if (active) timer = setTimeout(poll, 3000);
+  };
+  async function poll() {
+    if (!ov.isConnected) return;
+    try { const d = await api(`/api/node/${nid}/basalt`); if (ov.isConnected) step(d); } catch (_) { timer = setTimeout(poll, 3000); }
+  }
+  step(r);
+}
 
 /* Strata 引擎（Qwen3.8-Flash-Next 家族）：選大小、上下文、看圖與要接上的欄位，代理以非互動方式跑 Strata 自己的 setup，
    裝好接上欄位並啟動。進度每 3 秒只換狀態、下載條與記錄的文字，不重畫整個視窗。 */

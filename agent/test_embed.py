@@ -82,6 +82,7 @@ check("只有開關：開＋思考長度上限，低比高短", T("low", "budget
 check("關：有開關就關開關", T("off", "level", True, "llama") == {"chat_template_kwargs": {"enable_thinking": False}})
 check("關：沒有開關的用上限0", T("off", "level", False, "llama") == {"reasoning_budget_tokens": 0})
 check("不會思考的模型什麼都不送", T("high", "", False, "llama") == {} and T("off", "", False, "llama") == {})
+check("Basalt四種等級，關是none", T("off", "", False, "basalt") == {"reasoning_effort": "none"} and T("high", "", False, "basalt") == {"reasoning_effort": "high"})
 check("Strata只有開關", T("medium", "", False, "strata") == {"chat_template_kwargs": {"enable_thinking": True}})
 reg["slots"] = [{**slot, "caps": ["文字"]}]
 A.save_json(A.REGISTRY, reg)

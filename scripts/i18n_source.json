@@ -560,6 +560,22 @@
 "pattern": false
 },
 {
+"zh": "這顆最多 {0}；整張卡都給它時，這台最長約 {1}。套用前還會再做一次記憶體試算。",
+"pattern": true
+},
+{
+"zh": "整張卡都給它時，這台最長約",
+"pattern": false
+},
+{
+"zh": "套用前還會再做一次記憶體試算",
+"pattern": false
+},
+{
+"zh": "這台的記憶體放不下這顆，套用時會被擋下來。",
+"pattern": false
+},
+{
 "zh": "・{0} 個分片",
 "pattern": true
 },
@@ -580,11 +596,23 @@
 "pattern": false
 },
 {
+"zh": "{0} GiB・最長 {1}",
+"pattern": true
+},
+{
+"zh": "GiB・最長",
+"pattern": false
+},
+{
 "zh": "{0} GiB・{1} 個分片",
 "pattern": true
 },
 {
 "zh": "・目前使用中（可改上下文或用哪幾張卡）",
+"pattern": false
+},
+{
+"zh": "・目前使用中（可改上下文）",
 "pattern": false
 },
 {
@@ -637,6 +665,18 @@
 },
 {
 "zh": "其他模型都走這裡（Gemma、gpt-oss、Llama…）。存放區",
+"pattern": false
+},
+{
+"zh": "Basalt 引擎（NVIDIA RTX 50、DGX Spark）",
+"pattern": false
+},
+{
+"zh": "只跑 .basalt 檔，在新一代 NVIDIA 顯示卡上速度最快。",
+"pattern": false
+},
+{
+"zh": "這台還沒安裝 Basalt 引擎，請先到「推理引擎」安裝。",
 "pattern": false
 },
 {
@@ -888,6 +928,14 @@
 "pattern": false
 },
 {
+"zh": "看圖／",
+"pattern": false
+},
+{
+"zh": "{0}最長{1}",
+"pattern": true
+},
+{
 "zh": "・執行中",
 "pattern": false
 },
@@ -908,6 +956,22 @@
 "pattern": false
 },
 {
+"zh": "會從 {0} 的磁碟永久刪除這顆模型的檔案（約 {1} GiB），無法復原。",
+"pattern": true
+},
+{
+"zh": "會從",
+"pattern": false
+},
+{
+"zh": "的磁碟永久刪除這顆模型的檔案（約",
+"pattern": false
+},
+{
+"zh": "GiB），無法復原",
+"pattern": false
+},
+{
 "zh": "存放區根目錄",
 "pattern": false
 },
@@ -916,19 +980,11 @@
 "pattern": true
 },
 {
-"zh": "會從",
-"pattern": false
-},
-{
 "zh": "的磁碟永久刪除",
 "pattern": false
 },
 {
 "zh": "裡這顆模型的檔案（約",
-"pattern": false
-},
-{
-"zh": "GiB），無法復原",
 "pattern": false
 },
 {
@@ -1000,7 +1056,7 @@
 "pattern": false
 },
 {
-"zh": "<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th></th></tr></thead>",
+"zh": "<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th>Basalt</th><th></th></tr></thead>",
 "pattern": false
 },
 {
@@ -1052,11 +1108,15 @@
 "pattern": false
 },
 {
+"zh": "管理",
+"pattern": false
+},
+{
 "zh": "更改",
 "pattern": false
 },
 {
-"zh": "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；其他模型都是 GGUF，走 llama.cpp。",
+"zh": "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。",
 "pattern": false
 },
 {
@@ -9976,6 +10036,150 @@
 "pattern": false
 },
 {
+"zh": "上下文縮到{0}以下就放得下。",
+"pattern": true
+},
+{
+"zh": "上下文縮到",
+"pattern": false
+},
+{
+"zh": "以下就放得下",
+"pattern": false
+},
+{
+"zh": "這台放不下這顆。",
+"pattern": false
+},
+{
+"zh": "{0}的Basalt引擎",
+"pattern": true
+},
+{
+"zh": "的Basalt引擎",
+"pattern": false
+},
+{
+"zh": "在新一代 NVIDIA 顯示卡（RTX 50 系列、DGX Spark、RTX Spark 筆電）上跑得最快的引擎，只認得 .basalt 檔。先安裝引擎，再下載一顆模型，就能到「執行模型」啟動。",
+"pattern": false
+},
+{
+"zh": "這台用不了 Basalt",
+"pattern": false
+},
+{
+"zh": "取消安裝",
+"pattern": false
+},
+{
+"zh": "開始安裝 Basalt，可以關掉這個視窗，之後再回來看進度",
+"pattern": false
+},
+{
+"zh": "一、安裝引擎",
+"pattern": false
+},
+{
+"zh": "二、下載模型",
+"pattern": false
+},
+{
+"zh": "<thead><tr><th>模型</th><th class='num'>大小</th><th>這台跑起來</th><th></th></tr></thead>",
+"pattern": false
+},
+{
+"zh": "上下文最長{0}",
+"pattern": true
+},
+{
+"zh": "上下文最長",
+"pattern": false
+},
+{
+"zh": "，約{0} GiB改放系統記憶體",
+"pattern": true
+},
+{
+"zh": "GiB改放系統記憶體",
+"pattern": false
+},
+{
+"zh": "已安裝 {0}",
+"pattern": true
+},
+{
+"zh": "已安裝",
+"pattern": false
+},
+{
+"zh": "，有新版 {0}",
+"pattern": true
+},
+{
+"zh": "，是最新版",
+"pattern": false
+},
+{
+"zh": "還沒安裝（最新版 {0}）",
+"pattern": true
+},
+{
+"zh": "還沒安裝（最新版",
+"pattern": false
+},
+{
+"zh": "繼續安裝",
+"pattern": false
+},
+{
+"zh": "安裝",
+"pattern": false
+},
+{
+"zh": "重新安裝",
+"pattern": false
+},
+{
+"zh": "安裝中：{0}{1}",
+"pattern": true
+},
+{
+"zh": "安裝中",
+"pattern": false
+},
+{
+"zh": "沒有完成：{0}",
+"pattern": true
+},
+{
+"zh": "沒有完成",
+"pattern": false
+},
+{
+"zh": "RTX 40 系列用的是社群移植版，屬於實驗性質：能跑的模型比較少，出錯時請改用 llama.cpp。",
+"pattern": false
+},
+{
+"zh": "放在 {0}，剩 {1} GiB。",
+"pattern": true
+},
+{
+"zh": "放在",
+"pattern": false
+},
+{
+"zh": "下載中 {0}",
+"pattern": true
+},
+{
+"zh": "下載沒有完成",
+"pattern": false
+},
+{
+"zh": "繼續下載",
+"pattern": false
+},
+{
 "zh": "Coder 版：只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省",
 "pattern": false
 },
@@ -10116,14 +10320,6 @@
 "pattern": false
 },
 {
-"zh": "安裝中：{0}{1}",
-"pattern": true
-},
-{
-"zh": "安裝中",
-"pattern": false
-},
-{
 "zh": "裝好了：欄位 {0} 已改用 Strata（{1}）",
 "pattern": true
 },
@@ -10133,18 +10329,6 @@
 },
 {
 "zh": "已改用 Strata",
-"pattern": false
-},
-{
-"zh": "沒有完成：{0}",
-"pattern": true
-},
-{
-"zh": "沒有完成",
-"pattern": false
-},
-{
-"zh": "繼續安裝",
 "pattern": false
 },
 {
@@ -10160,16 +10344,8 @@
 "pattern": false
 },
 {
-"zh": "取消安裝",
-"pattern": false
-},
-{
 "zh": "{0} 安裝 {1}",
 "pattern": true
-},
-{
-"zh": "安裝",
-"pattern": false
 },
 {
 "zh": "編譯",
@@ -10262,10 +10438,6 @@
 {
 "zh": "取消{0}",
 "pattern": true
-},
-{
-"zh": "繼續下載",
-"pattern": false
 },
 {
 "zh": "更新到最新版",
@@ -10717,10 +10889,6 @@
 },
 {
 "zh": "開帳號",
-"pattern": false
-},
-{
-"zh": "已安裝",
 "pattern": false
 },
 {
@@ -11292,6 +11460,18 @@
 "pattern": false
 },
 {
+"zh": "一般GGUF模型，任何電腦都能跑",
+"pattern": false
+},
+{
+"zh": "大型模型在一般電腦上跑，長上下文最省記憶體",
+"pattern": false
+},
+{
+"zh": "新一代NVIDIA顯示卡上最快",
+"pattern": false
+},
+{
 "zh": "準備執行",
 "pattern": false
 },
@@ -11312,7 +11492,15 @@
 "pattern": false
 },
 {
-"zh": "放在",
+"zh": "另有{0}顆這台放不下，沒有列出來。",
+"pattern": true
+},
+{
+"zh": "顆這台放不下，沒有列出來",
+"pattern": false
+},
+{
+"zh": "全部顯示",
 "pattern": false
 },
 {
@@ -11345,6 +11533,22 @@
 },
 {
 "zh": "不能連外的機器：在別台下載llama.cpp官方的.zip或.tar.gz，從這裡送上去安裝",
+"pattern": false
+},
+{
+"zh": "Basalt在新一代NVIDIA顯示卡上最快，要先安裝引擎、再下載.basalt格式的模型。這台能不能用，打開後會先檢查。",
+"pattern": false
+},
+{
+"zh": "檢查並安裝",
+"pattern": false
+},
+{
+"zh": "這台還沒有Strata的模型。安裝時選一顆，會一起下載並接上欄位。",
+"pattern": false
+},
+{
+"zh": "這台還沒有Basalt的模型，先下載一顆。",
 "pattern": false
 },
 {
@@ -11416,6 +11620,14 @@
 "pattern": false
 },
 {
+"zh": "放不下顯示卡的專家與引擎本身放這裡",
+"pattern": false
+},
+{
+"zh": "只有引擎本身用到一點",
+"pattern": false
+},
+{
 "zh": "模型放在這裡，用CPU執行",
 "pattern": false
 },
@@ -11457,6 +11669,22 @@
 },
 {
 "zh": "還算不出這顆的分層（讀不到模型結構或這台的記憶體），載入前仍會做記憶體試算。",
+"pattern": false
+},
+{
+"zh": "顯示卡放不下全部，約{0} GiB比較少用到的部分改放系統記憶體，會慢一點。",
+"pattern": true
+},
+{
+"zh": "顯示卡放不下全部，約",
+"pattern": false
+},
+{
+"zh": "GiB比較少用到的部分改放系統記憶體，會慢一點",
+"pattern": false
+},
+{
+"zh": "全部放進最快的一層。",
 "pattern": false
 },
 {
@@ -11560,10 +11788,6 @@
 "pattern": false
 },
 {
-"zh": "這台放不下這顆。",
-"pattern": false
-},
-{
 "zh": "這顆的存放區在機械硬碟上，從硬碟按需讀取會比 SSD 慢約十倍。建議到「模型 › 存放區」把存放區改到 SSD 再執行。",
 "pattern": false
 },
@@ -11616,6 +11840,18 @@
 "pattern": false
 },
 {
+"zh": "KV快取精度",
+"pattern": false
+},
+{
+"zh": "越長能讀越長的文件，但佔記憶體；按不下去的長度是這台放不下的。精度越低越省記憶體，建議用第一個。",
+"pattern": false
+},
+{
+"zh": "要多用約2 GiB顯示記憶體；不用看圖時關掉，可以開更長的上下文",
+"pattern": false
+},
+{
 "zh": "先想再答，難題答得比較好但比較慢（只對會思考的模型有用）",
 "pattern": false
 },
@@ -11657,6 +11893,10 @@
 },
 {
 "zh": "依記憶體頻寬估算；對話過一次就會改成實測",
+"pattern": false
+},
+{
+"zh": "對話過一次就會顯示實測速度",
 "pattern": false
 },
 {
@@ -11753,10 +11993,6 @@
 },
 {
 "zh": "更快、更省顯示記憶體，建議一直開著；顯示卡算錯時可以先關掉試試",
-"pattern": false
-},
-{
-"zh": "KV快取精度",
 "pattern": false
 },
 {
@@ -13160,11 +13396,11 @@
 "pattern": false
 },
 {
-"zh": "每台機器的 llama.cpp 與畫圖引擎（stable-diffusion.cpp）；依顯示卡自動選加速方式，一鍵安裝或更新",
+"zh": "每台機器的推理引擎；依顯示卡自動選加速方式，一鍵安裝或更新",
 "pattern": false
 },
 {
-"zh": "<thead><tr><th>機器</th><th>llama.cpp</th><th>畫圖引擎</th><th></th></tr></thead>",
+"zh": "<thead><tr><th>機器</th><th>llama.cpp</th><th>畫圖引擎</th><th>Basalt</th><th></th></tr></thead>",
 "pattern": false
 },
 {
@@ -14592,6 +14828,18 @@
 "pattern": false
 },
 {
+"zh": "「{0}」現在沒有開看圖，所以看不了圖。",
+"pattern": true
+},
+{
+"zh": "」現在沒有開看圖，所以看不了圖",
+"pattern": false
+},
+{
+"zh": "到「執行模型」把「看圖」打開再重新載入；顯示記憶體不夠時把上下文調短一點。這顆本來就不會看圖的話，請換一顆標了「看圖」的模型。",
+"pattern": false
+},
+{
 "zh": "「{0}」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖。",
 "pattern": true
 },
@@ -15716,10 +15964,6 @@
 "pattern": false
 },
 {
-"zh": "重新安裝",
-"pattern": false
-},
-{
 "zh": "換版本或重新安裝",
 "pattern": false
 },
@@ -16708,10 +16952,6 @@
 "pattern": false
 },
 {
-"zh": "管理",
-"pattern": false
-},
-{
 "zh": "還沒有接MCP服務。可以接檔案系統、瀏覽器、Blender等，讓模型操作其他軟體。",
 "pattern": false
 },
@@ -16757,10 +16997,6 @@
 },
 {
 "zh": "{0}：有",
-"pattern": true
-},
-{
-"zh": "下載中 {0}",
 "pattern": true
 },
 {
@@ -26792,10 +27028,6 @@
 "pattern": true
 },
 {
-"zh": "上下文縮到",
-"pattern": false
-},
-{
 "zh": "K 才放得下",
 "pattern": false
 },
@@ -30792,10 +31024,6 @@
 "pattern": true
 },
 {
-"zh": "下載沒有完成",
-"pattern": false
-},
-{
 "zh": "下載沒有完成：",
 "pattern": false
 },
@@ -30893,6 +31121,10 @@
 },
 {
 "zh": "Windows 的分頁檔太小，Strata 配置專家快取時要不到記憶體。請到「設定 → 系統 → 系統資訊 → 進階系統設定 → 效能的設定 → 進階 → 虛擬記憶體的變更」，把系統磁碟的分頁檔改成「系統管理大小」（或至少 {gb} GB），重新開機後再按「重新安裝」或啟動",
+"pattern": false
+},
+{
+"zh": "一般的GGUF模型照樣可以用llama.cpp在這台跑",
 "pattern": false
 },
 {
@@ -31412,6 +31644,82 @@
 "pattern": false
 },
 {
+"zh": "Basalt（RTX 40社群版）",
+"pattern": false
+},
+{
+"zh": "16 GB顯示卡就能跑",
+"pattern": false
+},
+{
+"zh": "回答快、能看圖，24 GB顯示卡很合適",
+"pattern": false
+},
+{
+"zh": "長文件與看圖，24 GB顯示卡",
+"pattern": false
+},
+{
+"zh": "推理型，24 GB顯示卡",
+"pattern": false
+},
+{
+"zh": "品質最好的Gemma 4，要32 GB顯示卡",
+"pattern": false
+},
+{
+"zh": "放不下的專家改放系統記憶體，建議64 GB以上",
+"pattern": false
+},
+{
+"zh": "24 GB以上顯示卡",
+"pattern": false
+},
+{
+"zh": "程式與工具呼叫強，16 GB顯示卡起",
+"pattern": false
+},
+{
+"zh": "8位元，品質較好",
+"pattern": false
+},
+{
+"zh": "大型模型，系統記憶體要128 GB以上",
+"pattern": false
+},
+{
+"zh": "大型模型，建議192 GB系統記憶體",
+"pattern": false
+},
+{
+"zh": "大型模型，硬碟要留260 GB",
+"pattern": false
+},
+{
+"zh": "1017版",
+"pattern": false
+},
+{
+"zh": "1017版，2位元",
+"pattern": false
+},
+{
+"zh": "1017版，4位元",
+"pattern": false
+},
+{
+"zh": "[Unit]\nDescription=xConsole 欄位 {0}：Basalt\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nExecStart={2} {3} --launch-basalt {4}\nRestart={5}\nRestartPreventExitStatus=78\nRestartSec=10\nTimeoutStopSec=60\nStandardOutput=append:{6}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
+"pattern": true
+},
+{
+"zh": "{0}要約{1} GiB顯示記憶體，現在能用的只有{2} GiB；{3}",
+"pattern": true
+},
+{
+"zh": "GiB顯示記憶體，現在能用的只有",
+"pattern": false
+},
+{
 "zh": "核對",
 "pattern": false
 },
@@ -31840,7 +32148,7 @@
 "pattern": true
 },
 {
-"zh": "；已換回原本的 llama.cpp 模型",
+"zh": "；已換回原本的模型",
 "pattern": false
 },
 {
@@ -32105,6 +32413,106 @@
 },
 {
 "zh": "找不到可用的埠",
+"pattern": false
+},
+{
+"zh": "Basalt只支援NVIDIA顯示卡（RTX 50系列、DGX Spark、RTX Spark筆電，RTX 40系列有社群版），這台沒有偵測到",
+"pattern": false
+},
+{
+"zh": "{0}不在支援範圍：Basalt要RTX 50系列、DGX Spark或RTX Spark筆電，RTX 40系列有社群版",
+"pattern": true
+},
+{
+"zh": "不在支援範圍：Basalt要RTX 50系列、DGX Spark或RTX Spark筆電，RTX 40系列有社群版",
+"pattern": false
+},
+{
+"zh": "NVIDIA驅動是{0}，太舊了；請更新到{1}以上再回來安裝",
+"pattern": true
+},
+{
+"zh": "NVIDIA驅動是",
+"pattern": false
+},
+{
+"zh": "太舊了；請更新到",
+"pattern": false
+},
+{
+"zh": "以上再回來安裝",
+"pattern": false
+},
+{
+"zh": "NVIDIA驅動{0}有已知問題，Basalt會卡住不動；請更新到615.71.09以上",
+"pattern": true
+},
+{
+"zh": "NVIDIA驅動",
+"pattern": false
+},
+{
+"zh": "有已知問題，Basalt會卡住不動；請更新到615.71.09以上",
+"pattern": false
+},
+{
+"zh": "這台的系統函式庫（glibc {0}.{1}）太舊，要2.38以上，也就是Ubuntu 24.04或更新的版本",
+"pattern": true
+},
+{
+"zh": "這台的系統函式庫（glibc",
+"pattern": false
+},
+{
+"zh": "太舊，要2.38以上，也就是Ubuntu 24.04或更新的版本",
+"pattern": false
+},
+{
+"zh": "自己放進來的檔案",
+"pattern": false
+},
+{
+"zh": "cuBLAS的壓縮檔裡找不到需要的兩個函式庫，來源的檔案結構可能改了",
+"pattern": false
+},
+{
+"zh": "已取消；再按「安裝」會從斷掉的地方接著下載",
+"pattern": false
+},
+{
+"zh": "檢查能不能用",
+"pattern": false
+},
+{
+"zh": "完成：Basalt可以用了，接著下載一顆模型",
+"pattern": false
+},
+{
+"zh": "Basalt還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝",
+"pattern": false
+},
+{
+"zh": "上下文縮成{0}才放得下",
+"pattern": true
+},
+{
+"zh": "上下文縮成",
+"pattern": false
+},
+{
+"zh": "才放得下",
+"pattern": false
+},
+{
+"zh": "上下文縮到{0}以下就放得下",
+"pattern": true
+},
+{
+"zh": " GiB顯示記憶體，現在能用的只有",
+"pattern": false
+},
+{
+"zh": "記憶體不夠",
 "pattern": false
 },
 {
@@ -32692,10 +33100,6 @@
 "pattern": false
 },
 {
-"zh": "記憶體不夠",
-"pattern": false
-},
-{
 "zh": "{0}：在跑的模型不在只准用的清單裡，已停掉",
 "pattern": true
 },
@@ -32918,6 +33322,10 @@
 {
 "zh": "沒有這個服務：{0}",
 "pattern": true
+},
+{
+"zh": "還在載入模型",
+"pattern": false
 },
 {
 "zh": " 還沒回應",
@@ -33721,6 +34129,130 @@
 },
 {
 "zh": "setup 寫的設定檔裡沒有 --pack／--native，無法接上欄位",
+"pattern": false
+},
+{
+"zh": "RTX 40系列的社群版目前只有Linux能直接安裝，Windows版的作者還沒有提供安裝檔",
+"pattern": false
+},
+{
+"zh": "Basalt沒有提供這個系統的版本（{0}）",
+"pattern": true
+},
+{
+"zh": "Basalt沒有提供這個系統的版本",
+"pattern": false
+},
+{
+"zh": "，太舊了；請更新到",
+"pattern": false
+},
+{
+"zh": "更新驅動之前，",
+"pattern": false
+},
+{
+"zh": "這台的系統函式庫（glibc ",
+"pattern": false
+},
+{
+"zh": "）太舊，要2.38以上，也就是Ubuntu 24.04或更新的版本",
+"pattern": false
+},
+{
+"zh": "{0}所在的磁碟只剩{1} GiB，安裝Basalt要先有{2} GiB；請清出空間，或把存放區換到別的磁碟",
+"pattern": true
+},
+{
+"zh": "GiB，安裝Basalt要先有",
+"pattern": false
+},
+{
+"zh": "GiB；請清出空間，或把存放區換到別的磁碟",
+"pattern": false
+},
+{
+"zh": "下載Basalt程式",
+"pattern": false
+},
+{
+"zh": "下載NVIDIA計算函式庫（cuBLAS）",
+"pattern": false
+},
+{
+"zh": "準備Python環境",
+"pattern": false
+},
+{
+"zh": "裝好了，但Basalt自己的檢查沒過：{0}",
+"pattern": true
+},
+{
+"zh": "裝好了，但Basalt自己的檢查沒過",
+"pattern": false
+},
+{
+"zh": "代理重新啟動過，安裝中斷了；再按「安裝」會從斷掉的地方接著下載",
+"pattern": false
+},
+{
+"zh": "這個檔不在Basalt的模型清單內",
+"pattern": false
+},
+{
+"zh": "這顆已經下載過了",
+"pattern": false
+},
+{
+"zh": "磁碟不夠：還要{0} GiB，只剩{1} GiB（另外保留10 GiB）",
+"pattern": true
+},
+{
+"zh": "磁碟不夠：還要",
+"pattern": false
+},
+{
+"zh": "GiB，只剩",
+"pattern": false
+},
+{
+"zh": "GiB（另外保留10 GiB",
+"pattern": false
+},
+{
+"zh": "沒有這顆Basalt模型",
+"pattern": false
+},
+{
+"zh": "這個欄位跑的不是語言模型引擎，不能換成Basalt",
+"pattern": false
+},
+{
+"zh": "執行設定的格式不對",
+"pattern": false
+},
+{
+"zh": "這台還沒安裝Basalt，請先到「推理引擎」安裝",
+"pattern": false
+},
+{
+"zh": "這顆還沒下載，或不在Basalt的模型資料夾裡",
+"pattern": false
+},
+{
+"zh": "RTX 40系列的社群版跑不了這一顆，請改用標示「RTX 40可用」的模型",
+"pattern": false
+},
+{
+"zh": "Basalt一次用一張卡，請只選一張支援的顯示卡",
+"pattern": false
+},
+{
+"zh": "顯示記憶體不夠同時放看圖元件，這次先關掉看圖",
+"pattern": false
+},
+{
+"zh": "請換小一點的模型",
 "pattern": false
 },
 {
@@ -34972,11 +35504,19 @@
 "pattern": false
 },
 {
-"zh": "思考模式只有 llama.cpp 的欄位能在這裡改",
+"zh": "思考模式只有 llama.cpp 與 Basalt 的欄位能在這裡改",
 "pattern": false
 },
 {
 "zh": "自訂啟動引數只有 llama.cpp 的欄位能設",
+"pattern": false
+},
+{
+"zh": "Basalt沒有輸出上限的設定，請在使用的工具裡設定",
+"pattern": false
+},
+{
+"zh": "Basalt開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取",
 "pattern": false
 },
 {
@@ -35497,6 +36037,46 @@
 },
 {
 "zh": "setup 回報的設定檔不在這次安裝的資料夾裡：",
+"pattern": false
+},
+{
+"zh": "Basalt沒有提供這個系統的版本（",
+"pattern": false
+},
+{
+"zh": "建立不了資料夾{0}：{1}",
+"pattern": true
+},
+{
+"zh": "建立不了資料夾",
+"pattern": false
+},
+{
+"zh": " GiB，安裝Basalt要先有",
+"pattern": false
+},
+{
+"zh": " GiB；請清出空間，或把存放區換到別的磁碟",
+"pattern": false
+},
+{
+"zh": "目前沒有在安裝Basalt",
+"pattern": false
+},
+{
+"zh": "裝好了，但Basalt自己的檢查沒過：",
+"pattern": false
+},
+{
+"zh": " GiB，只剩",
+"pattern": false
+},
+{
+"zh": " GiB（另外保留10 GiB）",
+"pattern": false
+},
+{
+"zh": "，或先停掉其他佔用記憶體的程式",
 "pattern": false
 },
 {
@@ -36472,6 +37052,10 @@
 "pattern": false
 },
 {
+"zh": "已套用並重啟",
+"pattern": false
+},
+{
 "zh": "，已換回原本的設定",
 "pattern": false
 },
@@ -36797,6 +37381,70 @@
 },
 {
 "zh": "沒有完成：",
+"pattern": false
+},
+{
+"zh": "最省記憶體",
+"pattern": false
+},
+{
+"zh": "省記憶體",
+"pattern": false
+},
+{
+"zh": "2位元",
+"pattern": false
+},
+{
+"zh": "3位元",
+"pattern": false
+},
+{
+"zh": "約4位元",
+"pattern": false
+},
+{
+"zh": "4位元",
+"pattern": false
+},
+{
+"zh": "4位元加6位元",
+"pattern": false
+},
+{
+"zh": "4位元加8位元",
+"pattern": false
+},
+{
+"zh": "5位元",
+"pattern": false
+},
+{
+"zh": "6位元",
+"pattern": false
+},
+{
+"zh": "8位元，品質最好",
+"pattern": false
+},
+{
+"zh": "RTX 40社群版可用",
+"pattern": false
+},
+{
+"zh": "RTX 40社群版可用，品質較好",
+"pattern": false
+},
+{
+"zh": "Basalt已經在安裝了",
+"pattern": false
+},
+{
+"zh": "這台正在安裝{0}，等它裝完再裝",
+"pattern": true
+},
+{
+"zh": "Python環境建不起來：",
 "pattern": false
 },
 {

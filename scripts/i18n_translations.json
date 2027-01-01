@@ -48713,5 +48713,1145 @@
 "en": "Connect cloud models, and choose the services used for web search",
 "ja": "クラウドのモデルを接続し、ウェブ検索に使うサービスを選びます",
 "ko": "클라우드 모델을 연결하고 웹 검색에 쓸 서비스를 고릅니다"
+},
+"這顆最多 {0}；整張卡都給它時，這台最長約 {1}。套用前還會再做一次記憶體試算。": {
+"en": "This model supports up to {0}; with the whole card to itself, this machine can reach about {1}. Memory is checked again before applying.",
+"ja": "このモデルの上限は{0}。カードを専有した場合、このマシンでは約{1}まで使えます。適用前にもう一度メモリを試算します。",
+"ko": "이 모델은 최대 {0}까지 지원하며, 카드를 단독으로 쓰면 이 컴퓨터에서 약 {1}까지 가능합니다. 적용 전에 메모리를 다시 계산합니다."
+},
+"整張卡都給它時，這台最長約": {
+"en": "with the whole card to itself, this machine can reach about",
+"ja": "カードを専有した場合、このマシンでは約",
+"ko": "카드를 단독으로 쓰면 이 컴퓨터에서 약"
+},
+"套用前還會再做一次記憶體試算": {
+"en": "Memory is checked again before applying",
+"ja": "適用前にもう一度メモリを試算します",
+"ko": "적용 전에 메모리를 다시 계산합니다"
+},
+"這台的記憶體放不下這顆，套用時會被擋下來。": {
+"en": "This model does not fit in this machine's memory, so applying it will be blocked.",
+"ja": "このマシンのメモリには収まらないため、適用時に止められます。",
+"ko": "이 컴퓨터의 메모리에 들어가지 않아 적용할 때 차단됩니다."
+},
+"{0} GiB・最長 {1}": {
+"en": "{0} GiB, up to {1}",
+"ja": "{0} GiB・最長 {1}",
+"ko": "{0} GiB · 최대 {1}"
+},
+"GiB・最長": {
+"en": "GiB, up to",
+"ja": "GiB・最長",
+"ko": "GiB · 최대"
+},
+"・目前使用中（可改上下文）": {
+"en": " · In use (context can be changed)",
+"ja": "・使用中（コンテキスト変更可）",
+"ko": " · 사용 중 (컨텍스트 변경 가능)"
+},
+"Basalt 引擎（NVIDIA RTX 50、DGX Spark）": {
+"en": "Basalt engine (NVIDIA RTX 50, DGX Spark)",
+"ja": "Basaltエンジン（NVIDIA RTX 50、DGX Spark）",
+"ko": "Basalt 엔진 (NVIDIA RTX 50, DGX Spark)"
+},
+"只跑 .basalt 檔，在新一代 NVIDIA 顯示卡上速度最快。": {
+"en": "Runs .basalt files only; the fastest option on new-generation NVIDIA cards.",
+"ja": ".basaltファイル専用。新世代のNVIDIAカードで最速です。",
+"ko": ".basalt 파일만 실행하며, 최신 세대 NVIDIA 그래픽카드에서 가장 빠릅니다."
+},
+"這台還沒安裝 Basalt 引擎，請先到「推理引擎」安裝。": {
+"en": "Basalt is not installed on this machine yet. Install it from \"Inference engine\" first.",
+"ja": "このマシンにはまだBasaltエンジンがありません。先に「推論エンジン」でインストールしてください。",
+"ko": "이 컴퓨터에 아직 Basalt 엔진이 없습니다. 먼저 \"추론 엔진\"에서 설치하세요."
+},
+"看圖／": {
+"en": "Vision / ",
+"ja": "画像認識／",
+"ko": "이미지 인식 / "
+},
+"{0}最長{1}": {
+"en": "{0}up to {1}",
+"ja": "{0}最長{1}",
+"ko": "{0}최대 {1}"
+},
+"會從 {0} 的磁碟永久刪除這顆模型的檔案（約 {1} GiB），無法復原。": {
+"en": "This permanently deletes the model's file (about {1} GiB) from {0}'s disk. It cannot be undone.",
+"ja": "{0}のディスクからこのモデルのファイル（約{1} GiB）を完全に削除します。元に戻せません。",
+"ko": "{0}의 디스크에서 이 모델 파일(약 {1} GiB)을 영구 삭제합니다. 되돌릴 수 없습니다."
+},
+"的磁碟永久刪除這顆模型的檔案（約": {
+"en": "'s disk permanently deletes this model's file (about",
+"ja": "のディスクからこのモデルのファイルを完全に削除します（約",
+"ko": "의 디스크에서 이 모델 파일을 영구 삭제합니다 (약"
+},
+"<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th>Basalt</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Machine</th><th>Storage</th><th class='num'>Free space</th><th>Disk</th><th>llama.cpp</th><th>Strata</th><th>Basalt</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>マシン</th><th>保存場所</th><th class='num'>空き容量</th><th>ディスク</th><th>llama.cpp</th><th>Strata</th><th>Basalt</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>컴퓨터</th><th>저장 위치</th><th class='num'>남은 공간</th><th>디스크</th><th>llama.cpp</th><th>Strata</th><th>Basalt</th><th></th></tr></thead>"
+},
+"Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。": {
+"en": "Strata only runs the Qwen3.8-Flash-Next family; \"Install Strata\" lets xConsole download, configure and attach it to a slot. Basalt only runs .basalt files and needs a new-generation NVIDIA card. Every other model is GGUF and runs on llama.cpp.",
+"ja": "StrataはQwen3.8-Flash-Nextファミリー専用で、「Strataをインストール」を押すとxConsoleがダウンロード、設定、スロットへの接続まで行います。Basaltは.basaltファイル専用で、新世代のNVIDIAカードが必要です。その他のモデルはGGUFで、llama.cppで動きます。",
+"ko": "Strata는 Qwen3.8-Flash-Next 제품군만 실행하며, \"Strata 설치\"를 누르면 xConsole이 다운로드, 설정, 슬롯 연결까지 처리합니다. Basalt는 .basalt 파일만 실행하며 최신 세대 NVIDIA 그래픽카드가 필요합니다. 나머지 모델은 모두 GGUF이며 llama.cpp로 실행됩니다."
+},
+"上下文縮到{0}以下就放得下。": {
+"en": "It fits if the context is {0} or shorter.",
+"ja": "コンテキストを{0}以下にすれば収まります。",
+"ko": "컨텍스트를 {0} 이하로 줄이면 들어갑니다."
+},
+"{0}的Basalt引擎": {
+"en": "Basalt engine on {0}",
+"ja": "{0}のBasaltエンジン",
+"ko": "{0}의 Basalt 엔진"
+},
+"的Basalt引擎": {
+"en": "'s Basalt engine",
+"ja": "のBasaltエンジン",
+"ko": "의 Basalt 엔진"
+},
+"在新一代 NVIDIA 顯示卡（RTX 50 系列、DGX Spark、RTX Spark 筆電）上跑得最快的引擎，只認得 .basalt 檔。先安裝引擎，再下載一顆模型，就能到「執行模型」啟動。": {
+"en": "The fastest engine on new-generation NVIDIA hardware (RTX 50 series, DGX Spark, RTX Spark laptops). It only reads .basalt files. Install the engine, download a model, then start it from \"Run model\".",
+"ja": "新世代のNVIDIAハードウェア（RTX 50シリーズ、DGX Spark、RTX Sparkノート）で最速のエンジンです。.basaltファイルだけを読み込みます。エンジンをインストールし、モデルをダウンロードしたら、「モデルを実行」から起動できます。",
+"ko": "최신 세대 NVIDIA 하드웨어(RTX 50 시리즈, DGX Spark, RTX Spark 노트북)에서 가장 빠른 엔진으로, .basalt 파일만 읽습니다. 엔진을 설치하고 모델을 받은 뒤 \"모델 실행\"에서 시작하세요."
+},
+"這台用不了 Basalt": {
+"en": "Basalt cannot run on this machine",
+"ja": "このマシンではBasaltを使えません",
+"ko": "이 컴퓨터에서는 Basalt를 쓸 수 없습니다"
+},
+"開始安裝 Basalt，可以關掉這個視窗，之後再回來看進度": {
+"en": "Installing Basalt. You can close this window and check progress later.",
+"ja": "Basaltのインストールを始めました。このウィンドウは閉じてもかまいません。進み具合は後で確認できます",
+"ko": "Basalt 설치를 시작했습니다. 이 창을 닫아도 되며 나중에 진행 상황을 확인할 수 있습니다"
+},
+"一、安裝引擎": {
+"en": "1. Install the engine",
+"ja": "1. エンジンをインストール",
+"ko": "1. 엔진 설치"
+},
+"二、下載模型": {
+"en": "2. Download a model",
+"ja": "2. モデルをダウンロード",
+"ko": "2. 모델 다운로드"
+},
+"<thead><tr><th>模型</th><th class='num'>大小</th><th>這台跑起來</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Model</th><th class='num'>Size</th><th>On this machine</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>モデル</th><th class='num'>サイズ</th><th>このマシンでの動作</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>모델</th><th class='num'>크기</th><th>이 컴퓨터에서</th><th></th></tr></thead>"
+},
+"上下文最長{0}": {
+"en": "Context up to {0}",
+"ja": "コンテキスト最長{0}",
+"ko": "컨텍스트 최대 {0}"
+},
+"上下文最長": {
+"en": "Context up to",
+"ja": "コンテキスト最長",
+"ko": "컨텍스트 최대"
+},
+"，約{0} GiB改放系統記憶體": {
+"en": ", about {0} GiB moved to system memory",
+"ja": "、約{0} GiBはシステムメモリに配置",
+"ko": ", 약 {0} GiB는 시스템 메모리에 배치"
+},
+"GiB改放系統記憶體": {
+"en": "GiB moved to system memory",
+"ja": "GiBはシステムメモリに配置",
+"ko": "GiB는 시스템 메모리에 배치"
+},
+"已安裝 {0}": {
+"en": "Installed {0}",
+"ja": "インストール済み {0}",
+"ko": "설치됨 {0}"
+},
+"，有新版 {0}": {
+"en": ", {0} is available",
+"ja": "、新しい版 {0} があります",
+"ko": ", 새 버전 {0} 있음"
+},
+"，是最新版": {
+"en": ", up to date",
+"ja": "、最新版です",
+"ko": ", 최신 버전"
+},
+"還沒安裝（最新版 {0}）": {
+"en": "Not installed (latest {0})",
+"ja": "未インストール（最新版 {0}）",
+"ko": "설치 안 됨 (최신 {0})"
+},
+"還沒安裝（最新版": {
+"en": "Not installed (latest",
+"ja": "未インストール（最新版",
+"ko": "설치 안 됨 (최신"
+},
+"RTX 40 系列用的是社群移植版，屬於實驗性質：能跑的模型比較少，出錯時請改用 llama.cpp。": {
+"en": "RTX 40 cards use a community port, which is experimental: fewer models run on it. If it fails, use llama.cpp instead.",
+"ja": "RTX 40シリーズはコミュニティ移植版を使う実験的な対応です。動くモデルは少なめで、問題が起きたらllama.cppを使ってください。",
+"ko": "RTX 40 시리즈는 커뮤니티 이식판을 쓰는 실험적 지원입니다. 실행 가능한 모델이 적으며, 문제가 생기면 llama.cpp를 쓰세요."
+},
+"放在 {0}，剩 {1} GiB。": {
+"en": "Stored in {0}, {1} GiB free.",
+"ja": "保存先は{0}、空き{1} GiB。",
+"ko": "{0}에 저장, {1} GiB 남음."
+},
+"下載沒有完成": {
+"en": "Download did not finish",
+"ja": "ダウンロードが完了しませんでした",
+"ko": "다운로드가 완료되지 않음"
+},
+"一般GGUF模型，任何電腦都能跑": {
+"en": "Regular GGUF models, for any computer",
+"ja": "一般的なGGUFモデル。どのパソコンでも動きます",
+"ko": "일반 GGUF 모델, 어떤 컴퓨터에서도 실행"
+},
+"大型模型在一般電腦上跑，長上下文最省記憶體": {
+"en": "Large models on ordinary computers; the most memory-efficient for long contexts",
+"ja": "大型モデルを普通のパソコンで。長いコンテキストで最もメモリを節約します",
+"ko": "대형 모델을 일반 컴퓨터에서 실행, 긴 컨텍스트에서 메모리를 가장 절약"
+},
+"新一代NVIDIA顯示卡上最快": {
+"en": "Fastest on new-generation NVIDIA cards",
+"ja": "新世代のNVIDIAカードで最速",
+"ko": "최신 세대 NVIDIA 그래픽카드에서 가장 빠름"
+},
+"另有{0}顆這台放不下，沒有列出來。": {
+"en": "{0} more do not fit on this machine and are not listed.",
+"ja": "このマシンに収まらないモデルがほかに{0}個あり、表示していません。",
+"ko": "이 컴퓨터에 들어가지 않는 모델 {0}개는 표시하지 않았습니다."
+},
+"顆這台放不下，沒有列出來": {
+"en": "more do not fit on this machine and are not listed",
+"ja": "個はこのマシンに収まらないため表示していません",
+"ko": "개는 이 컴퓨터에 들어가지 않아 표시하지 않았습니다"
+},
+"全部顯示": {
+"en": "Show all",
+"ja": "すべて表示",
+"ko": "모두 표시"
+},
+"Basalt在新一代NVIDIA顯示卡上最快，要先安裝引擎、再下載.basalt格式的模型。這台能不能用，打開後會先檢查。": {
+"en": "Basalt is the fastest on new-generation NVIDIA cards. Install the engine first, then download a model in .basalt format. Opening it checks whether this machine can use it.",
+"ja": "Basaltは新世代のNVIDIAカードで最速です。先にエンジンをインストールし、.basalt形式のモデルをダウンロードします。このマシンで使えるかは、開いたときに確認します。",
+"ko": "Basalt는 최신 세대 NVIDIA 그래픽카드에서 가장 빠릅니다. 먼저 엔진을 설치하고 .basalt 형식 모델을 받으세요. 이 컴퓨터에서 쓸 수 있는지는 열 때 확인합니다."
+},
+"檢查並安裝": {
+"en": "Check and install",
+"ja": "確認してインストール",
+"ko": "확인 후 설치"
+},
+"這台還沒有Strata的模型。安裝時選一顆，會一起下載並接上欄位。": {
+"en": "No Strata models on this machine yet. Pick one during installation; it is downloaded and attached to a slot.",
+"ja": "このマシンにはまだStrataのモデルがありません。インストール時に1つ選ぶと、ダウンロードしてスロットに接続します。",
+"ko": "이 컴퓨터에는 아직 Strata 모델이 없습니다. 설치할 때 하나를 고르면 함께 다운로드해 슬롯에 연결합니다."
+},
+"這台還沒有Basalt的模型，先下載一顆。": {
+"en": "No Basalt models on this machine yet. Download one first.",
+"ja": "このマシンにはまだBasaltのモデルがありません。先に1つダウンロードしてください。",
+"ko": "이 컴퓨터에는 아직 Basalt 모델이 없습니다. 먼저 하나를 다운로드하세요."
+},
+"放不下顯示卡的專家與引擎本身放這裡": {
+"en": "Experts that do not fit on the card, and the engine itself, go here",
+"ja": "カードに収まらないエキスパートとエンジン本体をここに置きます",
+"ko": "그래픽카드에 들어가지 않는 전문가와 엔진 자체를 여기에 둡니다"
+},
+"只有引擎本身用到一點": {
+"en": "Only the engine itself uses a little",
+"ja": "エンジン本体が少し使うだけです",
+"ko": "엔진 자체가 조금 사용합니다"
+},
+"顯示卡放不下全部，約{0} GiB比較少用到的部分改放系統記憶體，會慢一點。": {
+"en": "The card cannot hold everything, so about {0} GiB of less-used parts go to system memory. It will be a little slower.",
+"ja": "カードに全部は収まらないため、使用頻度の低い約{0} GiBをシステムメモリに置きます。少し遅くなります。",
+"ko": "그래픽카드에 모두 들어가지 않아 덜 쓰는 약 {0} GiB를 시스템 메모리에 둡니다. 조금 느려집니다."
+},
+"顯示卡放不下全部，約": {
+"en": "The card cannot hold everything; about",
+"ja": "カードに全部は収まらないため、約",
+"ko": "그래픽카드에 모두 들어가지 않아 약"
+},
+"GiB比較少用到的部分改放系統記憶體，會慢一點": {
+"en": "GiB of less-used parts go to system memory; a little slower",
+"ja": "GiBの使用頻度の低い部分をシステムメモリに置きます。少し遅くなります",
+"ko": "GiB의 덜 쓰는 부분을 시스템 메모리에 둡니다. 조금 느려집니다"
+},
+"全部放進最快的一層。": {
+"en": "Everything fits in the fastest tier.",
+"ja": "すべて最速の層に収まります。",
+"ko": "모두 가장 빠른 계층에 들어갑니다."
+},
+"越長能讀越長的文件，但佔記憶體；按不下去的長度是這台放不下的。精度越低越省記憶體，建議用第一個。": {
+"en": "Longer contexts read longer documents but use more memory; lengths you cannot pick do not fit on this machine. Lower precision saves memory; the first option is recommended.",
+"ja": "長いほど長い文書を読めますが、メモリを使います。選べない長さはこのマシンに収まりません。精度が低いほどメモリを節約でき、最初の選択肢がおすすめです。",
+"ko": "길수록 긴 문서를 읽을 수 있지만 메모리를 더 씁니다. 선택할 수 없는 길이는 이 컴퓨터에 들어가지 않습니다. 정밀도가 낮을수록 메모리를 아끼며, 첫 번째 항목을 권장합니다."
+},
+"要多用約2 GiB顯示記憶體；不用看圖時關掉，可以開更長的上下文": {
+"en": "Uses about 2 GiB more graphics memory. Turn it off when you don't need images to allow a longer context",
+"ja": "グラフィックメモリを約2 GiB多く使います。画像を使わないときはオフにすると、より長いコンテキストを使えます",
+"ko": "그래픽 메모리를 약 2 GiB 더 씁니다. 이미지를 쓰지 않을 때 끄면 더 긴 컨텍스트를 쓸 수 있습니다"
+},
+"每台機器的推理引擎；依顯示卡自動選加速方式，一鍵安裝或更新": {
+"en": "Inference engines on each machine; acceleration is chosen by graphics card, with one-click install and update",
+"ja": "各マシンの推論エンジン。グラフィックカードに合わせて高速化方式を自動で選び、ワンクリックでインストールや更新ができます",
+"ko": "각 컴퓨터의 추론 엔진. 그래픽카드에 맞춰 가속 방식을 자동 선택하고 한 번에 설치하거나 업데이트합니다"
+},
+"<thead><tr><th>機器</th><th>llama.cpp</th><th>畫圖引擎</th><th>Basalt</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Machine</th><th>llama.cpp</th><th>Image engine</th><th>Basalt</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>マシン</th><th>llama.cpp</th><th>画像エンジン</th><th>Basalt</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>컴퓨터</th><th>llama.cpp</th><th>이미지 엔진</th><th>Basalt</th><th></th></tr></thead>"
+},
+"「{0}」現在沒有開看圖，所以看不了圖。": {
+"en": "Vision is off for \"{0}\", so it cannot read images.",
+"ja": "「{0}」は画像認識がオフのため、画像を読めません。",
+"ko": "\"{0}\"은(는) 이미지 인식이 꺼져 있어 이미지를 볼 수 없습니다."
+},
+"」現在沒有開看圖，所以看不了圖": {
+"en": "\" has vision turned off, so it cannot read images",
+"ja": "」は画像認識がオフのため、画像を読めません",
+"ko": "\"은(는) 이미지 인식이 꺼져 있어 이미지를 볼 수 없습니다"
+},
+"到「執行模型」把「看圖」打開再重新載入；顯示記憶體不夠時把上下文調短一點。這顆本來就不會看圖的話，請換一顆標了「看圖」的模型。": {
+"en": "Turn on \"Vision\" in \"Run model\" and reload; if graphics memory is short, use a shorter context. If the model has no vision at all, switch to one marked \"Vision\".",
+"ja": "「モデルを実行」で「画像認識」をオンにして読み込み直してください。グラフィックメモリが足りないときはコンテキストを短くします。もともと画像を読めないモデルの場合は、「画像認識」と表示されたモデルに替えてください。",
+"ko": "\"모델 실행\"에서 \"이미지 인식\"을 켜고 다시 불러오세요. 그래픽 메모리가 부족하면 컨텍스트를 줄이세요. 원래 이미지를 볼 수 없는 모델이면 \"이미지 인식\" 표시가 있는 모델로 바꾸세요."
+},
+"對話過一次就會顯示實測速度": {
+"en": "Measured speed appears after the first chat",
+"ja": "一度チャットすると実測速度が表示されます",
+"ko": "한 번 대화하면 실측 속도가 표시됩니다"
+},
+"已裝": {
+"en": "Installed",
+"ja": "導入済み",
+"ko": "설치됨"
+},
+"下載在背景進行，中斷了再按一次會接續；完成後在清單上按「執行」，或到「模型 › 執行模型」按「啟動模型」": {
+"en": "The download runs in the background and resumes if interrupted. When it finishes, press Run in the list, or go to Models › Run model and press Start model.",
+"ja": "ダウンロードはバックグラウンドで進み、中断しても続きから再開できます。完了したら一覧の「実行」を押すか、「モデル › モデルを実行」で「モデルを起動」を押してください。",
+"ko": "다운로드는 백그라운드에서 진행되며 중단되면 이어받습니다. 완료되면 목록에서 「실행」을 누르거나 「모델 › 모델 실행」에서 「모델 시작」을 누르세요."
+},
+"記憶體夠": {
+"en": "Enough memory",
+"ja": "メモリは足ります",
+"ko": "메모리 충분"
+},
+"{0}：這次約要 {1} GiB{2}，產的時候最少還剩 {3} GiB，系統要留 {4} GiB{5}": {
+"en": "{0}: this job needs about {1} GiB{2}. At the lowest point {3} GiB stays free; the system needs {4} GiB{5}",
+"ja": "{0}：今回は約{1} GiB必要です{2}。生成中の最小の空きは{3} GiB、システム用に{4} GiB必要です{5}",
+"ko": "{0}: 이번 작업에 약 {1} GiB 필요{2}, 생성 중 최소 여유 {3} GiB, 시스템용 {4} GiB 필요{5}"
+},
+"{0}個檔": {
+"en": "{0} files",
+"ja": "{0}個のファイル",
+"ko": "파일 {0}개"
+},
+"到期日": {
+"en": "Expiry date",
+"ja": "有効期限",
+"ko": "만료일"
+},
+"已到期": {
+"en": "Expired",
+"ja": "期限切れ",
+"ko": "만료됨"
+},
+"序號": {
+"en": "Serial number",
+"ja": "シリアル番号",
+"ko": "일련번호"
+},
+"金鑰已套用，可以用到": {
+"en": "Key applied. Valid until",
+"ja": "キーを適用しました。有効期限：",
+"ko": "키를 적용했습니다. 유효 기간:"
+},
+"空白＝預設": {
+"en": "Blank = default",
+"ja": "空欄＝既定値",
+"ko": "비워 두면 기본값"
+},
+"Strata 版本": {
+"en": "Strata version",
+"ja": "Strataのバージョン",
+"ko": "Strata 버전"
+},
+"現在跑": {
+"en": "Running now",
+"ja": "実行中",
+"ko": "현재 실행 중"
+},
+"第一筆": {
+"en": "First item",
+"ja": "1件目",
+"ko": "첫 번째"
+},
+"自動：照模型自己的設定": {
+"en": "Auto: use the model's own setting",
+"ja": "自動：モデル自身の設定に従う",
+"ko": "자동: 모델 자체 설정을 따름"
+},
+"關：直接回答，最快。低到高：先想再答，越高想得越久，難題答得比較好": {
+"en": "Off: answers straight away, fastest. Low to high: thinks first; the higher the level, the longer it thinks and the better it handles hard questions",
+"ja": "オフ：すぐに答えます（最速）。低～高：考えてから答えます。高いほど長く考え、難しい問題に強くなります",
+"ko": "끔: 바로 답합니다(가장 빠름). 낮음~높음: 먼저 생각한 뒤 답하며, 높을수록 오래 생각하고 어려운 문제에 강합니다"
+},
+"附文件": {
+"en": "Attach a file",
+"ja": "ファイルを添付",
+"ko": "파일 첨부"
+},
+"句子後面的[數字]是出處編號，照原來的位置保留。": {
+"en": "[Numbers] after a sentence are source numbers; keep them where they are.",
+"ja": "文の後の[数字]は出典番号です。元の位置のまま残してください。",
+"ko": "문장 뒤의 [숫자]는 출처 번호입니다. 원래 위치에 그대로 두세요."
+},
+"改網址、金鑰或CA憑證": {
+"en": "Change the URL, key or CA certificate",
+"ja": "URL、キー、CA証明書を変更",
+"ko": "주소, 키 또는 CA 인증서 변경"
+},
+"同意並加入": {
+"en": "Agree and join",
+"ja": "同意して参加",
+"ko": "동의하고 참여"
+},
+"未安裝": {
+"en": "Not installed",
+"ja": "未導入",
+"ko": "설치되지 않음"
+},
+"台中": {
+"en": "Taichung",
+"ja": "台中",
+"ko": "타이중"
+},
+"{0}台{1}；{2}": {
+"en": "{1}: {0}; {2}",
+"ja": "{1}：{0}台；{2}",
+"ko": "{1} {0}대; {2}"
+},
+"第三方API・{0}・{1}（{2}）": {
+"en": "Third-party API · {0} · {1} ({2})",
+"ja": "外部API・{0}・{1}（{2}）",
+"ko": "외부 API · {0} · {1} ({2})"
+},
+"看出處": {
+"en": "View source",
+"ja": "出典を見る",
+"ko": "출처 보기"
+},
+"上面是回答當時引用的那一段": {
+"en": "Above is the passage quoted at the time of the answer",
+"ja": "上は回答時に引用した段落です",
+"ko": "위는 답변 당시 인용한 단락입니다"
+},
+"正在讀": {
+"en": "Reading",
+"ja": "読み込み中",
+"ko": "읽는 중"
+},
+"目前用的嵌入模型": {
+"en": "Embedding model in use",
+"ja": "使用中の埋め込みモデル",
+"ko": "사용 중인 임베딩 모델"
+},
+"上次沒有準備好": {
+"en": "Setup did not finish last time",
+"ja": "前回は準備が完了しませんでした",
+"ko": "지난번 준비가 끝나지 않았습니다"
+},
+"把檔案拖進來": {
+"en": "Drag files here",
+"ja": "ファイルをここにドラッグ",
+"ko": "파일을 여기로 끌어오세요"
+},
+"都可以": {
+"en": "all work",
+"ja": "すべて対応",
+"ko": "모두 가능"
+},
+"分享": {
+"en": "Share",
+"ja": "共有",
+"ko": "공유"
+},
+"語意索引沒有做完": {
+"en": "The semantic index did not finish",
+"ja": "意味検索の索引が完了していません",
+"ko": "의미 색인이 완료되지 않았습니다"
+},
+"文字比對照常能用，會自動再試": {
+"en": "Text matching still works; it will retry by itself",
+"ja": "文字の照合は使えます。自動で再試行します",
+"ko": "문자 검색은 계속 쓸 수 있으며 자동으로 다시 시도합니다"
+},
+"正在下載": {
+"en": "Downloading",
+"ja": "ダウンロード中",
+"ko": "다운로드 중"
+},
+"整理中": {
+"en": "Organizing",
+"ja": "整理中",
+"ko": "정리 중"
+},
+"請先解壓縮，再選裡面的conversations.json": {
+"en": "Unzip it first, then choose the conversations.json inside",
+"ja": "先に解凍してから、中のconversations.jsonを選んでください",
+"ko": "먼저 압축을 푼 뒤 안의 conversations.json을 선택하세요"
+},
+"超過500 MB": {
+"en": "Over 500 MB",
+"ja": "500 MBを超えています",
+"ko": "500 MB 초과"
+},
+"正在匯入": {
+"en": "Importing",
+"ja": "取り込み中",
+"ko": "가져오는 중"
+},
+"匯入了": {
+"en": "Imported",
+"ja": "取り込みました：",
+"ko": "가져옴:"
+},
+"上次備份沒有做完": {
+"en": "The last backup did not finish",
+"ja": "前回のバックアップは完了しませんでした",
+"ko": "지난 백업이 완료되지 않았습니다"
+},
+"找回": {
+"en": "Restore",
+"ja": "復元",
+"ko": "복원"
+},
+"\n（後面太長，沒有帶上）": {
+"en": "\n (the rest is too long and was not included)",
+"ja": "\n（以降は長すぎるため含めていません）",
+"ko": "\n (나머지는 너무 길어 포함하지 않았습니다)"
+},
+"這台不在主控台或身分已撤銷": {
+"en": "This machine is not in the console, or its identity was revoked",
+"ja": "この機器は管理画面に登録されていないか、身元が取り消されています",
+"ko": "이 기기는 콘솔에 없거나 신원이 철회되었습니다"
+},
+"這台的代理版本太舊，不支援關機，請更新代理": {
+"en": "The agent on this machine is too old to support shutdown; please update it",
+"ja": "この機器のエージェントは古く、シャットダウンに対応していません。更新してください",
+"ko": "이 기기의 에이전트가 너무 오래되어 종료를 지원하지 않습니다. 업데이트하세요"
+},
+"連不上，可能沒開機或離線": {
+"en": "Cannot connect; it may be off or offline",
+"ja": "接続できません。電源が入っていないか、オフラインの可能性があります",
+"ko": "연결할 수 없습니다. 꺼져 있거나 오프라인일 수 있습니다"
+},
+"這台的代理版本太舊，請先更新代理": {
+"en": "The agent on this machine is too old; please update it first",
+"ja": "この機器のエージェントは古いため、先に更新してください",
+"ko": "이 기기의 에이전트가 너무 오래되었습니다. 먼저 업데이트하세요"
+},
+"連不到嵌入模型": {
+"en": "Cannot reach the embedding model",
+"ja": "埋め込みモデルに接続できません",
+"ko": "임베딩 모델에 연결할 수 없습니다"
+},
+"上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或到「模型 › 執行模型」把這顆模型的上下文長度調大。對方的訊息：": {
+"en": "Not enough context: it still does not fit after compression. Split this round into smaller parts, or go to Models › Run model and raise this model's context length. Message from the other side:",
+"ja": "コンテキストが足りません。圧縮しても収まりませんでした。今回の依頼を小さく分けるか、「モデル › モデルを実行」でこのモデルのコンテキスト長を増やしてください。相手からのメッセージ：",
+"ko": "컨텍스트가 부족합니다. 압축해도 들어가지 않았습니다. 이번 요청을 더 작게 나누거나 「모델 › 모델 실행」에서 이 모델의 컨텍스트 길이를 늘리세요. 상대 메시지:"
+},
+"這台主控台用的Python太舊（3.9），為了安全不讀PDF。請管理者把主控台那台的Python升級到3.10以上，再執行一次xConsole的安裝程式；也可以先把內容存成Word或純文字再附": {
+"en": "The Python used by this console is too old (3.9), so PDFs are not read for safety. Ask an administrator to upgrade Python on the console machine to 3.10 or later and run the xConsole installer again. You can also save the content as Word or plain text first",
+"ja": "この管理画面のPythonは古いため（3.9）、安全上PDFは読みません。管理者にPythonを3.10以上へ更新し、xConsoleのインストーラーをもう一度実行するよう依頼してください。内容をWordかテキストで保存して添付することもできます",
+"ko": "이 콘솔의 Python이 너무 오래되어(3.9) 안전을 위해 PDF를 읽지 않습니다. 관리자에게 Python을 3.10 이상으로 올리고 xConsole 설치 프로그램을 다시 실행하도록 요청하세요. 내용을 Word나 텍스트로 저장해 첨부할 수도 있습니다"
+},
+"可以附 PDF、Word、Excel、PowerPoint、ODF、EPUB、RTF、電子郵件、純文字與程式碼": {
+"en": "You can attach PDF, Word, Excel, PowerPoint, ODF, EPUB, RTF, email, plain text and source code",
+"ja": "PDF、Word、Excel、PowerPoint、ODF、EPUB、RTF、メール、テキスト、ソースコードを添付できます",
+"ko": "PDF, Word, Excel, PowerPoint, ODF, EPUB, RTF, 이메일, 텍스트, 소스 코드를 첨부할 수 있습니다"
+},
+"定時工作的間隔要是{0}到{1}秒：{2}": {
+"en": "The interval of a scheduled job must be {0} to {1} seconds: {2}",
+"ja": "定期処理の間隔は{0}～{1}秒にしてください：{2}",
+"ko": "예약 작업 간격은 {0}~{1}초여야 합니다: {2}"
+},
+"定時工作最多{0}個": {
+"en": "At most {0} scheduled jobs",
+"ja": "定期処理は最大{0}件です",
+"ko": "예약 작업은 최대 {0}개입니다"
+},
+"指令只能是：{0}": {
+"en": "The command can only be: {0}",
+"ja": "コマンドは次のいずれかです：{0}",
+"ko": "명령은 다음만 가능합니다: {0}"
+},
+"一次1～500台": {
+"en": "1 to 500 machines at a time",
+"ja": "一度に1～500台",
+"ko": "한 번에 1~500대"
+},
+"要是YYYY-MM-DD": {
+"en": "Must be YYYY-MM-DD",
+"ja": "YYYY-MM-DD形式で入力してください",
+"ko": "YYYY-MM-DD 형식이어야 합니다"
+},
+"簽發日": {
+"en": "Issue date",
+"ja": "発行日",
+"ko": "발급일"
+},
+"金鑰內容不正確": {
+"en": "The key content is not correct",
+"ja": "キーの内容が正しくありません",
+"ko": "키 내용이 올바르지 않습니다"
+},
+"請向云碩重新取得": {
+"en": "Please ask xCloudinfo for a new one",
+"ja": "xCloudinfoから再取得してください",
+"ko": "xCloudinfo에서 다시 받으세요"
+},
+"這把金鑰是發給另一台主控台的": {
+"en": "This key was issued to another console",
+"ja": "このキーは別の管理画面に発行されたものです",
+"ko": "이 키는 다른 콘솔에 발급된 것입니다"
+},
+"請向云碩依這台的識別碼重發": {
+"en": "Please ask xCloudinfo to reissue it with this machine's identifier",
+"ja": "この機器の識別コードで再発行するようxCloudinfoに依頼してください",
+"ko": "이 기기의 식별 코드로 다시 발급하도록 xCloudinfo에 요청하세요"
+},
+"試用金鑰今天到期": {
+"en": "The trial key expires today",
+"ja": "試用キーは本日で期限切れです",
+"ko": "체험 키가 오늘 만료됩니다"
+},
+"金鑰今天到期": {
+"en": "The key expires today",
+"ja": "キーは本日で期限切れです",
+"ko": "키가 오늘 만료됩니다"
+},
+"沒成功": {
+"en": "Did not succeed",
+"ja": "失敗しました",
+"ko": "실패했습니다"
+},
+"SHA-256跟云碩固定的不同，已刪除，會重新下載": {
+"en": "The SHA-256 differs from the one xCloudinfo fixed; the file was deleted and will be downloaded again",
+"ja": "SHA-256がxCloudinfoの固定値と異なるため削除しました。再ダウンロードします",
+"ko": "SHA-256이 xCloudinfo가 고정한 값과 달라 삭제했으며 다시 다운로드합니다"
+},
+"模型沒有啟動": {
+"en": "The model is not running",
+"ja": "モデルが起動していません",
+"ko": "모델이 시작되지 않았습니다"
+},
+"嵌入模型沒有回向量": {
+"en": "The embedding model returned no vectors",
+"ja": "埋め込みモデルがベクトルを返しませんでした",
+"ko": "임베딩 모델이 벡터를 반환하지 않았습니다"
+},
+"一般的GGUF模型照樣可以用llama.cpp在這台跑": {
+"en": "Ordinary GGUF models can still run on this machine with llama.cpp",
+"ja": "通常のGGUFモデルはこの機器でもllama.cppで実行できます",
+"ko": "일반 GGUF 모델은 이 기기에서 llama.cpp로 실행할 수 있습니다"
+},
+"xConsole：管理者排定一分鐘後關機，請儲存手邊的工作": {
+"en": "xConsole: an administrator scheduled a shutdown in one minute. Please save your work",
+"ja": "xConsole：管理者が1分後のシャットダウンを予約しました。作業を保存してください",
+"ko": "xConsole: 관리자가 1분 뒤 종료를 예약했습니다. 작업을 저장하세요"
+},
+"請先到「模型 › 推理引擎」更新再換": {
+"en": "Please update it at Models › Inference engines before switching",
+"ja": "「モデル › 推論エンジン」で更新してから切り替えてください",
+"ko": "「모델 › 추론 엔진」에서 업데이트한 뒤 바꾸세요"
+},
+"先把這個模型卸載了。記憶體夠了會自動開回來；急著用的話，先關掉用不到的程式，再按「啟動」": {
+"en": "This model was unloaded first. It reopens by itself when there is enough memory. If you need it now, close programs you are not using and press Start",
+"ja": "このモデルをいったん解放しました。メモリが空けば自動で再起動します。急ぐ場合は使っていないプログラムを閉じて「起動」を押してください",
+"ko": "이 모델을 먼저 내렸습니다. 메모리가 충분해지면 자동으로 다시 열립니다. 급하면 쓰지 않는 프로그램을 닫고 「시작」을 누르세요"
+},
+"官方預編譯版在這台不能用": {
+"en": "The official prebuilt version does not work on this machine",
+"ja": "公式のビルド済み版はこの機器では使えません",
+"ko": "공식 사전 빌드 버전은 이 기기에서 쓸 수 없습니다"
+},
+"詳細原因請看下方記錄": {
+"en": "See the log below for details",
+"ja": "詳しい原因は下の記録を見てください",
+"ko": "자세한 원인은 아래 기록을 보세요"
+},
+"登錄檔內容損壞，已另存為 {0} 並改用預設值重建": {
+"en": "The registry content was damaged; it was saved as {0} and rebuilt with defaults",
+"ja": "登録ファイルが壊れていたため、{0}として保存し、既定値で作り直しました",
+"ko": "등록 파일이 손상되어 {0}(으)로 따로 저장하고 기본값으로 다시 만들었습니다"
+},
+"Basalt（RTX 40社群版）": {
+"en": "Basalt (RTX 40 community build)",
+"ja": "Basalt（RTX 40コミュニティ版）",
+"ko": "Basalt(RTX 40 커뮤니티 버전)"
+},
+"16 GB顯示卡就能跑": {
+"en": "Runs on a 16 GB graphics card",
+"ja": "16 GBのグラフィックカードで動きます",
+"ko": "16 GB 그래픽 카드로 실행됩니다"
+},
+"回答快、能看圖，24 GB顯示卡很合適": {
+"en": "Fast answers and reads images; a good fit for 24 GB cards",
+"ja": "回答が速く画像も読めます。24 GBのカードに最適です",
+"ko": "답이 빠르고 이미지를 읽습니다. 24 GB 카드에 적합합니다"
+},
+"長文件與看圖，24 GB顯示卡": {
+"en": "Long documents and images, 24 GB card",
+"ja": "長文と画像の読み取り、24 GBのカード",
+"ko": "긴 문서와 이미지, 24 GB 카드"
+},
+"推理型，24 GB顯示卡": {
+"en": "Reasoning model, 24 GB card",
+"ja": "推論型、24 GBのカード",
+"ko": "추론형, 24 GB 카드"
+},
+"品質最好的Gemma 4，要32 GB顯示卡": {
+"en": "The best-quality Gemma 4; needs a 32 GB card",
+"ja": "最も品質の高いGemma 4。32 GBのカードが必要です",
+"ko": "품질이 가장 좋은 Gemma 4, 32 GB 카드 필요"
+},
+"放不下的專家改放系統記憶體，建議64 GB以上": {
+"en": "Experts that do not fit go to system memory; 64 GB or more recommended",
+"ja": "入りきらないエキスパートはシステムメモリに置きます。64 GB以上を推奨",
+"ko": "들어가지 않는 전문가는 시스템 메모리에 둡니다. 64 GB 이상 권장"
+},
+"24 GB以上顯示卡": {
+"en": "Cards with 24 GB or more",
+"ja": "24 GB以上のグラフィックカード",
+"ko": "24 GB 이상 그래픽 카드"
+},
+"程式與工具呼叫強，16 GB顯示卡起": {
+"en": "Strong at code and tool calls, 16 GB cards and up",
+"ja": "プログラムとツール呼び出しに強い。16 GBのカードから",
+"ko": "코드와 도구 호출에 강함, 16 GB 카드부터"
+},
+"8位元，品質較好": {
+"en": "8-bit, better quality",
+"ja": "8ビット、品質が良い",
+"ko": "8비트, 품질이 더 좋음"
+},
+"大型模型，系統記憶體要128 GB以上": {
+"en": "Large model; needs 128 GB or more of system memory",
+"ja": "大型モデル。システムメモリ128 GB以上が必要",
+"ko": "대형 모델, 시스템 메모리 128 GB 이상 필요"
+},
+"大型模型，建議192 GB系統記憶體": {
+"en": "Large model; 192 GB of system memory recommended",
+"ja": "大型モデル。システムメモリ192 GBを推奨",
+"ko": "대형 모델, 시스템 메모리 192 GB 권장"
+},
+"大型模型，硬碟要留260 GB": {
+"en": "Large model; keep 260 GB free on disk",
+"ja": "大型モデル。ディスクに260 GBの空きが必要",
+"ko": "대형 모델, 디스크 260 GB 여유 필요"
+},
+"1017版": {
+"en": "1017 version",
+"ja": "1017版",
+"ko": "1017 버전"
+},
+"1017版，2位元": {
+"en": "1017 version, 2-bit",
+"ja": "1017版、2ビット",
+"ko": "1017 버전, 2비트"
+},
+"1017版，4位元": {
+"en": "1017 version, 4-bit",
+"ja": "1017版、4ビット",
+"ko": "1017 버전, 4비트"
+},
+"{0}要約{1} GiB顯示記憶體，現在能用的只有{2} GiB；{3}": {
+"en": "{0} needs about {1} GiB of graphics memory; only {2} GiB is available now; {3}",
+"ja": "{0}にはグラフィックメモリが約{1} GiB必要ですが、今使えるのは{2} GiBだけです。{3}",
+"ko": "{0}에는 그래픽 메모리 약 {1} GiB가 필요하지만 지금 쓸 수 있는 것은 {2} GiB뿐입니다. {3}"
+},
+"這台沒有關機的權限：要用大量部署的方式安裝（專用帳號），主控台才關得了": {
+"en": "No permission to shut this machine down: it must be installed by mass deployment (dedicated account) before the console can turn it off",
+"ja": "この機器をシャットダウンする権限がありません。一括展開（専用アカウント）で導入した場合だけ、管理画面から停止できます",
+"ko": "이 기기를 종료할 권한이 없습니다. 대량 배포(전용 계정)로 설치해야 콘솔에서 끌 수 있습니다"
+},
+"試算沒有完成": {
+"en": "The estimate did not finish",
+"ja": "試算が完了しませんでした",
+"ko": "예상 계산이 끝나지 않았습니다"
+},
+"不是完整的 Strata 安裝（找不到它的 Python 環境或 serve/server.py），請重新安裝": {
+"en": "Not a complete Strata install (its Python environment or serve/server.py is missing); please reinstall",
+"ja": "Strataの導入が不完全です（Python環境かserve/server.pyが見つかりません）。再インストールしてください",
+"ko": "완전한 Strata 설치가 아닙니다(Python 환경 또는 serve/server.py 없음). 다시 설치하세요"
+},
+"Basalt只支援NVIDIA顯示卡（RTX 50系列、DGX Spark、RTX Spark筆電，RTX 40系列有社群版），這台沒有偵測到": {
+"en": "Basalt supports NVIDIA cards only (RTX 50 series, DGX Spark, RTX Spark laptops; a community build for RTX 40). None was found on this machine",
+"ja": "BasaltはNVIDIAカード専用です（RTX 50シリーズ、DGX Spark、RTX SparkノートPC。RTX 40シリーズはコミュニティ版）。この機器では見つかりませんでした",
+"ko": "Basalt는 NVIDIA 카드만 지원합니다(RTX 50 시리즈, DGX Spark, RTX Spark 노트북, RTX 40 시리즈는 커뮤니티 버전). 이 기기에서 찾지 못했습니다"
+},
+"{0}不在支援範圍：Basalt要RTX 50系列、DGX Spark或RTX Spark筆電，RTX 40系列有社群版": {
+"en": "{0} is not supported: Basalt needs an RTX 50 series card, DGX Spark or an RTX Spark laptop; a community build exists for RTX 40",
+"ja": "{0}は対象外です。BasaltにはRTX 50シリーズ、DGX Spark、RTX SparkノートPCが必要です。RTX 40シリーズはコミュニティ版があります",
+"ko": "{0}은(는) 지원 범위가 아닙니다. Basalt에는 RTX 50 시리즈, DGX Spark 또는 RTX Spark 노트북이 필요하며 RTX 40 시리즈는 커뮤니티 버전이 있습니다"
+},
+"NVIDIA驅動是{0}，太舊了；請更新到{1}以上再回來安裝": {
+"en": "The NVIDIA driver is {0}, too old; update it to {1} or later, then install again",
+"ja": "NVIDIAドライバーは{0}で古すぎます。{1}以上に更新してから導入してください",
+"ko": "NVIDIA 드라이버가 {0}로 너무 오래되었습니다. {1} 이상으로 업데이트한 뒤 설치하세요"
+},
+"NVIDIA驅動{0}有已知問題，Basalt會卡住不動；請更新到615.71.09以上": {
+"en": "NVIDIA driver {0} has a known problem that makes Basalt hang; update to 615.71.09 or later",
+"ja": "NVIDIAドライバー{0}には既知の問題があり、Basaltが固まります。615.71.09以上に更新してください",
+"ko": "NVIDIA 드라이버 {0}에는 Basalt가 멈추는 알려진 문제가 있습니다. 615.71.09 이상으로 업데이트하세요"
+},
+"這台的系統函式庫（glibc {0}.{1}）太舊，要2.38以上，也就是Ubuntu 24.04或更新的版本": {
+"en": "The system library (glibc {0}.{1}) is too old; 2.38 or later is needed, meaning Ubuntu 24.04 or newer",
+"ja": "システムライブラリ（glibc {0}.{1}）が古すぎます。2.38以上、つまりUbuntu 24.04以降が必要です",
+"ko": "시스템 라이브러리(glibc {0}.{1})가 너무 오래되었습니다. 2.38 이상, 즉 Ubuntu 24.04 이상이 필요합니다"
+},
+"自己放進來的檔案": {
+"en": "File you added yourself",
+"ja": "自分で追加したファイル",
+"ko": "직접 넣은 파일"
+},
+"cuBLAS的壓縮檔裡找不到需要的兩個函式庫，來源的檔案結構可能改了": {
+"en": "The two libraries needed were not found in the cuBLAS archive; its file layout may have changed",
+"ja": "cuBLASの圧縮ファイルに必要な2つのライブラリが見つかりません。配布元の構成が変わった可能性があります",
+"ko": "cuBLAS 압축 파일에서 필요한 라이브러리 두 개를 찾지 못했습니다. 배포 구조가 바뀌었을 수 있습니다"
+},
+"已取消；再按「安裝」會從斷掉的地方接著下載": {
+"en": "Cancelled. Press Install again to continue the download from where it stopped",
+"ja": "中止しました。もう一度「インストール」を押すと続きからダウンロードします",
+"ko": "취소했습니다. 「설치」를 다시 누르면 이어서 다운로드합니다"
+},
+"檢查能不能用": {
+"en": "Check that it works",
+"ja": "使えるか確認",
+"ko": "사용 가능한지 확인"
+},
+"完成：Basalt可以用了，接著下載一顆模型": {
+"en": "Done: Basalt is ready. Next, download a model",
+"ja": "完了：Basaltが使えます。次にモデルをダウンロードしてください",
+"ko": "완료: Basalt를 쓸 수 있습니다. 이제 모델을 다운로드하세요"
+},
+"Basalt還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝": {
+"en": "Basalt is not installed, or its folder is gone; install it again at Inference engines",
+"ja": "Basaltが未導入か、導入先フォルダーがありません。「推論エンジン」で再インストールしてください",
+"ko": "Basalt가 설치되지 않았거나 설치 폴더가 없습니다. 「추론 엔진」에서 다시 설치하세요"
+},
+"上下文縮成{0}才放得下": {
+"en": "The context has to shrink to {0} to fit",
+"ja": "コンテキストを{0}に縮めれば収まります",
+"ko": "컨텍스트를 {0}(으)로 줄여야 들어갑니다"
+},
+"上下文縮到{0}以下就放得下": {
+"en": "It fits with a context of {0} or less",
+"ja": "コンテキストを{0}以下にすれば収まります",
+"ko": "컨텍스트를 {0} 이하로 줄이면 들어갑니다"
+},
+"NVIDIA 的 CPU 與 GPU 合一晶片（例 DGX Spark、RTX Spark 筆電）：GPU 與系統共用同一塊記憶體": {
+"en": "NVIDIA chips that combine CPU and GPU (such as DGX Spark and RTX Spark laptops): the GPU and the system share the same memory",
+"ja": "CPUとGPUが一体のNVIDIAチップ（DGX Spark、RTX SparkノートPCなど）：GPUとシステムが同じメモリを共有します",
+"ko": "CPU와 GPU가 합쳐진 NVIDIA 칩(DGX Spark, RTX Spark 노트북 등): GPU와 시스템이 같은 메모리를 공유합니다"
+},
+"這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows與Linux的x64、arm64，以及Apple晶片的Mac）": {
+"en": "No ComfyUI package matches this operating system or processor (supported: Windows and Linux on x64 or arm64, and Macs with Apple chips)",
+"ja": "このOSまたはプロセッサに合うComfyUIパッケージがありません（WindowsとLinuxのx64・arm64、AppleチップのMacに対応）",
+"ko": "이 운영 체제나 프로세서에 맞는 ComfyUI 패키지가 없습니다(Windows·Linux x64, arm64 및 Apple 칩 Mac 지원)"
+},
+"對口型要的套件還沒有Windows on ARM版，這台先不能用；畫圖與影片可以用內建ComfyUI": {
+"en": "The lip-sync packages have no Windows on ARM version yet, so it cannot be used here; for images and video use the built-in ComfyUI",
+"ja": "リップシンクに必要なパッケージはWindows on ARM版がまだなく、この機器では使えません。画像と動画は内蔵ComfyUIが使えます",
+"ko": "립싱크 패키지는 아직 Windows on ARM 버전이 없어 이 기기에서 쓸 수 없습니다. 이미지와 영상은 내장 ComfyUI로 가능합니다"
+},
+"關機指令失敗：{0}": {
+"en": "Shutdown command failed: {0}",
+"ja": "シャットダウンに失敗しました：{0}",
+"ko": "종료 명령 실패: {0}"
+},
+"登錄檔暫時讀不到，請稍後再試：{0}": {
+"en": "The registry cannot be read right now; try again later: {0}",
+"ja": "登録ファイルを一時的に読めません。しばらくしてから再試行してください：{0}",
+"ko": "등록 파일을 일시적으로 읽을 수 없습니다. 잠시 후 다시 시도하세요: {0}"
+},
+"還在載入模型": {
+"en": "Still loading the model",
+"ja": "モデルを読み込み中です",
+"ko": "아직 모델을 불러오는 중입니다"
+},
+"記憶體夠了，自動開回 {0}": {
+"en": "Memory is free again; reopening {0}",
+"ja": "メモリが空いたので{0}を自動で再起動します",
+"ko": "메모리가 충분해져 {0}을(를) 자동으로 다시 엽니다"
+},
+"Windows on ARM 沒有官方預編譯版，畫圖與影片請改用內建 ComfyUI": {
+"en": "There is no official prebuilt version for Windows on ARM; for images and video use the built-in ComfyUI",
+"ja": "Windows on ARMには公式のビルド済み版がありません。画像と動画は内蔵ComfyUIを使ってください",
+"ko": "Windows on ARM용 공식 사전 빌드 버전이 없습니다. 이미지와 영상은 내장 ComfyUI를 사용하세요"
+},
+"但沒辦法開始": {
+"en": "but it cannot start",
+"ja": "しかし開始できません",
+"ko": "하지만 시작할 수 없습니다"
+},
+"已自動配一把直連金鑰，別台電腦要帶金鑰才連得進來；要用時到「API串接」頁重新產生一把": {
+"en": "A direct-connection key was created; other computers need it to connect. Create a new one on the API page when you need it",
+"ja": "直接接続用のキーを自動で作成しました。他のパソコンからの接続にはキーが必要です。使うときは「API連携」ページで再発行してください",
+"ko": "직접 연결 키를 자동으로 만들었습니다. 다른 컴퓨터는 키가 있어야 연결됩니다. 필요하면 「API 연동」 페이지에서 새로 만드세요"
+},
+"RTX 40系列的社群版目前只有Linux能直接安裝，Windows版的作者還沒有提供安裝檔": {
+"en": "The RTX 40 community build currently installs directly on Linux only; its author has not released a Windows installer",
+"ja": "RTX 40シリーズのコミュニティ版は現在Linuxだけ直接導入できます。Windows版のインストーラーは作者がまだ提供していません",
+"ko": "RTX 40 커뮤니티 버전은 현재 Linux에서만 바로 설치할 수 있습니다. 제작자가 아직 Windows 설치 파일을 제공하지 않습니다"
+},
+"Basalt沒有提供這個系統的版本（{0}）": {
+"en": "Basalt has no version for this system ({0})",
+"ja": "Basaltにはこのシステム用の版がありません（{0}）",
+"ko": "Basalt는 이 시스템용 버전이 없습니다({0})"
+},
+"{0}所在的磁碟只剩{1} GiB，安裝Basalt要先有{2} GiB；請清出空間，或把存放區換到別的磁碟": {
+"en": "The disk holding {0} has only {1} GiB left; installing Basalt needs {2} GiB. Free some space or move the storage to another disk",
+"ja": "{0}のディスクの空きは{1} GiBだけです。Basaltの導入には{2} GiB必要です。空きを作るか、保存先を別のディスクに変えてください",
+"ko": "{0}이(가) 있는 디스크의 여유가 {1} GiB뿐입니다. Basalt 설치에는 {2} GiB가 필요합니다. 공간을 비우거나 저장소를 다른 디스크로 옮기세요"
+},
+"下載Basalt程式": {
+"en": "Download the Basalt program",
+"ja": "Basalt本体をダウンロード",
+"ko": "Basalt 프로그램 다운로드"
+},
+"下載NVIDIA計算函式庫（cuBLAS）": {
+"en": "Download the NVIDIA math library (cuBLAS)",
+"ja": "NVIDIAの計算ライブラリ（cuBLAS）をダウンロード",
+"ko": "NVIDIA 계산 라이브러리(cuBLAS) 다운로드"
+},
+"準備Python環境": {
+"en": "Prepare the Python environment",
+"ja": "Python環境を準備",
+"ko": "Python 환경 준비"
+},
+"裝好了，但Basalt自己的檢查沒過：{0}": {
+"en": "Installed, but Basalt's own check failed: {0}",
+"ja": "導入しましたが、Basalt自身の検査に合格しませんでした：{0}",
+"ko": "설치했지만 Basalt 자체 검사를 통과하지 못했습니다: {0}"
+},
+"代理重新啟動過，安裝中斷了；再按「安裝」會從斷掉的地方接著下載": {
+"en": "The agent restarted and the install was interrupted; press Install again to continue from where it stopped",
+"ja": "エージェントが再起動し、導入が中断しました。もう一度「インストール」を押すと続きから再開します",
+"ko": "에이전트가 다시 시작되어 설치가 중단되었습니다. 「설치」를 다시 누르면 이어서 진행합니다"
+},
+"這個檔不在Basalt的模型清單內": {
+"en": "This file is not in Basalt's model list",
+"ja": "このファイルはBasaltのモデル一覧にありません",
+"ko": "이 파일은 Basalt 모델 목록에 없습니다"
+},
+"這顆已經下載過了": {
+"en": "This model is already downloaded",
+"ja": "このモデルはダウンロード済みです",
+"ko": "이미 다운로드한 모델입니다"
+},
+"磁碟不夠：還要{0} GiB，只剩{1} GiB（另外保留10 GiB）": {
+"en": "Not enough disk space: {0} GiB more is needed and only {1} GiB is left (10 GiB is kept free)",
+"ja": "ディスクが足りません。あと{0} GiB必要ですが、空きは{1} GiBです（別に10 GiBを残します）",
+"ko": "디스크가 부족합니다. {0} GiB가 더 필요하지만 {1} GiB만 남았습니다(10 GiB는 따로 남겨 둠)"
+},
+"沒有這顆Basalt模型": {
+"en": "No such Basalt model",
+"ja": "このBasaltモデルはありません",
+"ko": "해당 Basalt 모델이 없습니다"
+},
+"這個欄位跑的不是語言模型引擎，不能換成Basalt": {
+"en": "This slot does not run a language model engine, so it cannot be switched to Basalt",
+"ja": "この枠は言語モデルのエンジンではないため、Basaltに切り替えられません",
+"ko": "이 슬롯은 언어 모델 엔진이 아니므로 Basalt로 바꿀 수 없습니다"
+},
+"執行設定的格式不對": {
+"en": "The run settings are not in the right format",
+"ja": "実行設定の形式が正しくありません",
+"ko": "실행 설정 형식이 올바르지 않습니다"
+},
+"這台還沒安裝Basalt，請先到「推理引擎」安裝": {
+"en": "Basalt is not installed on this machine; install it at Inference engines first",
+"ja": "この機器にBasaltがまだ導入されていません。先に「推論エンジン」で導入してください",
+"ko": "이 기기에 Basalt가 없습니다. 먼저 「추론 엔진」에서 설치하세요"
+},
+"這顆還沒下載，或不在Basalt的模型資料夾裡": {
+"en": "This model is not downloaded yet, or is not in Basalt's model folder",
+"ja": "このモデルは未ダウンロードか、Basaltのモデルフォルダーにありません",
+"ko": "이 모델은 아직 다운로드되지 않았거나 Basalt 모델 폴더에 없습니다"
+},
+"RTX 40系列的社群版跑不了這一顆，請改用標示「RTX 40可用」的模型": {
+"en": "The RTX 40 community build cannot run this model; choose one marked as working on RTX 40",
+"ja": "RTX 40シリーズのコミュニティ版ではこのモデルは動きません。「RTX 40可」と表示されたモデルを選んでください",
+"ko": "RTX 40 커뮤니티 버전은 이 모델을 실행할 수 없습니다. 「RTX 40 가능」 표시가 있는 모델을 고르세요"
+},
+"Basalt一次用一張卡，請只選一張支援的顯示卡": {
+"en": "Basalt uses one card at a time; choose one supported card",
+"ja": "Basaltが使うカードは1枚だけです。対応するカードを1枚選んでください",
+"ko": "Basalt는 한 번에 카드 한 장을 씁니다. 지원되는 카드 한 장만 고르세요"
+},
+"顯示記憶體不夠同時放看圖元件，這次先關掉看圖": {
+"en": "There is not enough graphics memory for the image reader too, so it is off this time",
+"ja": "グラフィックメモリが足りず、画像読み取り部品を一緒に置けないため、今回は画像読み取りをオフにしました",
+"ko": "그래픽 메모리가 부족해 이번에는 이미지 읽기 기능을 껐습니다"
+},
+"請換小一點的模型": {
+"en": "Please choose a smaller model",
+"ja": "もう少し小さいモデルに替えてください",
+"ko": "더 작은 모델로 바꾸세요"
+},
+"請管理員到「模型 › 推理引擎」按「更新畫圖引擎」": {
+"en": "Ask an administrator to go to Models › Inference engines and press Update image engine",
+"ja": "管理者に「モデル › 推論エンジン」で「画像エンジンを更新」を押すよう依頼してください",
+"ko": "관리자에게 「모델 › 추론 엔진」에서 「이미지 엔진 업데이트」를 누르도록 요청하세요"
+},
+"這台找不到shutdown指令": {
+"en": "The shutdown command was not found on this machine",
+"ja": "この機器にshutdownコマンドがありません",
+"ko": "이 기기에서 shutdown 명령을 찾을 수 없습니다"
+},
+"思考模式只有 llama.cpp 與 Basalt 的欄位能在這裡改": {
+"en": "The thinking mode can be changed here only for llama.cpp and Basalt slots",
+"ja": "思考モードをここで変更できるのは、llama.cppとBasaltの枠だけです",
+"ko": "사고 모드는 llama.cpp와 Basalt 슬롯만 여기서 바꿀 수 있습니다"
+},
+"Basalt沒有輸出上限的設定，請在使用的工具裡設定": {
+"en": "Basalt has no output limit setting; set it in the tool you use",
+"ja": "Basaltには出力上限の設定がありません。使うツール側で設定してください",
+"ko": "Basalt에는 출력 상한 설정이 없습니다. 사용하는 도구에서 설정하세요"
+},
+"Basalt開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取": {
+"en": "Basalt needs a key whenever it is open to the local network; to go without a key, turn off LAN access first",
+"ja": "Basaltを社内ネットワークに公開するときは必ずキーが必要です。キーなしにする場合は先にLANアクセスをオフにしてください",
+"ko": "Basalt를 사내 네트워크에 공개할 때는 반드시 키가 필요합니다. 키 없이 쓰려면 먼저 LAN 접속을 끄세요"
+},
+"超過 GPU 能用的上限：這顆要約 {0} GiB，這台 GPU 最多只能用 {1} GiB": {
+"en": "Over what the GPU can use: this model needs about {0} GiB and this GPU can use at most {1} GiB",
+"ja": "GPUの上限を超えています。このモデルには約{0} GiB必要ですが、このGPUで使えるのは最大{1} GiBです",
+"ko": "GPU 한도를 초과합니다. 이 모델에는 약 {0} GiB가 필요하지만 이 GPU는 최대 {1} GiB만 쓸 수 있습니다"
+},
+"建立不了 Strata 的安裝資料夾": {
+"en": "Cannot create the Strata install folder",
+"ja": "Strataの導入先フォルダーを作れません",
+"ko": "Strata 설치 폴더를 만들 수 없습니다"
+},
+"建立不了資料夾{0}：{1}": {
+"en": "Cannot create folder {0}: {1}",
+"ja": "フォルダー{0}を作れません：{1}",
+"ko": "폴더 {0}을(를) 만들 수 없습니다: {1}"
+},
+"目前沒有在安裝Basalt": {
+"en": "Basalt is not being installed right now",
+"ja": "現在Basaltは導入中ではありません",
+"ko": "지금은 Basalt를 설치하고 있지 않습니다"
+},
+"{0}要驅動{1}以上才有對應的PyTorch（目前{2}）；請先更新驅動": {
+"en": "{0} needs driver {1} or later for a matching PyTorch (now {2}); please update the driver first",
+"ja": "{0}に合うPyTorchにはドライバー{1}以上が必要です（現在{2}）。先にドライバーを更新してください",
+"ko": "{0}에 맞는 PyTorch에는 드라이버 {1} 이상이 필요합니다(현재 {2}). 먼저 드라이버를 업데이트하세요"
+},
+"請先更新驅動": {
+"en": "Please update the driver first",
+"ja": "先にドライバーを更新してください",
+"ko": "먼저 드라이버를 업데이트하세요"
+},
+"已套用並重啟": {
+"en": "Applied and restarted",
+"ja": "適用して再起動しました",
+"ko": "적용하고 다시 시작했습니다"
+},
+"沒有完成：": {
+"en": "Did not finish:",
+"ja": "完了しませんでした：",
+"ko": "완료되지 않음:"
+},
+"最省記憶體": {
+"en": "Uses the least memory",
+"ja": "メモリ使用量が最小",
+"ko": "메모리를 가장 적게 씀"
+},
+"省記憶體": {
+"en": "Saves memory",
+"ja": "メモリを節約",
+"ko": "메모리 절약"
+},
+"2位元": {
+"en": "2-bit",
+"ja": "2ビット",
+"ko": "2비트"
+},
+"3位元": {
+"en": "3-bit",
+"ja": "3ビット",
+"ko": "3비트"
+},
+"約4位元": {
+"en": "About 4-bit",
+"ja": "約4ビット",
+"ko": "약 4비트"
+},
+"4位元": {
+"en": "4-bit",
+"ja": "4ビット",
+"ko": "4비트"
+},
+"4位元加6位元": {
+"en": "4-bit plus 6-bit",
+"ja": "4ビット＋6ビット",
+"ko": "4비트+6비트"
+},
+"4位元加8位元": {
+"en": "4-bit plus 8-bit",
+"ja": "4ビット＋8ビット",
+"ko": "4비트+8비트"
+},
+"5位元": {
+"en": "5-bit",
+"ja": "5ビット",
+"ko": "5비트"
+},
+"6位元": {
+"en": "6-bit",
+"ja": "6ビット",
+"ko": "6비트"
+},
+"8位元，品質最好": {
+"en": "8-bit, best quality",
+"ja": "8ビット、最高品質",
+"ko": "8비트, 최고 품질"
+},
+"RTX 40社群版可用": {
+"en": "Works on the RTX 40 community build",
+"ja": "RTX 40コミュニティ版で使えます",
+"ko": "RTX 40 커뮤니티 버전에서 사용 가능"
+},
+"RTX 40社群版可用，品質較好": {
+"en": "Works on the RTX 40 community build, better quality",
+"ja": "RTX 40コミュニティ版で使えます。品質が良い",
+"ko": "RTX 40 커뮤니티 버전에서 사용 가능, 품질이 더 좋음"
+},
+"Basalt已經在安裝了": {
+"en": "Basalt is already being installed",
+"ja": "Basaltはすでに導入中です",
+"ko": "이미 Basalt를 설치하고 있습니다"
+},
+"這台正在安裝{0}，等它裝完再裝": {
+"en": "This machine is installing {0}; wait until it finishes",
+"ja": "この機器は{0}を導入中です。終わってから導入してください",
+"ko": "이 기기는 {0}을(를) 설치하는 중입니다. 끝난 뒤 설치하세요"
+},
+"Python環境建不起來：": {
+"en": "The Python environment could not be created:",
+"ja": "Python環境を作れませんでした：",
+"ko": "Python 환경을 만들 수 없습니다:"
+},
+"超過 GPU 能用的上限：產這一件要約 {0} GiB，這台 GPU 最多只能用 {1} GiB": {
+"en": "Over what the GPU can use: this job needs about {0} GiB and this GPU can use at most {1} GiB",
+"ja": "GPUの上限を超えています。今回の生成には約{0} GiB必要ですが、このGPUで使えるのは最大{1} GiBです",
+"ko": "GPU 한도를 초과합니다. 이번 생성에는 약 {0} GiB가 필요하지만 이 GPU는 최대 {1} GiB만 쓸 수 있습니다"
+},
+"錯誤：": {
+"en": "Error:",
+"ja": "エラー：",
+"ko": "오류:"
 }
 }
