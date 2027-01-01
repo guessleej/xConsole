@@ -99,7 +99,7 @@ def _arg(name):
 # 別台電腦要連進來（區網存取）才走 HTTPS＋密碼。鑰匙從標準輸入讀（不進指令列、環境變數、檔案）
 DESKTOP = "--desktop" in sys.argv
 APP_PORT = int(_arg("--app-port") or 0)
-DESKTOP_KEY = None
+DESKTOP_KEY = None                # 由_read_key()從標準輸入讀一次
 PARENT_PID = int(_arg("--parent-pid") or 0)
 SESSION_HOURS = 12
 SAMPLE_EVERY = 300
@@ -226,6 +226,35 @@ os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
 CERTS = tls.CertManager(STATE_DIR, PORT)
 
 
+def _watch_parent(pid):
+    """應用程式（父行程）不在了就跟著結束：應用程式當掉或被強制關掉時，不留下沒人管的主控台。"""
+    while True:
+        time.sleep(3)
+        if not _pid_alive(pid):
+            os._exit(0)
+
+
+def _pid_alive(pid):
+    if os.name == "nt":
+        import ctypes
+        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(h)
+        return code.value == 259                                          # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _read_key():
+    return (sys.stdin.readline() if sys.stdin else "").strip()
+
+
 def _hold_servers(handler):
     """放資料的硬碟沒接上時掛說明頁的地方：跟平常一樣的埠。"""
     if DESKTOP:
@@ -244,7 +273,10 @@ if DATA_GONE:
     print(DATA_GONE, flush=True)
     if __name__ != "__main__" or "--set-credentials" in sys.argv or "--set-password" in sys.argv:
         raise SystemExit(DATA_GONE)
-    datadir.hold(STATE_DIR, DATA_DIR, _hold_servers)
+    DESKTOP_KEY = _read_key() if DESKTOP else None
+    if PARENT_PID:
+        threading.Thread(target=_watch_parent, args=(PARENT_PID,), daemon=True).start()
+    DATA_DIR = datadir.hold(STATE_DIR, DATA_DIR, _hold_servers, DESKTOP_KEY)
 STORE = Store(os.path.join(DATA_DIR, "xconsole.db"))
 DATA = datadir.Mover(STATE_DIR, DATA_DIR)
 SKILLS = agentskills.Skills(os.path.join(DATA_DIR, "skills"))
@@ -11449,31 +11481,6 @@ def is_ip(text):
         return False
 
 
-def _watch_parent(pid):
-    """應用程式（父行程）不在了就跟著結束：應用程式當掉或被強制關掉時，不留下沒人管的主控台。"""
-    while True:
-        time.sleep(3)
-        if not _pid_alive(pid):
-            os._exit(0)
-
-
-def _pid_alive(pid):
-    if os.name == "nt":
-        import ctypes
-        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
-        if not h:
-            return False
-        code = ctypes.c_ulong()
-        ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code))
-        ctypes.windll.kernel32.CloseHandle(h)
-        return code.value == 259                                          # STILL_ACTIVE
-    try:
-        os.kill(pid, 0)
-        return True
-    except OSError:
-        return False
-
-
 def main():
     for st in (sys.stdout, sys.stderr):
         # Windows 的主控台或管線預設 cp1252／cp950，印中文會直接例外結束：一律改 UTF-8，印不出的字換掉
@@ -11485,7 +11492,7 @@ def main():
     global DESKTOP_KEY
     cfg = fleet()
     if DESKTOP:
-        DESKTOP_KEY = (sys.stdin.readline() if sys.stdin else "").strip()
+        DESKTOP_KEY = DESKTOP_KEY or _read_key()
         if len(DESKTOP_KEY) < 32 or not APP_PORT:
             raise SystemExit("桌面版要由 xConsole 應用程式帶起來（缺鑰匙或本機通道的埠）")
         if not (cfg.get("auth") or {}).get("hash"):

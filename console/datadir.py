@@ -206,15 +206,24 @@ HOLD_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta n
 main{max-width:620px;margin:auto;background:#fff;border-radius:14px;padding:28px;box-shadow:0 12px 32px rgba(22,32,42,.11)}h1{font-size:20px;margin:0 0 12px}
 code{overflow-wrap:anywhere}</style><main><h1>放資料的硬碟沒有接上</h1><p>對話、知識庫與記錄放在<br><code>%s</code></p>
 <p>把那顆硬碟接回來，這一頁會自己恢復，資料不會少。模型照常服務，不受影響。</p>
-<p>硬碟壞了、接不回來的話，在這台執行主控台時加上 <code>--data-reset</code>，改回用系統碟上的資料。</p>
+%s
 <p lang="en">The drive that holds your chats and records is not connected. Reconnect it and this page will recover by itself.</p></main>
 <script>setTimeout(() => location.reload(), 5000)</script></html>"""
 
 
-def hold(state, path, serve):
-    """那顆碟沒接上：不開空的資料庫蓋過去，先掛一頁說明，等它回來才繼續。serve(處理器)回正在聽的伺服器清單。"""
+HOLD_CLI = "<p>硬碟壞了、接不回來的話，請管理這台主機的人在啟動主控台的指令後面加上 <code>--data-reset</code>，改回用系統碟上的資料。</p>"
+HOLD_APP = """<p>硬碟壞了、接不回來：<button id="r" style="font:inherit;padding:6px 14px;cursor:pointer">改用系統碟上的資料</button></p>
+<script>document.getElementById("r").onclick = async () => {
+  if (!confirm("系統碟上沒有留一份的話，對話與記錄會從空的開始。確定要改用系統碟嗎？")) return;
+  await fetch("/reset", { method: "POST", body: (location.hash.match(/desktop=([\\w-]+)/) || [])[1] || "" }); location.reload(); };</script>"""
+
+
+def hold(state, path, serve, key=None):
+    """那顆碟沒接上：不開空的資料庫蓋過去，先掛一頁說明，等它回來才繼續，回最後用的資料夾。serve(處理器)回正在聽的伺服器清單。
+
+    key：桌面版的鑰匙。只有應用程式自己的視窗有，所以那裡才給「改用系統碟」的按鈕。"""
     import html
-    page = (HOLD_PAGE % html.escape(path)).encode()
+    page = (HOLD_PAGE % (html.escape(path), HOLD_APP if key else HOLD_CLI)).encode()
 
     class Hold(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -227,15 +236,24 @@ def hold(state, path, serve):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(page)
-        do_POST = do_GET
+
+        def do_POST(self):  # noqa: N802
+            got = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200)).decode("ascii", "replace")
+            if key and self.path == "/reset" and secrets.compare_digest(got.encode(), key.encode()):
+                reset(state)
+            self.do_GET()
     servers = serve(Hold)
     for s in servers:
         threading.Thread(target=s.serve_forever, daemon=True).start()
-    while begin(state)[1]:
+    while True:
+        where, gone = begin(state)
+        if not gone:
+            break
         time.sleep(3)
     for s in servers:
         s.shutdown()
         s.server_close()
+    return where
 
 
 def reset(state):

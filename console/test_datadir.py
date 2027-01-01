@@ -179,6 +179,33 @@ try:
           and not os.path.exists(DISK) and not os.path.exists(os.path.join(HOME, ".xconsole", "xconsole.db")))
     os.rename(DISK + "-gone", DISK)
     check("   接回來：自己恢復，資料都在", ready() and "搬家測試" in json.dumps(req("GET", "/api/chats")[1], ensure_ascii=False))
+    p.terminate()
+    p.wait(10)
+    os.rename(DISK, DISK + "-gone")
+    key, app = "k" * 64, port()
+    p = subprocess.Popen([sys.executable, SRV, "--desktop", "--app-port", str(app)], env=ENV, stdin=subprocess.PIPE, stdout=LOG, stderr=LOG)
+    p.stdin.write((key + "\n").encode())
+    p.stdin.close()
+
+    def app_req(path, data=None):
+        for _ in range(100):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{app}{path}", data=data, timeout=5) as r:
+                    return r.status, r.read().decode("utf-8", "replace")
+            except urllib.error.HTTPError as e:
+                return e.code, e.read().decode("utf-8", "replace")
+            except OSError:
+                time.sleep(0.2)
+        return 0, ""
+    pointer = os.path.join(HOME, ".xconsole", "data-dir.json")
+    st1, page = app_req("/")
+    app_req("/reset", b"wrong")
+    kept = bool(json.load(open(pointer, encoding="utf-8")))
+    app_req("/reset", key.encode())
+    check("5. 桌面版硬碟壞了：視窗裡有按鈕改回系統碟，鑰匙不對不理", st1 == 503 and "改用系統碟上的資料" in page and key not in page and kept
+          and not json.load(open(pointer, encoding="utf-8")), (st1, kept))
+    time.sleep(4)
+    check("   改完自己繼續開起來", app_req("/")[0] == 200)
 finally:
     p.terminate()
     p.wait(10)
