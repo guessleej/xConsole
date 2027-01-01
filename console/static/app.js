@@ -6344,13 +6344,15 @@ async function settingsModules(wrap) {
   draw(st);
 }
 
+const DESKTOP_UPDATE_NOTE = "會下載新版安裝檔、核對sha256後打開它。換上新版時要結束xConsole，正在跑的模型會跟著停；設定、金鑰與下載好的模型都會留著。";
+
 /* ---------------------------------------------------------------- 版本與更新
    主控台：檢查 GitHub 上的新版 → 一鍵更新（核對 sha256、先備份、失敗自動還原）→ 主控台重新啟動後自動重新整理。
    不能連外的機器：在別台下載安裝包，這裡手動上傳並貼上 sha256。可以退回上一版。
    各機代理：跟主控台隨附的那一份比，不一樣就可以在這裡推過去。 */
 async function settingsUpdate(wrap) {
   const v = S.view;
-  const c = card("版本與更新", "主控台與各機代理的版本；更新前一律核對 sha256 並先備份");
+  const c = card("版本與更新", "主控台與各機代理的版本；更新前一律核對sha256");
   wrap.appendChild(c);
   const body = el("div");
   c.appendChild(body);
@@ -6434,16 +6436,19 @@ async function settingsUpdate(wrap) {
     chk.textContent = "";
     chk.appendChild(el("p", "note " + (r.newer ? "warn" : ""), r.newer ? `有新版 ${r.latest}（目前 ${r.current}）${r.published ? "，" + new Date(r.published).toLocaleDateString(uiLocale()) + " 發布" : ""}` : `目前就是最新版（${r.current}）`));
     if (r.notes) { const pre = el("pre", "code-pre small upd-notes"); pre.textContent = r.notes; chk.appendChild(pre); }
-    if (r.newer && r.asset) {
-      chk.appendChild(el("p", "small muted", `安裝包 ${r.asset.name}（${fmt((r.asset.size || 0) / 1048576, 1)} MB），sha256 ${r.asset.sha256 ? r.asset.sha256.slice(0, 16) + "…" : "GitHub 沒有提供，不能自動更新"}`));
+    const pkg = ov.desktop ? r.installer : r.asset;
+    if (r.newer && ov.desktop && !pkg) chk.appendChild(el("p", "note", "這一版還沒有這台能用的安裝檔。剛發布的版本要等十幾分鐘才會附上，晚點再檢查一次。"));
+    if (r.newer && pkg) {
+      chk.appendChild(el("p", "small muted", `安裝包 ${pkg.name}（${fmt((pkg.size || 0) / 1048576, 1)} MB），sha256 ${pkg.sha256 ? pkg.sha256.slice(0, 16) + "…" : "GitHub 沒有提供，不能自動更新"}`));
       const go = el("button", "btn primary", `更新到 ${r.latest}`);
-      go.disabled = !r.asset.sha256;
+      go.disabled = !pkg.sha256;
       const apply = async () => {
         try { await api("/api/update/apply", { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); return; }
         drawJob({ state: "checking" });
         watchJob();
       };
-      go.onclick = () => modal({ title: `更新到 ${r.latest}`, bodyNode: el("p", null, "會先備份目前的檔，換上新版後主控台重新啟動（大約十幾秒，頁面會自動重新載入）。正在跑的模型不受影響。"),
+      go.onclick = () => modal({ title: `更新到 ${r.latest}`, bodyNode: el("p", null, ov.desktop ? DESKTOP_UPDATE_NOTE
+        : "會先備份目前的檔，換上新版後主控台重新啟動（大約十幾秒，頁面會自動重新載入）。正在跑的模型不受影響。"),
         confirmText: "開始更新", onConfirm: apply });
       chk.appendChild(go);
       // 從頂列的新版通知按了「立即更新」：已經看過更新內容並確認，這裡直接開始
@@ -6465,7 +6470,15 @@ async function settingsUpdate(wrap) {
   const upErr = el("div");
   up.append(el("p", "small muted", `在能上網的電腦到 github.com/${ov.repo}/releases 下載 xconsole-版本.tar.gz，並抄下它的 sha256；兩樣都對了才會更新。`),
     fieldBox("更新包", fFile), fieldBox("sha256", fSha), upBtn, upErr);
-  body.appendChild(up);
+  // 桌面版換的是整個應用程式，更新包上傳了也用不了
+  if (ov.desktop) {
+    const offline = el("details", "upd-manual");
+    offline.append(el("summary", null, "不能連外：在別台下載安裝檔"),
+      el("p", "small muted", `在能上網的電腦到 github.com/${ov.repo}/releases 下載這個系統的安裝檔，拿到這台打開，照畫面裝完就是新版。`));
+    body.appendChild(offline);
+  } else {
+    body.appendChild(up);
+  }
   upBtn.onclick = async () => {
     errNote(upErr, "");
     const f = fFile.files[0];
@@ -9702,7 +9715,7 @@ function updateNoticeModal(n) {
     pre.textContent = n.notes;
     d.appendChild(pre);
   }
-  d.appendChild(el("p", "small muted", n.desktop ? "立即更新會下載新版安裝檔、核對sha256後打開它。"
+  d.appendChild(el("p", "small muted", n.desktop ? DESKTOP_UPDATE_NOTE
     : "立即更新會先備份目前的檔、核對sha256，換上新版後主控台重新啟動（大約十幾秒）。正在跑的模型不受影響。"));
   const ov = modal({ title: `有新版v${n.latest}`, bodyNode: d });
   const actions = ov.querySelector(".actions");

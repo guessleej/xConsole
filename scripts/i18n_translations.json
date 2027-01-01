@@ -3654,11 +3654,6 @@
 "ja": "コンソールのバージョン",
 "ko": "콘솔 버전"
 },
-"主控台與各機代理的版本；更新前一律核對 sha256 並先備份": {
-"en": "Versions of the console and each machine's agent; every update verifies sha256 and backs up first",
-"ja": "コンソールと各マシンのエージェントのバージョン。更新前に必ず sha256 を照合し、バックアップします",
-"ko": "콘솔과 각 머신 에이전트의 버전입니다. 업데이트 전에 항상 sha256을 확인하고 백업합니다"
-},
 "主控台要連得到那台的 9401 埠，有防火牆要先開": {
 "en": "The console must be able to reach port 9401 on that machine; open the firewall first if there is one",
 "ja": "コンソールから対象マシンの 9401 番ポートに到達できる必要があります。ファイアウォールがある場合は先に開放してください",
@@ -14374,11 +14369,6 @@
 "ja": "このマシン",
 "ko": "이 머신"
 },
-"這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」": {
-"en": "If this machine has no internet access, download the package on another computer and use \"Upload an update package manually\"",
-"ja": "このマシンがインターネットに接続できない場合は、別のパソコンでパッケージをダウンロードし、「更新パッケージを手動でアップロード」を使ってください",
-"ko": "이 머신이 인터넷에 연결되지 않으면 다른 컴퓨터에서 패키지를 내려받아 \"업데이트 패키지 직접 업로드\"를 사용하세요"
-},
 "這台不能連外？改成手動匯入安裝包": {
 "en": "No internet on this machine? Import an install package manually instead",
 "ja": "このマシンは外部に接続できませんか？インストールパッケージを手動でインポート",
@@ -14973,11 +14963,6 @@
 "en": "Can't reach GitHub (",
 "ja": "GitHub に接続できません（",
 "ko": "GitHub에 연결할 수 없습니다("
-},
-"連不上 GitHub（{0}）。這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」": {
-"en": "Can't reach GitHub ({0}). If this machine has no internet access, download the package on another computer and use \"Upload an update package manually\"",
-"ja": "GitHub に接続できません（{0}）。このマシンがインターネットに接続できない場合は、別のパソコンでパッケージをダウンロードし、「更新パッケージを手動でアップロード」を使ってください",
-"ko": "GitHub에 연결할 수 없습니다({0}). 이 머신이 인터넷에 연결되지 않으면 다른 컴퓨터에서 패키지를 내려받아 \"업데이트 패키지 직접 업로드\"를 사용하세요"
 },
 "連不上 {0} 的代理：{1}": {
 "en": "Cannot connect to the agent on {0}: {1}",
@@ -16613,11 +16598,6 @@
 "en": "). Make sure the firewall lets the console reach this machine's ",
 "ja": "）。ファイアウォールでコンソールからこのマシンの ",
 "ko": "). 방화벽에서 콘솔이 이 머신의 "
-},
-"）。這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」": {
-"en": "). If this machine has no internet access, download the package on another computer and use \"Upload an update package manually\"",
-"ja": "）。このマシンがインターネットに接続できない場合は、別のパソコンでパッケージをダウンロードし、「更新パッケージを手動でアップロード」を使ってください",
-"ko": "). 이 머신이 인터넷에 연결되지 않으면 다른 컴퓨터에서 패키지를 내려받아 \"업데이트 패키지 직접 업로드\"를 사용하세요"
 },
 "）拖到（": {
 "en": ") to (",
@@ -24463,11 +24443,6 @@
 "en": "What's new",
 "ja": "更新内容",
 "ko": "업데이트 내용"
-},
-"立即更新會下載新版安裝檔、核對sha256後打開它。": {
-"en": "Update now downloads the new installer, verifies its sha256, then opens it.",
-"ja": "今すぐ更新すると、新しいインストーラをダウンロードし、sha256 を照合してから開きます。",
-"ko": "지금 업데이트하면 새 설치 파일을 내려받아 sha256을 확인한 뒤 엽니다."
 },
 "立即更新會先備份目前的檔、核對sha256，換上新版後主控台重新啟動（大約十幾秒）。正在跑的模型不受影響。": {
 "en": "Update now backs up the current files, verifies the sha256, installs the new version and restarts the console (about 10-20 seconds). Running models are not affected.",
@@ -46713,5 +46688,45 @@
 "en": "Test run finished: this machine's GPU works",
 "ja": "試算完了：このマシンの GPU は正常に計算できます",
 "ko": "시험 연산 완료: 이 머신의 GPU가 정상적으로 연산합니다"
+},
+"會下載新版安裝檔、核對sha256後打開它。換上新版時要結束xConsole，正在跑的模型會跟著停；設定、金鑰與下載好的模型都會留著。": {
+"en": "This downloads the new installer, verifies its sha256, then opens it. xConsole has to close to switch versions, so running models will stop. Your settings, keys and downloaded models are kept.",
+"ja": "新しいインストーラをダウンロードし、sha256 を照合してから開きます。新バージョンへの入れ替え時に xConsole を終了するため、実行中のモデルも停止します。設定、キー、ダウンロード済みのモデルはそのまま残ります。",
+"ko": "새 설치 파일을 내려받아 sha256을 확인한 뒤 엽니다. 새 버전으로 바꿀 때 xConsole을 종료해야 하므로 실행 중인 모델도 멈춥니다. 설정, 키, 내려받은 모델은 그대로 남습니다."
+},
+"主控台與各機代理的版本；更新前一律核對sha256": {
+"en": "Versions of the console and each machine's agent; every update verifies sha256 first",
+"ja": "コンソールと各マシンのエージェントのバージョン。更新前に必ず sha256 を照合します",
+"ko": "콘솔과 각 머신 에이전트의 버전입니다. 업데이트 전에 항상 sha256을 확인합니다"
+},
+"這一版還沒有這台能用的安裝檔。剛發布的版本要等十幾分鐘才會附上，晚點再檢查一次。": {
+"en": "This version has no installer for this computer yet. A new release takes 10-20 minutes to get its installers, so check again later.",
+"ja": "このバージョンには、このパソコンで使えるインストーラがまだありません。公開直後は用意されるまで十数分かかるため、後でもう一度確認してください。",
+"ko": "이 버전에는 아직 이 컴퓨터에서 쓸 수 있는 설치 파일이 없습니다. 새 버전은 설치 파일이 올라오기까지 10~20분이 걸리니 나중에 다시 확인하세요."
+},
+"不能連外：在別台下載安裝檔": {
+"en": "No internet: download the installer on another computer",
+"ja": "インターネットに接続できない場合：別のパソコンでインストーラをダウンロード",
+"ko": "인터넷 연결이 안 될 때: 다른 컴퓨터에서 설치 파일 내려받기"
+},
+"在能上網的電腦到 github.com/{0}/releases 下載這個系統的安裝檔，拿到這台打開，照畫面裝完就是新版。": {
+"en": "On a computer with internet access, go to github.com/{0}/releases and download the installer for this system. Bring it to this computer, open it and follow the steps to finish the update.",
+"ja": "インターネットに接続できるパソコンで github.com/{0}/releases からこのシステム用のインストーラをダウンロードし、このパソコンで開いて画面の手順どおりに進めると、新バージョンになります。",
+"ko": "인터넷이 되는 컴퓨터에서 github.com/{0}/releases에 들어가 이 시스템용 설치 파일을 내려받은 뒤, 이 컴퓨터로 옮겨 열고 화면 안내대로 설치하면 새 버전이 됩니다."
+},
+"這台不能連外的話，請照下面「不能連外」的說明更新": {
+"en": "If this machine has no internet access, follow the \"No internet\" instructions below",
+"ja": "このマシンがインターネットに接続できない場合は、下の「インターネットに接続できない場合」の説明に従って更新してください",
+"ko": "이 머신이 인터넷에 연결되지 않으면 아래 \"인터넷 연결이 안 될 때\" 안내대로 업데이트하세요"
+},
+"）。這台不能連外的話，請照下面「不能連外」的說明更新": {
+"en": "). If this machine has no internet access, follow the \"No internet\" instructions below",
+"ja": "）。このマシンがインターネットに接続できない場合は、下の「インターネットに接続できない場合」の説明に従って更新してください",
+"ko": "). 이 머신이 인터넷에 연결되지 않으면 아래 \"인터넷 연결이 안 될 때\" 안내대로 업데이트하세요"
+},
+"連不上 GitHub（{0}）。這台不能連外的話，請照下面「不能連外」的說明更新": {
+"en": "Can't reach GitHub ({0}). If this machine has no internet access, follow the \"No internet\" instructions below",
+"ja": "GitHub に接続できません（{0}）。このマシンがインターネットに接続できない場合は、下の「インターネットに接続できない場合」の説明に従って更新してください",
+"ko": "GitHub에 연결할 수 없습니다({0}). 이 머신이 인터넷에 연결되지 않으면 아래 \"인터넷 연결이 안 될 때\" 안내대로 업데이트하세요"
 }
 }

@@ -6236,7 +6236,11 @@
 "pattern": false
 },
 {
-"zh": "主控台與各機代理的版本；更新前一律核對 sha256 並先備份",
+"zh": "會下載新版安裝檔、核對sha256後打開它。換上新版時要結束xConsole，正在跑的模型會跟著停；設定、金鑰與下載好的模型都會留著。",
+"pattern": false
+},
+{
+"zh": "主控台與各機代理的版本；更新前一律核對sha256",
 "pattern": false
 },
 {
@@ -6372,6 +6376,10 @@
 "pattern": false
 },
 {
+"zh": "這一版還沒有這台能用的安裝檔。剛發布的版本要等十幾分鐘才會附上，晚點再檢查一次。",
+"pattern": false
+},
+{
 "zh": "GitHub 沒有提供，不能自動更新",
 "pattern": false
 },
@@ -6425,6 +6433,18 @@
 },
 {
 "zh": "更新包",
+"pattern": false
+},
+{
+"zh": "不能連外：在別台下載安裝檔",
+"pattern": false
+},
+{
+"zh": "在能上網的電腦到 github.com/{0}/releases 下載這個系統的安裝檔，拿到這台打開，照畫面裝完就是新版。",
+"pattern": true
+},
+{
+"zh": "/releases 下載這個系統的安裝檔，拿到這台打開，照畫面裝完就是新版",
 "pattern": false
 },
 {
@@ -10641,10 +10661,6 @@
 },
 {
 "zh": "更新內容",
-"pattern": false
-},
-{
-"zh": "立即更新會下載新版安裝檔、核對sha256後打開它。",
 "pattern": false
 },
 {
@@ -26036,6 +26052,10 @@
 "pattern": false
 },
 {
+"zh": "這台主控台用的Python太舊（3.9），為了安全不讀PDF。請管理者把主控台那台的Python升級到3.10以上，再執行一次xConsole的安裝程式；也可以先把內容存成Word或純文字再附",
+"pattern": false
+},
+{
 "zh": "這份 PDF 抽不出文字（可能是掃描的圖片）。請改附圖片給看得懂圖的模型，或先做 OCR",
 "pattern": false
 },
@@ -26520,11 +26540,11 @@
 "pattern": false
 },
 {
-"zh": "連不上 GitHub（{0}）。這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」",
+"zh": "連不上 GitHub（{0}）。這台不能連外的話，請照下面「不能連外」的說明更新",
 "pattern": true
 },
 {
-"zh": "這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」",
+"zh": "這台不能連外的話，請照下面「不能連外」的說明更新",
 "pattern": false
 },
 {
@@ -26608,7 +26628,7 @@
 "pattern": false
 },
 {
-"zh": "）。這台不能連外的話，請在別台下載安裝包，用「手動上傳更新包」",
+"zh": "）。這台不能連外的話，請照下面「不能連外」的說明更新",
 "pattern": false
 },
 {
@@ -29076,6 +29096,10 @@
 "pattern": false
 },
 {
+"zh": "（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高）",
+"pattern": false
+},
+{
 "zh": "NVIDIA顯示卡（CUDA 13，驅動580以上、RTX 20系列以後）",
 "pattern": false
 },
@@ -30160,7 +30184,7 @@
 "pattern": false
 },
 {
-"zh": "nvidia-smi 回報不出顯存總量（DGX Spark 這類統一記憶體機就是這樣）",
+"zh": "NVIDIA 的 CPU 與 GPU 合一晶片（例 DGX Spark、RTX Spark 筆電）：GPU 與系統共用同一塊記憶體",
 "pattern": false
 },
 {
@@ -30296,7 +30320,7 @@
 "pattern": false
 },
 {
-"zh": "這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows x64、Linux x64與arm64、Apple晶片的Mac）",
+"zh": "這台的作業系統或處理器架構沒有對應的ComfyUI套件（支援Windows與Linux的x64、arm64，以及Apple晶片的Mac）",
 "pattern": false
 },
 {
@@ -30473,6 +30497,10 @@
 },
 {
 "zh": "對口型要用NVIDIA顯示卡跑PyTorch（CUDA），這台的作業系統不支援；要Linux或Windows",
+"pattern": false
+},
+{
+"zh": "對口型要的套件還沒有Windows on ARM版，這台先不能用；畫圖與影片可以用內建ComfyUI",
 "pattern": false
 },
 {
@@ -31300,10 +31328,6 @@
 "pattern": false
 },
 {
-"zh": "這個背景服務拿不到 Metal（GPU），模型改用 CPU 跑，速度會慢很多",
-"pattern": false
-},
-{
 "zh": "上下文 ",
 "pattern": false
 },
@@ -31325,22 +31349,6 @@
 },
 {
 "zh": "；用硬碟執行：權重以檔案映射載入，不算進准入，只算 KV、計算緩衝與放進 GPU 的層",
-"pattern": false
-},
-{
-"zh": "超過 GPU 能用的上限：這顆要約 {0} GiB，這台 GPU 最多只能用 {1} GiB（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高）",
-"pattern": true
-},
-{
-"zh": "超過 GPU 能用的上限：這顆要約",
-"pattern": false
-},
-{
-"zh": "GiB，這台 GPU 最多只能用",
-"pattern": false
-},
-{
-"zh": "GiB（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高",
 "pattern": false
 },
 {
@@ -31488,7 +31496,7 @@
 "pattern": false
 },
 {
-"zh": "Windows on ARM 沒有官方預編譯版",
+"zh": "Windows on ARM 沒有官方預編譯版，畫圖與影片請改用內建 ComfyUI",
 "pattern": false
 },
 {
@@ -33244,15 +33252,19 @@
 "pattern": false
 },
 {
-"zh": "超過 GPU 能用的上限：這顆要約 ",
+"zh": "這個背景服務拿不到 Metal（GPU），模型改用 CPU 跑，速度會慢很多",
 "pattern": false
 },
 {
-"zh": " GiB，這台 GPU 最多只能用 ",
+"zh": "超過 GPU 能用的上限：這顆要約 {0} GiB，這台 GPU 最多只能用 {1} GiB",
+"pattern": true
+},
+{
+"zh": "超過 GPU 能用的上限：這顆要約",
 "pattern": false
 },
 {
-"zh": " GiB（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高）",
+"zh": "GiB，這台 GPU 最多只能用",
 "pattern": false
 },
 {
@@ -33976,14 +33988,6 @@
 "pattern": false
 },
 {
-"zh": "超過 GPU 能用的上限：產這一件要約 {0} GiB，這台 GPU 最多只能用 {1} GiB（macOS 預設只給 GPU 統一記憶體的 2/3～3/4；可用 sudo sysctl iogpu.wired_limit_mb 調高）",
-"pattern": true
-},
-{
-"zh": "超過 GPU 能用的上限：產這一件要約",
-"pattern": false
-},
-{
 "zh": "卡 {0} 放不下全部權重，改成權重放系統記憶體、輪流搬進顯示卡算（會慢一些）",
 "pattern": true
 },
@@ -34073,6 +34077,22 @@
 },
 {
 "zh": "），要",
+"pattern": false
+},
+{
+"zh": "{0}要驅動{1}以上才有對應的PyTorch（目前{2}）；請先更新驅動",
+"pattern": true
+},
+{
+"zh": "要驅動",
+"pattern": false
+},
+{
+"zh": "以上才有對應的PyTorch（目前",
+"pattern": false
+},
+{
+"zh": "請先更新驅動",
 "pattern": false
 },
 {
@@ -34636,6 +34656,14 @@
 "pattern": false
 },
 {
+"zh": "超過 GPU 能用的上限：這顆要約 ",
+"pattern": false
+},
+{
+"zh": " GiB，這台 GPU 最多只能用 ",
+"pattern": false
+},
+{
 "zh": "記憶體不夠：需要約 {0} GiB，現在只剩 {1} GiB，載下去會剩 {2} GiB（低於 {3} GiB）。",
 "pattern": true
 },
@@ -34956,7 +34984,11 @@
 "pattern": false
 },
 {
-"zh": "超過 GPU 能用的上限：產這一件要約 ",
+"zh": "超過 GPU 能用的上限：產這一件要約 {0} GiB，這台 GPU 最多只能用 {1} GiB",
+"pattern": true
+},
+{
+"zh": "超過 GPU 能用的上限：產這一件要約",
 "pattern": false
 },
 {
@@ -35017,6 +35049,10 @@
 },
 {
 "zh": "重繪強度要在 0.05～1 之間（越大改越多）",
+"pattern": false
+},
+{
+"zh": "）；請先更新驅動",
 "pattern": false
 },
 {
@@ -35477,6 +35513,10 @@
 },
 {
 "zh": "，請重新匯入",
+"pattern": false
+},
+{
+"zh": "超過 GPU 能用的上限：產這一件要約 ",
 "pattern": false
 },
 {
