@@ -46,6 +46,8 @@ jobs:
         run: python agent/test_admit.py
       - name: Strata 引擎（固定版本、推薦大小、setup 參數、重新套用設定，用假原始碼樹走完安裝、啟動、重裝、失敗、移除）
         run: python agent/test_strata.py
+      - name: 執行頁的啟動選項（看圖、同時請求數、檔案映射、MTP草稿檔、加速方式、失敗原因、殘留引擎、Qwen4對照檔）
+        run: python agent/test_run_opts.py
       - name: Basalt 引擎（支援判斷、安裝、啟動與還原）
         run: python agent/test_basalt.py
       - name: Magnitude 與 MLX 引擎（固定版本、閘口的金鑰與路徑、模型下載、啟動與還原）
@@ -104,6 +106,9 @@ jobs:
         run: python console/test_sdremote.py
       - name: 畫圖模型清單與ComfyUI格式GGUF的檔頭改寫（每個平台的檔案讀寫）
         run: python console/test_cn_image_models.py
+      - name: 語音（每個平台的安裝檔、路徑、取消、聲音檔讀取）
+        shell: bash
+        run: python agent/test_voice.py && python console/test_voice.py
       - name: 安裝腳本產得出來、語法正確（Linux／macOS 的 bash 與 Windows 的 PowerShell）
         shell: bash
         run: |

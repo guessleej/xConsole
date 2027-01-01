@@ -567,6 +567,7 @@ def test_strata(pg):
 
 def shot(pg, name):
     if os.environ.get("XC_SHOTS"):
+        pg.wait_for_timeout(900)               # 進場動畫播完再拍
         pg.screenshot(path=os.path.join(os.environ["XC_SHOTS"], name + ".png"), full_page=True)
 
 
@@ -654,6 +655,102 @@ UNTRANSLATED = """() => { const out = new Set();
     if (!p || p.closest(I18N_SKIP) || p.closest('[hidden]') || p.closest('.rec-row, .rec-list, .rec-meta') || !p.offsetParent) continue;
     out.add(t.slice(0, 60)); }
   return [...out]; }"""
+
+
+def test_run_options(pg):
+    """執行頁：三種模型分組、看圖與同時請求數會重算占用、啟動失敗的原因與修復放最上面、修好後用同樣的設定重新載入。"""
+    def plan(need):
+        row = {"level": "smooth", "tok_s": 30, "place": "全部放進顯示卡", "need_gib": need, "split": {"gpu": need, "ram": 0, "disk": 0},
+               "cpu_moe": 0, "kv_gib": 1, "ctx": 32768}
+        return {k: {"plan": row, "by_ctx": {"32768": row}} for k in ("f16", "q8_0", "q4_0", "q8_0/k", "q4_0/k")}
+    model = {"engine": "llama", "id": "org--see/see-Q4_K_M", "name": "會看圖的模型", "quant": "Q4_K_M", "size_gib": 9, "layers": 40,
+             "ctx_train": 1048576, "kv_full_bpt": 22528, "kv_swa_bpt": 0, "mmproj_gib": 1.1, "vision": True, "spec_modes": ["mtp", "ngram"],
+             "speed_by_spec": {"off": 20.0, "mtp": 26.5}, "perf": {"kv": "f16"}, "plan": plan(12)["f16"]["plan"], "plan_kv": plan(12)}
+    lib = {"gguf": [model, {**model, "id": "org--b/b-Q8_0", "name": "另一顆模型", "mmproj_gib": 0, "mtp_missing": True, "spec_modes": []}],
+           "strata": [], "basalt": [], "safe_levels": {}, "problems": [
+               {"name": "me--tune/tune-Q4", "code": "qwen4_table", "size_gib": 10.7, "missing": "少了Qwen4共用的對照檔"}]}
+    sent, plans = [], []
+
+    def start(route):
+        sent.append(json.loads(route.request.post_data))
+        if len(sent) == 1:
+            route.fulfill(status=500, content_type="application/json", body=json.dumps({
+                "error": "會看圖的模型載不起來：這台的推理引擎太舊，不認得這顆模型", "reason": "arch", "fix": ["update_engine", "reset_params"],
+                "engine_min": 13068, "detail": "error loading model architecture", "leftover": [{"pid": 4321, "name": "llama-server", "ram_gib": 6.5}]}))
+        else:
+            canned({"ok": True, "model": "會看圖的模型"})(route)
+
+    def take_plan(route):
+        plans.append(route.request.url)
+        canned({"plan_kv": plan(99)})(route)
+
+    def keep(what):
+        def handler(route):
+            sent.append((what, json.loads(route.request.post_data or "{}")))
+            canned({"ok": True, "reused": True})(route)
+        return handler
+    FLEET["slot"] = dict(SLOT, busy=False, state="inactive")
+    routes = {"**/api/node/local/library": canned(lib), "**/api/node/local/llama/plan?*": take_plan, "**/api/node/local/slot/brain/model": start,
+              "**/api/node/local/sd/recommend": canned({"models": [{"id": "z", "title": "Z-Image", "kind": "image", "ready": True, "size_gib": 9}],
+                                                         "items": [], "sd_cli": "/x"}),
+              "**/api/node/local/library/table": keep("table"), "**/api/node/local/llama/params/reset": keep("reset"),
+              "**/api/node/local/engine/leftover/stop": keep("stop")}
+    for url, fn in routes.items():
+        pg.route(url, fn)
+    try:
+        settle(pg, "refresh().then(() => { S.sdRec = {}; localStorage.setItem('xc-run-eng:local', 'llama'); go('home'); go('run'); })")
+        pg.wait_for_selector(".run-model optgroup[label='畫圖模型']", state="attached", timeout=8000)
+        check("執行頁：語言與畫圖模型分組列在同一個選單", pg.locator(".run-model optgroup").evaluate_all("g => g.map(x => x.label)") == ["語言模型", "畫圖模型"])
+        pg.locator(".run-model").select_option("sd:z")
+        check("  選畫圖模型：說明不用先啟動，給前往畫圖頁的按鈕", pg.locator(".run-sd button").inner_text() == "用這顆畫圖" and not pg.locator(".run-go").is_visible())
+        pg.locator(".run-model").select_option(model["id"])
+        check("  換回語言模型：設定回來", pg.locator(".run-go").first.is_visible() and pg.locator(".run-sd").count() == 0)
+        check("  上下文選得到1M", pg.locator(".run-ctx button", has_text="1M").count() == 1)
+        shot(pg, "run-options")
+        before = pg.locator(".plan-row.gpu").inner_text() if pg.locator(".plan-row.gpu").count() else ""
+        pg.locator(".switch-row", has_text="看圖").locator("input").click()
+        pg.wait_for_function("() => document.querySelector('.run-grid').textContent.includes('99')", timeout=8000)
+        check("  關掉看圖：向主控台重算占用", "vision=false" in plans[-1], (before[:40], plans[-1:]))
+        pg.locator(".run-perf > summary").click()
+        perf = pg.locator(".run-perf").inner_text()
+        check("  推測解碼只列這台實測的速度，不寫預估倍數", "MTP 26.5 tok/s" in perf and "1.3" not in perf and "倍；" not in perf, perf[:200])
+        pg.locator(".run-par button", has_text="4").first.click()
+        shot(pg, "run-perf-open")
+        pg.locator(".run-go").first.click()
+        pg.wait_for_selector(".run-fail", timeout=10000)
+        body = sent[0]
+        check("  啟動帶看圖、同時請求數與檔案映射", (body["vision"], body["parallel"], body["mmap"]) == (False, 4, False), body)
+        box = pg.locator(".run-fail")
+        top = pg.evaluate("() => document.querySelector('.run-fail').getBoundingClientRect().top < document.querySelector('.run-grid').getBoundingClientRect().top")
+        text = box.inner_text()
+        check("  啟動失敗：原因與修復按鈕在設定上面", top and "引擎太舊" in text and "更新推理引擎" in text and "恢復預設參數" in text, text[:200])
+        shot(pg, "run-fail")
+        check("  失敗後剛才選的設定還在", not pg.locator(".switch-row", has_text="看圖").locator("input").is_checked())
+        box.get_by_role("button", name="結束它").click()
+        pg.wait_for_selector(".run-fail button:has-text('重新載入模型')", timeout=8000)
+        check("  結束殘留的引擎之後，按鈕變成「重新載入模型」", sent[1] == ("stop", {"pid": 4321}), sent[1:])
+        pg.locator(".run-fail button", has_text="重新載入模型").click()
+        pg.wait_for_function("() => !document.querySelector('.run-fail')", timeout=10000)
+        check("  重新載入：用剛才選的同一組設定", (sent[2]["vision"], sent[2]["parallel"]) == (False, 4), sent[2])
+        pg.locator("button", has_text="補上對照檔").first.click()
+        pg.wait_for_timeout(600)
+        check("  缺共用對照檔：一鍵補上", sent[-1] == ("table", {"model": "me--tune/tune-Q4"}), sent[-1])
+        FLEET["slot"] = dict(SLOT, caps=["文字"])
+        pg.route("**/api/node/local/engine/leftover", canned({"items": [{"pid": 77, "name": "llama-server", "ram_gib": 3}]}))
+        pg.route("**/api/node/local/live", canned({"cpu": {"usage": 5}, "ram": {"used_gib": 8, "total_gib": 64}, "gpus": [], "slots": [
+            {"id": "brain", "role": "主腦", "model": "M", "busy": True, "state": "active", "cpu_pct": 1, "ram_gib": 2, "active": {"busy": 2, "slots": 4}}]}))
+        settle(pg, "refresh().then(() => go('monitor'))")
+        pg.wait_for_selector("text=沒關乾淨的推理引擎", timeout=8000)
+        pg.wait_for_function("() => document.querySelector('[data-k=act]')?.textContent === '2 / 4'", timeout=8000)
+        check("監測頁：進行中的對話數與沒關乾淨的引擎都看得到", True)
+        shot(pg, "monitor-active")
+    except Exception as e:  # noqa: BLE001
+        check("執行頁的新選項走得完", False, str(e)[:300])
+    finally:
+        for url in (*routes, "**/api/node/local/engine/leftover", "**/api/node/local/live"):
+            pg.unroute(url)
+        FLEET["slot"] = SLOT
+        settle(pg, "(S.sdRec = {}, S.runPick = null, refresh())")
 
 
 def test_gateway_ui(pg):
@@ -878,6 +975,7 @@ def main():
             test_home_quiet(pg)
             test_shell(pg)
             test_swap(pg)
+            test_run_options(pg)
             test_basalt(pg)
             test_side_engines(pg)
             test_strata(pg)

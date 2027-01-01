@@ -101,6 +101,9 @@ def server_tests():
         st, _ = op.req("POST", "/api/node/n1/slot/s1/model", {"engine": "llama", "model": "a/b", "fa": "off", "kv": "q8_0", "spec": "ngram"})
         body = sent[-1][2]
         check("換模型：效能選項（Flash Attention、KV、推測解碼）轉給代理", st == 200 and (body["fa"], body["kv"], body["spec"]) == ("off", "q8_0", "ngram"), body)
+        st, _ = op.req("POST", "/api/node/n1/slot/s1/model", {"engine": "llama", "model": "a/b", "vision": False, "mmap": True, "parallel": 4})
+        body = sent[-1][2]
+        check("換模型：看圖開關、檔案映射、同時請求數也轉給代理", st == 200 and (body["vision"], body["mmap"], body["parallel"]) == (False, True, 4), body)
         op.req("GET", "/api/node/n1/llama/args?model=a%2Fb&ctx=16384&kv=q4_0&fa=auto&spec=mtp")
         path = sent[-1][1]
         check("啟動引數：還沒啟動也照執行頁選的值要一份完整指令", all(k in path for k in ("ctx=16384", "kv=q4_0", "fa=auto", "spec=mtp")), path)
@@ -108,6 +111,26 @@ def server_tests():
         check("維運可以開關崩潰自動重啟", st == 200 and sent[-1][1:] == ("/llama/prefs", {"auto_restart": False}), sent[-1])
         st, _ = op.req("POST", "/api/node/n1/llama/safe/reset", {"model": "a/b"})
         check("維運可以恢復一般模式", st == 200 and sent[-1][1] == "/llama/safe/reset", sent[-1])
+        st, _ = op.req("POST", "/api/node/n1/llama/params/reset", {"model": "a/b"})
+        check("維運可以把一顆模型的啟動設定恢復成預設", st == 200 and sent[-1][1:] == ("/llama/params/reset", {"model": "a/b"}), sent[-1])
+        op.req("POST", "/api/node/n1/llama/params/reset", {"all": True, "model": "a/b"})
+        check("  也可以一次重設全部", sent[-1][2] == {"all": True}, sent[-1])
+        st, _ = op.req("POST", "/api/node/n1/engine/leftover/stop", {"pid": 4321})
+        check("維運可以結束殘留的引擎", st == 200 and sent[-1][1:] == ("/engine/leftover/stop", {"pid": 4321}), sent[-1])
+        n = len(sent)
+        st, _ = op.req("POST", "/api/node/n1/library/table", {"model": "a/b"})
+        check("補上Qwen4對照檔（會下載11 GB）只有管理員能做", st == 403 and len(sent) == n, st)
+        st, _ = admin.req("POST", "/api/node/n1/library/table", {"model": "a/b"})
+        check("  管理員可以", st == 200 and sent[-1][1:] == ("/library/table", {"model": "a/b"}), sent[-1])
+        admin.req("POST", "/api/node/n1/library/mmproj", {"model": "a/b", "kind": "mtp"})
+        check("補MTP草稿檔：種類轉給代理", sent[-1][2].get("kind") == "mtp", sent[-1])
+        admin.req("POST", "/api/node/n1/llama/build", {"min_build": 13067})
+        check("安裝引擎：最低版本轉給代理", sent[-1][1:] == ("/llama/build", {"min_build": 13067}), sent[-1])
+        n = len(sent)
+        st, _ = op.req("POST", "/api/node/n1/engine/accel", {"accel": "vulkan"})
+        check("選加速方式：維運不行", st == 403 and len(sent) == n, st)
+        st, _ = admin.req("POST", "/api/node/n1/engine/accel", {"accel": "vulkan"})
+        check("  管理員可以", st == 200 and sent[-1][1:] == ("/engine/accel", {"accel": "vulkan"}), sent[-1])
         st, _ = op.req("POST", "/api/node/n1/slot/s1/crash/dismiss", {})
         check("維運可以關掉崩潰橫幅", st == 200 and sent[-1][1] == "/slot/s1/crash/dismiss", sent[-1])
         n = len(sent)
@@ -116,7 +139,22 @@ def server_tests():
         st, _ = admin.req("POST", "/api/node/n1/engine/cpu", {})
         check("  管理員可以", st == 200 and sent[-1][1] == "/engine/cpu", sent[-1])
         acts = {r.get("action") for r in x.STORE.audit_list(limit=50)}
-        check("  寫進稽核（自動重啟開關、改用CPU版）", {"llama.prefs", "engine.cpu"} <= acts, acts)
+        check("  寫進稽核（自動重啟開關、改用CPU版、重設、殘留引擎、補對照檔）",
+              {"llama.prefs", "engine.cpu", "llama.params_reset", "engine.leftover_stop", "library.table"} <= acts, acts)
+        gguf = {"id": "a/b-Q4_K_M", "quant": "Q4_K_M", "size_gib": 12.0, "layers": 40, "kv_full_bpt": 262144, "kv_swa_bpt": 0, "swa_window": 0,
+                "ctx_train": 131072, "active_frac": 1.0, "mmproj_gib": 0.9, "mtp_gib": 0.5, "perf": {"kv": "f16"}}
+        state = {"pools": {"memory_model": "discrete", "floors": {"vram": 2, "ram": 8}, "gpus": [{"id": "0", "total_gib": 24}],
+                           "ram": {"total_gib": 64}}, "chip": {"bandwidth_gbs": 900}}
+        x.call_node = lambda nid, path, method="GET", body=None, timeout=40: (200, json.loads(json.dumps(
+            state if path == "/state" else {"gguf": [gguf], "hdd": False})))
+
+        def need(q):
+            return op.req("GET", "/api/node/n1/llama/plan?model=a%2Fb-Q4_K_M" + q)[1]["plan_kv"]["f16"]["by_ctx"]["8192"]["need_gib"]
+        base = need("")
+        check("試算：關掉看圖少算看圖元件", round(base - need("&vision=false"), 1) == 0.9, (base, need("&vision=false")))
+        check("  用MTP多算草稿檔", round(need("&spec=mtp") - base, 1) == 0.5, need("&spec=mtp"))
+        check("  同時4個請求：KV算4份", round(need("&parallel=4") - base, 1) == 6.0, need("&parallel=4"))
+        check("  請求數超出範圍：擋下來", op.req("GET", "/api/node/n1/llama/plan?model=a%2Fb-Q4_K_M&parallel=99")[0] == 400)
     finally:
         x.call_node = real
 
@@ -234,12 +272,13 @@ def guard_tests():
     check("  推測解碼只對支援的模型顯示", "const modes = m.spec_modes || [];" in perf and "if (modes.length)" in perf)
     check("  兼容模式記住的等級寫出來，給「恢復一般模式」", "恢復一般模式" in perf and "/llama/safe/reset" in perf)
     start = fn_body(pages, "async function startModel(")
-    check("啟動時帶效能選項；失敗給一鍵修復", "kv: st.kv" in start and "spec: st.spec" in start and "fixButtons(err, n, ex.data?.fix)" in start)
+    check("啟動時帶效能選項；失敗給一鍵修復", "kv: st.kv" in start and "spec: st.spec" in start and "S.runFail = {" in start
+          and "fixButtons(n, fail, fixed)" in fn_body(pages, "function failPanel("))
     fixb = fn_body(pages, "function fixButtons(")
     check("  修復按鈕：更新推理引擎、重新安裝、改用CPU版引擎", all(t in fixb for t in ("更新推理引擎", "重新安裝推理引擎", "改用CPU版引擎")))
     check("  改用CPU版引擎先講清楚再做", "/engine/cpu" in fn_body(pages, "function useCpuEngine(") and "modal(" in fn_body(pages, "function useCpuEngine("))
     run = fn_body(pages, "async function viewRun(")
-    check("換上下文或KV精度都用新的每token大小重算分層", "planAt(m, ctx, kvKeyOf(m, st))" in run
+    check("換上下文或KV精度都用新的每token大小重算分層", "planAt(m, st)" in run and "key = kvKeyOf(m, st)" in fn_body(pages, "function planAt(")
           and "kvFactorOf(m, st)" in fn_body(pages, "function drawSettings("))
     args = fn_body(pages, "function launchArgsBox(")
     check("完整啟動指令不必先啟動、有語法高亮", "HL.paint(pre, x.cmd" in args and "還沒啟動" in args and 'q.set("ctx"' in args)

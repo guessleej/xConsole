@@ -15,7 +15,7 @@ async function comfyPane(holder, kind) {
   const top = el("div", "comfy-top");
   top.appendChild(comfyStatusLine(st));
   const tabs = el("div", "tabbar");
-  const body = el("div");
+  const body = el("div", "stack");
   holder.append(top, ...(admin ? [tabs] : []), body);
   const reload = (tab) => { if (tab) S.comfyTab = tab; comfyPane(holder, kind); };
   const steps = comfySteps(st, kind, (t) => paint(t));
@@ -735,11 +735,11 @@ function comfyWorkflows(body, st, kind, reload) {
         const sel = e.target;
         try { await api(`/api/comfy/workflows/${w.id}/update`, { method: "POST", body: { name: w.name, kind: sel.value } }); toast("已改分類", "ok"); w.kind = sel.value; } catch (ex) { toast(ex.message, "bad"); sel.value = w.kind; }
       };
-      const tk = el("td");
+      const tk = el("td", "comfy-kind");
       tk.appendChild(k);
       tr.appendChild(tk);
       tr.appendChild(el("td", "small", w.fields.map((f) => f.label).join("、") || "沒有（照原樣跑）"));
-      tr.appendChild(el("td", "small " + (w.warnings.length ? "warn-t" : "ok-t"), w.warnings.length ? `${w.warnings.length} 個問題` : "可以用"));
+      tr.appendChild(el("td", "small nowrap " + (w.warnings.length ? "warn-t" : "ok-t"), w.warnings.length ? `${w.warnings.length} 個問題` : "可以用"));
       if (w.warnings.length) tr.lastChild.title = w.warnings.join("\n");
       const td = el("td", "row-acts");
       const ren = el("button", "btn sm", "改名");
@@ -764,7 +764,11 @@ function comfyWorkflows(body, st, kind, reload) {
           try { await api(`/api/comfy/workflows/${w.id}/delete`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); return; }
           reload("wf");
         } });
-      td.append(ren, del);
+      const pf = el("button", "btn sm", "挑欄位");
+      pf.title = "選這個工作流要給人填哪些欄位";
+      pf.disabled = !st.online;
+      pf.onclick = async () => { pf.disabled = true; try { await comfyPickFields(w, reload); } finally { pf.disabled = false; } };
+      td.append(pf, ren, del);
       tr.appendChild(td);
       tbody.appendChild(tr);
     });
@@ -779,7 +783,7 @@ function comfyWorkflows(body, st, kind, reload) {
 /* ---------------------------------------------------------------- 3 產生 */
 
 function comfyGen(st, kind, toSetup) {
-  const wrap = el("div", "grid pair sd-gen");
+  const wrap = el("div", "grid pair sd-gen comfy-gen");
   const wfs = st.workflows.filter((w) => w.kind === kind);
   const left = card("產生", "用ComfyUI的工作流");
   const right = card("結果");
@@ -802,11 +806,13 @@ function comfyGen(st, kind, toSetup) {
   const fWf = selectInput(wfs.map((w) => [w.id, w.name + (w.warnings.length ? "（有問題）" : "")]),
     wfs.some((w) => w.id === S.comfyWf) ? S.comfyWf : usable?.id);
   const fields = el("div", "comfy-fields");
+  const form1 = el("div", "sd-form");
   const err = el("div");
   const go = el("button", "btn primary", kind === "video" ? "產生影片" : "產生圖片");
-  const row = el("div", "slot-actions");
+  const row = el("div", "slot-actions sd-foot");
   row.append(el("span", "spacer"), go);
-  if (wfs.length && st.configured) left.append(fieldBox("工作流", fWf), fields, err, row);
+  form1.append(fieldBox("工作流", fWf), fields, err);
+  if (wfs.length && st.configured) left.append(form1, row);
   let form = null;
   const wf = () => wfs.find((w) => w.id === fWf.value);
   const build = () => {
@@ -853,7 +859,7 @@ function comfyGen(st, kind, toSetup) {
     jobs.forEach((j) => {
       const b = el("button", "sd-job");
       b.dataset.id = j.id;
-      b.appendChild(el("span", "small mono", new Date(j.created * 1000).toLocaleString(uiLocale(), { hour12: false }).slice(5, 16)));
+      b.appendChild(el("span", "small mono", new Date(j.created * 1000).toLocaleString(uiLocale(), { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })));
       b.appendChild(el("span", "sd-job-p", j.summary || j.wf_name));
       b.appendChild(el("span", "small " + (j.state === "failed" ? "bad-t" : "muted"),
         { running: "產生中", done: `${fmt(j.secs, 0)} 秒`, failed: "失敗", cancelled: "已取消", interrupted: "中斷" }[j.state] || j.state));
@@ -873,7 +879,65 @@ function comfyGen(st, kind, toSetup) {
   return wrap;
 }
 
-// 工作流可以調整的欄位：提示詞、不要出現的內容、輸入圖片、尺寸與步數這類數字、種子
+const COMFY_FIELD_KIND = { text: "文字", line: "一行文字", image: "圖片", number: "數字", seed: "種子", choice: "選單", bool: "開關" };
+
+// 管理者挑這個工作流要給人填哪些欄位；沒挑過時系統自動判斷
+async function comfyPickFields(w, reload) {
+  let d;
+  try { d = await api(`/api/comfy/workflows/${w.id}/fields`); } catch (ex) { toast(ex.message, "bad"); return; }
+  const body = el("div");
+  body.appendChild(el("p", "small muted", "勾起來的會出現在「產生」那一頁，名稱可以改成大家看得懂的說法；沒勾的照ComfyUI裡存的設定跑。"));
+  const find = textInput("", "找節點或欄位");
+  find.setAttribute("aria-label", "找節點或欄位");
+  const count = el("span", "small muted");
+  const top = el("div", "slot-actions");
+  top.append(find, el("span", "spacer"), count);
+  const tb = el("table", "api-table");
+  tb.innerHTML = "<thead><tr><th>要填</th><th>畫面上的名稱</th><th>節點</th><th>種類</th><th>現在的值</th></tr></thead>";
+  const tbody = el("tbody");
+  const rows = d.fields.map((f) => {
+    const tr = el("tr");
+    const cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = f.on;
+    cb.disabled = f.must;
+    cb.setAttribute("aria-label", f.label);
+    const name = textInput(f.label);
+    name.maxLength = 40;
+    name.disabled = !f.on;
+    imeGuard(name, () => {});
+    cb.onchange = (e) => { name.disabled = !e.target.checked; sum(); };
+    const cells = [cb, name, el("span", "small", `${f.title}・${f.input}`), el("span", "small nowrap", COMFY_FIELD_KIND[f.kind]), el("span", "small comfy-val", f.kind === "bool" ? (f.value === "True" || f.value === true ? "開" : "關") : String(f.value))];
+    cells[2].dataset.i18nSkip = cells[4].dataset.i18nSkip = "";
+    cells.forEach((x) => { const td = el("td"); td.appendChild(x); tr.appendChild(td); });
+    if (f.must) tr.title = "沒選圖就跑不了，一定要留著";
+    tbody.appendChild(tr);
+    return { f, tr, cb, name };
+  });
+  const sum = () => { count.textContent = `已勾 ${rows.filter((r) => r.cb.checked).length} 個，最多 ${d.max} 個`; };
+  sum();
+  find.oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    rows.forEach((r) => { r.tr.hidden = !!q && ![r.name.value, r.f.title, r.f.input].some((t) => String(t).toLowerCase().includes(q)); });
+  };
+  tb.appendChild(tbody);
+  const sb = el("div", "scrollbox comfy-pick");
+  sb.appendChild(tb);
+  const err = el("div");
+  body.append(top, sb, err);
+  const ov = modal({ title: `挑「${w.name}」要填的欄位`, bodyNode: body, hasInput: true });
+  ov.querySelector(".modal").classList.add("wide");
+  const save = async (show) => {
+    try { await api(`/api/comfy/workflows/${w.id}/fields`, { method: "POST", body: { show } }); } catch (ex) { errNote(err, ex.message); return; }
+    ov.remove();
+    toast("已儲存", "ok");
+    reload("wf");
+  };
+  if (d.picked) formButton(ov, "回到自動判斷", "", () => save(null));
+  formButton(ov, "儲存", "primary", () => save(rows.filter((r) => r.cb.checked).map((r) => ({ id: r.f.id, label: r.name.value.trim() === r.f.label && !d.picked ? "" : r.name.value.trim() }))));
+}
+
+// 工作流可以調整的欄位：提示詞、不要出現的內容、輸入圖片、尺寸與步數這類數字、種子，加上管理者另外挑的
 function comfyForm(w) {
   const node = el("div");
   const inputs = {};
@@ -921,6 +985,26 @@ function comfyForm(w) {
       const r = el("div", "sd-init");
       r.append(fi, thumb, pick, clear);
       node.appendChild(fieldBox(f.label + (f.required ? "" : "（選填）"), r, f.required ? "這個工作流一定要先選一張圖" : "不選就用工作流裡原本那張"));
+    } else if (f.kind === "choice") {
+      const has = f.options.includes(f.value);
+      const s = selectInput([...(has ? [] : [[f.value, f.value]]), ...f.options.map((o) => [o, o])], f.value);
+      s.dataset.i18nSkip = "";
+      inputs[f.id] = s;
+      nums.appendChild(fieldBox(f.label, s));
+    } else if (f.kind === "bool") {
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = !!f.value;
+      inputs[f.id] = cb;
+      const r = el("label", "check-row");
+      r.append(cb, el("span", null, "開"));
+      nums.appendChild(fieldBox(f.label, r));
+    } else if (f.kind === "line") {
+      const i = textInput(f.value);
+      i.maxLength = 500;
+      imeGuard(i, () => {});
+      inputs[f.id] = i;
+      nums.appendChild(fieldBox(f.label, i));
     } else {
       const i = numInput(f.kind === "seed" ? -1 : f.value);
       if (f.kind === "seed") { i.min = "-1"; i.step = "1"; } else {
@@ -936,9 +1020,9 @@ function comfyForm(w) {
   if (!w.fields.length) node.appendChild(el("p", "small muted", "這個工作流沒有可以在這裡調整的欄位，會照ComfyUI裡存的設定跑。"));
   return {
     node,
-    values: () => Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.value])),
+    values: () => Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.type === "checkbox" ? i.checked : i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.value])),
     images: () => Object.fromEntries(Object.entries(imgs).filter(([, s]) => s.b64).map(([k, s]) => [k, `data:${s.mime};base64,${s.b64}`])),
-    restore: (vals) => Object.entries(vals).forEach(([k, v]) => { if (inputs[k]) inputs[k].value = v; }),
+    restore: (vals) => Object.entries(vals).forEach(([k, v]) => { if (!inputs[k]) return; if (inputs[k].type === "checkbox") inputs[k].checked = !!v; else inputs[k].value = v; }),
   };
 }
 
@@ -1110,8 +1194,8 @@ function comfyClass() {
     try {
       const out = await api("/api/comfy/bundle/batch", { method: "POST", body: { action, nodes } });
       const bad = out.results.filter((r) => !r.ok);
-      toast(bad.length ? `${out.results.length - bad.length}台${okText}；${bad.map((r) => `${r.name}：${r.error}`).join("；")}`
-        : `${out.results.length}台${okText}`, bad.length ? "bad" : "ok");
+      toast(bad.length ? `${okText}：${out.results.length - bad.length}台；沒成功的：${bad.map((r) => `${r.name}：${r.error}`).join("；")}`
+        : `${okText}：${out.results.length}台`, bad.length ? "bad" : "ok");
     } catch (ex) { toast(ex.message, "bad"); }
     btn.disabled = false;
     setTimeout(load, 1500);

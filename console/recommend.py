@@ -11,6 +11,7 @@ import json
 import math
 import os
 import re
+import secrets
 import threading
 import time
 
@@ -190,7 +191,7 @@ def speed_params(cap):
     return EFFICIENCY, LAYER_MS, False
 
 
-RUN_CTX = (8192, 16384, 32768, 65536, 131072)     # 執行頁的上下文選項，跟 pages.js 的 RUN_CTX_OPTS 一致
+RUN_CTX = (8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576)     # 執行頁的上下文選項，跟 pages.js 的 RUN_CTX_OPTS 一致
 CTX_STEPS = (32768, 16384, 8192)    # 放不下先把上下文縮到 16K、8K，再考慮放硬碟
 
 
@@ -455,26 +456,29 @@ def plan_hf(state, info, hdd=None):
             "assumptions": _assumptions(cap)}
 
 
-def scaled_profile(m, key):
-    """照KV精度縮放每token的KV位元組（跟代理kv_scaled同一條）。"""
-    f = kv_factor(key)
+def scaled_profile(m, key, parallel=1):
+    """照KV精度與同時處理的請求數縮放每token的KV位元組（跟代理kv_scaled、llama_kv_gib同一條）。"""
+    f = kv_factor(key) * parallel
     return m if f == 1.0 else {**m, "kv_full_bpt": (m.get("kv_full_bpt") or 0) * f, "kv_swa_bpt": (m.get("kv_swa_bpt") or 0) * f}
 
 
 def plan_installed(state, lib):
     """已安裝的每顆GGUF附plan（結構取自代理讀本機檔頭的結果，不是猜的）。lib是代理 /library的回應，會直接改它。
-    plan與plan_by_ctx照這顆上次用的KV精度算；plan_kv另外把每種KV精度都算好，執行頁一換就看得到。"""
+    plan與plan_by_ctx照這顆上次用的啟動選項算；plan_kv另外把每種KV精度都算好，執行頁一換就看得到。"""
     cap = capacity(state)
     for m in lib.get("gguf") or []:
         if not m.get("size_gib"):
             continue
         stem = m["id"].rsplit("/", 1)[-1]
         q = {"stem": stem, "quant": m.get("quant"), "size_gib": m["size_gib"]}
-        mm = 0.0 if (m.get("safe_level") or 0) >= 4 else m.get("mmproj_gib") or 0.0
+        perf, safe = m.get("perf") or {}, m.get("safe_level") or 0
+        extra = 0.0 if safe >= 4 or perf.get("vision") is False else m.get("mmproj_gib") or 0.0
+        if perf.get("spec") == "mtp" and safe < 1:
+            extra += m.get("mtp_gib") or 0.0
         m["plan_kv"] = {}
         for key in KV_KEYS:
-            prof = scaled_profile(m, key)
-            p = plan_quant(cap, prof, q, mm, lib.get("hdd"), False)
+            prof = scaled_profile(m, key, int(perf.get("parallel") or 1))
+            p = plan_quant(cap, prof, q, extra, lib.get("hdd"), False)
             plan = {k: p[k] for k in PLAN_KEYS} | {"load_sec": m.get("load_sec"), "calibrated": p.get("calibrated"), "fit": p.get("fit"),
                                                   "tiered": p.get("tiered")}
             # 執行頁換上下文長度要馬上看到放不放得下：每個選項先算好，畫面切換時不必再問一次
@@ -482,13 +486,12 @@ def plan_installed(state, lib):
             for ctx in RUN_CTX:
                 if m.get("ctx_train") and ctx > m["ctx_train"]:
                     continue
-                pc = _plan_quant(cap, prof, q, mm, lib.get("hdd"), False, ctx)
+                pc = _plan_quant(cap, prof, q, extra, lib.get("hdd"), False, ctx)
                 by_ctx[str(ctx)] = {k: pc[k] for k in PLAN_KEYS} | {"tiered": pc.get("tiered")}
             if m.get("measured_tok_s"):
                 # 這顆在這台實際跑過：直接用實測值，不用估的
                 plan.update(tok_s=round(m["measured_tok_s"], 1), measured=True)
             m["plan_kv"][key] = {"plan": plan, "by_ctx": by_ctx}
-        perf = m.get("perf") or {}
         cur = m["plan_kv"][kv_key(perf.get("kv"), perf.get("fa"))]
         m["plan"], m["plan_by_ctx"] = cur["plan"], cur["by_ctx"]
     lib["capacity"] = cap
@@ -756,7 +759,10 @@ def check_fields(body):
 SD_KINDS = {"image": "畫圖", "video": "影片"}
 SD_ROLES = {"model": "完整模型", "diffusion": "擴散模型", "clip_l": "CLIP-L", "clip_g": "CLIP-G", "t5xxl": "T5-XXL",
             "llm": "文字編碼器（LLM）", "vae": "VAE", "audio_vae": "音訊 VAE", "connectors": "嵌入連接器",
-            "high_noise": "高雜訊擴散模型", "llm_vision": "看圖元件"}
+            "high_noise": "高雜訊擴散模型", "llm_vision": "看圖元件", "tokenizer": "詞表"}
+SD_ROLE_EXT = {"tokenizer": (".json",)}      # 與代理相同；其他元件收 .gguf、.safetensors、.sft
+SD_TE_ROLES = ("clip_l", "clip_g", "t5xxl", "llm", "llm_vision", "connectors")
+SD_SIGMAS_RX = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 SD_MODEL_ARGS_RX = re.compile(r"[a-z][a-z0-9_]{0,40}=[A-Za-z0-9_.]{1,20}(?:,[a-z][a-z0-9_]{0,40}=[A-Za-z0-9_.]{1,20}){0,3}")
 SD_MAIN = ("model", "diffusion")
 SD_SAMPLERS = ("euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm",
@@ -773,7 +779,7 @@ SD_MAX_SECS = 20
 SD_REGIONS = ("US", "EU", "GB", "KR")
 # 畫圖引擎版本：sd.cpp 正式版標籤 master-<編號>-<commit>，新架構從某一版才讀得懂
 SD_BUILD_MAX = 1_000_000
-SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w*?|BF16|F16|F32|FP16|FP8\w*)\.(?:gguf|safetensors|sft)$", re.I)
+SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w{0,24}|BF16|F16|F32|FP16|FP8\w{0,24})\.(?:gguf|safetensors|sft)$", re.I)
 SAFE_PATH_RX = re.compile(r"[\w.+-]+(?:/[\w.+-]+)*")
 
 
@@ -885,11 +891,14 @@ def sd_plan(cap, kind, defaults, combo):
     compute = 1.0 + SD_COMPUTE[kind] * mp
     need = weights + compute
     biggest = max(p["size_gib"] for p in combo["parts"])
+    te = sum(p["size_gib"] for p in combo["parts"] if p["role"] in SD_TE_ROLES)
     out = {"path": combo["main"]["path"], "quant": combo["main"]["quant"], "bits": sd_bits(combo["main"]["quant"]),
            "size_gib": round(weights, 1), "need_gib": round(need, 1), "parts": combo["parts"]}
     if need <= cap["fast"]:
         place = {"unified_single": "全部放進統一記憶體", "unified_split": "全部放進 GPU 那一塊"}.get(cap["memory_model"], "全部放進顯示卡")
         out.update(level="smooth", place=place)
+    elif cap["memory_model"] == "discrete" and te and max(need - te, te + 1.0) <= cap["fast"] and te + SD_RAM_SELF <= cap["slow"]:
+        out.update(level="ok", place="文字編碼器放系統記憶體，其餘放進顯示卡（開頭慢幾秒）")
     elif cap["memory_model"] == "discrete" and cap["fast"] and biggest + compute <= cap["fast"] and weights + SD_RAM_SELF <= cap["slow"]:
         out.update(level="ok", place="權重放系統記憶體，輪流搬進顯示卡算（慢一些）")
     else:
@@ -907,6 +916,9 @@ def sd_pick(plans):
     return min(rest, key=lambda p: (p["level"] != "smooth", p["size_gib"])) if rest else None
 
 
+# 下載當時清單上還沒有的能力：已經下載過的不必重新下載也用得到（與代理相同）
+SD_LATER = {"leejet/MiniMax-H3-GGUF": {"refs_av": True}}
+
 # 畫圖模型的改圖能力：清單defaults的image（ref＝照一句話改圖）與needs_image決定，標籤與下拉選單都由這裡推出來
 SD_EDIT_TAGS = {"both": "能改圖", "only": "只能改圖"}
 
@@ -922,13 +934,15 @@ def sd_edit_cap(kind, defaults):
 
 
 def sd_video_caps(kind, defaults, tags):
-    """影片模型能吃什麼圖：i2v（照一張圖動起來）、t2v（不給圖也能產）、end_frame（首尾幀）、refs（多圖參考）、hd（能到720P）。
+    """影片模型能吃什麼圖：i2v（照一張圖動起來）、t2v（不給圖也能產）、end_frame（首尾幀）、refs（多圖參考）、hd（能到720P）、
+    refs_av（參考影片與聲音）。
     由清單的標籤與defaults推出來；不在清單上的只看defaults，720P與首尾幀當作不支援。"""
     if kind != "video":
         return None
     d, t = defaults or {}, set(tags or [])
     return {"i2v": bool(d.get("needs_image") or d.get("image") == "ref" or "圖生影片" in t),
-            "t2v": not d.get("needs_image"), "end_frame": "首尾幀" in t, "refs": d.get("image") == "ref", "hd": "720P" in t}
+            "t2v": not d.get("needs_image"), "end_frame": "首尾幀" in t, "refs": d.get("image") == "ref", "hd": "720P" in t,
+            "refs_av": bool(d.get("refs_av"))}
 
 
 # 匯入的模型檔從檔名認家族：順序有意義（改圖版與2.1版要排在第一代Qwen-Image之前，H3-Image、Sulphur-3、ref2va要排在fl2va之前，TI2V要排在I2V之前）
@@ -937,6 +951,10 @@ SD_FAMILY_RX = [
     (re.compile(r"qwen[-_. ]?image[-_. ]?2[-_. ]?1(?!\d)", re.I), "leejet/Qwen-Image-2.1-GGUF"),
     (re.compile(r"qwen[-_. ]?image", re.I), "QuantStack/Qwen-Image-GGUF"),
     (re.compile(r"z[-_. ]?image", re.I), "leejet/Z-Image-Turbo-GGUF"),
+    (re.compile(r"ernie[-_. ]?image", re.I), "unsloth/ERNIE-Image-Turbo-GGUF"),
+    (re.compile(r"krea[-_. ]?2", re.I), "realrebelai/KREA-2_GGUFs"),
+    (re.compile(r"moss[-_. ]?image", re.I), "leejet/MOSS-Image-SFT-GGUF"),
+    (re.compile(r"flux[-_. ]?3", re.I), "leejet/flux-3-image-klein-GGUF"),
     (re.compile(r"flux[-_. ]?2|klein", re.I), "leejet/FLUX.2-klein-4B-GGUF"),
     (re.compile(r"flux[-_. ]?1|flux[-_. ]?(?:schnell|dev)", re.I), "leejet/FLUX.1-schnell-gguf"),
     (re.compile(r"chroma", re.I), "silveroxides/Chroma-GGUF"),
@@ -944,6 +962,8 @@ SD_FAMILY_RX = [
     (re.compile(r"v1[-_. ]?5|sd[-_. ]?1[-_. ]?5", re.I), "second-state/stable-diffusion-v1-5-GGUF"),
     (re.compile(r"h3[-_. ]?image", re.I), "Hearthscale/MiniMax-H3-Image-GGUF"),
     (re.compile(r"sulphur[-_. ]?3", re.I), "Abiray/Sulphur-3-GGUF"),
+    (re.compile(r"ref2va.{0,20}hyperflow|hyperflow.{0,20}ref2va", re.I), "moonbox-dev/hyperflow-h3-flash-ref2va-GGUF"),
+    (re.compile(r"hyperflow", re.I), "VideoRebirthAI/hyperflow-h3-flash"),
     (re.compile(r"ref2va", re.I), "leejet/MiniMax-H3-GGUF"),
     (re.compile(r"minimax[-_. ]?h3|fl2va", re.I), "unsloth/MiniMax-H3-GGUF"),
     (re.compile(r"ltx", re.I), "unsloth/LTX-2.3-GGUF"),
@@ -975,6 +995,33 @@ def sd_adopt_spec(entry, name):
     return {"id": sd_model_id("local/" + os.path.splitext(name)[0], ""), "title": f"{entry['title']}（匯入）"[:60],
             "kind": entry["kind"], "parts": parts, "defaults": entry.get("defaults") or {}, "desc": entry.get("desc") or "",
             "quant": sd_quant(name), "catalog": entry["repo"], "min_build": entry.get("min_build")}, None
+
+
+def sd_custom_spec(body, catalog):
+    """清單以外的模型：主體加上自己挑的文字編碼器、VAE，都是那台已經有的檔。
+    有「跟清單上哪一顆同類」就沿用那一顆的參數（步數、取樣、參考圖怎麼吃）；沒有就用使用者填的。回 (規格, 錯誤)。"""
+    title = str(body.get("title") or "").strip()
+    if not 1 <= len(title) <= 40 or re.search(r"[\x00-\x1f<>]", title):
+        return None, "名稱要 1～40 個字，不能有 < > 或控制字元"
+    base = next((e for e in catalog if e["repo"] == body.get("base")), None)
+    if body.get("base") and not base:
+        return None, "清單裡沒有這個家族，請重新整理"
+    kind = base["kind"] if base else body.get("kind")
+    if kind not in SD_KINDS:
+        return None, "種類只能是畫圖或影片"
+    parts = [p for p in body.get("parts") or [] if isinstance(p, dict) and p.get("have")] if isinstance(body.get("parts"), list) else []
+    roles = [p.get("role") for p in parts]
+    if any(r not in SD_ROLES for r in roles) or len(set(roles)) != len(roles) or not 1 <= len(parts) <= 8:
+        return None, "元件的種類不對或重複"
+    if len(set(roles) & set(SD_MAIN)) != 1:
+        return None, "要選一個主體檔（完整模型或擴散模型，只能一個）"
+    typed = body.get("defaults") if isinstance(body.get("defaults"), dict) else {}
+    defaults, err = check_sd_defaults({**((base or {}).get("defaults") or {}), **{k: v for k, v in typed.items() if v not in (None, "")}}, kind)
+    if err:
+        return None, err
+    return {"id": "custom-" + secrets.token_hex(4), "title": title, "kind": kind, "defaults": defaults, "custom": True,
+            "parts": [{"role": p["role"], "have": str(p["have"])[:300]} for p in parts], "desc": "自己加的模型",
+            "quant": "", "catalog": base["repo"] if base else None, "min_build": (base or {}).get("min_build")}, None
 
 
 def sd_engine_old(min_build, build):
@@ -1021,7 +1068,7 @@ def recommend_sd(state, sdlib, catalog):
     return {"capacity": cap, "items": items,
             "featured": next((x["repo"] for x in order if x["level"] in ("smooth", "ok") and not x["engine_old"]), None),
             "models": [{**m, "edit": sd_edit_cap(m.get("kind"), m.get("defaults")),
-                        "caps": sd_video_caps(m.get("kind"), m.get("defaults"), (by_repo.get(m.get("catalog")) or {}).get("tags")),
+                        "caps": sd_video_caps(m.get("kind"), {**(m.get("defaults") or {}), **SD_LATER.get(m.get("catalog"), {})}, (by_repo.get(m.get("catalog")) or {}).get("tags")),
                         "excluded_regions": (by_repo.get(m.get("catalog")) or {}).get("excluded_regions") or [],
                         "engine_old": sd_engine_old(m.get("min_build"), build)}
                        for m in lib.get("models") or []],
@@ -1070,6 +1117,19 @@ def check_sd_defaults(d, kind):
         if not SD_MODEL_ARGS_RX.fullmatch(str(d["model_args"])):
             return None, "模型參數格式是 名稱=值（最多 4 組，逗號分隔）"
         out["model_args"] = str(d["model_args"])
+    if d.get("sigmas"):
+        if not SD_SIGMAS_RX.fullmatch(str(d["sigmas"])):
+            return None, "步數排程的名稱只能有小寫英數與連字號"
+        out["sigmas"] = str(d["sigmas"])
+    if d.get("step_presets"):
+        sp = d["step_presets"]
+        if not isinstance(sp, list) or len(sp) > 6 or any(isinstance(x, bool) or not isinstance(x, int) or not 1 <= x <= 150 for x in sp):
+            return None, "可選的步數要是 1～150 的整數，最多 6 個"
+        out["step_presets"] = sorted(set(sp))
+        if out["steps"] not in out["step_presets"]:
+            return None, "這顆的步數只能選 " + "、".join(map(str, out["step_presets"]))
+    if d.get("refs_av"):
+        out["refs_av"] = True
     if (d.get("image") or "init") not in ("init", "ref"):
         return None, "參考圖的用法只能是 init 或 ref"
     if d.get("image") == "ref":
@@ -1123,8 +1183,9 @@ def check_sd_fields(body):
             return None, f"{SD_ROLES[role]}的 Hugging Face 名稱格式是「作者/模型」"
         if bool(path) == bool(match) or not SAFE_PATH_RX.fullmatch(path or match) or ".." in (path or match) or len(path or match) > 160:
             return None, f"{SD_ROLES[role]}要填「檔名」或「檔名開頭」其中一個（只能有英數與 . _ - / +）"
-        if path and not path.lower().endswith((".gguf", ".safetensors", ".sft")):
-            return None, f"{SD_ROLES[role]}的檔名只收 .gguf、.safetensors、.sft"
+        ext = SD_ROLE_EXT.get(role, (".gguf", ".safetensors", ".sft"))
+        if path and not path.lower().endswith(ext):
+            return None, f"{SD_ROLES[role]}的檔名只收 {'、'.join(ext)}"
         roles.add(role)
         parts.append({"role": role, "repo": prepo, **({"path": path} if path else {"match": match})})
     if len([p for p in parts if p["role"] in SD_MAIN]) != 1:

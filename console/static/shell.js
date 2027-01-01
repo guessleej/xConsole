@@ -14,12 +14,15 @@ const UI_ICON = {
   link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   disk: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2ZM4 20a2 2 0 0 0 2 2h13v-4M8 7h7M8 11h5"/>',
   chat: '<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
   canvas: '<path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 11 6-4v10l-6-4"/>',
+  wave: '<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
@@ -66,13 +69,16 @@ const PAGES = {
   slots: { t: "角色欄位", why: "一台同時跑好幾個模型時，各自放在哪一格", i: "grid" },
   store: { t: "存放區", why: "模型檔放在哪顆硬碟、還剩多少", i: "disk" },
   chat: { t: "對話", why: "跟模型聊天、附檔、畫圖", i: "chat" },
+  kb: { t: "知識庫", why: "放進自己的檔案，提問時先查再答、附出處", i: "book" },
   agent: { t: "Agent任務", why: "交代一件事，它自己規劃、寫檔、跑指令", i: "bot" },
   schedule: { t: "定時任務", why: "到時間自動叫模型做一件事，結果存成對話或推送到手機", i: "clock" },
   sd: { t: "畫圖與影片模型", why: "先下載一顆，畫圖與影片才做得出來", i: "box" },
   image: { t: "畫圖", why: "寫一句描述就產出圖", i: "image" },
   canvas: { t: "畫布", why: "把圖擺在一起，選幾張當參考接著改", i: "canvas" },
+  voice: { t: "做語音", why: "錄音轉文字、文字念成語音、複製聲音", i: "wave" },
   video: { t: "生成影片", why: "寫一句描述，或從一張圖往下演", i: "video" },
   lipsync: { t: "對口型影片", why: "讓照片裡的人跟著聲音對嘴", i: "mic" },
+  remake: { t: "仿拍影片", why: "照一段影片的分鏡，換成你的主題重拍", i: "film" },
   "set:overview": { t: "設定總覽", why: "照左邊的編號，一步一步做", i: "home" },
   "set:machines": { t: "機器", why: "加一台、改名稱與位址、停用或移除", i: "server" },
   "set:groups": { t: "群組", why: "同一組的機器一起換模型、套同一份設定", i: "users" },
@@ -80,7 +86,7 @@ const PAGES = {
   "set:tls": { t: "HTTPS 與憑證", why: "換憑證不必找工程師、不必重開機", i: "lock" },
   "set:account": { t: "帳號與安全", why: "改密碼、看登入紀錄、別台電腦能不能連進來", i: "user" },
   "set:users": { t: "使用者帳號", why: "每個人一個帳號，只看得到自己的對話", i: "users" },
-  "set:providers": { t: "第三方 API", why: "本機模型放不下時，接雲端的模型來用", i: "plug" },
+  "set:providers": { t: "第三方 API", why: "接雲端的模型，以及選聯網搜尋用的服務", i: "plug" },
   "set:mcp": { t: "MCP服務", why: "讓模型能呼叫外部的工具", i: "link" },
   "set:update": { t: "版本與更新", why: "看現在是哪一版、換新版、換回上一版", i: "refresh" },
   "set:issues": { t: "問題回報", why: "看大家回報的問題、回覆與改進度", i: "flag" },
@@ -100,10 +106,10 @@ const multiNode = () => (S.fleet?.nodes || []).length > 1;
 function uiAreas() {
   const admin = isAdmin(), role = myRole();
   const desk = { id: "desk", label: "工作台", items: [page("home"), ...(multiNode() ? [page("one")] : []), page("monitor")] };
-  const chat = { id: "chat", label: "對話", items: [page("chat")] };
+  const chat = { id: "chat", label: "對話", items: [page("chat"), page("kb")] };
   const agent = { id: "agent", label: "Agent", items: [page("agent"), page("schedule")] };
   const create = { id: "create", label: "創作", items: [...(admin ? [page("sd", "準備模型")] : []),
-    page("image", "畫圖"), page("canvas", "畫圖"), page("video", "做影片"), page("lipsync", "做影片")] };
+    page("image", "畫圖"), page("canvas", "畫圖"), page("voice", "做語音"), page("video", "做影片"), page("lipsync", "做影片"), page("remake", "做影片")] };
   const me = { id: "me", label: "個人", menu: true, items: [page("mykeys"), page("account")] };
   if (role === "user") return [chat, agent, create, me];
   if (!admin) {
@@ -140,7 +146,7 @@ function pageOf(v = S.view) {
   if (v.startsWith("node:")) return "slots";
   if (v.startsWith("api:")) return "apis";
   if (v === "image") return lsGet("xc.sdMode") === "canvas" && (S.createSrc || lsGet("xc.createSrc")) !== "comfy" ? "canvas" : "image";
-  if (v === "video") return (S.vidTab || lsGet("xc.vidTab")) === "lipsync" ? "lipsync" : "video";
+  if (v === "video") { const t = S.vidTab || lsGet("xc.vidTab"); return ["lipsync", "remake"].includes(t) ? t : "video"; }
   if (v === "settings") {
     const tab = settingsTab();
     return tab === "engine" ? "engine" : tab === "me" ? "account" : "set:" + tab;
@@ -159,8 +165,8 @@ function viewOf(id) {
     if (id === "canvas") { S.createSrc = "engine"; lsSet("xc.createSrc", "engine"); }
     return "image";
   }
-  if (id === "video" || id === "lipsync") {
-    S.vidTab = id === "lipsync" ? "lipsync" : "gen";
+  if (["video", "lipsync", "remake"].includes(id)) {
+    S.vidTab = id === "video" ? "gen" : id;
     lsSet("xc.vidTab", S.vidTab);
     return "video";
   }

@@ -196,15 +196,15 @@ function lipSetupCard(n, st, redraw) {
   return c;
 }
 
-/* ---- 選檔與分塊上傳：選好就開始傳到那台，傳完才能按產生 */
+/* ---- 選檔與分塊上傳：選好就開始傳到那台，傳完才能按產生（語音頁也用這個，kind是voice） */
 function lipPicker(n, kind, onChange) {
   const box = el("div", "lip-pick");
   const input = el("input");
   input.type = "file";
   input.accept = kind === "media" ? "image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,video/x-msvideo"
-    : "audio/*,.mp3,.wav,.flac,.m4a,.ogg,video/mp4,video/quicktime,video/webm";
+    : "audio/*,.mp3,.wav,.flac,.m4a,.ogg,.webm,video/mp4,video/quicktime,video/webm" + (kind === "voice" ? ",video/x-msvideo" : "");
   input.hidden = true;
-  const btn = el("button", "btn sm", kind === "media" ? "選照片或影片" : "選聲音檔");
+  const btn = el("button", "btn sm", kind === "media" ? "選照片或影片" : kind === "voice" ? "選錄音或影片" : "選聲音檔");
   btn.type = "button";
   btn.onclick = () => input.click();
   const name = el("span", "small");
@@ -243,7 +243,7 @@ function lipPicker(n, kind, onChange) {
           r.readAsDataURL(file.slice(off, off + LIP_CHUNK));
         });
         if (my !== token) return;
-        const out = await api(`/api/node/${n.id}/lipsync/upload`, { method: "POST",
+        const out = await api(`/api/node/${n.id}/${kind === "voice" ? "voice" : "lipsync"}/upload`, { method: "POST",
           body: { kind, name: file.name, offset: off, total: file.size, up, b64 } });
         up = out.up;
         if (out.media_kind) pick.mediaKind = out.media_kind;
@@ -262,12 +262,14 @@ function lipPicker(n, kind, onChange) {
   };
   input.onchange = (e) => { const t = e.currentTarget; if (t.files[0]) send(t.files[0]); t.value = ""; };
   pick.put = (file) => send(file);
+  pick.name = () => name.textContent;
+  pick.clear = () => { token++; pick.up = pick.file = null; name.textContent = state.textContent = ""; };
   // 「用同樣的設定」帶回來的素材：已經在那台了，不用再傳
-  pick.restore = (r, url) => {
+  pick.restore = (r, url, note) => {
     token++;
     Object.assign(pick, { up: r.up, file: null, mediaKind: r.media_kind, url, busy: false });
     name.textContent = r.name || "";
-    state.textContent = "沿用上次的素材";
+    state.textContent = note || "沿用上次的素材";
     state.className = "small muted";
     onChange(pick);
   };
@@ -371,6 +373,11 @@ function lipForm(n, st, redraw) {
 
   const fVocals = selectInput([["separate", "自動分離人聲（歌曲、有背景音樂）"], ["dry", "已經是乾淨人聲（說話錄音）"]], "separate");
   const audioNote = el("div", "assume");
+  const useVoice = (x) => {
+    audio.restore({ up: x.up, name: x.name, media_kind: "audio" }, x.url, "用做好的語音");
+    fVocals.value = "dry";
+  };
+  audio.node.querySelector(".slot-actions").insertBefore(voLipPick(n, useVoice), audio.node.querySelector(".slot-actions").children[1]);
   const audioBox = fieldBox("聲音", audio.node, "MP3、WAV、FLAC、M4A，或直接用有聲音的影片");
   audioBox.append(fieldBox("人聲", fVocals), audioNote);
 
@@ -538,6 +545,7 @@ function lipForm(n, st, redraw) {
   if (isAdmin()) root.appendChild(lipManageCard(n, st, redraw));
   wall.reload();
 
+  if (S.lipAudio) { useVoice(S.lipAudio); S.lipAudio = null; }
   if (S.lipReuse) {
     const jid = S.lipReuse;
     S.lipReuse = null;

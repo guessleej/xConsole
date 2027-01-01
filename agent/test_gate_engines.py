@@ -120,6 +120,7 @@ case("短上下文的模型用它自己的上限", A.magnitude_ctx(2048, 32768),
 case("沒支援的架構說明原因與替代", (A.magnitude_model_check({"arch": "phi3"})["ok"], "llama.cpp" in A.magnitude_model_check({"arch": "phi3"})["reason"]), (False, True))
 case("共用權重的Llama先擋下來，不讓人等到載入才失敗；別的架構共用權重沒關係",
      (A.magnitude_model_check({"arch": "llama", "tied": True})["ok"], A.magnitude_model_check({"arch": "llama", "tied": False})["ok"], A.magnitude_model_check({"arch": "lfm3", "tied": True})["ok"]), (False, True, True))
+case("嵌入模型不會對話，不列給Magnitude", (A.magnitude_model_check({"arch": "lfm3", "embedding": True})["ok"], A.magnitude_model_check({"arch": "lfm3"})["ok"]), (False, True))
 mix = A.mlx_profile({**CONFIG, "num_hidden_layers": 4, "layer_types": ["mamba", "attention", "sliding_attention", "attention"], "sliding_window": 1024})
 case("KV只算注意力層，滑動視窗分開算", (mix["kv_full_bpt"], mix["kv_swa_bpt"], mix["swa_window"]), (2 * 512, 512, 1024))
 case("多模態的設定讀裡面那一層", A.mlx_profile({"model_type": "gemma4", "text_config": CONFIG})["kv_full_bpt"], 4 * 512)
