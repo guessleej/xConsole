@@ -40,6 +40,10 @@
 "pattern": false
 },
 {
+"zh": "螞蟻集團",
+"pattern": false
+},
+{
 "zh": "百度",
 "pattern": false
 },
@@ -648,11 +652,11 @@
 "pattern": false
 },
 {
-"zh": "Strata 引擎（Qwen3.8-Flash-Next 家族）",
+"zh": "Strata 引擎",
 "pattern": false
 },
 {
-"zh": "這個引擎只跑 Qwen3.8-Flash-Next 的各個版本，長上下文最省記憶體。",
+"zh": "把大型模型拆開放在顯示卡與系統記憶體，長上下文最省記憶體。",
 "pattern": false
 },
 {
@@ -1116,7 +1120,7 @@
 "pattern": false
 },
 {
-"zh": "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。",
+"zh": "Strata 引擎把大型模型拆開放在顯示卡與系統記憶體，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。",
 "pattern": false
 },
 {
@@ -10156,31 +10160,11 @@
 "pattern": false
 },
 {
-"zh": "Coder 版：只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省",
-"pattern": false
-},
-{
-"zh": "2-bit，速度快、品質比 Q2 好一點",
-"pattern": false
-},
-{
-"zh": "3-bit，品質更好、比 2-bit 慢一些",
-"pattern": false
-},
-{
-"zh": "3.5-bit，品質最好（跟完整模型相當），最慢",
-"pattern": false
-},
-{
-"zh": "約 4-bit（Unsloth Dynamic），品質介於 IQ3_S 與 4-bit 之間；系統記憶體 80 GB 以上整份專家放得進記憶體",
-"pattern": false
-},
-{
-"zh": "{0} 安裝 Strata（Qwen3.8-Flash-Next）",
+"zh": "{0}的Strata引擎",
 "pattern": true
 },
 {
-"zh": "安裝 Strata（Qwen3.8-Flash-Next",
+"zh": "的Strata引擎",
 "pattern": false
 },
 {
@@ -10220,6 +10204,94 @@
 "pattern": false
 },
 {
+"zh": "欄位 {0} 的Strata有新版：{1} 換成 {2}",
+"pattern": true
+},
+{
+"zh": "的Strata有新版",
+"pattern": false
+},
+{
+"zh": "模型與設定都不變，模型檔不會重新下載；更新時模型會停幾分鐘，新版起不來會自動換回舊版。",
+"pattern": false
+},
+{
+"zh": "這個欄位現在跑的是別的引擎，先切回Strata再更新。",
+"pattern": false
+},
+{
+"zh": "更新Strata",
+"pattern": false
+},
+{
+"zh": "開始更新Strata，可以關掉這個視窗，之後再回來看進度",
+"pattern": false
+},
+{
+"zh": "模型從哪裡來",
+"pattern": false
+},
+{
+"zh": "從找到的檔挑一個",
+"pattern": false
+},
+{
+"zh": "存放區裡沒有找到跑得動的檔",
+"pattern": false
+},
+{
+"zh": "例：/home/me/models/My-Glimmer.gguf",
+"pattern": false
+},
+{
+"zh": "空白就用檔名",
+"pattern": false
+},
+{
+"zh": "這台已經有的檔",
+"pattern": false
+},
+{
+"zh": "或填完整路徑",
+"pattern": false
+},
+{
+"zh": ".gguf、.strata 檔或整個資料夾；檔案留在原來的位置，不會搬動",
+"pattern": false
+},
+{
+"zh": "給人看的名字，例：公司微調版",
+"pattern": false
+},
+{
+"zh": "下載約 {0} GiB",
+"pattern": true
+},
+{
+"zh": "下載約",
+"pattern": false
+},
+{
+"zh": "整個模型放進記憶體要約 {0} GiB",
+"pattern": true
+},
+{
+"zh": "整個模型放進記憶體要約",
+"pattern": false
+},
+{
+"zh": "這台放得下",
+"pattern": false
+},
+{
+"zh": "放得下、但沒有拒答限制的版本",
+"pattern": false
+},
+{
+"zh": "記憶體不夠，會很慢",
+"pattern": false
+},
+{
 "zh": "（推薦）",
 "pattern": false
 },
@@ -10236,11 +10308,23 @@
 "pattern": false
 },
 {
-"zh": "用 CPU 算（顯存留給專家）",
+"zh": "用 CPU 算（顯存留給模型）",
 "pattern": false
 },
 {
 "zh": "新增一個欄位",
+"pattern": false
+},
+{
+"zh": "換掉現在這顆（{0}）",
+"pattern": true
+},
+{
+"zh": "換掉現在這顆",
+"pattern": false
+},
+{
+"zh": "別的引擎",
 "pattern": false
 },
 {
@@ -10256,15 +10340,7 @@
 "pattern": false
 },
 {
-"zh": "重裝這個 Strata（{0}）",
-"pattern": true
-},
-{
-"zh": "重裝這個 Strata",
-"pattern": false
-},
-{
-"zh": "模型大小",
+"zh": "越長越佔記憶體；超過模型上限會自動用最長的",
 "pattern": false
 },
 {
@@ -10272,31 +10348,27 @@
 "pattern": false
 },
 {
-"zh": "下載約 {0} GiB",
-"pattern": true
-},
-{
-"zh": "下載約",
+"zh": "從清單下載",
 "pattern": false
 },
 {
-"zh": "整份專家放進記憶體要約 {0} GiB",
-"pattern": true
-},
-{
-"zh": "整份專家放進記憶體要約",
+"zh": "用自己的檔案",
 "pattern": false
 },
 {
-"zh": "會下載云碩驗證過的 Strata 版本、模型（幾十 GB）與這台顯示卡用的引擎，裝好後接上欄位並啟動。",
+"zh": "會安裝云碩驗證過的Strata版本與這台顯示卡用的引擎，裝好後接上欄位並啟動。",
 "pattern": false
 },
 {
-"zh": "下載中斷或取消後，再按「繼續安裝」會從斷掉的地方接著下載。換到跑 llama.cpp 的欄位時用同一個埠，載入失敗會整組換回原本的模型。",
+"zh": "下載中斷或取消後，再按「繼續安裝」會從斷掉的地方接著下載。載入失敗會整組換回原本的模型。",
 "pattern": false
 },
 {
-"zh": "裝好了：欄位 {0} 已改用 Strata（{1}）",
+"zh": "更新中",
+"pattern": false
+},
+{
+"zh": "裝好了：欄位 {0} 已改用 Strata {1}（{2}）",
 "pattern": true
 },
 {
@@ -10313,6 +10385,10 @@
 },
 {
 "zh": "（還沒有輸出）",
+"pattern": false
+},
+{
+"zh": "先挑一個檔，或填完整路徑",
 "pattern": false
 },
 {
@@ -11512,6 +11588,14 @@
 "pattern": false
 },
 {
+"zh": "安裝其他模型或更新",
+"pattern": false
+},
+{
+"zh": "Strata {0}，有新版 {1}",
+"pattern": true
+},
+{
 "zh": "這台還沒有Strata的模型。安裝時選一顆，會一起下載並接上欄位。",
 "pattern": false
 },
@@ -11817,6 +11901,18 @@
 },
 {
 "zh": "要多用約2 GiB顯示記憶體；不用看圖時關掉，可以開更長的上下文",
+"pattern": false
+},
+{
+"zh": "跟現在一樣",
+"pattern": false
+},
+{
+"zh": "不變",
+"pattern": false
+},
+{
+"zh": "越長能讀越長的文件，但佔記憶體；啟動前會先試算，放不下會擋下來。",
 "pattern": false
 },
 {
@@ -21676,10 +21772,6 @@
 "pattern": false
 },
 {
-"zh": "更新中",
-"pattern": false
-},
-{
 "zh": "這台已經不在主控台的清單",
 "pattern": false
 },
@@ -29964,12 +30056,116 @@
 "pattern": false
 },
 {
+"zh": "中國・阿里巴巴",
+"pattern": false
+},
+{
+"zh": "原版，長文件與長對話最省記憶體",
+"pattern": false
+},
+{
+"zh": "只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省",
+"pattern": false
+},
+{
+"zh": "同一個模型的其他壓縮版，從1-bit到8-bit都有",
+"pattern": false
+},
+{
+"zh": "壓得最小的版本，給記憶體少的電腦",
+"pattern": false
+},
+{
+"zh": "4-bit浮點版，RTX 50系列算得最快",
+"pattern": false
+},
+{
+"zh": "中國・阿里巴巴（UkisAI微調）",
+"pattern": false
+},
+{
+"zh": "Qwen3.8-Flash-Next的微調版，想得比較短、回答比較快",
+"pattern": false
+},
+{
+"zh": "35B，一次只用到3B，一般電腦就跑得快",
+"pattern": false
+},
+{
+"zh": "35B，一次只用到3B",
+"pattern": false
+},
+{
+"zh": "35B，一次只用到3B，架構跟Qwen3.6相同",
+"pattern": false
+},
+{
+"zh": "美國・Meta",
+"pattern": false
+},
+{
+"zh": "30B，可看圖，整顆放進顯示卡最快",
+"pattern": false
+},
+{
+"zh": "美國・Thinking Machines",
+"pattern": false
+},
+{
+"zh": "26B，一次只用到3.4B，記憶體需求最小",
+"pattern": false
+},
+{
+"zh": "法國・Mistral AI",
+"pattern": false
+},
+{
+"zh": "95B，一次只用到7B，可看圖",
+"pattern": false
+},
+{
+"zh": "中國・騰訊",
+"pattern": false
+},
+{
+"zh": "220B，一次只用到12B，要很多記憶體與硬碟",
+"pattern": false
+},
+{
+"zh": "中國・螞蟻集團",
+"pattern": false
+},
+{
+"zh": "大型模型，可看圖，只有一種大小",
+"pattern": false
+},
+{
+"zh": "中國・DeepSeek",
+"pattern": false
+},
+{
+"zh": "大型模型，下載量最大，要97 GiB以上記憶體",
+"pattern": false
+},
+{
 "zh": "\\1[已遮罩]",
 "pattern": false
 },
 {
 "zh": "[Unit]\nDescription=xConsole 欄位 {0}：Strata\nAfter=network.target\n\n[Service]\nType=simple\nEnvironment=\"HOME={1}\"\nEnvironment=MALLOC_ARENA_MAX=2\nExecStart={2} {3} --launch-strata {4}\nRestart={5}\nRestartSec=10\nTimeoutStopSec=60\nStandardOutput=append:{6}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n",
 "pattern": true
+},
+{
+"zh": "認出來了：{0}，檔案留在原來的位置",
+"pattern": true
+},
+{
+"zh": "認出來了",
+"pattern": false
+},
+{
+"zh": "檔案留在原來的位置",
+"pattern": false
 },
 {
 "zh": "第 {0} 步：{1}",
@@ -30001,10 +30197,6 @@
 },
 {
 "zh": "下載 Strata 程式",
-"pattern": false
-},
-{
-"zh": "下載模型與引擎",
 "pattern": false
 },
 {
@@ -30716,18 +30908,6 @@
 "pattern": false
 },
 {
-"zh": "family 只能是 {0}",
-"pattern": true
-},
-{
-"zh": "family 只能是",
-"pattern": false
-},
-{
-"zh": "model 格式不對",
-"pattern": false
-},
-{
 "zh": "context 要在 {0} 到 {1} 之間",
 "pattern": true
 },
@@ -30760,6 +30940,18 @@
 "pattern": false
 },
 {
+"zh": "建立不了Strata的Python環境。請管理者在這台執行 sudo apt install python3-venv，再按「繼續安裝」",
+"pattern": false
+},
+{
+"zh": "認出來了：",
+"pattern": false
+},
+{
+"zh": "，檔案留在原來的位置",
+"pattern": false
+},
+{
 "zh": " 步：",
 "pattern": false
 },
@@ -30772,11 +30964,31 @@
 "pattern": false
 },
 {
+"zh": "辨認你的模型檔",
+"pattern": false
+},
+{
+"zh": "準備新版引擎",
+"pattern": false
+},
+{
+"zh": "下載模型與引擎",
+"pattern": false
+},
+{
 "zh": "完成：欄位 {0} 已改用 Strata（{1}）",
 "pattern": true
 },
 {
 "zh": "完成：欄位",
+"pattern": false
+},
+{
+"zh": "把其他裝好的模型帶到新版（{0}/{1}）",
+"pattern": true
+},
+{
+"zh": "把其他裝好的模型帶到新版",
 "pattern": false
 },
 {
@@ -31728,6 +31940,14 @@
 "pattern": false
 },
 {
+"zh": "上下文長度要在 {0}～{1} 之間",
+"pattern": true
+},
+{
+"zh": "上下文長度要在",
+"pattern": false
+},
+{
 "zh": "{0} 沒有可改的設定檔",
 "pattern": true
 },
@@ -32408,7 +32628,19 @@
 "pattern": false
 },
 {
-"zh": "family 只能是 ",
+"zh": "找不到 {0}，或它不是 .gguf／.strata 檔",
+"pattern": true
+},
+{
+"zh": "或它不是 .gguf／.strata 檔",
+"pattern": false
+},
+{
+"zh": "family 只能是 {0}",
+"pattern": true
+},
+{
+"zh": "family 只能是",
 "pattern": false
 },
 {
@@ -32436,11 +32668,23 @@
 "pattern": false
 },
 {
+"zh": "這個欄位的Strata已經是最新版，或不是xConsole裝的",
+"pattern": false
+},
+{
+"zh": "這個欄位現在跑的是別的引擎，先切回Strata再更新",
+"pattern": false
+},
+{
+"zh": "認不出這個欄位現在跑的是哪一種大小，請按「安裝 Strata」重新選一次",
+"pattern": false
+},
+{
 "zh": "取不到云碩驗證過的 Strata 版本清單（engines.json），請確認代理是最新版",
 "pattern": false
 },
 {
-"zh": "{0} 所在的磁碟只剩 {1} GiB，這顆要下載約 {2} GiB；請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟",
+"zh": "{0} 所在的磁碟只剩 {1} GiB，這次要下載約 {2} GiB；請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟",
 "pattern": true
 },
 {
@@ -32448,7 +32692,7 @@
 "pattern": false
 },
 {
-"zh": "GiB，這顆要下載約",
+"zh": "GiB，這次要下載約",
 "pattern": false
 },
 {
@@ -32461,6 +32705,26 @@
 },
 {
 "zh": "，不必再下載",
+"pattern": false
+},
+{
+"zh": "掃描 {0} 失敗：{1}",
+"pattern": true
+},
+{
+"zh": "掃描",
+"pattern": false
+},
+{
+"zh": "這個資料夾裡有好幾組模型，請直接選其中一個檔：",
+"pattern": false
+},
+{
+"zh": "還缺這些檔，放在同一個資料夾再試：{0}",
+"pattern": true
+},
+{
+"zh": "還缺這些檔，放在同一個資料夾再試",
 "pattern": false
 },
 {
@@ -32484,6 +32748,10 @@
 "pattern": false
 },
 {
+"zh": "把其他裝好的模型帶到新版（",
+"pattern": false
+},
+{
 "zh": "已自動配一把直連金鑰，別台電腦要帶金鑰才連得進來；要用時到「API串接」頁重新產生一把",
 "pattern": false
 },
@@ -32496,7 +32764,7 @@
 "pattern": false
 },
 {
-"zh": "setup 寫的設定檔裡沒有 --pack／--native，無法接上欄位",
+"zh": "setup 寫的設定檔裡沒有模型檔的位置，無法接上欄位",
 "pattern": false
 },
 {
@@ -33824,6 +34092,18 @@
 "pattern": false
 },
 {
+"zh": "找不到模型檔 {0}，可能被移走或刪掉了",
+"pattern": true
+},
+{
+"zh": "找不到模型檔",
+"pattern": false
+},
+{
+"zh": "可能被移走或刪掉了",
+"pattern": false
+},
+{
 "zh": "缺 strata-<名稱>.json 設定檔，請用 setup.sh 重新安裝這顆",
 "pattern": false
 },
@@ -33837,6 +34117,10 @@
 },
 {
 "zh": "服務起來了，還在載入",
+"pattern": false
+},
+{
+"zh": "上下文長度要在 ",
 "pattern": false
 },
 {
@@ -34364,7 +34648,35 @@
 "pattern": false
 },
 {
-"zh": "這台記憶體放不下整份專家，回答時會一直從硬碟讀，會慢很多",
+"zh": "這個家族只支援{0}的顯示卡，這台沒有",
+"pattern": true
+},
+{
+"zh": "這個家族只支援",
+"pattern": false
+},
+{
+"zh": "的顯示卡，這台沒有",
+"pattern": false
+},
+{
+"zh": "找不到 ",
+"pattern": false
+},
+{
+"zh": "，或它不是 .gguf／.strata 檔",
+"pattern": false
+},
+{
+"zh": "family 只能是 ",
+"pattern": false
+},
+{
+"zh": "{0}沒有 {1} 這個大小",
+"pattern": true
+},
+{
+"zh": "這個大小",
 "pattern": false
 },
 {
@@ -34380,7 +34692,7 @@
 "pattern": false
 },
 {
-"zh": " GiB，這顆要下載約 ",
+"zh": " GiB，這次要下載約 ",
 "pattern": false
 },
 {
@@ -34389,6 +34701,18 @@
 },
 {
 "zh": "目前沒有在安裝 Strata",
+"pattern": false
+},
+{
+"zh": "掃描 ",
+"pattern": false
+},
+{
+"zh": "還缺這些檔，放在同一個資料夾再試：",
+"pattern": false
+},
+{
+"zh": "Strata認不出這個檔，它只跑清單裡那些家族的模型：",
 "pattern": false
 },
 {
@@ -35392,6 +35716,14 @@
 "pattern": false
 },
 {
+"zh": "找不到模型檔 ",
+"pattern": false
+},
+{
+"zh": "，可能被移走或刪掉了",
+"pattern": false
+},
+{
 "zh": " 起不來（",
 "pattern": false
 },
@@ -35724,11 +36056,27 @@
 "pattern": false
 },
 {
+"zh": "這台記憶體放不下整個模型，回答時會一直從硬碟讀，會慢很多",
+"pattern": false
+},
+{
+"zh": " 這個大小",
+"pattern": false
+},
+{
 "zh": "建立不了 Strata 的安裝資料夾 ",
 "pattern": false
 },
 {
 "zh": "Strata 已經在安裝了",
+"pattern": false
+},
+{
+"zh": "{0} 沒有帶到新版，要用時重新安裝一次",
+"pattern": true
+},
+{
+"zh": "沒有帶到新版，要用時重新安裝一次",
 "pattern": false
 },
 {
@@ -36448,6 +36796,14 @@
 "pattern": true
 },
 {
+"zh": " 沒有帶到新版，要用時重新安裝一次",
+"pattern": false
+},
+{
+"zh": "；已換回原本的版本",
+"pattern": false
+},
+{
 "zh": "磁碟不夠：安裝包 ",
 "pattern": false
 },
@@ -36685,6 +37041,10 @@
 },
 {
 "zh": "錯誤：",
+"pattern": false
+},
+{
+"zh": "新版起不來",
 "pattern": false
 },
 {

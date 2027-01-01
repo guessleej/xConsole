@@ -237,6 +237,7 @@ function actualText(s) {
    → 啟動 → 載入進度 → 執行中狀態列。欄位（role slot）是進階概念：這台還沒有任何語言模型欄位時，
    啟動時自動建一格「主模型」，使用者不必先懂欄位。 */
 
+const ctxLabel = (v) => v >= 1048576 ? "1M" : `${v / 1024}K`;
 const RUN_CTX_OPTS = [8192, 16384, 32768, 65536, 131072];
 
 async function viewRun() {
@@ -361,6 +362,23 @@ async function viewRun() {
     top.appendChild(e);
   }
 
+  if (engKind === "strata" && models.length) {
+    const tag = slots.find((s) => s.strata_tag)?.strata_tag;
+    const line = el("div", "run-top-row");
+    const t = el("span", "small muted", tag ? `Strata ${tag}` : "Strata");
+    line.append(t, el("span", "spacer"));
+    if (isAdmin()) {
+      const b = el("button", "btn sm", "安裝其他模型或更新");
+      b.onclick = () => openStrataInstall(n.id, async () => { await refresh(); if (S.view === "run") { S.runEng = "strata"; viewRun(); } }, { slot: rs?.id });
+      line.appendChild(b);
+      api(`/api/node/${n.id}/strata/install`).then((d) => {
+        const up = (d.updates || [])[0];
+        if (up && t.isConnected) { t.textContent = `Strata ${up.from}，有新版 ${up.to}`; b.textContent = "更新Strata"; b.classList.add("primary"); }
+      }).catch(() => {});
+    }
+    top.appendChild(line);
+  }
+
   if (!models.length && engKind !== "llama") {
     if (engKind === "strata" || eng.basalt) {
       const e = el("div", "note");
@@ -430,7 +448,7 @@ async function viewRun() {
     if (slot?.unit && slot.id !== infoFor) {
       infoFor = slot.id;
       api(`/api/node/${n.id}/apiinfo/${slot.id}`).then((info) => {
-        const run = info.run;
+        const run = info.run || (slot.kind === "strata" ? { lan: info.bind !== "127.0.0.1" } : null);
         if (!run || slot.id !== infoFor) return;
         st.base = { thinking: run.thinking || "auto", lan: run.lan !== false };
         if (!st.touched.thinking) st.thinking = st.base.thinking;
@@ -562,7 +580,7 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
   // 規劃為了放得下把上下文縮短了（小機器）：沒自己選過就照那個長度啟動，不要又用模型預設的 32K
   if (st.ctx == null && !st.touched.ctx && p?.ctx_reduced && p.ctx) st.ctx = p.ctx;
   c.querySelectorAll(":scope > :not(.card-head)").forEach((x) => x.remove());
-  const isLlama = m.engine === "llama", isBasalt = m.engine === "basalt";
+  const isLlama = m.engine === "llama", isBasalt = m.engine === "basalt", isStrata = m.engine === "strata";
   // 上下文：自動＝模型預設；每個選項標KV要多少（跟換模型視窗同一條公式，乘上KV精度）
   const par = m.parallel || 1;
   const kvAt = (ctx) => ((m.kv_full_bpt || 0) * ctx + (m.kv_swa_bpt || 0) * Math.min(ctx, m.swa_window || ctx)) * par / 1073741824 * kvFactorOf(m, st);
@@ -615,15 +633,28 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
       c.appendChild(bar);
     };
     const rows = (m.plans || {})[st.kv] || [];
-    pick(`上下文長度・目前 ${st.ctx ? `${st.ctx / 1024}K` : "自動"}`, [[null, "自動"], ...rows.map((x) => [x.ctx, x.ctx >= 1048576 ? "1M" : `${x.ctx / 1024}K`, !x.ok])], st.ctx,
+    pick(`上下文長度・目前 ${st.ctx ? `${st.ctx / 1024}K` : "自動"}`, [[null, "自動"], ...rows.map((x) => [x.ctx, ctxLabel(x.ctx), !x.ok])], st.ctx,
       (v) => { st.ctx = v; st.touched.ctx = true; });
     if (m.kv_options.length > 1) pick("KV快取精度", m.kv_options.map((k) => [k, k.toUpperCase()]), st.kv, (v) => { st.kv = v; });
     c.appendChild(el("p", "small muted", "越長能讀越長的文件，但佔記憶體；按不下去的長度是這台放不下的。精度越低越省記憶體，建議用第一個。"));
     if (m.vision) toggle("看圖", "要多用約2 GiB顯示記憶體；不用看圖時關掉，可以開更長的上下文", st.vision, (v) => { st.vision = v; });
   }
+  if (isStrata) {
+    c.appendChild(el("h4", "pick-h", `上下文長度・目前 ${st.ctx ? ctxLabel(st.ctx) : "跟現在一樣"}`));
+    const bar = el("div", "tabbar run-ctx");
+    [null, 32768, 65536, 131072, 262144, 524288, 1048576].forEach((v) => {
+      const b = el("button", null, v ? ctxLabel(v) : "不變");
+      if (v === st.ctx) b.setAttribute("aria-current", "true");
+      b.onclick = () => { st.ctx = v; st.touched.ctx = true; redraw(); };
+      bar.appendChild(b);
+    });
+    c.append(bar, el("p", "small muted", "越長能讀越長的文件，但佔記憶體；啟動前會先試算，放不下會擋下來。"));
+  }
   if (isLlama || isBasalt) {
     toggle("思考模式", "先想再答，難題答得比較好但比較慢（只對會思考的模型有用）", st.thinking === "on",
       (v) => { st.thinking = v ? "on" : (st.base && st.base.thinking !== "on" ? st.base.thinking : "auto"); st.touched.thinking = true; });
+  }
+  if (isLlama || isBasalt || isStrata) {
     toggle("區網存取", "讓區網裡的其他電腦（IDE、手機）連得到這個模型，新開放時會自動配一把金鑰；關掉只有這台自己連得到", st.lan,
       (v) => { st.lan = v; st.touched.lan = true; });
     if (isLlama) c.appendChild(perfBox(n, m, st, running, toggle, redraw));
@@ -890,7 +921,7 @@ async function startModel(n, m, slot, st, btn, err, prog, statusHolder, force = 
     : m.engine === "basalt"
     ? { engine: "basalt", model: m.id, ...(st.ctx ? { ctx: st.ctx } : {}), ...(st.touched.thinking ? { thinking: st.thinking } : {}),
         ...(st.touched.lan ? { lan: st.lan } : {}), kv: st.kv, vision: !!st.vision }
-    : { pack: m.pack, native: m.native };
+    : { pack: m.pack, native: m.native, ...(st.ctx ? { ctx: st.ctx } : {}), ...(st.touched.lan ? { lan: st.lan } : {}) };
   const pc = progressCard(m);
   prog.textContent = "";
   prog.appendChild(pc.el);
