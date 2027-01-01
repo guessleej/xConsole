@@ -3033,7 +3033,8 @@ def run_options(slot, raw):
         out.append({"ctx": ctx, "kv_gib": round(llama_kv_gib(prof, ctx, par), 2) if prof else None, "allow": v["allow"],
                     "worst_gib": worst, "reason": (v.get("reasons") or [None])[0]})
     size = sum(os.path.getsize(x) for x in shard_paths(raw["model"]) if os.path.exists(x)) / GIB if raw.get("model") else 0
-    load = (registry().get("load_sec") or {}).get(os.path.abspath(raw.get("model") or ""))
+    key = measure_key(raw.get("model") or "", raw.get("engine"))
+    load = (registry().get("load_sec") or {}).get(key)
     real = os.path.realpath(raw.get("model") or "")
     store = max((x for x in storage_choices() if real.startswith(x["mount"].rstrip("/\\") + os.sep) or real == x["mount"]),
                 key=lambda x: len(x["mount"]), default=None)
@@ -3050,7 +3051,7 @@ def run_options(slot, raw):
             if lay and lay["mode"] == "disk" else [],
             "bandwidth_gbs": chip().get("bandwidth_gbs"), "hdd": (store or {}).get("hdd"),
             "profile": {k: prof.get(k) for k in ("active_frac", "layers", "moe", "arch")},
-            "measured_tok_s": ((registry().get("speed") or {}).get(os.path.abspath(raw.get("model") or "")) or {}).get("tok_s"),
+            "measured_tok_s": ((registry().get("speed") or {}).get(key) or {}).get("tok_s"),
             "speed_factor": registry()["machine"].get("speed_factor"),
             "speed_fit": registry()["machine"].get("speed_fit"),
             "cmd": llama_cmd_text(raw) if raw.get("exe") and raw.get("model") else None,
@@ -3130,7 +3131,7 @@ def record_speed(slot_id, tok_s, n_tokens):
         return
     slot = _slot(slot_id) or {}
     raw = (load_json(slot.get("config"), {}) or {}) if slot.get("kind") in FILE_KINDS and slot.get("config") else {}
-    key = os.path.abspath(raw["model"]) if raw.get("model") else f"{slot.get('kind')}:{slot.get('model')}"
+    key = measure_key(raw["model"], slot.get("kind")) if raw.get("model") else f"{slot.get('kind')}:{slot.get('model')}"
     # 載入後的第一個回答不算：Vulkan／Metal 第一次要編譯著色器，HP 實測第一次 22.6、第二次 47.6 tok/s
     loaded = (_LOAD.get(slot_id) or {}).get("t0") or 0
     seen = _SPEED_SEEN.get((slot_id, key))
@@ -3147,7 +3148,7 @@ def record_speed(slot_id, tok_s, n_tokens):
         sp["tok_s"] = round(tok_s if not sp.get("tok_s") else 0.7 * sp["tok_s"] + 0.3 * tok_s, 2)
         sp["n"] = int(sp.get("n") or 0) + 1
         sp["at"] = int(now)
-        normal = raw.get("model") and not raw.get("disk") and not raw.get("cpu_moe") and int(raw.get("ngl", 999)) >= 999 \
+        normal = slot.get("kind") == "llama" and raw.get("model") and not raw.get("disk") and not raw.get("cpu_moe") and int(raw.get("ngl", 999)) >= 999 \
             and not llama_custom_args(raw, reg)
         if normal:
             prof = _profile_cached(raw["model"]) or {}
@@ -3172,11 +3173,16 @@ def record_speed(slot_id, tok_s, n_tokens):
         save_json(REGISTRY, reg)
 
 
-def record_load(model_path, seconds):
+def measure_key(path, engine=None):
+    """實測值記在哪個名字底下。Magnitude跟llama.cpp用同一個GGUF，快慢卻不同，要分開記。"""
+    return os.path.abspath(path) + ("#magnitude" if engine == "magnitude" else "")
+
+
+def record_load(model_path, seconds, engine=None):
     """記下這顆模型實際載入花了幾秒（執行設定頁顯示「上次載入 N 秒」，是實測不是估的）。"""
     with REG_LOCK:
         r = registry()
-        r.setdefault("load_sec", {})[os.path.abspath(model_path)] = round(seconds)
+        r.setdefault("load_sec", {})[measure_key(model_path, engine)] = round(seconds)
         save_json(REGISTRY, r)
 
 
@@ -3512,7 +3518,7 @@ def _api_apply_llama(slot, raw, port, want, force):
     ok, why = wait_healthy(slot, seconds=900)
     if not ok:
         return revert(f"套用後服務起不來（{why}）")
-    record_load(new.get("model") or "", time.time() - t0)
+    record_load(new.get("model") or "", time.time() - t0, new.get("engine"))
     nkey = llama_key(new)
     st, models, _ = _http_json(f"http://127.0.0.1:{int(port)}/v1/models", key=nkey, timeout=8)
     ids = [m.get("id") for m in (models or {}).get("data") or []]
@@ -5681,6 +5687,7 @@ def library():
                 in_use.setdefault(os.path.abspath(ec["_native"]), sl["id"] + "（停用中的 Strata）")
     loads = reg.get("load_sec") or {}
     speeds = reg.get("speed") or {}
+    mag = pools(reg, hardware()) if gate_installed("magnitude", reg) else None
     for m in ggufs:
         m["in_use"] = in_use.get(os.path.abspath(m["path"]))
         m["load_sec"] = loads.get(os.path.abspath(m["path"]))
@@ -5696,6 +5703,9 @@ def library():
         m["spec_modes"] = model_spec_modes(m, spec_modes)
         m["imported"], m["just_imported"] = import_marks(m, reg)
         m["magnitude"] = magnitude_model_check(m)
+        if mag and m["magnitude"]["ok"]:
+            k = measure_key(m["path"], "magnitude")
+            m["magnitude"].update(plans=gate_plans("magnitude", m, reg, mag), load_sec=loads.get(k), measured_tok_s=(speeds.get(k) or {}).get("tok_s"))
     strata = []
     sslot = next((s for s in reg["slots"] if s.get("kind") == "strata" or (s.get("engines") or {}).get("strata")), None)
     if sslot:
@@ -6737,7 +6747,7 @@ def full_state():
                    "sd_cli": bool(sd_cli_exe(reg)),
                    "sd_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "sd",
                    "basalt": (basalt_installed(reg) or {}).get("tag"),
-                   **{k: (gate_installed(k, reg) or {}).get("tag") for k in GATE_KINDS},
+                   **{k: (gate_installed(k, reg) or {}).get("tag") for k in GATE_KINDS}, "mlx_ok": gate_support("mlx", libc=None)["ok"],
                    **{k + "_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == k for k in SIDE_KINDS},
                    "warn": engine_warnings(reg), "auto_restart": auto_restart_on(reg)},
         "slots": slots,
@@ -9478,7 +9488,7 @@ def _swap_run(slot, sw, kind, m, raw, more, force, limit):
         with _LOAD_LOCK:
             hint = engine_fail_hint(_load_log(dict(_LOAD.get(slot_id) or {})))
         return undo(f"{m['name']}載不起來（{why}{'；' + hint if hint else ''}）")
-    record_load(m["path"], time.time() - t0)
+    record_load(m["path"], time.time() - t0, kind)
     with REG_LOCK:
         r = registry()
         for sl in r["slots"]:
@@ -9660,6 +9670,7 @@ def gate_installed(kind, reg=None):
     return engine_installed(gate_root(kind, reg))
 
 
+@functools.lru_cache(maxsize=1)
 def macos_version():
     return tuple(int(x) for x in re.findall(r"\d+", sh(["sw_vers", "-productVersion"], timeout=10)[1])[:2]) if OS == "darwin" else ()
 
@@ -9884,10 +9895,10 @@ def gate_est(kind, m, machine, ctx, reg=None):
     return {"vram": round(est["vram"] + MAG_OVER_GIB, 1), "ram": round(est["ram"] + (MAG_MEASURE_GIB if first else 0), 1)}
 
 
-def gate_plans(kind, m, reg):
-    """執行頁的試算：每種上下文放不放得下（照整台的容量，不是現在剩多少）。"""
+def gate_plans(kind, m, reg, p=None):
+    """執行頁的試算：每種上下文放不放得下（照整台的容量，不是現在剩多少）。一次算很多顆時把p帶進來，不必每顆量一次硬體。"""
     machine, mm, fl = reg["machine"], reg["machine"].get("memory_model", "discrete"), floors(reg["machine"])
-    p = pools(reg, hardware())
+    p = p or pools(reg, hardware())
     unified, out = mm == "unified_single", []
     cap = (p.get("unified") or p.get("vram") or {}).get("total_gib") or p["ram"]["total_gib"]
     for c in [x for x in (4096, *RUN_CTX, 262144) if x <= m["ctx_train"]]:
@@ -9902,10 +9913,11 @@ def gate_plans(kind, m, reg):
 def mlx_library(reg, loads, in_use):
     """模型庫與執行頁的MLX清單：已下載的，加上每種上下文的試算。"""
     speeds, rows = reg.get("speed") or {}, mlx_models(reg)
+    p = pools(reg, hardware()) if rows else None
     for m in rows:
         key = os.path.abspath(m["path"])
         m.update(in_use=in_use.get(key), load_sec=loads.get(key), measured_tok_s=(speeds.get(key) or {}).get("tok_s"),
-                 plans=gate_plans("mlx", m, reg) if m["complete"] else None)
+                 plans=gate_plans("mlx", m, reg, p) if m["complete"] else None)
     return rows
 
 
@@ -9920,8 +9932,10 @@ def gate_status(kind):
     if kind == "mlx":
         have = {m["id"]: m for m in mlx_library(reg, {}, {})}
         jobs = {j["folder"]: {k: j.get(k) for k in ("id", "state", "done", "total", "error", "repo")} for j in downloads_list() if j.get("mlx")}
+        p = pools(reg, hardware())
         rows = [{"engine": "mlx", "id": mlx_folder(f"{MLX_OWNER}/{r[0]}"), "repo": f"{MLX_OWNER}/{r[0]}", "name": r[3], "by": r[4], "license": r[5], "about": r[6],
-                 "size_gib": round(r[2] / GIB, 1), "cn_origin": r[4].startswith("中國"), "complete": False} for r in MLX_MODELS]
+                 "size_gib": round(r[2] / GIB, 1), "cn_origin": r[4].startswith("中國"), "complete": False,
+                 "fits": gate_plans("mlx", {"size_gib": r[2] / GIB, "ctx_train": 4096}, reg, p)["f16"][0]["ok"]} for r in MLX_MODELS]
         rows = [have.get(r["id"]) or r for r in rows] + [m for i, m in have.items() if not any(r["id"] == i for r in rows)]
         out["models"] = [{**m, "listed": bool(m.get("by")), "job": jobs.get(m["id"])} for m in rows]
     return 200, out
@@ -16307,7 +16321,8 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             return self._send(*(cancel_engine_install if m.group(2) else start_gate_install)(m.group(1)))
         if path == "/mlx/check":
-            return self._send(*mlx_repo(str(body.get("repo") or "").strip(), str(body.get("token") or "")))
+            code, out = mlx_repo(str(body.get("repo") or "").strip(), str(body.get("token") or ""))
+            return self._send(code, {k: v for k, v in out.items() if not k.startswith("_")})
         if path == "/mlx/download":
             return self._send(*start_mlx_download(str(body.get("repo") or "").strip(), str(body.get("token") or "")))
         if path == "/mlx/delete":

@@ -301,6 +301,15 @@ got = seen(HI)
 case("API頁改上下文、名稱、輸出上限", (code, got["ctx"], got["body"].get("max_tokens"), json.loads(call("/v1/models")[1])["data"][0]["id"]), (200, 65536, 2000, "my-model"))
 case("開放給區網時不能拿掉金鑰", A.api_settings("s1", {"key": "none"})[0], 400)
 
+factor = A.registry()["machine"].get("speed_factor")
+for _ in range(2):
+    A.record_speed("s1", 88.5, 400)
+row = next(m for m in A.library()["gguf"] if m["id"] == GOOD)
+case("同一個檔的實測速度跟llama.cpp分開記，也不拿去校正llama.cpp的估算",
+     (row["magnitude"]["measured_tok_s"], row["measured_tok_s"], row["load_sec"], row["magnitude"]["load_sec"] is not None, A.registry()["machine"].get("speed_factor") == factor),
+     (88.5, None, None, True, True))
+case("每種上下文都有試算", [x["ctx"] for x in row["magnitude"]["plans"]["f16"]][:3], [4096, 8192, 16384])
+
 before = json.dumps(slot(), sort_keys=True)
 code, out = A.set_gate_model("s1", "magnitude", REFUSED, 8192)
 case("引擎不收這顆就換回原本的，說出引擎給的原因", (code, out.get("restored_ok"), "outside the admitted set" in out.get("error", "")), (500, True, True))
