@@ -465,6 +465,15 @@ def server_part():
     check("  用量照實記", t["tokens"]["in"] >= 50 * 5, t["tokens"])
     st, o = adm.req("GET", f"/api/agent/tasks/{t['id']}/export")
     check("匯出：有交代、成員、結論與出處", st == 200 and all(s in o["text"] for s in ("看筆記.md寫報告", "**文字編輯**", "兩位以上成員", "[1] 筆記.md", "兩人組（團隊）")), o)
+    real = x.AGENT_TASKS[t["id"]]
+    real.bg = [{"id": "b1", "command": "x", "state": "running", "code": None, "started": 1}]
+    x.call_node = lambda n, p, m="GET", b=None, timeout=40: (200, {"id": "b1", "state": "exited", "code": 0, "output": "跑完了", "sec": 3}) \
+        if p == "/agent/exec/status" else fake_call_node(n, p, m, b, timeout)
+    st, o = adm.req("POST", f"/api/agent/tasks/{t['id']}/bg", {"bg": "b1", "act": "show"})
+    check("網頁上看得到背景指令的輸出", st == 200 and o["output"] == "跑完了" and real.bg[0]["state"] == "exited", (st, o))
+    check("  沒有的編號、不認得的動作不收", adm.req("POST", f"/api/agent/tasks/{t['id']}/bg", {"bg": "zz", "act": "show"})[0] == 404
+          and adm.req("POST", f"/api/agent/tasks/{t['id']}/bg", {"bg": "b1", "act": "run"})[0] == 400)
+    x.call_node = fake_call_node
     st, o = adm.req("GET", "/api/agent/export?node=n1&folder=proj")
     check("  整個資料夾一次匯出", st == 200 and "共2件" in o["text"] and "看一下" in o["text"], st)
 
@@ -503,6 +512,7 @@ def server_part():
     fake_t.can_exec, fake_t.role = False, T.snapshot(x.TEAMLIB.role(mine, "stu@cloudinfo.com.tw"))
     check("  角色勾了執行指令也不會多出權限", "run_command" not in {f["function"]["name"] for f in x.agent_tools_for(fake_t)}
           and "不能執行指令" in x.agent_tool(fake_t, "run_command", {"command": "id"})["error"] and "不能執行指令" in x.agent_tool(fake_t, "start_command", {"command": "id"})["error"])
+    check("  看不到別人的背景指令", u.req("POST", f"/api/agent/tasks/{t['id']}/bg", {"bg": "b1", "act": "stop"})[0] == 404)
     check("  匯出別人的任務是404", u.req("GET", f"/api/agent/tasks/{t['id']}/export")[0] == 404 and u.req("GET", "/api/agent/export?node=n1&folder=proj")[0] == 404)
     st, o = u.req("POST", "/api/agent/roles/improve", {"node": "n1", "model": model, "prompt": "寫信", "want": "更具體"})
     check("  請模型改寫也不能用付費的第三方API", st == 403, (st, o))

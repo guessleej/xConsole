@@ -115,8 +115,9 @@ class Library:
 
     def view(self, user):
         b = self.builtin
-        return {"templates": b["templates"], "cats": b["cats"], "roles": self.roles(user), "teams": self.teams(user),
-                "tools": [{"id": k, "name": v[0]} for k, v in TOOL_KINDS.items()],
+        own = {"scope": "builtin"}                      # 前端靠這個記號知道名稱是介面字，可以翻
+        return {"templates": [{**t, **own} for t in b["templates"]], "cats": [{**c, **own} for c in b["cats"]], "roles": self.roles(user), "teams": self.teams(user),
+                "tools": [{"id": k, "name": v[0], **own} for k, v in TOOL_KINDS.items()],
                 "limits": {k: {"min": v[0], "default": v[1], "max": v[2]} for k, v in LIMITS.items()}
                 | {"name": NAME_MAX, "desc": DESC_MAX, "prompt": PROMPT_MAX, "members": [MEMBERS_MIN, MEMBERS_MAX]}}
 

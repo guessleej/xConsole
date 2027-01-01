@@ -6688,11 +6688,13 @@ class AgentTask:
 
     def public(self, full=True, since=None, tree_rev=None):
         """since：畫面已經有的紀錄序號，只回後面新的；tree_rev：畫面上的檔案樹版本，沒變就不再送整棵。"""
+        who = self.team or self.role
         with self.lock:
             out = {"id": self.id, "user": self.user, "node": self.node, "folder": self.folder, "model": self.label, "state": self.state,
                    "prompt": self.prompt if full else self.prompt[:160], "steps": self.steps, "max_steps": self.team["calls"] if self.team else AGENT_MAX_STEPS,
-                   "who": {"kind": "team" if self.team else "role", "id": (self.team or self.role)["id"], "name": (self.team or self.role)["name"]}
-                   if self.team or self.role else None, "bg": [dict(b) for b in self.bg],
+                   "who": {"kind": "team" if self.team else "role", "id": who["id"], "name": who["name"],
+                           **({} if agentteam.ID_RX.fullmatch(who["id"]) else {"scope": "builtin"})} if who else None,
+                   "bg": [dict(b) for b in self.bg],
                    "created": self.created, "updated": self.updated, "deadline": self.deadline, "error": self.error,
                    "summary": self.summary, "always": self.always, "pending": self.pending, "turns": len(self.turns),
                    "turn_started": self.turn_started, "log_next": self.log_base + len(self.log), "tree_rev": self.tree_rev,
@@ -9892,7 +9894,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/agent/skills":
             rows = self._skills_seen()
             have = {(r.get("owner", ""), (r.get("source") or {}).get("pack")) for r in rows}
-            packs = [{k: p[k] for k in ("id", "name", "cat", "desc")} | {"installed": ("", p["id"]) in have or (self.user, p["id"]) in have}
+            packs = [{k: p[k] for k in ("id", "name", "cat", "desc")} | {"scope": "builtin", "installed": ("", p["id"]) in have or (self.user, p["id"]) in have}
                      for p in TEAMLIB.builtin["packs"]]
             return self._json(200, {"items": [SKILLS.public(r) for r in rows], "manage": self.is_admin, "packs": packs,
                                     "limits": {"zip_mb": agentskills.ZIP_MAX >> 20, "file_mb": agentskills.FILE_MAX >> 20,
@@ -10921,7 +10923,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(code, out)
         if path == "/api/agent/notices/ack":
             return self._json(200, {"ok": True, "cleared": agent_notice_ack(self.user, body.get("ids"))})
-        m = re.fullmatch(r"/api/agent/tasks/([0-9a-f]{12})/(approve|stop|delete|continue|insert|withdraw|open)", path)
+        m = re.fullmatch(r"/api/agent/tasks/([0-9a-f]{12})/(approve|stop|delete|continue|insert|withdraw|open|bg)", path)
         if m:
             t = AGENT_TASKS.get(m.group(1))
             if not t or (not self.is_admin and t.user != self.user):
