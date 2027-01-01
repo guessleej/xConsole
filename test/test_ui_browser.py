@@ -358,6 +358,98 @@ def _bs(mid, name, gib, rows, **kw):
             "downloaded": False, "job": None, **kw}
 
 
+def test_strata(pg):
+    """Strata：先選家族再選大小（同名的大小不會混在一起）、自己的檔案、有新版時一鍵更新；執行頁關區網、選長度照選的送出。"""
+    def size(fam, model, note=None, rec=False):
+        return {"family": fam, "model": model, "ram_gib": 24, "download_gib": 20, "recommended": rec, "free": "Uncensored" in model, "note": note, "pagefile": None}
+    info = {"ram_gib": 64, "vram_gib": 24, "pick": ["qwen", "IQ3_S"], "tag": "v0.2.48", "root": "/models/strata", "free_gib": 900, "context": 131072,
+            "os": "linux", "vision": "gpu", "install": {"state": "none"}, "own_files": ["/models/mine/My-Glimmer.gguf"],
+            "slots": [{"id": "brain", "kind": "strata", "model": "舊模型", "ok": True}],
+            "updates": [{"slot": "brain", "from": "v0.2.29", "to": "v0.2.48", "active": True}],
+            "families": [{"id": "qwen", "title": "Qwen3.8-Flash-Next", "vendor": "阿里巴巴", "cn_origin": True, "about": "原版", "gpu_note": None},
+                         {"id": "glimmer", "title": "Muse-Glimmer 1.5 30B", "vendor": "Meta", "cn_origin": False, "about": "可看圖", "gpu_note": None}],
+            "sizes": [size("qwen", "IQ3_S", rec=True), size("qwen", "UD-Q4_K_XL", note="放不下"), size("glimmer", "UD-Q4_K_XL"), size("glimmer", "Uncensored-Q4")]}
+    sent, swapped = [], []
+
+    def take(route):
+        sent.append((route.request.url.rsplit("/strata/", 1)[1], route.request.post_data_json))
+        canned({"ok": True})(route)
+
+    def either(route):
+        return take(route) if route.request.method == "POST" else canned(info)(route)
+
+    def swap(route):
+        swapped.append(route.request.post_data_json)
+        canned({"ok": True, "model": "Muse-Glimmer"})(route)
+
+    def lib(data):
+        data["strata"] = [{"id": "strata:glimmer", "engine": "strata", "name": "Muse-Glimmer", "quant": "UD-Q4_K_XL", "size_gib": 20, "ready": True, "vendor": "Meta",
+                           "cn_origin": False, "pack": "/p/glimmer.json", "native": "/m/glimmer.gguf", "in_use": None, "plan": {"level": "smooth"}}]
+    pg.route("**/api/node/local/library", patched(lib))
+    pg.route("**/api/node/local/strata/install", either)
+    pg.route("**/api/node/local/strata/update", take)
+    pg.route("**/api/node/local/strata/install/progress", canned({"state": "running", "phase": "下載模型與引擎", "log_tail": []}))
+    pg.route("**/api/node/local/slot/brain/model", swap)
+    pg.route("**/api/fleet", patched(_add_slot))
+    try:
+        settle(pg, "refresh().then(() => go('run'))")
+        pg.locator(".run-eng button", has_text="Strata").click()
+        pg.wait_for_selector(".run-top:has-text('有新版 v0.2.48')", timeout=10000)
+        check("  執行頁講得出有新版，按鈕變成更新", pg.locator(".run-top button", has_text="更新Strata").count() == 1)
+        pg.locator(".run-ctx button", has_text="64K").click()
+        pg.locator(".switch-row", has_text="區網存取").locator("input").uncheck()
+        shot(pg, "strata-run")
+        pg.locator(".run-go", has_text="啟動模型").click()
+        for _ in range(50):
+            if swapped:
+                break
+            pg.wait_for_timeout(100)
+        want = {"native": "/m/glimmer.gguf", "ctx": 65536, "lan": False}
+        check("  長度與區網存取照選的送出", swapped and {k: swapped[0].get(k) for k in want} == want, swapped)
+        pg.evaluate("document.querySelector('.modal-bg, .overlay')?.remove()")
+        pg.evaluate("openStrataInstall('local')")
+        fam = pg.locator(".modal select").nth(0)
+        fam.wait_for(timeout=10000)
+        check("  家族標得出國家與廠商", "美國・Meta" in fam.inner_text() and "中國・阿里巴巴" in fam.inner_text(), fam.inner_text())
+        check("  預設選推薦的大小", pg.locator(".modal select").nth(1).input_value() == "IQ3_S")
+        fam.select_option("glimmer")
+        check("  沒有拒答限制的版本另外一組", pg.locator(".modal optgroup").evaluate_all("g => g.map((x) => x.label)") == ["這台放得下", "放得下、但沒有拒答限制的版本"])
+        shot(pg, "strata-install")
+        pg.locator(".modal .actions button", has_text="開始安裝").click()
+        pg.wait_for_selector(".modal .note:has-text('安裝中')", timeout=10000)
+        check("  同名的大小送出時帶對家族", sent and (sent[0][1].get("family"), sent[0][1].get("model")) == ("glimmer", "UD-Q4_K_XL"), sent)
+        sent.clear()
+        pg.evaluate("document.querySelector('.modal-bg, .overlay')?.remove()")
+        pg.evaluate("openStrataInstall('local')")
+        pg.locator(".modal .tabbar button", has_text="用自己的檔案").click()
+        pg.locator(".modal .actions button", has_text="開始安裝").click()
+        check("  沒填檔案就不送出", not sent, sent)
+        pg.locator(".modal select:visible").first.select_option("/models/mine/My-Glimmer.gguf")
+        shot(pg, "strata-own")
+        pg.locator(".modal .actions button", has_text="開始安裝").click()
+        pg.wait_for_selector(".modal .note:has-text('安裝中')", timeout=10000)
+        check("  自己的檔案只送路徑與名稱", sent and sent[0][1].get("path") == "/models/mine/My-Glimmer.gguf" and "family" not in sent[0][1], sent)
+        sent.clear()
+        pg.evaluate("document.querySelector('.modal-bg, .overlay')?.remove()")
+        pg.evaluate("openStrataInstall('local')")
+        pg.locator(".modal button", has_text="更新Strata").click()
+        pg.wait_for_timeout(300)
+        check("  一鍵更新送對欄位", sent == [("update", {"slot": "brain"})], sent)
+    finally:
+        for p in ("library", "strata/install", "strata/update", "strata/install/progress", "slot/brain/model"):
+            pg.unroute(f"**/api/node/local/{p}")
+        pg.unroute("**/api/fleet")
+        pg.route("**/api/fleet", with_slot)
+        pg.evaluate("localStorage.removeItem('xc-run-eng:local')")
+        pg.reload()
+        pg.wait_for_selector("#nav button", state="attached", timeout=30000)
+
+
+def shot(pg, name):
+    if os.environ.get("XC_SHOTS"):
+        pg.screenshot(path=os.path.join(os.environ["XC_SHOTS"], name + ".png"), full_page=True)
+
+
 def test_basalt(pg):
     """Basalt：執行頁切引擎、只列跑得起來的模型、選長度與看圖後照選的啟動；引擎視窗講清楚能不能用、進度只換文字。"""
     good = _bs("good.basalt", "測得動", 17.2, [(32768, True, 19, 2, 0), (65536, True, 20, 2, 0), (262144, False, 31, 2, 0)], downloaded=True)
@@ -667,6 +759,7 @@ def main():
             test_shell(pg)
             test_swap(pg)
             test_basalt(pg)
+            test_strata(pg)
             test_mobile_width(ctx, base)
             test_english(ctx, base)
             test_lipsync(ctx, base)
