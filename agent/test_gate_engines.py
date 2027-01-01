@@ -80,7 +80,7 @@ import xconsole_agent as A  # noqa: E402
 def usable(port):
     with socket.socket() as s:
         try:
-            s.bind(("0.0.0.0", port))
+            s.bind(("127.0.0.1", port))
             return True
         except OSError:                          # 有人在用，或Windows保留了這一段
             return False
