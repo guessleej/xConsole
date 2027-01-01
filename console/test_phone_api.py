@@ -91,7 +91,15 @@ class Mobile(test_phone.Phone):
             return [{"http": st, **json.loads(raw)}]
         fs = [json.loads(line) for line in raw.splitlines()]
         assert fs[-1]["e"] == 1 and [f["i"] for f in fs] == list(range(len(fs)))
-        return [self.unseal(m["n"], f) for f in fs]
+        got = [self.unseal(m["n"], f) for f in fs]
+        return got[:-1] if len(got) > 1 and got[-1] == {} else got
+
+    def first(self, op, **kw):
+        """只讀第一格，量多久拿得到。"""
+        m, t0 = self.seal({"op": op, **kw}), time.time()
+        r = urllib.request.Request(HOST + "/api/phone/link/msg", data=json.dumps(m).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(r, timeout=30) as resp:
+            return self.unseal(m["n"], json.loads(resp.readline())), time.time() - t0
 
     def __call__(self, op, **kw):
         return self.frames(op, **kw)[-1]
@@ -135,7 +143,7 @@ def chat_open(node, slot, body):
     T.REQS.append(body)
 
     def lines():
-        for i, w in enumerate(("你好，", "這是", "```py\nprint(1)\n```")):
+        for i, w in enumerate(("你好，", "這是\n", "```py\nprint(1)\n```")):
             if i == 2:
                 GATE.wait(20)
             yield f"data: {json.dumps({'choices': [{'index': 0, 'delta': {'content': w}}]}, ensure_ascii=False)}\n\n".encode()
@@ -298,15 +306,17 @@ def talk(user, ph):
     web["msgs"].append({"role": "user", "content": "電腦上補的一句"})
     st, sv = user("/api/chats/save", {"id": cid, "title": "電腦改過的標題", "target": web["target"], "msgs": web["msgs"], "settings": {}, "base": web["updated"]})
     check("電腦上同時存檔", st == 200, sv)
+    early, sec = ph.first("chat.follow", run=one, at=0)
+    check("模型還在寫，手機已經看到前面的字（不等下一段）", early["t"].startswith("你好") and early["state"] == "running" and sec < 3, (early, sec))
     th = threading.Thread(target=follow)
     th.start()
     time.sleep(0.5)
     GATE.set()
     th.join(20)
-    check("接回來的串流從頭到尾都拿得到", got["text"] == "你好，這是```py\nprint(1)\n```" and got["state"] == "done", got)
+    check("接回來的串流從頭到尾都拿得到", got["text"] == "你好，這是\n```py\nprint(1)\n```" and got["state"] == "done", got)
     web = until(lambda: (lambda d: d if d["msgs"][1].get("content") else None)(user("/api/chats/" + cid)[1]))
     check("寫完之後：回答補回原位，電腦上新增的那句與標題都在",
-          [m["content"] for m in web["msgs"]] == ["寫一段程式", "你好，這是```py\nprint(1)\n```", "電腦上補的一句"] and web["title"] == "電腦改過的標題", web)
+          [m["content"] for m in web["msgs"]] == ["寫一段程式", "你好，這是\n```py\nprint(1)\n```", "電腦上補的一句"] and web["title"] == "電腦改過的標題", web)
     st, out = user("/api/chats/save", {"id": cid, "title": "x", "target": web["target"], "msgs": web["msgs"][:1], "settings": {}, "base": sv["updated"]})
     check("電腦拿舊的版本存檔：擋下並說明，不會蓋掉手機的回答", st == 409 and out.get("stale"), (st, out))
     st, out = user("/api/chats/save", {"id": cid, "title": "x", "target": web["target"], "msgs": web["msgs"], "settings": {}})
@@ -390,6 +400,13 @@ def revoke(admin, user, ph):
     check("  重新啟用之後也要重新配對", "http" in ph("home") and not x.STORE.sealed_rows("phones", USER))
 
 
+def goodbye(user):
+    one, two = Mobile(user, "要移除的"), Mobile(user, "要留下的")
+    one("bye", id=two.device, device=two.device)
+    check("手機移除自己：自己馬上失效，帶別支的編號也只動到自己", "http" in one("home") and two("home").get("user") == USER
+          and [d["name"] for d in user("/api/phone")[1]["devices"]] == ["要留下的"])
+
+
 def switch(admin, adm):
     check("只有管理者能改總開關", Web(USER, "ming-second-pw-2")("/api/phone/settings", {"phone": False})[0] == 403)
     for bad in ("http://a.example.com", "https://a.example.com/x", "https://u:p@a.example.com", "https://a.example.com?x=1", "javascript:alert(1)", "https://"):
@@ -416,6 +433,7 @@ if __name__ == "__main__":
     talk(USER_WEB, PH)
     screen(ADMIN_WEB, USER_WEB, PH, ADM)
     revoke(ADMIN_WEB, USER_WEB, PH)
+    goodbye(Web(USER, "ming-second-pw-2"))
     switch(ADMIN_WEB, ADM)
     logs = json.dumps(x.STORE.audit_list(500), ensure_ascii=False, default=str)
     check("操作紀錄裡沒有配對碼與手機金鑰", PH.url.split("#")[1] not in logs and test_phone.b64(PH.c2s) not in logs)

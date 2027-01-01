@@ -575,7 +575,17 @@ BOOT = secrets.token_hex(8)        # 主控台重開過沒有：重開過就不�
 SIMPLE = {"places": places, "task.start": task_start, "task.say": task_say, "task.approve": task_approve, "task.stop": task_stop,
           "task.file": task_file, "chat.list": chat_list, "chat.get": chat_get, "chat.image": chat_image, "chat.send": chat_send, "chat.stop": chat_stop}
 LIVE = {"task.watch": task_watch, "chat.follow": chat_follow}
-DEVICE = {"home": home, "screen.shot": screen_shot}
+
+
+def bye(a, _m, device):
+    """手機上按「移除這支手機」：只能移除自己。"""
+    screen_stop(a.audit, device["id"])
+    a.srv.PHONES.revoke(a.user, device["id"])
+    a.audit("phone.revoke", device["id"][:12], True, {"phone": device["name"]})
+    return {"ok": True}
+
+
+DEVICE = {"home": home, "screen.shot": screen_shot, "bye": bye}
 
 
 def handle(a, msg, device, alive):

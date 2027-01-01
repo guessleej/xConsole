@@ -22,6 +22,7 @@ ASK_TTL = 900
 BIND_TTL = 600
 TEXT = 3800                        # Telegram一則最多4096字，留一點給標題
 FILES_MAX = 5
+SENT_MAX = 2000                    # 記得送過哪些檔案，同一份不重送
 HELP = ("直接打字就是交辦一件工作，例如「把報價單.csv整理成摘要.md」。\n\n"
         "/status　看現在做到哪裡\n/stop　停掉正在做的工作\n/help　看這份說明\n\n"
         "工作進行中再傳一句，會當成補充。做完之後直接「回覆」結果那一則，就是接著交代。\n"
@@ -440,6 +441,8 @@ class Hub:
                     continue
                 api.document(chat, p.rsplit("/", 1)[-1], data, p)
                 self.sent[sign] = True
+                while len(self.sent) > SENT_MAX:
+                    self.sent.pop(next(iter(self.sent)))
                 a.audit("agent.file_get", f"{t.node}/{t.folder}", True, {"task": t.id, "path": p, "bytes": len(data)})
             except (remote.Bad, ApiError) as exc:
                 skipped.append(f"{p}：{exc}")

@@ -8635,6 +8635,7 @@ function render() {
   else if (v === "kb") viewKb();
   else if (v === "agent") viewAgent();
   else if (v === "schedule") viewSchedule();
+  else if (v === "away") viewAway();
   else if (v === "image") viewCreate("image");
   else if (v === "video") viewCreate("video");
   else if (v === "voice") viewVoice();
@@ -9843,6 +9844,7 @@ async function refresh() {
     S.lastOk = Date.now();
     crashNotify();
     if (typeof checkAgentNotices === "function") checkAgentNotices();   // 不等它：通知慢一點沒關係，別卡住畫面更新
+    checkWatching();
     $("#live").hidden = true;
     // 設定頁與記錄頁有表單或捲到一半的內容，自動更新時不重畫，否則選好的檔案、打到一半的密碼會蒸發
     // API 串接頁也一樣：有表單、有實測結果、剛產生的金鑰提示
@@ -9855,7 +9857,7 @@ async function refresh() {
       render();
       return;
     }
-    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "schedule", "image", "voice", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
+    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "schedule", "away", "image", "voice", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
       renderNav();
       S.live?.();                // 有登記局部更新的頁（執行頁的狀態列）只換那一塊
     } else quietRender();

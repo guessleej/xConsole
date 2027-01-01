@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>xConsole 手機版</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#13242f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="phone.webmanifest">
+<link rel="icon" href="phone-icon.png">
+<link rel="apple-touch-icon" href="phone-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body class="ph">
+<header class="ph-top">
+  <button type="button" id="back" class="ph-back" aria-label="回上一頁" hidden></button>
+  <h1 id="title">xConsole</h1>
+  <span id="acts" class="ph-acts"></span>
+</header>
+<div id="offline" class="ph-offline" role="status" hidden></div>
+<main id="main" class="ph-main"></main>
+<div id="foot" class="ph-foot" hidden></div>
+<nav id="tabs" class="ph-tabs" aria-label="分頁" hidden></nav>
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<noscript>請打開瀏覽器的JavaScript。</noscript>
+<script src="i18n.js"></script>
+<script src="highlight.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>

@@ -8957,15 +8957,16 @@ class Handler(BaseHTTPRequestHandler):
             PHONES.alive(sess)
 
         def frames():
-            last = None
+            last = {}                                       # 逐段的內容有了就送，最後補一格空的當結束
             try:
                 actor = remote.Actor(sys.modules[__name__], dev["user"], self.ip, "手機")
                 out = remote.handle(actor, msg, dev, alive)
-                for obj in [out] if isinstance(out, dict) else out:
-                    if last is not None:
+                if isinstance(out, dict):
+                    last = out
+                else:
+                    for obj in out:
                         alive()
-                        yield last, False
-                    last = obj
+                        yield obj, False
             except (remote.Bad, phone.Bad) as exc:
                 last = {"err": str(exc), "code": exc.code}
             except chats.Bad as exc:
@@ -8973,7 +8974,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001  # 已經開始回應，不能再改狀態碼；細節只留在記錄
                 print(f"手機要求{str(msg.get('op'))[:40]!r}失敗：{type(exc).__name__}", flush=True)
                 last = {"err": "主控台處理時出錯了，請再試一次", "code": 500}
-            yield last if last is not None else {}, True
+            yield last, True
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         self.send_header("Cache-Control", "no-store")

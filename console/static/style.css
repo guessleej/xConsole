@@ -1999,3 +1999,14 @@ button.cite:hover, button.cite:focus-visible { background: var(--step-2); }
 .eng-more { padding: 4px 0 0 28px; }
 .eng-more[hidden] { display: none; }
 @media (max-width: 860px) { .eng-more { padding-left: 0; } }
+
+/* ---------------------------------------------------------- 手機與Telegram */
+
+.away-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.banner.watch { background: #ffe9c7; color: #5a2c00; }
+:root[data-theme="dark"] .banner.watch { background: #4a3206; color: #ffe2b0; }
+.qr { display: block; width: min(260px, 100%); background: #fff; border-radius: 10px; }
+.qr path { fill: #000; }
+.pair .qr { margin: 0 auto; }
+.pair ul { margin: 6px 0 0; padding-left: 22px; }
+.pair-code { text-align: center; font-size: 44px; font-weight: 700; letter-spacing: .12em; margin: 8px 0; }
