@@ -58,7 +58,9 @@ if os.name != "nt":
     check("   擋下：系統資料夾", m.check("/etc/xconsole")[1])
 os.makedirs(os.path.join(DISK, "busy", "x"))
 check("   擋下：裡面已經有東西", "已經有東西" in (m.check(os.path.join(DISK, "busy"))[1] or ""))
+real_disks, D.disks = D.disks, lambda: []          # 跑測試的機器可能把暫存區放在外接磁碟上
 check("   擋下：不在接著的磁碟、也不在家目錄", "家目錄" in (m.check(TMP + "-other")[1] or "") and "家目錄" in (m.check(HOME + "-other")[1] or ""))
+D.disks = real_disks
 check("   沒有搬過時不能切換、不能刪舊的", m.act("switch")[0] == 409 and m.act("clean")[0] == 409)
 code, _ = m.start(to)
 m.thread.join(20)
