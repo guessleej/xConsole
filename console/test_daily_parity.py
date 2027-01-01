@@ -134,7 +134,7 @@ def main():
     check("  沒設＝auto", A.llama_config(cfgp)["thinking"] == "auto")
 
     # ---- 畫面守衛
-    app, pages, chat, html = src("app.js"), src("pages.js"), src("chat.js"), src("index.html")
+    app, pages, chat, shell = src("app.js"), src("pages.js"), src("chat.js"), src("shell.js")
     rec = app[app.index('const fit = el("div", "rec-fit")'):][:600]
     check("推薦列：速度小於 1 顯示「不到1 tok/s」，不會出現「約 0.0 tok/s」", 'p.tok_s < 1 ? "不到1 tok/s"' in rec, rec[:300])
     check("對話：有匯出 JSON（含收藏、分類、標籤、訊息）", "function exportChatJson" in chat and 'format: "xconsole-chat"' in chat
@@ -160,10 +160,9 @@ def main():
     check("執行頁：執行日誌只接新增的行（不在每次輪詢清空重畫）", "add.forEach((ln) => pre.appendChild(logLine(ln)))" in log and "d.open" in log
           and log.count('pre.textContent = ""') <= 1 and 'addEventListener("toggle"' in log)
     check("  載入中顯示 llama-server 最後一行記錄", "r.last_line" in pages and "load-last" in pages)
-    check("頂列有「更新到 vX」按鈕（預設藏起來，只有管理員會打開）", 'id="upd-top"' in html and re.search(r'id="upd-top"[^>]*hidden', html)
-          and "if (!isAdmin()) { b.hidden = true; return; }" in app)
+    check("有新版會列在通知裡，只有管理員看得到", "if (S.upd?.show && isAdmin()) out.push(" in fn_body(shell, "function notices("))
     st_ = fn_body(app, "async function start(")
-    check("  換帳號登入時先把更新按鈕藏起來（不留著上一位管理員的）", st_.index('$("#upd-top").hidden = true') < st_.index("api(\"/api/me\")"))
+    check("  換帳號登入時先清掉更新通知（不留著上一位管理員的）", st_.index("S.upd = S.tls = null") < st_.index("api(\"/api/me\")"))
     um = fn_body(app, "function updateNoticeModal(")
     check("  彈窗三個按鈕：跳過這個版本／稍後／立即更新", all(k in um for k in ('"跳過這個版本"', '"稍後"', '"立即更新"')))
     check("Agent 頁：任務可以刪除、計畫顯示 N/M、轉圈不重播（只改有變的那幾列）",

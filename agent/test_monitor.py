@@ -101,9 +101,10 @@ else:
 # ---- 畫面守衛
 JS = open(os.path.join(ROOT, "console", "static", "app.js"), encoding="utf-8").read()
 PG = open(os.path.join(ROOT, "console", "static", "pages.js"), encoding="utf-8").read()
-nav = re.search(r"function renderNav\(\) \{(.*?)\n\}", JS, re.S).group(1)
-case("導覽列「執行」旁有小圓點：有模型在跑就亮、載入中換忙碌樣式", 'key === "run" && dotCls' in nav and '"activating"' in nav and "run-dot busy" in nav)
-case("監測放在概覽的第二列（頂層維持八格）", 'subBtn("監測", "monitor"' in nav and re.search(r'v === "monitor"\) return "home"', PG))
+SH = open(os.path.join(ROOT, "console", "static", "shell.js"), encoding="utf-8").read()
+nav = re.search(r"function renderNav\(\) \{(.*?)\n\}", SH, re.S).group(1)
+case("頂列「模型」旁有小圓點：有模型在跑就亮、載入中換忙碌樣式", "dot.hidden = !slots.length" in nav and '"activating"' in nav and 'toggle("busy", busy)' in nav)
+case("監測放在工作台那一區", 'id: "desk", label: "工作台", items: [page("home")' in SH and 'page("monitor")] };' in SH)
 case("監測頁有自己的入口與局部更新，不被15秒的整頁重畫打斷",
      'else if (v === "monitor") viewMonitor();' in JS and re.search(r'\[[^\]]*"monitor"\]\.includes\(S\.view\)', JS))
 loop = re.search(r"function liveLoop\(.*?\n\}", JS, re.S).group(0)

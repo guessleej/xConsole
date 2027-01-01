@@ -1,5 +1,5 @@
 /* xConsole 主要頁面：概覽、執行、對話、Agent、畫圖、影片，以及設定裡的推理引擎與第三方 API。
-   動線照 docs/WORKFLOW.md：這台機器從零到能用是一條路（概覽 → 模型 → 執行 → 對話／Agent／畫圖／影片），
+   動線照 docs/WORKFLOW.md：這台機器從零到能用是一條路（裝引擎 → 下載模型 → 執行 → 對話／Agent／畫圖／影片），
    機群管理退到設定。全站共用「目前這台機器」（S.node），只有一台時不用選。
    共用的小工具（el、api、card、modal、imeGuard…）在 app.js。 */
 
@@ -17,11 +17,11 @@ function setNode(id) {
   try { localStorage.setItem("xconsole-node", id); } catch (_) { /* 無痕模式：只記在這個分頁 */ }
 }
 
-// 概覽標題旁直接改這台的顯示名稱（完整設定仍在「設定 › 機器 › 修改」）
+// 工作台標題旁直接改這台的顯示名稱（完整設定仍在「設定 › 機器 › 修改」）
 function renameMachine(n) {
   const body = el("div");
   const fName = textInput(n.name, "例：AI 研究中心主機");
-  body.appendChild(fieldBox("名稱", fName, "1～40 個字；概覽標題、機器清單與報表都用這個名稱"));
+  body.appendChild(fieldBox("名稱", fName, "1～40 個字；工作台標題、機器清單與報表都用這個名稱"));
   const ov = modal({ title: "改機器名稱", bodyNode: body, hasInput: true });
   const save = async () => {
     try {
@@ -64,28 +64,16 @@ function renderNodePick() {
   sel.value = n.id;
   sel.onchange = (e) => {
     setNode(e.target.value);
-    // 停在某台的子頁時，換機器就回到同一區的第一頁
-    const top = topOf(S.view);
-    go({ home: "home", models: "models", run: "run", chat: "chat", agent: "agent", image: "image", video: "video" }[top] || S.view);
+    // 從「全部機器」挑一台，就看那一台；停在某一格的子頁時回到那一頁的清單
+    const id = pageOf();
+    goPage(id === "home" ? "one" : id);
   };
   box.appendChild(sel);
 }
 
-// 某個內部頁屬於頂層哪一格
-function topOf(v) {
-  if (v === "home" || v === "overview" || v.startsWith("group:")) return "home";
-  if (v === "models" || v === "lib" || v.startsWith("lib:")) return "models";
-  if (v === "run" || v === "apis" || v.startsWith("api:") || v.startsWith("node:")) return "run";
-  if (v === "chat" || v === "assist") return "chat";
-  if (v === "schedule") return "agent";
-  if (v === "monitor") return "home";
-  if (v === "logs") return "settings";
-  return v;
-}
-
 /* ---------------------------------------------------------------- 共用：等級與三色分層條 */
 
-// 深色＝放顯示卡（最快）、淺色＝放系統記憶體、灰色＝放硬碟（最慢）
+// 藍色＝放顯示卡（最快）、綠色＝放系統記憶體、灰色＝放硬碟（最慢）
 function splitBar(split, opts = {}) {
   const box = el("div", "split" + (opts.big ? " big" : ""));
   const s = split || {};
@@ -98,7 +86,7 @@ function splitBar(split, opts = {}) {
     seg.title = `${label} ${fmt(s[k])} GiB`;
     box.appendChild(seg);
   });
-  box.title = "深色＝放顯示卡（最快）、淺色＝放系統記憶體、灰色＝放硬碟（最慢）";
+  box.title = "藍色＝放顯示卡（最快）、綠色＝放系統記憶體、灰色＝放硬碟（最慢）";
   return box;
 }
 
@@ -141,19 +129,15 @@ const tileOf = (k, v, s) => {
 const llmSlots = (n) => (n?.state?.slots || []).filter((s) => s.kind === "llama" || s.kind === "strata" || (!s.unit && !s.kind));
 const runningSlot = (n) => llmSlots(n).find((s) => s.busy && s.unit);
 
-/* ================================================================ 概覽
-   這台：三步設定順序 → 能跑多大 ＋ 硬體 → 為這台推薦；多台時第二列可切到「全部機器」（原本的機群總覽）。 */
+/* ================================================================ 工作台
+   由上到下：要人處理的事 → 還差哪幾步 → 現在在跑的模型 → 這台能跑多大。多台時先看全部機器，再切到單獨一台。 */
 
-// 多台時概覽預設是群組總覽（清單 #9）；只有一台時畫面完全不變
 const homeAll = () => S.homeAll ?? (S.fleet?.nodes || []).length > 1;
 
 function viewHome() {
   if (homeAll()) return viewOverview();
-  const main = $("#main");
-  const n = curNode();
+  const n = curNode(), wrap = el("div", "wrap");
   if (!n) {
-    main.textContent = "";
-    const wrap = el("div", "wrap");
     const c = isAdmin() ? card("還沒有機器", "先把一台機器加進來，主控台會讀出它的顯示卡、記憶體與磁碟，算出能跑多大的模型")
       : card("還沒有機器", "你負責的群組裡還沒有機器；要加機器或調整你負責的群組，請找管理員");
     if (isAdmin()) {
@@ -162,113 +146,32 @@ function viewHome() {
       c.appendChild(b);
     }
     wrap.appendChild(c);
-    main.appendChild(wrap);
+    paintMain(wrap);
     return;
   }
-  const st = n.state || {};
-  const rs = runningSlot(n);
-  const hero = el("section", "hero");
-  hero.appendChild(el("div", "hero-glow"));
-  const hw = el("div", "wrap");
-  const ht = el("div", "hero-title");
-  const rn = el("button", "hero-edit", "改名稱");
-  rn.onclick = () => renameMachine(n);
-  ht.append(el("h1", null, n.name), ...(isAdmin() ? [rn] : []));
-  hw.appendChild(ht);
-  hw.appendChild(el("p", null, n.online ? [st.chip?.gpu, st.chip?.cpu].filter(Boolean).join("・") || "已連線"
-    : isAdmin() ? "連不上這台的代理：確認機器有開、網路通，或到設定看這台的位址" : "連不上這台：請管理員確認機器有開、網路通"));
-  const tiles = el("div", "tiles");
-  const onCpu = cpuOnlyPools(st.pools);
-  const pool = onCpu ? st.pools.ram : st.pools?.unified || st.pools?.vram;
-  tiles.append(
-    tileOf("現在執行", rs ? (rs.model || rs.role) : "沒有", rs ? `${rs.role}・埠 ${rs.port || "—"}` : "到「執行」選一顆啟動"),
-    tileOf(st.pools?.memory_model === "discrete" && !onCpu ? "顯示記憶體可用" : "記憶體可用", pool ? `${fmt(pool.free_gib, 0)} GiB` : "—",
-      pool ? `共 ${fmt(pool.total_gib, 0)} GiB` : ""),
-    tileOf("推理引擎", st.engine?.llama_server ? "llama.cpp" : st.engine?.building ? "安裝中" : "還沒安裝",
-      st.engine?.llama_server ? "已安裝" : "第二步一鍵安裝"),
-    tileOf("更新於", new Date(S.fleet.ts * 1000).toLocaleTimeString(uiLocale()), "每 15 秒自動更新"));
-  hw.appendChild(tiles);
-  hero.appendChild(hw);
-
-  const wrap = el("div", "wrap");
+  if (isAdmin()) {
+    const rn = el("button", "btn sm", "改名稱");
+    rn.onclick = () => renameMachine(n);
+    headActs(rn);
+  }
+  notices().forEach((x) => wrap.appendChild(noticeBox(x)));
   if (n.managed) wrap.appendChild(el("p", "note", MANAGED_NOTE));
   const sig = signalsCard();
   if (sig) wrap.appendChild(sig);
   if (n.online) {
-    const steps = homeSteps(n);
-    const sc = el("section", "card rv");
-    sc.appendChild(renderSteps(steps));
-    if (steps.every((x) => x.done)) {
-      const g = sc.querySelector(".steps");
-      g.hidden = true;
-      const t = el("button", "linkbtn", "看步驟");
-      t.onclick = () => { g.hidden = !g.hidden; t.textContent = g.hidden ? "看步驟" : "收起步驟"; };
-      sc.querySelector(".steps-head").appendChild(t);
-    }
-    if (!n.managed) wrap.appendChild(sc);    // 受管的機器：設定步驟是管理者的事，這裡不列
-    if (st.engine?.building && !n.managed) watchBuild(sc, n);
-    const ew = n.managed ? null : engineWarnBox(n);
+    // 受管的機器：設定步驟是管理者的事，這裡不列
+    const launch = n.managed ? null : launchRow("model", "讓這台跑起來"), ew = n.managed ? null : engineWarnBox(n), rs = runningSlot(n);
+    if (launch) wrap.appendChild(launch);
     if (ew) wrap.appendChild(ew);
     if (rs) wrap.appendChild(statusBar(n, rs));
-    const cached = S.rec?.[n.id];
-    if (cached) {
-      wrap.appendChild(hwCard(n, cached.data));
-      wrap.appendChild(recTop(n, cached.data, cached.lib, { after: () => { S.libTab = "rec"; go("models"); } }));
-    } else {
-      const h = el("section", "card");
-      loading(h);
-      wrap.appendChild(h);
-    }
-    if (!cached || Date.now() - cached.at > 60000) {
-      Promise.all([getRec(n.id, true), api(`/api/node/${n.id}/library`).catch(() => null)])
-        .then(([, lib]) => { S.rec[n.id].lib = lib; if (S.view === "home") quietRender(); }).catch(() => {});
-    }
+    recInto(wrap, n, (c) => wrap.appendChild(hwCard(n, c.data)));
   }
-  const old = main.children;
-  if (S.quiet && old.length === 2 && old[0].matches("section.hero")) {
-    // 自動更新：主視覺區與下面的卡片只換有變的部分（每 15 秒整塊換新，光暈動畫會一直重來）
-    reveal(hero);
-    reveal(wrap);
-    // 第一次進場留下的 rv／in／d1～d4 拿掉，新畫的那份在安靜模式下本來就沒有：不然 class 不同，每張卡都被當成有變
-    [old[0], old[1]].forEach((r) => [r, ...r.querySelectorAll(".rv, .in")].forEach((x) => x.classList.remove("rv", "in", "d1", "d2", "d3", "d4")));
-    swapChanged(old[1], wrap);
-    swapChanged(old[0], hero);
-    return;
-  }
-  main.textContent = "";
-  main.append(hero, wrap);
-  reveal(main);
-}
-
-// 這台從零到能用的三步：狀態全由代理回報的真實資料算
-function homeSteps(n) {
-  const st = n.state;
-  const unsure = mmUnsure(n);
-  const building = st.engine?.building;
-  const noEng = st.engine && !st.engine.llama_server;
-  const running = !!runningSlot(n);
-  const steps = [
-    { t: "檢測硬體", done: !unsure,
-      why: unsure ? `偵測到 ${st.chip?.gpu || "這台的晶片"}，建議記憶體架構是「${MEM_LABEL[st.chip.suggest]}」；確認後推薦與試算才準`
-        : "顯示卡、記憶體、頻寬與存放區都讀到了",
-      go: unsure ? ["確認記憶體架構", () => openMachineSettings(n.id)] : null },
-    { t: "安裝推理引擎", done: !noEng && !building,
-      why: building ? "正在安裝 llama.cpp…" : noEng ? "依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）"
-        : "llama.cpp 已就緒",
-      go: building ? ["看進度", () => openEngineBuild(n.id)] : noEng ? ["一鍵安裝", () => openEngineBuild(n.id)] : null },
-    { t: "下載並啟動一個模型", done: running,
-      why: running ? "模型執行中，可以到「對話」直接用，或把 API 網址給 IDE" : "照這台的記憶體推薦、標好速度與放不放得下；下載完到「執行」按啟動",
-      go: running ? ["去對話", () => go("chat")] : ["看推薦", () => { S.libTab = "rec"; go("models"); }] },
-  ];
-  const first = steps.findIndex((x) => !x.done);
-  steps.forEach((x, i) => { x.state = x.done ? "done" : i === first ? "now" : "blocked"; });
-  if (steps[0].done) steps.forEach((x) => { if (x.state === "blocked") x.state = "now"; });
-  return steps;
+  paintMain(wrap);
 }
 
 // 執行中的狀態列：模型、生成速度、記憶體、API 網址（複製）、去對話、停止
 function statusBar(n, s) {
-  const bar = el("section", "card status-bar rv");
+  const bar = el("section", "card status-bar");
   const dot = el("span", "run-dot");
   const name = el("div", "sb-name");
   name.append(dot, el("b", null, s.model || s.role));
@@ -361,7 +264,7 @@ async function viewRun() {
   const rs = runningSlot(n);
 
   // ---- 上方：選模型
-  const top = el("section", "card run-top rv");
+  const top = el("section", "card run-top");
   const th = el("div", "run-top-row");
   th.appendChild(el("span", "small muted", rs ? "執行中" : "準備執行"));
   const sel = el("select", "run-model");
@@ -423,21 +326,18 @@ async function viewRun() {
 
   if (!models.length) {
     const e = el("div", "note");
-    e.appendChild(document.createTextNode("這台還沒有模型。先到「模型」挑一顆推薦的下載，或匯入你已經有的 GGUF。"));
+    e.appendChild(document.createTextNode("這台還沒有模型。先到「模型 › 推薦模型」挑一顆下載，或匯入你已經有的 GGUF。"));
     const b = el("button", "btn sm primary", "看推薦");
     b.onclick = () => { S.libTab = "rec"; go("models"); };
     e.appendChild(b);
     top.appendChild(e);
     if (rs) holder.appendChild(statusBar(n, rs));
-    reveal(holder);
     return;
   }
 
   const grid = el("div", "grid pair run-grid");
   const left = card("自動分層規劃", "模型先放進最快的那一層，放不下的依序往下放");
   const right = card("執行設定");
-  left.classList.add("rv");
-  right.classList.add("rv");
   grid.append(left, right);
   // 載入進度放在最上面：按下啟動後眼睛不用往下找
   const prog = el("div");
@@ -494,13 +394,11 @@ async function viewRun() {
     const rs2 = runningSlot(n2);
     if (!rs2) return;
     const b = statusBar(n2, rs2);
-    b.classList.remove("rv");
     statusHolder.replaceChildren(b);
   };
   sel.onchange = (_e) => { st.ctx = null; st.touched.ctx = false; st.disk = false; draw(); };
   if (slotSel) slotSel.onchange = (e) => { S.runSlot = e.target.value; st.base = null; st.touched = {}; st.thinking = S.appWindow ? "off" : "auto"; st.lan = !S.appWindow; draw(); };
   draw();
-  reveal(holder);
 }
 
 // 換上下文長度或KV精度：用模型頁一起算好的那一份（等級、分層、KV）；實測速度跟上下文長短關係不大，照舊用實測
@@ -922,7 +820,7 @@ async function startModel(n, m, slot, st, btn, err, prog, statusHolder, force = 
     if (v && !force) {
       const d = el("div");
       v.reasons.forEach((x) => d.appendChild(el("p", "note bad", x)));
-      d.appendChild(el("p", "small muted", "上下文已經自動縮到 8K 試過了。可以先關掉其他程式、換小一點的量化，或到「模型」挑小一點的模型。"));
+      d.appendChild(el("p", "small muted", "上下文已經自動縮到 8K 試過了。可以先關掉其他程式、換小一點的量化，或到「模型 › 推薦模型」挑小一點的。"));
       // 這裡不重畫頁面：使用者按「仍要啟動」時，進度卡要接在現在這一頁上（之前重畫後才確認，進度卡掛在舊頁面上看不到）
       S.busy.delete(key);
       btn.disabled = false;
@@ -946,7 +844,7 @@ function fixButtons(box, n, fix) {
   const row = el("div", "slot-actions");
   const after = async () => { await refresh(); if (S.view === "run") viewRun(); };
   if (!isAdmin()) {
-    box.appendChild(el("p", "small muted", fix.includes("update_engine") ? "需要更新推理引擎，請管理員到「設定 › 推理引擎」處理。" : "需要管理員重新安裝推理引擎。"));
+    box.appendChild(el("p", "small muted", fix.includes("update_engine") ? "需要更新推理引擎，請管理員到「模型 › 推理引擎」處理。" : "需要管理員重新安裝推理引擎。"));
     return;
   }
   if (fix.includes("update_engine")) {
@@ -1005,7 +903,7 @@ function engineWarnBox(n) {
     const b = el("button", "btn sm primary", ws.some((w) => w.code === "nvidia_vulkan") ? "換成CUDA版" : "重新安裝推理引擎");
     b.onclick = () => openEngineBuild(n.id, "llama", async () => { await refresh(); render(); });
     box.appendChild(b);
-  } else box.appendChild(el("p", "small muted", "請管理員到「設定 › 推理引擎」重新安裝。"));
+  } else box.appendChild(el("p", "small muted", "請管理員到「模型 › 推理引擎」重新安裝。"));
   return box;
 }
 
@@ -1590,7 +1488,7 @@ async function viewAgent() {
   bar.append(mSel, fSel, newF, ...(isAdmin() ? [linkF] : []), el("span", "spacer"), taskSel, delT);
   mainC.appendChild(bar);
   const noModel = el("div", "note warn agent-nomodel");
-  noModel.appendChild(el("span", null, "還沒有模型可以用：到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。模型啟動好之後這裡會自動出現。"));
+  noModel.appendChild(el("span", null, "還沒有模型可以用：到「模型 › 執行模型」啟動一顆，或請管理者在「設定 › 第三方 API」加一個服務。模型啟動好之後這裡會自動出現。"));
   const goRun = el("button", "btn sm primary", "去執行");
   goRun.onclick = () => go("run");
   noModel.appendChild(goRun);
@@ -2117,7 +2015,7 @@ async function viewAgent() {
     if (!text && !att.length) return;
     const sl = text ? kit.slash(text) : null;
     if (sl === "handled") { ta.value = ""; kit.hideSlash(); return; }
-    if (!mSel.value) { toast("先到「執行」啟動一顆模型，或在設定加第三方 API", "bad"); return; }
+    if (!mSel.value) { toast("先到「模型 › 執行模型」啟動一顆，或在設定加第三方 API", "bad"); return; }
     if (!fSel.value) { toast("先選一個工作資料夾（沒有就按「新增資料夾」）", "bad"); return; }
     const [kind, a, b] = mSel.value.split(":");
     const model = kind === "slot" ? { kind: "local", node: a, slot: b } : { kind: "provider", id: a };
@@ -2311,62 +2209,32 @@ async function viewCreate(kind) {
   main.textContent = "";
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
-  const head = el("div", "page-head");
-  head.appendChild(el("h1", null, kind === "image" ? "畫圖" : "影片"));
-  // 影片頁兩種：照提示詞生成影片、讓照片裡的人跟著聲音對嘴；記住上次用哪一種
-  const lip = kind === "video" && (S.vidTab = S.vidTab || lsGet("xc.vidTab") || "gen") === "lipsync";
-  if (kind === "video") {
-    const vt = el("div", "tabbar src-switch");
-    [["gen", "生成影片"], ["lipsync", "對口型影片"]].forEach(([k, label]) => {
-      const b = el("button", null, label);
-      if (k === S.vidTab) b.setAttribute("aria-current", "true");
-      b.onclick = () => { S.vidTab = k; lsSet("xc.vidTab", k); viewCreate(kind); };
-      vt.appendChild(b);
-    });
-    head.appendChild(vt);
-  }
-  head.appendChild(el("span", "spacer"));
-  if (lip) {
-    wrap.appendChild(head);
+  if (kind === "video" && pageOf() === "lipsync") {
+    headActs();
     const holder = el("div");
     wrap.appendChild(holder);
     if (!n || !n.online) { holder.appendChild(el("p", "note warn", n ? `${n.name} 連不上。` : "還沒有機器。")); return; }
+    holder.className = "stack";
     lipsyncPane(holder, n);
     return;
   }
   // 兩種跑法：這台內建的引擎（stable-diffusion.cpp），或串接ComfyUI跑匯入的工作流
   S.createSrc = S.createSrc || lsGet("xc.createSrc") || "engine";
+  const mode = kind === "image" ? pageOf() : "form", own = S.createSrc === "engine";
   const src = el("div", "tabbar src-switch");
   [["engine", "內建引擎"], ["comfy", "ComfyUI"]].forEach(([k, label]) => {
     const b = el("button", null, label);
     if (k === S.createSrc) b.setAttribute("aria-current", "true");
-    b.onclick = () => { S.createSrc = k; lsSet("xc.createSrc", k); viewCreate(kind); };
+    b.onclick = () => { S.createSrc = k; lsSet("xc.createSrc", k); render(); };
     src.appendChild(b);
   });
-  head.appendChild(src);
-  // 畫圖有兩種畫面：表單（一次一張填好送出）、畫布（把圖擺在一起、選幾張當參考接著改）；記住上次用哪一種
-  const mode = kind === "image" && S.createSrc === "engine" ? lsGet("xc.sdMode") || "form" : "form";
-  if (kind === "image" && S.createSrc === "engine") {
-    const mt = el("div", "tabbar src-switch");
-    [["form", "表單"], ["canvas", "畫布"]].forEach(([k, label]) => {
-      const b = el("button", null, label);
-      if (k === mode) b.setAttribute("aria-current", "true");
-      b.onclick = () => { lsSet("xc.sdMode", k); viewCreate(kind); };
-      mt.appendChild(b);
-    });
-    head.appendChild(mt);
-  }
-  const dl = el("button", "btn sm", kind === "image" ? "下載畫圖模型" : "下載影片模型");
-  dl.onclick = () => { S.libTab = "sd"; S.sdSub = "rec"; go("models"); };
-  if (S.createSrc === "engine") head.appendChild(sdFolderButton(n.id));
-  if (isAdmin() && S.createSrc === "engine" && kind === "image") {
-    const rm = el("button", "btn sm", "遠端畫圖服務");
+  let rm = null;
+  if (isAdmin() && own && kind === "image") {
+    rm = el("button", "btn sm", "遠端畫圖服務");
     rm.title = "接別台的 A1111、Forge、sd-server，或 OpenAI 相容的畫圖 API";
     rm.onclick = () => openSdRemote(() => { if (S.view === v) viewCreate(kind); });
-    head.appendChild(rm);
   }
-  if (isAdmin() && S.createSrc === "engine") head.appendChild(dl);
-  wrap.appendChild(head);
+  headActs(own && n ? sdFolderButton(n.id) : null, rm, mode === "canvas" ? null : src);
   const holder = el("div");
   wrap.appendChild(holder);
   if (S.createSrc === "comfy") { comfyPane(holder, kind); return; }
@@ -2380,9 +2248,8 @@ async function viewCreate(kind) {
   if (S.view !== v || !holder.isConnected) return;
   holder.textContent = "";
   const redraw = () => { delete S.sdRec[n.id]; viewCreate(kind); };
-  const toRec = () => { S.libTab = "sd"; S.sdSub = "rec"; go("models"); };
+  const toRec = () => { S.libTab = "sd"; S.sdKind = kind; go("models"); };
   holder.appendChild(mode === "canvas" ? sdCanvas(n, rec, redraw, toRec) : sdGen(n, rec, redraw, toRec, kind));
-  reveal(holder);
 }
 
 /* ================================================================ 設定：推理引擎、第三方 API */
@@ -2417,7 +2284,7 @@ function settingsEngine(wrap) {
 
 async function settingsProviders(wrap) {
   settingsSearch(wrap);
-  const c = card("第三方 API", "本機模型放不下、或要用更強的模型時，接 OpenAI 相容的雲端服務；對話與 Agent 可以在頂部切換本機或這些服務");
+  const c = card("第三方 API", "本機模型放不下、或要用更強的模型時，接 OpenAI 相容的雲端服務；對話與 Agent 裡可以切換本機或這些服務");
   wrap.appendChild(c);
   const head = c.querySelector(".card-head");
   head.appendChild(el("span", "spacer"));
@@ -2560,11 +2427,6 @@ function openProvider(presets, p) {
   });
 }
 
-/* ---------------------------------------------------------------- 手機版漢堡選單 */
-$("#menubtn")?.addEventListener("click", () => { $("#mnav").hidden = false; });
-$("#mnav-close")?.addEventListener("click", closeMobileNav);
-$("#mnav")?.addEventListener("click", (e) => { if (e.target.id === "mnav") closeMobileNav(); });
-
 /* ================================================================ 監測
    這台的CPU、記憶體、每張顯示卡、模型行程，每2秒更新；只讀系統資訊，不改任何設定。
    多台時下面列其他機器的摘要（跟全站一樣15秒更新），點一下切過去看。 */
@@ -2631,7 +2493,7 @@ function monTips(lv) {
   const hot = gs.filter((g) => g.temp != null && g.temp >= 85);
   if (hot.length) out.push(`顯示卡${hot.map((g) => g.id).join("、")}超過85°C：注意散熱，太熱會自動降頻變慢。`);
   if (running && gs.length && gs.every((g) => g.use != null && g.use < 5) && (lv.slots || []).some((s) => s.busy && (s.cpu_pct || 0) > 50)) {
-    out.push("模型在跑，但顯示卡使用率不到5%、CPU很忙：模型大多在系統記憶體裡算，所以比較慢。到「執行」看實際放進顯示卡幾層。");
+    out.push("模型在跑，但顯示卡使用率不到5%、CPU很忙：模型大多在系統記憶體裡算，所以比較慢。到「模型 › 執行模型」看實際放進顯示卡幾層。");
   }
   return out;
 }
@@ -2647,9 +2509,6 @@ function viewMonitor() {
     wrap.appendChild(el("p", "note warn", !n ? "還沒有機器。" : `${n.name} 連不上，換一台看。`));
     return;
   }
-  const head = el("div", "page-head");
-  head.append(el("h1", null, `監測・${n.name}`), el("p", "small muted", "每2秒更新一次，只讀系統資訊，不會改這台的任何設定。"));
-  wrap.appendChild(head);
   const grid = el("div", "grid mon-grid");
   const cpu = monCard("CPU");
   const ram = monCard("記憶體");
@@ -2776,5 +2635,4 @@ function viewMonitor() {
     });
   };
   liveLoop(n.id, grid, onLive);
-  if (S.view === v) reveal(wrap);
 }

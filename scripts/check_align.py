@@ -23,7 +23,7 @@ JS = """() => {
     out.push(`表格#${i}　表格寬 ${Math.round(r(t).width)}　捲動框內寬 ${s.clientWidth}　${ok ? '對齊' : '沒對齊'}`);
   });
   // 3. 整頁的卡片：左右緣要一致（並排的那一列看整列外框）
-  const rows = [...document.querySelectorAll('main > .wrap > *')].map(r);
+  const rows = [...document.querySelectorAll('main > .wrap > *')].map(r).filter(x => x.width && x.height);
   const L = rows.map(x => Math.round(x.left)), R = rows.map(x => Math.round(x.right));
   out.push(`整頁區塊左緣 ${[...new Set(L)].join('/')}　右緣 ${[...new Set(R)].join('/')}　${L.every(v => near(v, L[0])) && R.every(v => near(v, R[0])) ? '對齊' : '沒對齊'}`);
   // 5. 卡片內容要貼齊卡片內緣：每張卡最右邊的數值右緣 = 卡片右緣 - 內距
@@ -39,18 +39,19 @@ JS = """() => {
   return out.join('\\n');
 }"""
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path="/home/xcloud/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome", args=["--no-sandbox"])
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--no-sandbox"])
     for w, h in ((1280, 800), (1440, 900)):
-        pg = b.new_context(viewport={"width": w, "height": h}, ignore_https_errors=True, reduced_motion="reduce").new_page()
-        pg.goto(BASE + "/", wait_until="networkidle")
-        pg.fill("#un", USER); pg.fill("#pw", PASS); pg.click("button[type=submit]")
-        pg.wait_for_selector("#app:not([hidden])"); pg.wait_for_timeout(3500)
-        # 頂層第 2 格是「機器」（只有一個群組時顯示群組名），第 3 格是「模型庫」；第二列逐台點過去
-        for top, name in ((1, "機器"), (2, "模型庫")):
-            pg.locator("#nav button").nth(top).click(); pg.wait_for_timeout(1500)
-            subs = [t for t in pg.locator("#subnav button").all_inner_texts()]
-            for t in subs:
-                pg.locator("#subnav button", has_text=t).first.click(); pg.wait_for_timeout(3500)
-                print(f"===== {w} 寬　{name}　{t} =====")
-                print(pg.evaluate(JS))
+        pg = b.new_context(viewport={"width": w, "height": h}, ignore_https_errors=True, reduced_motion="reduce",
+                           locale=os.environ.get("XC_LANG", "zh-TW")).new_page()
+        pg.goto(BASE + "/", wait_until="load")
+        pg.fill("#un", USER)
+        pg.fill("#pw", PASS)
+        pg.click("button[type=submit]")
+        pg.wait_for_selector("#nav button")
+        for v in pg.evaluate("uiAreas().flatMap((a) => a.items.map((p) => p.id))"):
+            pg.evaluate("(v) => goPage(v)", v)
+            pg.wait_for_timeout(1200)
+            pg.wait_for_function("!document.querySelector('#main').innerText.includes('讀取中')", timeout=20000)
+            print(f"===== {w} 寬　{v} =====")
+            print(pg.evaluate(JS))
     b.close()

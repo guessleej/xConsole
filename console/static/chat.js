@@ -614,7 +614,7 @@ async function viewChat() {
   if (!targets.length && !CHAT2.list.length && !curNode()?.online) {
     shell.classList.add("chat-none");
     shell.appendChild(el("h2", null, "還沒有可以對話的模型"));
-    shell.appendChild(el("p", "small muted", "到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。"));
+    shell.appendChild(el("p", "small muted", "到「模型 › 執行模型」啟動一顆，或請管理者在「設定 › 第三方 API」加一個服務。"));
     if (CHAT2.cleared) shell.appendChild(clearedNote());
     const b = el("button", "btn primary", "去執行");
     b.onclick = () => go("run");
@@ -1077,7 +1077,7 @@ async function viewChat() {
     d.appendChild(el("p", null, slot?.busy ? `會換掉${n.name}現在在跑的「${slot.model}」，載入期間對話與API都暫停。`
       : `在${n.name}載入「${m.name}」。`));
     if (m.plan?.level === "disk") d.appendChild(el("p", "note warn", "這顆要用到硬碟才放得下，能跑但很慢。"));
-    d.appendChild(el("p", "small muted", "要調上下文長度、思考、區網存取，到「執行」頁載入。"));
+    d.appendChild(el("p", "small muted", "要調上下文長度、思考、區網存取，到「模型 › 執行模型」載入。"));
     modal({ title: `載入${m.name}？`, bodyNode: d, confirmText: "載入", onConfirm: async () => {
       status.textContent = `正在載入${m.name}…（大模型要一兩分鐘）`;
       sel.disabled = true;
@@ -1289,7 +1289,7 @@ async function viewChat() {
       let lib;
       try { lib = await api(`/api/node/${n.id}/library`); } catch (_) { continue; }
       const j = (lib.downloads || []).find((x) => x.id === r.id);
-      if (!j) { toast("看不到這個下載了，請到「模型」頁確認", "bad"); return; }
+      if (!j) { toast("看不到這個下載了，請到「模型 › 已安裝的模型」確認", "bad"); return; }
       if (S.view === v) status.textContent = `下載看圖組件中…${j.total ? Math.floor((j.done / j.total) * 100) : 0}%`;
       if (j.state === "done") break;
       if (j.state !== "running" && j.state !== "queued") { toast(`看圖組件沒有下載成功：${j.error || j.state}`, "bad"); syncStatus(); return; }
@@ -1803,7 +1803,7 @@ function paintGen(m, b, acts) {
     const p = el("p", "note " + (["need_engine", "need_model"].includes(g.state) ? "warn" : "bad"), msg);
     if (g.state === "need_engine" || g.state === "need_model") {
       const go2 = el("button", "btn sm primary", g.state === "need_engine" ? "去安裝畫圖引擎" : `去下載${g.kind === "video" ? "影片" : "畫圖"}模型`);
-      go2.onclick = () => { S.libTab = "sd"; S.sdSub = "rec"; go("models"); };
+      go2.onclick = () => { S.libTab = "sd"; go("models"); };
       p.appendChild(go2);
     }
     b.appendChild(p);

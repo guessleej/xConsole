@@ -4,8 +4,8 @@
 1. 含輸入欄位的彈窗不准點背景關閉（欄位內拖曳選字、滑鼠在窗外放開，整張表單就蒸發）。
 2. Enter 送出要擋中文輸入法組字（注音選字的 Enter 不能被當成送出）。
 3. 自動更新不准讓畫面抖：定時重畫不播進場動畫、不整頁清空重建（2026-10-22 模型庫每 3 秒、總覽每 15 秒閃一次）。
-4. 頂層導覽照使用者動線排（docs/WORKFLOW.md）：概覽 → 模型 → 執行 → 對話…，設定最後，
-   最多八格；模型是頂層的一區，不准再藏到某台機器的第二列（2026-10-25 踩過）。
+4. 導覽照使用者動線排（docs/WORKFLOW.md）：頂列最多六個大區，左側把這一區的頁分成編號步驟；
+   模型是頂層的一區，不准再藏到某台機器底下（2026-10-25 踩過）。
 5. 公開儲存庫不提別家產品的名稱。
 跑法：python3 test_ui_guard.py（不需要任何套件）
 """
@@ -68,8 +68,9 @@ check("沒有繞過 imeGuard 自己判斷 Enter 的地方", not raw, f"第 {raw}
 rf = re.search(r"async function refresh\(\)\s*\{(.*?)\n\}", JS, re.S)
 check("自動更新走 quietRender()，不直接整頁 render()", rf is not None and "quietRender()" in rf.group(1)
       and not re.search(r"\belse render\(\)", rf.group(1)))
-rv = re.search(r"function reveal\(root\)\s*\{(.*?)\n\}", JS, re.S)
-check("reveal() 在自動更新時不播進場動畫", rv is not None and "S.quiet" in rv.group(1))
+check("進場動畫只在使用者切頁時播：ui-enter 只由 go() 加上，沒有捲動漸入", JS.count('classList.add("ui-enter")') == 1
+      and 'classList.add("ui-enter")' in re.search(r"\nfunction go\(.*?\n\}", JS, re.S).group(0)
+      and not re.search(r'"rv[ "]| rv[ "]|IntersectionObserver\(.*reveal', JS))
 timers = []
 for mm in re.finditer(r"set(?:Timeout|Interval)\(", JS):
     seg = JS[mm.end():mm.end() + 200].split("\n")[0]       # 單行計時器：直接在回呼裡整頁重畫就是當初的寫法
@@ -78,25 +79,23 @@ for mm in re.finditer(r"set(?:Timeout|Interval)\(", JS):
 check("計時器回呼裡沒有直接整頁重畫（只更新有變的那一塊）", not timers, f"第 {timers} 行")
 
 # ---- 4. 資訊架構
-nv = re.search(r"const NAV = \[(.*?)\];", JS, re.S)
-keys = re.findall(r'\["(\w+)",', nv.group(1)) if nv else []
-check("頂層導覽最多八格", 0 < len(keys) <= 8, f"現在 {len(keys)} 格：{keys}")
-check("照動線排：概覽第一，模型在執行前面，執行在對話前面",
-      keys[:1] == ["home"] and all(k in keys for k in ("models", "run", "chat"))
-      and keys.index("models") < keys.index("run") < keys.index("chat"), str(keys))
-check("設定排在最後", keys[-1:] == ["settings"], str(keys))
-check("頂層不再逐一列出群組（群組一多就塞爆頂列）", "group:" not in (nv.group(1) if nv else ""))
-check("renderNav() 依角色挑導覽：管理員 NAV、使用者 USER_NAV、維運與檢視 OPS_NAV",
-      bool(re.search(r"function renderNav\(\)\s*\{.*?const items = navItems\(\);", JS, re.S))
-      and "const navItems = () => (isAdmin() ? NAV : myRole() === \"user\" ? USER_NAV : OPS_NAV);" in JS)
-on = re.search(r"const OPS_NAV = \[(.*?)\];", JS, re.S)
-okeys = re.findall(r'\["(\w+)",', on.group(1)) if on else []
-check("維運與檢視的導覽最多八格、概覽第一、設定最後、沒有模型與機器管理",
-      0 < len(okeys) <= 8 and okeys[:1] == ["home"] and okeys[-1:] == ["settings"] and "models" not in okeys, str(okeys))
-un = re.search(r"const USER_NAV = \[(.*?)\];", JS, re.S)
-ukeys = re.findall(r'\["(\w+)",', un.group(1)) if un else []
-check("使用者的導覽最多八格、從對話開始", 0 < len(ukeys) <= 8 and ukeys[:1] == ["chat"], str(ukeys))
-check("使用者的導覽沒有管理員的頁（模型、執行、設定、概覽）", not set(ukeys) & {"models", "run", "settings", "home"}, str(ukeys))
+sh = open(os.path.join(_ST, "shell.js"), encoding="utf-8").read()
+ua = re.search(r"function uiAreas\(\) \{.*?\n\}", sh, re.S).group(0)
+roles = {r: re.search(pat, ua, re.S).group(1) for r, pat in
+         (("使用者", r'role === "user"\) return \[(.*?)\];'), ("維運與檢視", r"if \(!admin\) \{\s*return \[(.*?)\];\n"), ("管理員", r"\n  return \[(.*?)\];"))}
+areas = {r: re.findall(r'id: "(\w+)"|(?:^|[\s,])(desk|model|chat|agent|create|set|me)(?=,|$)', re.sub(r"items: \[.*?\]", "", s)) for r, s in roles.items()}
+areas = {r: [a or b for a, b in v] for r, v in areas.items()}
+check("頂列大區最多六個，個人頁收在頭像選單", all(0 < len([a for a in v if a != "me"]) <= 6 for v in areas.values()), str(areas))
+check("管理員照動線排：工作台 → 模型 → 對話 → Agent → 創作 → 設定", areas["管理員"] == ["desk", "model", "chat", "agent", "create", "set"], str(areas["管理員"]))
+check("使用者從對話開始，看不到工作台、模型與設定", areas["使用者"] == ["chat", "agent", "create", "me"], str(areas["使用者"]))
+check("維運與檢視看不到下載、引擎與系統設定", areas["維運與檢視"][:2] == ["desk", "model"] and not re.search(r'page\("(?:engine|rec|hf|installed|set:(?!groups))', roles["維運與檢視"]), roles["維運與檢視"])
+pages_ = set(re.findall(r'^  "?([\w:]+)"?: \{ t: "', sh[sh.index("const PAGES"):sh.index("const page =")], re.M))
+placed = set(re.findall(r'page\("([\w:]+)"', sh))
+check("每一頁都放進某一區，放進去的都有名稱與說明", pages_ == placed, str(pages_ ^ placed))
+check("設定類的區分成步驟、平常用不到的收進進階", all(s in ua for s in ("裝推理引擎", "下載模型", "啟動模型", "加入機器", "設好安全", "ADVANCED")) and ua.count("setup: true") == 2)
+facts = re.search(r"function pageFact\(.*?\n\}", sh, re.S).group(0)
+check("步驟的完成與否由真實資料算，還沒讀到不當成沒做", "S.fleet" in facts + sh and "S.libCount" in sh and "讀取中" in sh)
+check("左側標題點得動：標題是按鈕", sh.count('el("button", "ui-gh")') == 2 and "goPage(uiSteps(" in sh)
 
 # ---- 4b. 登入失敗要看得出來（2026-11-12 使用者密碼打錯，畫面只有灰色小字「請先登入」，以為沒反應）
 lf = re.search(r'\$\("#login-form"\)\.addEventListener\("submit".*?\n\}\);', JS, re.S)
@@ -119,7 +118,7 @@ check("登入錯誤是紅底整塊，壓過 .login-card p 的灰色小字", bool
 
 # ---- 6. 大小一律 GiB：程式算的是 GiB，畫面寫成 GB 會讓同一顆模型在兩頁看起來不一樣大（2026-11-13 現場回報）
 JS = "".join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", f), encoding="utf-8").read()
-             for f in ("app.js", "pages.js", "chat.js", "comfy.js", "canvas.js", "lipsync.js"))
+             for f in ("app.js", "pages.js", "chat.js", "comfy.js", "canvas.js", "lipsync.js", "shell.js"))
 gb = re.findall(r"\$\{[^}]*\}\)?\s*GB(?!/s)", JS)
 check("畫面上的大小單位一律 GiB（沒有「${…} GB」）", not gb, gb[:5])
 
@@ -137,8 +136,6 @@ lc = re.search(r"function groupLayoutCard\(g, members\) \{.*?\n\}", JS, re.S)
 check("群組排列方式：模組的render包在try裡、出錯顯示原因並可切回清單",
       lc is not None and "try {\n    pick.render(box, ctx)" in lc.group(0) and "先改用「清單」" in lc.group(0))
 check("  key照模組頁同一條規則驗、同名只收一次", "registerLayout(l) {" in JS and "ENT_LAYOUTS.some((x) => x.key === l.key)" in JS)
-check("  自動更新換畫面前新舊兩邊都拿掉進場動畫（被整塊換上的卡片不重新淡入）",
-      "noMotion(old[0], wrap);" in JS and "noMotion(old[0], old[1], hero, wrap);" in JS)
 sw = re.search(r"const SWAP_HANDLERS = \[(.*?)\];", JS)
 check("  自動更新時連拖放的處理函式一起換新", sw is not None and all(f'"{h}"' in sw.group(1) for h in ("ondragstart", "ondragover", "ondrop")))
 # swapChanged 留下畫面上的舊元素、只換上新的處理函式：閉包裡抓的是沒掛上畫面的新元素，讀到的永遠是初始值。
@@ -151,8 +148,8 @@ for f in sorted(os.listdir(_ST)):
 check("oninput／onchange 從事件拿值，不讀閉包裡的元素", not closure, f"{len(closure)} 處：{closure[:10]}")
 
 _PG = open(os.path.join(_ST, "pages.js"), encoding="utf-8").read()
-check("模型用CPU跑的機器：概覽、執行狀態與分層規劃都不列「0 GiB的顯示卡」", _PG.count("cpuOnlyPools(") == 3 and JS.count("!cpuOnlyPools(st.pools)") == 1,
-      (_PG.count("cpuOnlyPools("), JS.count("cpuOnlyPools(")))
+check("模型用CPU跑的機器：概覽、執行狀態與分層規劃都不列「0 GiB的顯示卡」", _PG.count("cpuOnlyPools(") == 2 and sh.count("cpuOnlyPools(") == 1,
+      (_PG.count("cpuOnlyPools("), sh.count("cpuOnlyPools(")))
 
 _UPD = re.search(r"async function settingsUpdate\(.*?\n\}\n", JS, re.S).group(0) + re.search(r"function updateNoticeModal\(.*?\n\}\n", JS, re.S).group(0)
 check("桌面版更新會結束xConsole、停掉模型：「正在跑的模型不受影響」只給伺服器版看",

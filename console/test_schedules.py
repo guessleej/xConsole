@@ -302,7 +302,7 @@ tpl = js[js.index("const SCHED_TEMPLATES"):js.index("const WEEK")]
 check("範本用台灣在地（台北、新台幣），不用中國城市與人民幣", "台北" in tpl and "新台幣" in tpl and not re.search(r"北京|上海|人民幣|微信|釘釘|飛書", tpl))
 check("自動更新只在有任務在跑時輪詢，內容沒變不重畫", "s2 === sig" in js and "t.running || t.queued" in js)
 app = read_text(os.path.join(ST, "app.js"))
-check("定時任務在Agent的第二列（頂層維持八格）", 'subBtn("定時任務", "schedule"' in app and 'else if (v === "schedule") viewSchedule();' in app)
+check("定時任務在Agent那一區", 'items: [page("agent"), page("schedule")]' in read_text(os.path.join(ST, "shell.js")) and 'else if (v === "schedule") viewSchedule();' in app)
 check("對話工具也有查時間與計算機", "current_time" in read_text(os.path.join(ST, "chat.js"))
       and {"current_time", "calculator"} <= {t["function"]["name"] for t in x.assist_toolset("u", False, "n1")[0]})
 idx = read_text(os.path.join(ST, "index.html"))

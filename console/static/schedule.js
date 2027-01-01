@@ -1,6 +1,6 @@
 /* ================================================================ 定時任務
    到時間叫模型做一件事（查新聞、彙整、提醒），結果存成對話（「定時任務」分類），也可以推送到手機或自家系統。
-   排程在主控台跑，這一頁只是管理；不必開著網頁。放在 Agent 的第二列（頂層維持八格）。 */
+   排程在主控台跑，這一頁只是管理；不必開著網頁。放在 Agent 區，跟「Agent任務」切換。 */
 
 const SCHED_TEMPLATES = [
   { name: "每日AI新聞", rule: { kind: "daily", time: "08:30" }, web: true,
@@ -64,18 +64,11 @@ async function viewSchedule() {
   main.textContent = "";
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
-  const head = el("div", "page-head");
-  const h = el("div");
-  h.append(el("h1", null, "定時任務"),
-    el("p", "small muted", "到時間叫模型做一件事，結果存成對話（放在「定時任務」分類，可以接著問），也可以推送到手機。主控台開著就會跑，不必開著這個網頁。"));
-  const acts = el("div", "slot-actions");
-  const chanB = el("button", "btn", "推送管道");
-  const addB = el("button", "btn primary", "新增任務");
-  acts.append(chanB, addB);
-  head.append(h, acts);
-  wrap.appendChild(head);
+  const chanB = el("button", "btn sm", "推送管道");
+  const addB = el("button", "btn sm primary", "新增任務");
+  headActs(chanB, addB);
   const listBox = el("div", "stack");
-  wrap.appendChild(listBox);
+  wrap.append(el("p", "small muted", "主控台開著就會照時間跑，不必開著這個網頁。結果放在對話的「定時任務」分類，可以接著問。"), listBox);
   loading(listBox);
   if (!S.providers && isAdmin()) {
     try { S.providers = usableProviders(await api("/api/providers")); } catch (_) { S.providers = []; }
@@ -108,7 +101,6 @@ async function viewSchedule() {
   };
   setTimeout(poll, 3000);
   S.live = () => { if (!S.sched.tasks.some((t) => t.running || t.queued)) reload(); };
-  reveal(wrap);
 }
 
 function schedEmpty(reload) {

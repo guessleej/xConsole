@@ -223,7 +223,7 @@ check("  選了圖、拿掉圖都會重新判斷", "syncGo();" in gen_fn and "sd
 check("表單：輸入就記、進頁面還原記住的值，只調整模型能力相關的欄位，步數與引導強度不被蓋回預設", 'left.addEventListener("input", remember)' in gen_fn
       and gen_fn.index("if (saved) { restoreSaved(saved); applyDefaults(model(), true); }") > 0)
 check("  參考圖不進localStorage", "init" not in APP[APP.index("const SD_FORM_FIELDS"):APP.index("const sdFormKey")])
-check("作品資料夾按鈕：畫圖、影片頁首與對話作品都有", "head.appendChild(sdFolderButton(n.id))" in PAGES and "sdFolderButton(g.node" in CHAT)
+check("作品資料夾按鈕：畫圖、影片頁首與對話作品都有", "headActs(own && n ? sdFolderButton(n.id) : null" in PAGES and "sdFolderButton(g.node" in CHAT)
 wall_fn = APP[APP.index("function sdWall("):APP.index("function sdViewer(")]
 check("作品牆換批整批取代：只用replaceChildren，沒有把格子接在後面", "grid.replaceChildren(" in wall_fn
       and "grid.appendChild(tile" not in wall_fn and "載入更多" not in APP)
