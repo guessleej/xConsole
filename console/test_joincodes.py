@@ -128,6 +128,7 @@ def probe():
             self.wfile.write(b"{}")
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Agent)
     sctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    sctx.minimum_version = ssl.TLSVersion.TLSv1_2
     sctx.load_cert_chain(pair)
     srv.socket = sctx.wrap_socket(srv.socket, server_side=True)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
