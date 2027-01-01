@@ -3827,7 +3827,7 @@ def provider_json(prov, method, path, body=None, timeout=120):
         conn.close()
 
 
-HF_TOKEN_PATHS = re.compile(r"/api/node/[\w.-]+/(?:library/(?:hf|hf/tree|hf/search|download|mmproj)|sd/download)")
+HF_TOKEN_PATHS = re.compile(r"/api/node/[\w.-]+/(?:library/(?:hf|hf/tree|hf/search|download|download/[0-9a-f]{8}/retry|mmproj)|sd/download)")
 
 
 def mirror_urls():
@@ -9245,6 +9245,9 @@ class Handler(BaseHTTPRequestHandler):
                                                       run.get("speed_fit"), run.get("speed_factor"))
                 run["load_est_sec"] = recommend.load_seconds(run.get("size_gib"), run.get("hdd"))
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/trash", path)
+        if m:
+            return self._json(*call_node(m.group(1), "/library/trash", timeout=30))
         m = re.fullmatch(r"/api/node/([\w.-]+)/library", path)
         if m:
             code, lib = call_node(m.group(1), "/library", timeout=90)
@@ -10792,6 +10795,19 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             code, out = call_node(m.group(1), f"/library/download/{m.group(2)}/remove", "POST", {})
             self._audit("library.download_remove", f"{m.group(1)}/{m.group(2)}", code == 200)
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/download/([0-9a-f]{8})/retry", path)
+        if m:
+            code, out = call_node(m.group(1), f"/library/download/{m.group(2)}/retry", "POST", {"token": body.get("token")}, timeout=60)
+            self._audit("library.download_retry", f"{m.group(1)}/{m.group(2)}", code == 200, {"message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/trash/(restore|purge|days)", path)
+        if m:
+            nid, act = m.groups()
+            want = {k: body[k] for k in ("id", "all", "days") if k in body}
+            code, out = call_node(nid, f"/library/trash/{act}", "POST", want, timeout=300)
+            self._audit("library.trash_" + act, f"{nid}/{'全部' if want.get('all') else str(want.get('id') or '')[:12]}", code == 200,
+                        {"name": out.get("name"), "freed_gib": out.get("freed_gib"), "days": out.get("days"), "message": out.get("error")})
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/admit/([\w.-]+)", path)
         if m:

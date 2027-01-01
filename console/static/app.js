@@ -870,6 +870,7 @@ async function viewLibPage() {
     wrap.appendChild(jc);
     watchLibJobs(v, jc, jobs);
   }
+  ok.forEach((x) => { if (x.lib.store?.offline) wrap.appendChild(storeOfflineNote(x)); });
   ok.forEach(({ n, lib }) => { const f = foundDirsNote(n, lib); if (f) wrap.appendChild(f); });
   wrap.appendChild(body);
 
@@ -890,7 +891,7 @@ async function viewLibPage() {
       sdBtn.onclick = () => openSdManual((ok.find((x) => x.n.id === only) || ok[0]).n);
       sdNote.append("已經有 GGUF 檔案就按右上「匯入本機 GGUF」。畫圖與影片模型請到「創作 › 畫圖與影片模型」一鍵下載（主體、文字編碼器、VAE 一起）。", sdBtn);
       body.appendChild(sdNote);
-    } else body.appendChild(libStoreCard(ok));
+    } else body.append(libStoreCard(ok), ...ok.filter(({ lib }) => lib.trash).map((x) => trashCard(x, ok.length > 1)));
     return true;
   }
   S.libPaint = paint;
@@ -946,6 +947,12 @@ function openModelFolder(n, m) {
 function libInstalledCard(ok, models, jobs) {
   const ic = card("已安裝的模型", `${models.length} 顆`);
   ic.id = "lib-installed";
+  const binned = ok.reduce((a, { lib }) => a + (lib.trash?.count || 0), 0);
+  if (binned) {
+    const t = el("button", "btn sm", `資源回收筒（${binned}）`);
+    t.onclick = () => goPage("store");
+    ic.querySelector(".card-head").append(el("span", "spacer"), t);
+  }
   const sb = el("div", "scrollbox");
   const tb = el("table", "api-table");
   const cols = ["模型", ...(ok.length > 1 ? ["機器"] : []), "大小", "這台跑起來", "架構／最長上下文", "使用中", ""];
@@ -986,10 +993,12 @@ function libInstalledCard(ok, models, jobs) {
       b.title = m.in_use ? "有欄位正在用，先換成別的模型" : "";
       b.onclick = () => {
         const d = el("div");
-        d.appendChild(el("p", "note bad", bs ? `會從 ${n.name} 的磁碟永久刪除這顆模型的檔案（約 ${fmt(m.size_gib)} GiB），無法復原。`
-          : `會從 ${n.name} 的磁碟永久刪除 ${m.id.startsWith("./") ? "存放區根目錄" : m.folder + "/"} 裡這顆模型的檔案（約 ${fmt(m.size_gib)} GiB），無法復原。`));
-        modal({ title: `刪除 ${m.name}${m.quant ? " " + m.quant : ""}`, bodyNode: d, confirmText: "永久刪除", danger: true, onConfirm: async () => {
-          try { const r = await api(`/api/node/${n.id}/${bs ? "basalt" : "library"}/delete`, { method: "POST", body: bs ? { model: m.id } : { id: m.id } }); toast(`已刪除，釋出 ${r.freed_gib} GiB`, "ok"); } catch (ex) { toast(ex.message, "bad"); }
+        const days = ok.find((x) => x.n.id === n.id)?.lib.trash?.days ?? 0;
+        d.appendChild(el("p", days ? "note" : "note bad", days
+          ? `這顆模型（約${fmt(m.size_gib)} GiB）會先放進資源回收筒，${days}天內都能還原。這段時間還是占著硬碟空間，急著要空間就到「存放區」清空資源回收筒。`
+          : `會從${n.name}的硬碟直接刪除這顆模型的檔案（約${fmt(m.size_gib)} GiB），無法復原。`));
+        modal({ title: `刪除 ${m.name}${m.quant ? " " + m.quant : ""}`, bodyNode: d, confirmText: days ? "移到資源回收筒" : "永久刪除", danger: true, onConfirm: async () => {
+          try { const r = await api(`/api/node/${n.id}/${bs ? "basalt" : "library"}/delete`, { method: "POST", body: bs ? { model: m.id } : { id: m.id } }); toast(r.trash ? "已移到資源回收筒，可以到「存放區」還原" : `已刪除，釋出 ${r.freed_gib} GiB`, "ok"); } catch (ex) { toast(ex.message, "bad"); }
           if (S.rec) delete S.rec[n.id];
           viewLib();
         } });
@@ -1001,7 +1010,7 @@ function libInstalledCard(ok, models, jobs) {
   });
   if (!models.length) {
     const tr = el("tr");
-    const td = el("td", null, "還沒有模型。到「推薦模型」挑一顆下載、到「搜尋 Hugging Face」找，或按右上「匯入本機 GGUF」。");
+    const td = el("td", null, ok.some(({ lib }) => lib.store?.offline) ? "放模型的外接硬碟沒接上，接回來就會出現。" : "還沒有模型。到「推薦模型」挑一顆下載、到「搜尋 Hugging Face」找，或按右上「匯入本機 GGUF」。");
     td.colSpan = cols.length;
     tr.appendChild(td);
     tbody.appendChild(tr);
@@ -1081,6 +1090,75 @@ function libStoreCard(ok) {
   return sc;
 }
 
+// 放模型的外接硬碟拔掉了：講清楚東西沒有不見，列出上面原本有哪些
+function storeOfflineNote({ n, lib }) {
+  const w = el("div", "note warn"), last = lib.store.last || [];
+  w.appendChild(el("b", null, `${n.name}放模型的外接硬碟沒接上`));
+  w.appendChild(el("p", null, `模型沒有不見，都還在那顆硬碟上（原本的位置：${lib.store.path}）。把硬碟接回來，大約10秒內會自動認出來，換了插孔或磁碟代號也可以。`));
+  if (last.length) {
+    w.appendChild(el("p", "small", `上面有${last.length}顆：${last.slice(0, 6).map((m) => `${m.name}${m.quant ? " " + m.quant : ""}`).join("、")}${last.length > 6 ? "…" : ""}`));
+  }
+  const b = el("button", "btn sm", "硬碟不用了，改放別的位置");
+  b.onclick = () => openMachineSettings(n.id);
+  const row = el("div", "slot-actions");
+  row.appendChild(b);
+  w.appendChild(row);
+  return w;
+}
+
+// 資源回收筒：刪掉的模型在這裡留幾天，可以還原，也可以先清掉把空間拿回來
+function trashCard({ n, lib }, many) {
+  const c = card("資源回收筒", many ? n.name : "");
+  c.id = "lib-trash";
+  const body = el("div");
+  c.appendChild(body);
+  const call = async (act, req, done) => {
+    try { const r = await api(`/api/node/${n.id}/library/trash/${act}`, { method: "POST", body: req }); toast(done(r), "ok"); }
+    catch (ex) { toast(ex.message, "bad"); return; }
+    if (S.rec) delete S.rec[n.id];
+    if (act === "restore") viewLib(); else draw();
+  };
+  const ask = (title, text, req) => modal({ title, bodyNode: el("p", "note bad", text), confirmText: "永久刪除", danger: true,
+    onConfirm: () => call("purge", req, (r) => `已清掉，騰出${fmt(r.freed_gib)} GiB`) });
+  const draw = async () => {
+    let t;
+    try { t = await api(`/api/node/${n.id}/library/trash`); } catch (ex) { errNote(body, ex.message); return; }
+    lib.trash = { count: t.items.length, total_gib: t.total_gib, days: t.days };
+    body.textContent = "";
+    const top = el("div", "line-row");
+    top.appendChild(el("span", "small muted", t.items.length ? `${t.items.length}筆，占用${fmt(t.total_gib)} GiB` : "是空的。刪掉的模型會先放在這裡。"));
+    top.appendChild(el("span", "spacer"));
+    const keep = selectInput([[0, "不保留，直接刪除"], [3, "保留3天"], [7, "保留7天"], [14, "保留14天"], [30, "保留30天"], [90, "保留90天"]], t.days);
+    keep.setAttribute("aria-label", "刪掉的模型保留多久");
+    keep.onchange = (e) => call("days", { days: Number(e.target.value) }, () => "已改好保留天數");
+    top.appendChild(keep);
+    if (t.items.length) {
+      const all = el("button", "btn sm danger", "全部清空");
+      all.onclick = () => ask("清空資源回收筒", `裡面的${t.items.length}筆會永久刪除，騰出約${fmt(t.total_gib)} GiB，無法復原。`, { all: true });
+      top.appendChild(all);
+    }
+    body.appendChild(top);
+    const list = el("div", "trash-list");
+    t.items.forEach((x) => {
+      const r = el("div", "line-row");
+      r.appendChild(el("span", "mono small break", x.name));
+      r.appendChild(el("span", "small muted", `${fmt(x.size_gib)} GiB・${new Date(x.until * 1000).toLocaleDateString(uiLocale())}後自動刪除`));
+      r.appendChild(el("span", "spacer"));
+      const back = el("button", "btn sm primary", "還原");
+      back.disabled = !x.ok;
+      back.onclick = () => call("restore", { id: x.id }, () => `已還原${x.name}`);
+      const rm = el("button", "btn sm", "立刻刪除");
+      rm.onclick = () => ask(`永久刪除${x.name}`, `會騰出約${fmt(x.size_gib)} GiB，無法復原。`, { id: x.id });
+      r.append(back, rm);
+      list.appendChild(r);
+    });
+    body.appendChild(list);
+  };
+  loading(body);
+  draw();
+  return c;
+}
+
 // 其他模型資料夾（LM Studio、自己放的 C:\models）：只讀，加進來就列在「已安裝」，檔案不搬、不複製、不刪
 async function modelDirAct(n, body, okText) {
   try { await api(`/api/node/${n.id}/library/dirs`, { method: "POST", body }); toast(okText, "ok"); }
@@ -1102,7 +1180,7 @@ function modelDirsBox(n, lib, many) {
   const dirs = lib.model_dirs || [];
   if (!dirs.length) box.appendChild(el("p", "small muted", "還沒有加入其他資料夾。"));
   dirs.forEach((x) => {
-    const r = el("div", "hw-row");
+    const r = el("div", "line-row");
     r.appendChild(el("span", "mono small", x.path));
     r.appendChild(el("span", "small " + (x.exists ? "muted" : "bad-t"), x.exists ? `${x.count} 顆模型` : "資料夾不見了（拔掉的外接碟？）"));
     r.appendChild(el("span", "spacer"));
@@ -1113,7 +1191,7 @@ function modelDirsBox(n, lib, many) {
     box.appendChild(r);
   });
   (lib.dir_suggestions || []).forEach((x) => {
-    const r = el("div", "hw-row");
+    const r = el("div", "line-row");
     r.appendChild(el("span", "mono small", x.path));
     r.appendChild(el("span", "small muted", `找到 ${x.count} 個模型檔，共 ${fmt(x.size_gib, 0)} GiB`));
     r.appendChild(el("span", "spacer"));
@@ -1158,7 +1236,7 @@ function foundDirsNote(n, lib) {
 }
 
 function libDownloadCard(ok, only) {
-  const dc = card("從 Hugging Face 下載", "每台一次下載一個；中斷了再按一次會接續");
+  const dc = card("從 Hugging Face 下載", "每台一次下載一個；大檔會分好幾條線同時下載，斷線自動重連");
   dc.id = "lib-dl";
   const form = el("div", "form-row");
   const fNode = el("select");
@@ -1404,7 +1482,7 @@ function libJobsCard(entries) {
     const pctText = exact > 0 && exact < 10 ? fmt(exact, 1) : String(pct);
     const label = j.gone === "some" ? "檔案不完整" : j.gone ? "檔案已刪除"
       : { queued: "排隊中", running: j.verifying ? "核對檔案中" : j.total ? `下載中${pctText}%` : "準備中",
-        done: "完成", failed: "失敗", cancelled: "已取消", interrupted: "中斷（再下載一次會接續）" }[j.state] || j.state;
+        done: "完成", failed: "失敗", cancelled: "已取消", interrupted: "中斷了，按重試接著下載" }[j.state] || j.state;
     const top = el("div", "dl-top");
     top.appendChild(el("span", "mono", `${multi ? n.name + "　" : ""}${j.sd_model ? j.title : j.repo + "　" + j.stem}`));
     top.appendChild(el("span", "spacer"));
@@ -1419,6 +1497,16 @@ function libJobsCard(entries) {
         const use = el("button", "btn sm primary", j.sd_kind === "video" ? "去產影片" : "去畫圖");
         use.onclick = () => { setNode(n.id); S.sdModel = j.sd_model; go(j.sd_kind === "video" ? "video" : "image"); };
         top.appendChild(use);
+      }
+      if (jobUnfinished(j) && j.dest) {
+        const again = el("button", "btn sm primary", "重試");
+        again.title = "接著下載，已經下載的部分不會重來";
+        again.onclick = async () => {
+          again.disabled = true;
+          try { await api(`/api/node/${n.id}/library/download/${j.id}/retry`, { method: "POST", body: {} }); viewLib(); }
+          catch (ex) { toast(ex.message, "bad"); again.disabled = false; }
+        };
+        top.appendChild(again);
       }
       const r = el("button", "btn sm", "移除");
       r.onclick = () => confirmRemoveJobs(entries, [{ n, j }], jc);
@@ -1448,6 +1536,8 @@ function dlDetail(j) {
   const run = j.state === "running";
   return [`${done} / ${fmt(j.total / 1073741824)} GiB`, run && j.speed_bps ? fmtSpeed(j.speed_bps) : null, run ? etaText(j.eta_sec) : null,
     j.file_count > 1 && run ? `第${Math.min((j.file_index || 0) + 1, j.file_count)}／${j.file_count}個檔` : null,
+    run && j.route ? `從${j.route}下載` : null,
+    run && j.retry ? `${j.why}，第${j.retry}次重新連線` : null,
     j.error || null].filter(Boolean).join("・");
 }
 
@@ -9039,7 +9129,7 @@ async function openMachineSettings(nid) {
 
     body.appendChild(el("h4", "pick-h", "模型存放"));
     const f3 = el("div", "form-row");
-    const disk = (x) => `${x.hdd ? "機械硬碟，大模型載入會很慢" : "SSD"}・剩 ${fmt(x.free_gib, 0)} GiB`;
+    const disk = (x) => `${x.external ? "外接" : ""}${x.hdd ? "機械硬碟，大模型載入會很慢" : "SSD"}・剩 ${fmt(x.free_gib, 0)} GiB${x.fat ? "・FAT32格式，超過4 GB的模型放不下" : ""}`;
     const defDisk = info.storage.find((x) => x.path === info.effective.gguf_root);
     const rootOpts = [["", `預設：${info.effective.gguf_root}${defDisk ? "（" + disk(defDisk) + "）" : ""}`],
       ...info.storage.filter((x) => x !== defDisk).map((x) => [x.path, `${x.path}（${disk(x)}）`]),
