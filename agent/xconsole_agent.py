@@ -6153,7 +6153,11 @@ def chat_request(slot_id, body):
     return int(port), key, req
 
 
-def start_download(repo, stem, mmproj=None, token=""):
+def start_download(repo, stem, mmproj=None, token="", pin=None):
+    """pin：{檔名: SHA-256}，主控台指定要哪一份內容時帶；下載完用它核對，不看網站當下公布的值。"""
+    if pin is not None and not (isinstance(pin, dict) and len(pin) <= 64 and all(
+            isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in pin.items())):
+        return 400, {"error": "指定的SHA-256格式不對"}
     code, info = hf_files(repo, token)
     if code != 200:
         return code, info
@@ -6178,7 +6182,7 @@ def start_download(repo, stem, mmproj=None, token=""):
         files = pick["files"] + ([mmproj] if mmproj else [])
         _DL[jid] = {"id": jid, "repo": repo, "stem": stem, "folder": folder, "files": files, "dest": dest,
                     "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None,
-                    "_token": token, "_cancel": False}
+                    "_token": token, "_cancel": False, "_pin": pin or {}}
     threading.Thread(target=_download_job, args=(jid, dest), daemon=True).start()
     return 200, {"ok": True, "id": jid, "folder": folder, "size_gib": pick["size_gib"]}
 
@@ -6342,7 +6346,7 @@ def _download_job(jid, dest):
                             last = time.time()
             if os.path.getsize(part) != sizes[repo, f]:
                 raise IOError(f"{os.path.basename(f)} 大小不對（{os.path.getsize(part)}／{sizes[repo, f]}），可能連線中斷，重新下載會接續")
-            want = shas.get((repo, f))
+            want = (j.get("_pin") or {}).get(os.path.basename(f)) or shas.get((repo, f))
             if want:
                 j["verifying"] = os.path.basename(f)
                 got = _sha256_file(part)
@@ -14138,7 +14142,7 @@ class Handler(BaseHTTPRequestHandler):
                                                      str(body.get("token") or "")))
         if path == "/library/download":
             return self._send(*start_download(str(body.get("repo") or "").strip(), str(body.get("stem") or ""),
-                                              body.get("mmproj") or None, str(body.get("token") or "")))
+                                              body.get("mmproj") or None, str(body.get("token") or ""), body.get("sha256")))
         m = re.fullmatch(r"/library/download/([0-9a-f]{8})/cancel", path)
         if m:
             return self._send(*cancel_download(m.group(1)))

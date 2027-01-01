@@ -147,6 +147,7 @@ EXPECT_USER = {
     ("GET", "/api/comfy"), ("GET", "/api/comfy/jobs"), ("POST", "/api/comfy/generate"),
     ("GET", "/api/sdremote"), ("GET", "/api/sdremote/jobs"), ("POST", "/api/sdremote/generate"),
     ("GET", "/api/agent/skills"), ("GET", "/api/agent/notices"), ("POST", "/api/agent/notices/ack"),
+    ("GET", "/api/kb"), ("POST", "/api/kb/save"), ("POST", "/api/kb/search"),
 }
 EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/agent/tasks/[0-9a]{12}",
                   r"GET /api/node/a/(agent/folders|sd/recommend|sd/folder|sd/loras)",
@@ -160,6 +161,7 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
                   r"GET /api/comfy/jobs/[0-9a]{12}(/output/[0-9]{1,2})?", r"POST /api/comfy/jobs/[0-9a]{12}/(cancel|delete)",
                   r"GET /api/sdremote/jobs/[0-9a]{12}(/output/0|/init)?", r"POST /api/sdremote/jobs/[0-9a]{12}/(cancel|delete)",
                   r"(GET|POST) /api/node/a/signal",
+                  r"GET /api/kb/[0-9a]{12}(/doc/[0-9a]{12})?", r"POST /api/kb/[0-9a]{12}/(delete|add|rebuild|doc/[0-9a]{12}/delete)",
                   r"GET /api/node/a/lipsync/status", r"POST /api/node/a/lipsync/(upload|upload/preview|reuse|admit|generate)"]
 
 
