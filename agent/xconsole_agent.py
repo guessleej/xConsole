@@ -2070,7 +2070,7 @@ def slot_caps(slot):
     caps = list(slot.get("caps") or [])
     if slot.get("kind") == "llama" and slot.get("config") and "思考" not in caps:
         model = (load_json(slot["config"], None) or {}).get("model")
-        if isinstance(model, str) and model.endswith(".gguf") and (_profile_cached(model) or {}).get("thinking"):
+        if isinstance(model, str) and model.endswith(".gguf") and (_profile_cached(model) or {}).get("think_control"):
             caps = sorted(caps + ["思考"])
     return caps
 
@@ -2699,7 +2699,7 @@ QUANT_RX = re.compile(r"[-_.]((?:UD-)?(?:I?Q\d\w*|TQ\d\w*|F16|BF16|MXFP4\w*))$",
 # 訓練平台匯出的檔頭名稱是工作代號（Prep_20260923034110369652），給人看要改用檔名
 JOB_NAME_RX = re.compile(r"[A-Za-z]{1,16}[_-]?\d{12,}")
 # 合併、轉檔工具常把檔頭名稱留成「Merged」「Model」這類通稱，拿來當名稱使用者認不出是哪一顆
-GENERIC_NAME_RX = re.compile(r"(?i)(merged?|model|output|base|checkpoint|final|untitled|hf)([ _-]?model)?")
+GENERIC_NAME_RX = re.compile(r"(?i)(merged?|model|output|base|checkpoint|final|untitled|hf)([ _-]?model)?|gguf[ _-]src[\w -]*")
 
 
 def pretty_model(native):
@@ -3463,7 +3463,12 @@ def api_test(slot_id):
         blocked, st0 = _no_key_blocked(port)
         checks.append({"name": "沒帶金鑰要被擋下", "ok": blocked, "ms": 0,
                        "detail": "回 401，金鑰保護有效" if blocked else f"回 {st0}，沒有被擋"})
-    if ids:
+    if ids and "嵌入" in (slot.get("caps") or []):
+        st, r, ms = _http_json(base + "/embeddings", key=key, timeout=60, body={"model": name, "input": "請把這句話變成向量"})
+        dims = embed_dims(r) if st == 200 else 0
+        checks.append({"name": "文字轉向量 /v1/embeddings", "ok": bool(dims), "ms": ms,
+                       "detail": f"回了{dims}維的向量" if dims else f"回 {st}"})
+    elif ids:
         st, r, ms = _http_json(base + "/chat/completions", key=key, timeout=180, body={
             "model": name, "max_tokens": 512, "stream": False,
             "messages": [{"role": "user", "content": "請只回答：連線成功"}]})
@@ -3569,8 +3574,11 @@ def gguf_root(reg=None):
 
 def model_caps(old, m):
     """跟模型有關的能力（看圖、可切換思考）每次依新模型重算，不沿用上一顆的。"""
-    caps = (set(old.get("caps") or []) - {"看圖", "思考"}) | {"文字"}
-    return sorted(caps | ({"看圖"} if m.get("vision") else set()) | ({"思考"} if m.get("thinking") else set()))
+    caps = set(old.get("caps") or []) - {"看圖", "思考", "文字", "嵌入"}
+    if m.get("embedding"):
+        return sorted(caps | {"嵌入"})
+    caps |= {"文字"}
+    return sorted(caps | ({"看圖"} if m.get("vision") else set()) | ({"思考"} if m.get("think_control") or m.get("thinking") else set()))
 
 
 def gguf_meta(path, tensors=False):
@@ -3639,6 +3647,23 @@ def _num(v):
     return int(v or 0)
 
 
+# 嵌入模型（把文字變成向量、不會聊天）：檔頭寫了取向量的方式，或本來就是這些編碼器架構。4是重排序模型，用法不同、不算
+EMBED_ARCH_RX = re.compile(r"(^|-)bert|embedding", re.I)
+EMBED_CTX, EMBED_PARALLEL = 2048, 4
+
+
+def is_embedding(meta, arch):
+    pool = meta.get(f"{arch}.pooling_type")
+    return pool in (1, 2, 3) or (pool is None and bool(EMBED_ARCH_RX.search(arch)))
+
+
+def think_control(tpl):
+    """這顆模型的思考怎麼調：level＝樣板認得reasoning_effort、budget＝只有開關（強弱改用思考長度上限）、空字串＝不會思考。"""
+    if not isinstance(tpl, str):
+        return ""
+    return "level" if "reasoning_effort" in tpl else "budget" if "enable_thinking" in tpl else ""
+
+
 def gguf_profile(meta):
     """從檔頭推出：架構、訓練上下文、每個 token 的 KV 位元組（f16）、是否中國來源。
     KV 照每層的 KV 頭數加總（混合架構的 SSM 層 KV 頭數是 0，自然不算）；
@@ -3676,7 +3701,8 @@ def gguf_profile(meta):
             # 模型自己帶MTP預測層（nextn）：可以用MTP推測解碼
             "mtp": _num(g("nextn_predict_layers", 0)) > 0,
             # 對話樣板認得enable_thinking：每次請求帶chat_template_kwargs就能開關思考，不必重新載入
-            "thinking": isinstance(tpl, str) and "enable_thinking" in tpl}
+            "thinking": isinstance(tpl, str) and "enable_thinking" in tpl,
+            "think_control": think_control(tpl), "embedding": is_embedding(meta, arch)}
 
 
 def weight_profile(parts):
@@ -4122,11 +4148,22 @@ def gen_state(slot_id):
         return {k: rec.get(k) for k in ("ok", "at", "error")} if rec and rec.get("ok") is not None else None
 
 
+def embed_dims(data):
+    """嵌入回應的向量有幾維；格式不對回0。"""
+    rows = (data or {}).get("data") if isinstance(data, dict) else None
+    vec = rows[0].get("embedding") if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
+    return len(vec) if isinstance(vec, list) else 0
+
+
 def gen_probe(slot):
     """請這個欄位生 1 個 token。回 (verdict, 錯誤文字)。"""
     _, port, key = _api_parts(slot)
     if not port:
         return None, ""
+    if "嵌入" in (slot.get("caps") or []):
+        st, data, _ = _http_json(f"http://127.0.0.1:{int(port)}/v1/embeddings", body={"input": "hi"}, key=key, timeout=GEN_TIMEOUT)
+        v = True if st == 200 and embed_dims(data) else False if st >= 400 and st not in (401, 429, 503) else None
+        return v, ("" if v is not False else gen_error_text(st, data))
     body = {"messages": [{"role": "user", "content": "hi"}], "max_tokens": 1, "temperature": 0}
     st, data, _ = _http_json(f"http://127.0.0.1:{int(port)}/v1/chat/completions", body=body, key=key,
                              timeout=GEN_TIMEOUT)
@@ -4453,7 +4490,8 @@ def llama_config(path):
             # 用硬碟執行（檔案映射）：沒放 GPU 的層，KV 在系統記憶體（admit 照這個比例分到兩個池）
             "kv_ram_frac": float(raw.get("kv_ram_frac") or 0) if raw.get("disk") else 0.0,
             "disk_mode": bool(raw.get("disk")),
-            "_native": raw.get("model"), "_pack": None, "engine": "llama",
+            "_native": raw.get("model"), "_pack": None, "engine": "llama", "embedding": bool(raw.get("embedding")), "arch": prof.get("arch"),
+            "think_control": prof.get("think_control") or "", "think_switch": bool(prof.get("thinking")),
             "thinking": raw.get("reasoning") or "auto"}     # 啟動時的思考模式：對話頁的「思考：開／關」預設照這個
 
 
@@ -4674,6 +4712,9 @@ def llama_argv(raw, reg=None):
     if use_fit and "--fit-target" in _llama_help(raw["exe"]):
         # --fit 預設每張卡只留 1024 MiB；改成這台設定的顯存底線，准入算過的保留量不會被它吃掉
         argv += ["--fit", "on", "--fit-target", str(int(floors(reg["machine"]).get("vram", 1) * 1024))]
+    if raw.get("embedding"):
+        # 嵌入模型一段文字要一次算完：批次不夠大時，長一點的段落會直接被引擎拒絕
+        argv += ["--embeddings", "-b", str(ctx), "-ub", str(ctx)]
     argv += reasoning_args(raw["exe"], raw.get("reasoning"))
     if raw.get("max_tokens"):
         argv += ["-n", str(int(raw["max_tokens"]))]
@@ -5199,7 +5240,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     eff = effective_perf({"fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level})
     # 准入、分層、KV大小都照實際的KV精度算；兼容模式不載看圖元件時也不算它
     mk = kv_scaled(m, eff["kv"], eff["fa"])
-    if not eff["mmproj"]:
+    if not eff["mmproj"] or m.get("embedding"):
         mk = {**mk, "mmproj_gib": 0.0}
 
     hw0 = hardware()
@@ -5233,11 +5274,14 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     elif slot.get("kind") == "llama" and slot.get("config"):
         lraw = load_json(slot["config"], {}) or {}
         carry_key, carry_max = llama_key(lraw), lraw.get("max_tokens")
-    want_ctx = int(ctx or old_cfg.get("max_context") or 32768)
+    embedding = bool(m.get("embedding"))
+    if embedding != bool(old_cfg.get("embedding")):
+        old_cfg, carry_max = {}, None                # 聊天模型的長度與並行數對嵌入模型沒有意義，反過來也是
+    want_ctx = int(ctx or old_cfg.get("max_context") or (EMBED_CTX if embedding else 32768))
     if m.get("ctx_train"):
         want_ctx = min(want_ctx, int(m["ctx_train"]))
     want_ctx = max(2048, want_ctx)
-    par = int(parallel or old_cfg.get("parallel") or 1)      # parallel：群組設定指定的並行數
+    par = int(parallel or old_cfg.get("parallel") or (EMBED_PARALLEL if embedding else 1))      # parallel：群組設定指定的並行數
     # 思考模式與區網存取：這次有帶就用帶的，沒帶就沿用欄位原本的（換引擎也一樣）；全新的欄位預設 auto、區網開
     prev_raw = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in ("llama", "strata") else {}
     if thinking is None:
@@ -5266,7 +5310,8 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         back = sum(v for cid, v in split.items() if not gpu_ids or cid in [str(g) for g in gpu_ids])
     lay = llama_layout(mk, reg["machine"], cards, gpu_ids, want_ctx, par, back)
     multi = len([c for c in cards if not gpu_ids or str(c["id"]) in [str(g) for g in gpu_ids]]) > 1
-    base_raw = {"engine": "llama", "exe": exe, "model": m["path"], "mmproj": m.get("mmproj"),
+    base_raw = {"engine": "llama", "exe": exe, "model": m["path"], "mmproj": None if embedding else m.get("mmproj"),
+                **({"embedding": True} if embedding else {}),
                 "host": host, "port": int(port), "ctx": want_ctx, "parallel": par,
                 "alias": alias, "max_tokens": carry_max if carry_max and carry_max < want_ctx else None,
                 "api_key_file": keyfile, "gpus": gpu_ids, **({"reasoning": thinking} if thinking != "auto" else {}),
@@ -6030,11 +6075,33 @@ def apikey_info(slot_id):
                  "prefix": key[:7] if key else None, "bind": (raw or {}).get("host") or "0.0.0.0", "port": port}
 
 
+THINK_LEVELS = ("off", "low", "medium", "high")
+THINK_BUDGET = {"low": 512, "medium": 2048, "high": 8192}
+
+
+def think_args(level, control, switch, kind):
+    """思考強度換成這顆模型聽得懂的寫法。樣板認得reasoning_effort就給等級；只有開關的用思考長度上限分出強弱；
+    沒有關閉開關的模型，「關」改用引擎的上限0，讓它立刻停止思考。Strata只有開關。"""
+    if kind == "strata":
+        return {"chat_template_kwargs": {"enable_thinking": level != "off"}}
+    if level == "off":
+        if switch:
+            return {"chat_template_kwargs": {"enable_thinking": False}}
+        return {"reasoning_budget_tokens": 0} if control else {}
+    if control == "level":
+        return {"chat_template_kwargs": {**({"enable_thinking": True} if switch else {}), "reasoning_effort": level}}
+    if control == "budget":
+        return {"chat_template_kwargs": {"enable_thinking": True}, "reasoning_budget_tokens": THINK_BUDGET[level]}
+    return {}
+
+
 def chat_request(slot_id, body):
     """檢查並組好要送給模型的請求。回 (錯誤碼, 錯誤訊息) 或 (埠, 金鑰, 請求本文)。"""
     slot = _slot(slot_id)
     if not slot or not slot.get("unit"):
         return 404, "沒有這個欄位"
+    if "嵌入" in (slot.get("caps") or []) and "文字" not in slot["caps"]:
+        return 400, "這個欄位跑的是嵌入模型，只能把文字變成向量，不能聊天；請換一個聊天模型"
     raw, port, key = _api_parts(slot)
     if not port:
         return 400, "這個欄位沒有 API 埠"
@@ -6066,10 +6133,15 @@ def chat_request(slot_id, body):
         req[k] = int(v) if typ is int else v
     if isinstance(body.get("tools"), list) and len(body["tools"]) <= 16:
         req["tools"] = body["tools"]
-    # 對話頁的「思考：開／關」：只收enable_thinking一個布林，其他樣板參數不讓網頁塞進來
+    # 只收enable_thinking一個布林，其他樣板參數不讓網頁塞進來
     ctk = body.get("chat_template_kwargs")
     if isinstance(ctk, dict) and isinstance(ctk.get("enable_thinking"), bool):
         req["chat_template_kwargs"] = {"enable_thinking": ctk["enable_thinking"]}
+    if body.get("think_level") is not None:
+        if body["think_level"] not in THINK_LEVELS:
+            return 400, "思考強度只能是 off、low、medium、high"
+        cfg = slot_config(slot) or {}
+        req.update(think_args(body["think_level"], cfg.get("think_control"), cfg.get("think_switch"), slot.get("kind")))
     name = (raw or {}).get("model_name")
     if not name:
         # 登記進來的既有服務沒有 xConsole 管的設定檔：跟 API 實測一樣，問 /v1/models 取第一個（有些伺服器沒帶 model 會拒絕）
