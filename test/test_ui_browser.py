@@ -350,6 +350,87 @@ def test_swap(pg):
     check("  只有屬性變：留著的元素屬性也換成新的", got == [True, True, "2"], got)
 
 
+def _bs(mid, name, gib, rows, **kw):
+    """一顆 .basalt 模型；rows：(上下文, 放得下, 顯示記憶體, 系統記憶體, 搬出去的量)。"""
+    plan = [dict(zip(("ctx", "ok", "vram_gib", "ram_gib", "spill_gib"), r)) for r in rows]
+    return {"engine": "basalt", "id": mid, "file": mid, "name": name, "quant": "NVFP4", "size_gib": gib, "load_gib": gib, "about": "測試用",
+            "ctx_train": 262144, "kv_options": ["fp8", "fp16"], "plans": {"fp8": plan, "fp16": plan}, "vision": True, "cn_origin": False,
+            "downloaded": False, "job": None, **kw}
+
+
+def test_basalt(pg):
+    """Basalt：執行頁切引擎、只列跑得起來的模型、選長度與看圖後照選的啟動；引擎視窗講清楚能不能用、進度只換文字。"""
+    good = _bs("good.basalt", "測得動", 17.2, [(32768, True, 19, 2, 0), (65536, True, 20, 2, 0), (262144, False, 31, 2, 0)], downloaded=True)
+    big = _bs("big.basalt", "太大顆", 99, [(8192, False, 99, 2, 0)], downloaded=True)
+    state = {"support": {"ok": True, "variant": "basalt", "gpus": [], "reason": "", "alternative": "", "experimental": False},
+             "installed": {"tag": "v0.12.0", "variant": "basalt"}, "latest": "v0.12.0", "update": False, "root": "/models/basalt", "free_gib": 500,
+             "models": [good, dict(big, downloaded=False)], "install": {"state": "none", "pct": None, "log_tail": []}}
+    sent = []
+
+    def lib(data):
+        data["basalt"] = [good, big]
+
+    def start(route):
+        sent.append(route.request.post_data_json)
+        canned({"ok": True, "model": "測得動", "ctx": 65536, "warnings": []})(route)
+
+    def engine_on(data):
+        _add_slot(data)
+        for n in data["nodes"]:
+            n["state"].setdefault("engine", {})["basalt"] = "v0.12.0"
+    basalt = patched(lambda d: (d.clear(), d.update(state)))
+    pg.route("**/api/node/local/library", patched(lib))
+    pg.route("**/api/node/local/basalt", basalt)
+    pg.route("**/api/node/local/slot/brain/model", start)
+    pg.route("**/api/fleet", patched(engine_on))
+    try:
+        settle(pg, "refresh().then(() => go('run'))")
+        pg.locator(".run-eng button", has_text="Basalt").click()
+        pg.wait_for_selector(".run-eng [aria-current]:has-text('Basalt')", timeout=10000)
+        check("  執行頁切到Basalt：只列跑得起來的，放不下的說有幾顆", pg.locator(".run-model option").all_inner_texts().__len__() == 1
+              and pg.locator(".run-top", has_text="另有1顆").count() == 1)
+        pg.locator(".run-ctx button", has_text="64K").click()
+        check("  放不下的長度按不下去", pg.locator(".run-ctx button", has_text="256K").is_disabled())
+        pg.locator(".switch-row", has_text="看圖").locator("input").uncheck()
+        if os.environ.get("XC_SHOTS"):
+            pg.screenshot(path=os.path.join(os.environ["XC_SHOTS"], "basalt-run.png"), full_page=True)
+        pg.locator(".run-go", has_text="啟動模型").click()
+        for _ in range(50):
+            if sent:
+                break
+            pg.wait_for_timeout(100)
+        want = {"engine": "basalt", "model": "good.basalt", "ctx": 65536, "kv": "fp8", "vision": False}
+        check("  照選的引擎、長度、精度、看圖送出", sent and {k: sent[0].get(k) for k in want} == want, sent)
+        pg.evaluate("openBasalt('local')")
+        pg.wait_for_selector(".modal .api-table tbody tr", timeout=10000)
+        row = pg.locator(".modal tbody tr", has_text="太大顆")
+        check("  引擎視窗列出能下載的模型與放不放得下", row.locator("td").nth(2).inner_text() == "放不下" and row.locator("button").inner_text() == "下載")
+        if os.environ.get("XC_SHOTS"):
+            pg.screenshot(path=os.path.join(os.environ["XC_SHOTS"], "basalt-engine.png"))
+        # 進度更新時同一列、同一個按鈕留著，只換字
+        state["models"][1] = dict(state["models"][1], job={"id": "a", "state": "running", "done": 30, "total": 100, "error": None})
+        pg.evaluate("window.__row = document.querySelector('.modal tbody tr:last-child')")
+        pg.route("**/api/node/local/basalt/download", canned({"ok": True}))
+        row.locator("button").click()
+        pg.wait_for_selector(".modal tbody tr:last-child:has-text('30%')", timeout=10000)
+        check("  下載進度只換字，不重畫整列", pg.evaluate("window.__row.isConnected"))
+        pg.evaluate("document.querySelector('.modal-bg, .overlay')?.remove()")
+        state["support"] = {"ok": False, "variant": None, "gpus": [], "reason": "這台沒有偵測到", "alternative": "用llama.cpp", "experimental": False}
+        pg.evaluate("openBasalt('local')")
+        pg.wait_for_selector(".modal .note.warn:has-text('用不了')", timeout=10000)
+        check("  用不了時講原因、也說還能怎麼做", "用llama.cpp" in pg.locator(".modal .note.warn").first.inner_text())
+    finally:
+        pg.unroute("**/api/node/local/library")
+        pg.unroute("**/api/node/local/basalt")
+        pg.unroute("**/api/node/local/basalt/download")
+        pg.unroute("**/api/node/local/slot/brain/model")
+        pg.unroute("**/api/fleet")
+        pg.route("**/api/fleet", with_slot)
+        pg.evaluate("localStorage.removeItem('xc-run-eng:local')")
+        pg.reload()
+        pg.wait_for_selector("#nav button", state="attached", timeout=30000)
+
+
 UNTRANSLATED = """() => { const out = new Set();
   const w = document.createTreeWalker(document.querySelector('#app'), NodeFilter.SHOW_TEXT);
   let n; while ((n = w.nextNode())) {
@@ -585,6 +666,7 @@ def main():
             test_home_quiet(pg)
             test_shell(pg)
             test_swap(pg)
+            test_basalt(pg)
             test_mobile_width(ctx, base)
             test_english(ctx, base)
             test_lipsync(ctx, base)

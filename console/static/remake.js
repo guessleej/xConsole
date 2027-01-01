@@ -329,7 +329,7 @@ function rmTable(p, ctx) {
   const canEdit = ["edit", "images", "videos", "done"].includes(p.stage), locked = p.run || !canEdit;
   const draft = p.shots.map((s) => ({ image_prompt: s.image_prompt || "", motion: s.motion || "", skip: !!s.skip }));
   let shots = p.shots;
-  const set = el("div");
+  const set = el("div", canEdit ? "rm-setbox" : null);
   c.appendChild(set);
   const split = el("div", "rm-split"), list = el("div", "rm-shots"), side = el("div", "rm-side");
   split.append(list, side);
