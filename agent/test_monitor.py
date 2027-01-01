@@ -114,8 +114,8 @@ mon = re.search(r"function viewMonitor\(\) \{(.*?)\n\}", PG, re.S).group(1)
 case("監測頁只換有變的數字：卡片建一次，表格內容沒變不重畫", "liveLoop(n.id, grid, onLive)" in mon and "dataset.sig === sig" in mon
      and "dataset.sig !== sig" in mon and "innerHTML" not in mon)
 case("  讀不到的數值寫「讀不到」，不寫0", '"讀不到"' in mon and '"使用率讀不到"' in mon)
-case("執行頁換上下文或KV精度：用預先算好的那一份重畫分層與速度", "const p = planAt(m, st.ctx, kvKeyOf(m, st));" in PG and "st.replan(ctx)" in PG
-     and "drawSettings(right, n, cur, planAt(cur, st.ctx, kvKeyOf(cur, st))" in PG)
+case("執行頁換上下文或KV精度：用預先算好的那一份重畫分層與速度", "const p = planAt(m, st);" in PG and "st.replan()" in PG
+     and "drawSettings(right, n, cur, planAt(cur, st)" in PG)
 case("  執行中的狀態列每2秒只換文字", "liveLoop(n.id, statusHolder, (lv) => statusLive(statusHolder, n, rs, lv))" in PG
      and "b.textContent !== text" in PG)
 case("  分層寫出剩幾層專家放系統記憶體、記憶體種類", "層專家放這裡" in PG and "n.state.mem_kind" in PG)
