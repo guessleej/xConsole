@@ -146,6 +146,7 @@ EXPECT_USER = {
     ("POST", "/api/issues"),
     ("GET", "/api/comfy"), ("GET", "/api/comfy/jobs"), ("POST", "/api/comfy/generate"),
     ("GET", "/api/sdremote"), ("GET", "/api/sdremote/jobs"), ("POST", "/api/sdremote/generate"),
+    ("GET", "/api/remake"), ("POST", "/api/remake/start"),
     ("GET", "/api/agent/skills"), ("GET", "/api/agent/notices"), ("POST", "/api/agent/notices/ack"),
     ("GET", "/api/kb"), ("POST", "/api/kb/save"), ("POST", "/api/kb/search"),
     ("GET", "/api/chats/backups"), ("GET", "/api/chats/prompts"), ("POST", "/api/chats/import"), ("POST", "/api/chats/prompts"),
@@ -153,7 +154,8 @@ EXPECT_USER = {
 }
 EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/agent/tasks/[0-9a]{12}",
                   r"GET /api/node/a/(agent/folders|sd/recommend|sd/folder|sd/loras)",
-                  r"GET /api/node/a/sd/jobs(/[0-9a]{8}(/output(/0)?|/thumb/0|/init|/end|/ref/0)?)?",
+                  r"GET /api/node/a/sd/jobs(/[0-9a]{8}(/output(/0)?|/thumb/0|/file/0(/mp4)?|/init|/end|/ref/0)?)?", r"GET /api/node/a/sd/ffmpeg",
+                  r"GET /api/remake/[0-9a]{12}", r"POST /api/remake/[0-9a]{12}/(write|edit|make|redo|pause|resume|delete)", r"POST /api/node/a/sd/media/upload",
                   r"POST /api/chats/[0-9a]{12}/(rename|delete|meta)", r"POST /api/agent/tasks/[0-9a]{12}/(approve|stop|delete|continue|insert|withdraw|open)",
                   r"POST /api/node/a/chat/a", r"POST /api/node/a/agent/(folders/create|fs/list|fs/read|upload|folder/open)",
                   r"GET /api/agent/skills/[0-9a]{12}", r"POST /api/node/a/agent/memory(/save)?",

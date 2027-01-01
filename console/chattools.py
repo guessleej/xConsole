@@ -212,9 +212,10 @@ def fetch(url, timeout=15, allow=ip_ok):
     raise FetchError("轉址太多次")
 
 
-def fetch_bytes(url, limit, host_ok, timeout=30, allow=ip_ok):
+def fetch_bytes(url, limit, host_ok, timeout=30, allow=ip_ok, sink=None):
     """下載一個檔案（Agent技能的GitHub壓縮檔）。位址檢查、憑證驗證跟讀網頁同一套；
-    host_ok(主機名稱)每一跳轉址都要過，免得被轉到別的網站；超過limit位元組就停，不先信對方報的大小。"""
+    host_ok(主機名稱)每一跳轉址都要過，免得被轉到別的網站；超過limit位元組就停，不先信對方報的大小。
+    sink(一段位元組)＝大檔邊收邊交出去（不全部放記憶體），這時回收到的總長度。"""
     url = str(url or "").strip()
     for _ in range(REDIRECTS + 1):
         u = urllib.parse.urlsplit(url)
@@ -235,11 +236,11 @@ def fetch_bytes(url, limit, host_ok, timeout=30, allow=ip_ok):
                 piece = resp.read(min(1 << 20, limit + 1 - total))
                 if not piece:
                     break
-                buf.append(piece)
                 total += len(piece)
                 if total > limit:
                     raise FetchError(f"檔案超過{limit >> 20} MB，不下載")
-            return b"".join(buf)
+                (sink or buf.append)(piece)
+            return total if sink else b"".join(buf)
         except (OSError, http.client.HTTPException) as exc:
             raise FetchError(f"下載中斷：{type(exc).__name__}") from exc
         finally:

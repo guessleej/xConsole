@@ -33,6 +33,8 @@ BY = {r["repo"]: r for r in ROWS}
 QI21, H3I, SUL = "leejet/Qwen-Image-2.1-GGUF", "Hearthscale/MiniMax-H3-Image-GGUF", "Abiray/Sulphur-3-GGUF"
 H3V, H3R = "unsloth/MiniMax-H3-GGUF", "leejet/MiniMax-H3-GGUF"
 MINIMAX = ["US", "EU", "GB", "KR"]
+FLASH = ["VideoRebirthAI/hyperflow-h3-flash", "moonbox-dev/hyperflow-h3-flash-ref2va-GGUF"]
+NEW27 = ["leejet/flux-3-image-klein-GGUF", "realrebelai/KREA-2_GGUFs", "unsloth/ERNIE-Image-Turbo-GGUF", "leejet/MOSS-Image-SFT-GGUF", *FLASH]
 
 # ---- 1. 清單內容
 check("三顆都在隨附清單", all(r in BY for r in (QI21, H3I, SUL)), [r for r in (QI21, H3I, SUL) if r not in BY])
@@ -43,7 +45,7 @@ check("順序：畫圖先 Qwen-Image 2.1、MiniMax-H3-Image，影片 Sulphur-3 �
 check("三顆都標中國來源（照列、只標示）", all(BY[r]["cn_origin"] for r in (QI21, H3I, SUL)))
 check("三顆都帶 added：改過清單的主控台也補得到", all(BY[r].get("added") for r in (QI21, H3I, SUL)))
 check("原本就有的不帶 added：管理者以前移除過的不會跑回來",
-      [r["repo"] for r in ROWS if r.get("added") and r["repo"] not in (QI21, H3I, SUL)] == [])
+      [r["repo"] for r in ROWS if r.get("added") and r["repo"] not in (QI21, H3I, SUL, *NEW27)] == [])
 check("每一筆都過得了欄位檢查", [r["repo"] for r in ROWS if R.check_sd_fields(r)[1]] == [])
 
 
@@ -87,8 +89,14 @@ check("Sulphur-3：預設參數同 H3 有聲影片、能上傳第一格與首尾
       BY[SUL]["defaults"] == BY[H3V]["defaults"] and R.sd_video_caps("video", BY[SUL]["defaults"], BY[SUL]["tags"])["end_frame"])
 
 check("MiniMax 授權不准在美國、歐盟、英國、韓國使用：H3-Image、Sulphur-3、H3 兩顆影片都標",
-      all(BY[r]["excluded_regions"] == MINIMAX for r in (H3I, SUL, H3V, H3R)))
-check("其他模型不標授權地區", [r["repo"] for r in ROWS if r["excluded_regions"] and r["repo"] not in (H3I, SUL, H3V, H3R)] == [])
+      all(BY[r]["excluded_regions"] == MINIMAX for r in (H3I, SUL, H3V, H3R, *FLASH)))
+check("其他模型不標授權地區", [r["repo"] for r in ROWS if r["excluded_regions"] and r["repo"] not in (H3I, SUL, H3V, H3R, *FLASH)] == [])
+check("授權不能商用的標在標籤上", "不可商用" in BY["leejet/flux-3-image-klein-GGUF"]["tags"])
+check("少步數的影片：預設4步，只能選4、6、8步，兩邊都照同一組排程",
+      all((BY[r]["defaults"]["steps"], BY[r]["defaults"]["step_presets"], BY[r]["defaults"]["sigmas"]) == (4, [4, 6, 8], "hyperflow-h3-flash") for r in FLASH))
+check("參考影片與聲音：只有原廠寫明吃得進去的那顆標", [r["repo"] for r in ROWS if r["defaults"].get("refs_av")] == [H3R])
+check("MOSS-Image帶詞表檔", any(p["role"] == "tokenizer" and p["path"].endswith(".json") for p in BY["leejet/MOSS-Image-SFT-GGUF"]["parts"]))
+check("主控台與代理對參數的檢查結果一樣", all(R.check_sd_defaults(r["defaults"], r["kind"])[0] == {k: v for k, v in A.sd_check_defaults(r["defaults"], r["kind"]).items()} for r in ROWS))
 
 # ---- 2. 欄位檢查
 base = {**BY[QI21]}
@@ -146,7 +154,7 @@ json.dump(legacy, open(saved, "w", encoding="utf-8"), ensure_ascii=False)
 cat = R.Catalog(saved, os.path.join(HERE, "sd_catalog_default.json"), keys=("title",), fill=("min_build", "excluded_regions"))
 rows = cat.load()
 check("管理者改過的清單照舊（名字不被隨附清單蓋掉）", rows[0]["title"] == "管理者改過的名字")
-check("隨附清單新加的三顆補在後面", [r["repo"] for r in rows[len(legacy):]] == [QI21, H3I, SUL], [r["repo"] for r in rows[len(legacy):]])
+check("隨附清單後來加的補在後面", sorted(r["repo"] for r in rows[len(legacy):]) == sorted([QI21, H3I, SUL, *NEW27]), [r["repo"] for r in rows[len(legacy):]])
 check("之前存的 H3 沒有授權地區欄位：用隨附清單的補上",
       next(r for r in rows if r["repo"] == H3V)["excluded_regions"] == MINIMAX)
 cat.upsert({"repo": H3V, "title": "H3"}, extra={"excluded_regions": []})

@@ -344,7 +344,7 @@ def ui():
     check("畫布：Ctrl+A、Delete、貼上、拖放、雙擊開大圖都有接", all(s in canvas for s in ('"a"', '"Delete"', '"paste"', '"drop"', '"dblclick"')))
     rm = canvas[canvas.index("const remove = (ids) =>"):canvas.index("const viewer = (it) =>")]
     check("  移除只刪畫布上的副本與自己上傳的暫存，不刪作品檔", 'cvBlob("del"' in rm and "api(" not in rm and "/delete" not in canvas, rm[:200])
-    check("  頁面CSP不准fetch Blob網址：畫布不用fetch讀圖", "fetch(" not in canvas)
+    check("  頁面CSP不准fetch Blob網址：畫布不用fetch讀圖", canvas.count("fetch(") == canvas.count("fetch(cvComfyUrl("))
     check("  記住上次用表單還是畫布", 'lsSet("xc.sdMode"' in open(os.path.join(HERE, "static", "shell.js"), encoding="utf-8").read())
     js = sizes + cv + pick + r"""
 const out = {};
@@ -371,7 +371,12 @@ out.v4 = genPickModel([vids[0]], "video", "wan21", { hasImage: true });
 out.z = cvZoomAt({ x: 0, y: 0, z: 1 }, 100, 100, 2); out.zmax = cvZoomAt({ x: 0, y: 0, z: 1 }, 0, 0, 9).z; out.zmin = cvZoomAt({ x: 0, y: 0, z: 1 }, 0, 0, 0.01).z;
 out.fit = cvFit([{ x: 0, y: 0, w: 320, h: 320 }, { x: 1000, y: 0, w: 320, h: 320 }], 800, 600);
 out.place = cvPlace([{ x: 0, y: 50, w: 320, h: 320 }, { x: 400, y: 10, w: 320, h: 180 }], { x: 0, y: 0 }, 2, 16 / 9);
+out.free = cvPlace([{ x: 0, y: 0, w: 320, h: 320 }], { x: 0, y: 0 }, 1, 1, [{ x: 0, y: 0, w: 320, h: 320 }, { x: 344, y: 100, w: 320, h: 320 }])[0];
 out.center = cvPlace([], { x: 500, y: 400 }, 1, 1);
+out.ins = [cvInsert("把放到", 1, 1, "圖1"), cvInsert("", 0, 0, "圖2"), cvInsert("abc", 1, 2, "圖1"), cvInsert("換，亮", 1, 1, "圖3")];
+out.flow = cvFlow({ fields: [{ id: "a", kind: "text", role: "negative" }, { id: "b", kind: "text", role: "positive" }, { id: "c", kind: "image", required: true },
+  { id: "d", kind: "number", input: "width" }, { id: "e", kind: "number", input: "height" }] });
+out.refs2 = cvRefs([1, 2, 3], 2); out.refs0 = cvRefs([1, 2], 0);
 out.refs4 = cvRefs([1, 2, 3, 4, 5], true); out.refs1 = cvRefs([1, 2, 3], false);
 console.log(JSON.stringify(out));
 """
@@ -412,6 +417,13 @@ console.log(JSON.stringify(out));
           and o["place"][0]["h"] == 180, o["place"])
     check("  沒選圖：放在畫面中間", o["center"][0]["x"] == 340 and o["center"][0]["y"] == 240, o["center"])
     check("  參考圖：改圖模型最多4張、其他只拿第一張", o["refs4"] == [1, 2, 3, 4] and o["refs1"] == [1])
+    check("  工作流程有幾格圖片就拿幾張", o["refs2"] == [1, 2] and o["refs0"] == [])
+    check("圖的編號插在游標的位置、後面補一個空格（標點前不補）", o["ins"] == [
+        {"text": "把圖1 放到", "at": 4}, {"text": "圖2", "at": 2}, {"text": "a圖1 c", "at": 4}, {"text": "換圖3，亮", "at": 3}], o["ins"])
+    check("新圖不會蓋在別張上面：被擋住就再往右讓", o["free"]["x"] == 688, o["free"])
+    f = o["flow"]
+    check("工作流程的欄位對到畫布：提示詞不會拿到「不要出現的內容」", f["text"]["id"] == "b" and [x["id"] for x in f["pics"]] == ["c"]
+          and [x["id"] for x in f["size"]] == ["d", "e"], f)
 
 
 remote_service()

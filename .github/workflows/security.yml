@@ -114,6 +114,12 @@ jobs:
         run: cd console && python test_network_test.py
       - name: 畫圖與影片（准入三種架構、中國來源含文字編碼器、sd-cli 參數、看門狗）
         run: cd console && python test_sd.py
+      - name: 畫圖與影片工作室（代理：參考素材、分段送檔、自訂模型、仿拍的切鏡頭與接片）
+        run: cd agent && python test_studio.py
+      - name: 畫圖與影片的對外API（預設關閉、金鑰權限、排隊與上限、別把金鑰看不到、Range下載、重新啟動接著做）
+        run: cd console && python test_studioapi.py
+      - name: 仿拍影片（切鏡頭到接片、只留怎麼拍的文字、暫停與續做、重做某一鏡、別人的專案看不到）
+        run: cd console && python test_remake.py
       - name: 畫圖影片作品（作品資料夾不跳脫、能力標記、表單記憶、作品牆分批取代、全螢幕檢視器）
         run: cd console && python test_gallery.py
       - name: 補齊功能差距（Intel、SSD、引擎續傳與匯入、參考圖與多張）

@@ -436,6 +436,33 @@ def unit():
     check("  反向：超出範圍、不是數字、控制字元都擋", all(comfy.apply_values(api_workflow(), fields, v, {img["id"]: "a"})[1] for v in
           ({"5.width": 99999}, {"3.steps": "abc"}, {"3.cfg": "nan"}, {"6.text": "a\x00b"})))
 
+    every = comfy.analyze(api_workflow(with_image=True), OBJECT_INFO)["every"]
+    by = {f["id"]: f for f in every}
+    check("可以挑的欄位：連選單、單行文字、沒有預設顯示的都列出來", by["3.sampler_name"]["kind"] == "choice"
+          and by["3.sampler_name"]["options"] == ["euler", "dpmpp_2m"] and by["9.filename_prefix"]["kind"] == "line"
+          and by["4.ckpt_name"]["kind"] == "choice" and not by["3.sampler_name"]["auto"] and by["3.steps"]["auto"], list(by))
+    check("  接線的輸入不列", "3.model" not in by and "6.clip" not in by)
+    vhs = {"1": {"class_type": "VHS_VideoCombine", "inputs": {"images": ["2", 0], "frame_rate": 16, "loop_count": 0, "filename_prefix": "v",
+                                                              "format": "image/gif", "pingpong": False, "save_output": True}}}
+    vby = {f["id"]: f for f in comfy.analyze(vhs, OBJECT_INFO)["every"]}
+    check("  開關是開關、不是數字", vby["1.pingpong"]["kind"] == "bool" and vby["1.loop_count"]["kind"] == "number", vby)
+    show = [{"id": "3.sampler_name", "label": "畫法"}, {"id": "6.text", "label": ""}]
+    picked = comfy.pick_fields(every, show)
+    check("只留管理者挑的欄位、照挑的順序、名稱可以改", [(f["id"], f["label"]) for f in picked][:2] == [("3.sampler_name", "畫法"), ("6.text", "提示詞")], picked)
+    check("  一定要選的輸入圖片不能藏起來", picked[-1]["id"] == "20.image" and len(picked) == 3, picked)
+    check("  沒挑過＝照自動判斷的那幾個", comfy.pick_fields(every, None) == comfy.analyze(api_workflow(with_image=True), OBJECT_INFO)["fields"])
+    check("  一個都不挑＝照原樣跑", comfy.pick_fields(comfy.analyze(api_workflow(), OBJECT_INFO)["every"], []) == [])
+    up = {"20.image": "up.png"}
+    out, err = comfy.apply_values(api_workflow(with_image=True), picked, {"3.sampler_name": "dpmpp_2m", "3.steps": 99}, up)
+    check("  選單的值放得回去；沒開放的欄位填了也不會用", not err and out["3"]["inputs"]["sampler_name"] == "dpmpp_2m" and out["3"]["inputs"]["steps"] == 4, err)
+    check("  反向：選單只收列出來的選項", comfy.apply_values(api_workflow(with_image=True), picked, {"3.sampler_name": "evil"}, up)[1] is not None)
+    line = comfy.pick_fields(every, [{"id": "9.filename_prefix", "label": "檔名"}])
+    check("  反向：單行文字不收上一層資料夾、換行", all(comfy.apply_values(api_workflow(with_image=True), line, {"9.filename_prefix": v}, up)[1]
+                                         for v in ("../../etc/x", "a\nb", "x" * 501)))
+    vf = comfy.pick_fields(list(vby.values()), [{"id": "1.pingpong", "label": ""}])
+    check("  開關只收開或關", comfy.apply_values(vhs, vf, {"1.pingpong": True}, {})[0]["1"]["inputs"]["pingpong"] is True
+          and comfy.apply_values(vhs, vf, {"1.pingpong": "yes"}, {})[1] is not None)
+
     check("看檔頭：PNG、JPEG、MP4、WebM、WebP認得", comfy.sniff(PNG)[0] == "image/png" and comfy.sniff(b"\xff\xd8\xff\xe0")[0] == "image/jpeg"
           and comfy.sniff(b"\x00\x00\x00\x18ftypmp42")[0] == "video/mp4" and comfy.sniff(b"\x1a\x45\xdf\xa3....")[0] == "video/webm"
           and comfy.sniff(b"RIFF\x00\x00\x00\x00WEBPVP8 ")[0] == "image/webp")
@@ -599,6 +626,33 @@ def e2e():
           and "管理員" in miss["warnings"][0])
     st, out = u1.req("POST", "/api/comfy/generate", {"workflow": wf_miss})
     check("  使用者用缺模型的工作流：擋下、不洩漏路徑", st == 400 and "models" not in json.dumps(out), out)
+    # ---- 管理者挑要填哪些欄位
+    st, out = adm.req("GET", f"/api/comfy/workflows/{wf_ui}/fields")
+    ids = [f["id"] for f in out.get("fields") or []]
+    check("挑欄位：列出每個能填的，標出目前顯示的", st == 200 and any(f["kind"] == "choice" and not f["on"] for f in out["fields"])
+          and any(f["on"] and f["label"] == "提示詞" for f in out["fields"]), out)
+    combo = next(f for f in out["fields"] if f["kind"] == "choice" and f["input"] == "sampler_name")["id"]
+    text = next(f for f in out["fields"] if f["label"] == "提示詞")["id"]
+    st, out = adm.req("POST", f"/api/comfy/workflows/{wf_ui}/fields", {"show": [{"id": text, "label": "想要的畫面"}, {"id": combo, "label": ""}]})
+    _, mine = u1.req("GET", "/api/comfy")
+    got = next(w for w in mine["workflows"] if w["id"] == wf_ui)["fields"]
+    check("  存好後使用者只看到這兩個、名稱是改過的", st == 200 and [f["id"] for f in got] == [text, combo] and got[0]["label"] == "想要的畫面", got)
+    st, out = adm.req("GET", f"/api/comfy/workflows/{wf_ui}/fields")
+    check("  再打開記得上次挑的", [f["id"] for f in out["fields"] if f["on"]] == [text, combo] or {f["id"] for f in out["fields"] if f["on"]} == {text, combo}, out)
+    steps = next(i for i in ids if i.endswith(".steps"))
+    st, out = u1.req("POST", "/api/comfy/generate", {"workflow": wf_ui, "values": {text: "a fox", combo: "dpmpp_2m", steps: 77}})
+    wait(lambda: u1.req("GET", f"/api/comfy/jobs/{out.get('id')}")[1].get("state") != "running")
+    nid, sid = combo.split(".")[0], steps.split(".")[0]
+    check("  產生時用挑的欄位；沒開放的步數送了也不理", st == 200 and fk.last_prompt[nid]["inputs"]["sampler_name"] == "dpmpp_2m"
+          and fk.last_prompt[sid]["inputs"]["steps"] != 77, out)
+    for bad in ("x", [{"id": "nope.zz"}], [{"id": text}, {"id": text}], [{"id": text, "label": "a" * 41}], [{"id": text, "label": "<b>"}], [1]):
+        check(f"  反向：不對的挑法不收（{str(bad)[:24]}）", adm.req("POST", f"/api/comfy/workflows/{wf_ui}/fields", {"show": bad})[0] == 400)
+    st, out = adm.req("POST", f"/api/comfy/workflows/{wf_ui}/fields", {"show": None})
+    check("  可以回到自動判斷", st == 200 and len(out["workflow"]["fields"]) > 2, out)
+    check("  反向：使用者不能看、不能改", u1.req("GET", f"/api/comfy/workflows/{wf_ui}/fields")[0] == 403
+          and u1.req("POST", f"/api/comfy/workflows/{wf_ui}/fields", {"show": []})[0] == 403)
+    check("  沒有這個工作流回404", adm.req("GET", "/api/comfy/workflows/000000000000/fields")[0] == 404)
+    u1.req("POST", f"/api/comfy/jobs/{u1.req('GET', '/api/comfy/jobs')[1]['jobs'][0]['id']}/delete", {})
     for p, b in (("/api/comfy/settings", {"url": url}), ("/api/comfy/workflows/import", {}), ("/api/comfy/folder", {}),
                  (f"/api/comfy/workflows/{wf_ui}/delete", {})):
         st, out = u1.req("POST", p, b)
@@ -620,6 +674,10 @@ def e2e():
           and fk.last_prompt["5"]["inputs"]["width"] == 640 and fk.last_prompt["20"]["inputs"]["image"] in fk.uploads)
     st, body, ctype = u1.req("GET", f"/api/comfy/jobs/{jid}/output/0", raw=True)
     check("  下載產出：內容與型別對", st == 200 and body == PNG and ctype == "image/png")
+    part = urllib.request.Request(base + f"/api/comfy/jobs/{jid}/output/0", headers={"Cookie": "xconsole=" + u1.cookie, "Range": "bytes=2-5"})
+    with urllib.request.urlopen(part, timeout=30) as r:
+        check("  可以只拿中間一段（影片才拖得動進度條）", r.status == 206 and r.read() == PNG[2:6]
+              and r.headers["Content-Range"] == f"bytes 2-5/{len(PNG)}")
     views = [r["view"] for r in fk.reqs if "view" in r]
     check("  取回只要了合格的那一個檔", len(views) == 1 and views[0]["filename"] == ["ComfyUI_00001_.png"], views)
     auths = {r["auth"] for r in fk.reqs}

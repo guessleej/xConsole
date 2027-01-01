@@ -49,6 +49,8 @@ import chats  # noqa: E402
 import chatbackup  # noqa: E402
 import comfy  # noqa: E402
 import sdremote  # noqa: E402
+import studioapi  # noqa: E402
+import remake  # noqa: E402
 import chattools  # noqa: E402
 import websearch  # noqa: E402
 import mcphub  # noqa: E402
@@ -122,14 +124,18 @@ MUST_CHANGE_OK = {("GET", "/api/me"), ("POST", "/api/account/password"), ("POST"
 # 使用者（非管理員）能用的路由：對話、Agent、畫圖影片、自己的金鑰與密碼。沒列在這裡的一律只有管理員能用：
 # 新加的路由忘了列，結果是使用者用不到，而不是不小心開放出去（console/test_roles.py 逐條檢查每一條路由都有歸屬）。
 USER_ROUTES = [
-    ("GET", r"/api/(me|activation|fleet|branding|chats|keys|sd/catalog|agent/tasks|agent/notices|providers|assistant/tools|chats/backups|chats/prompts|schedules|comfy|comfy/jobs|sdremote|sdremote/jobs)"),
+    ("GET", r"/api/(me|activation|fleet|branding|chats|keys|sd/catalog|agent/tasks|agent/notices|providers|assistant/tools|chats/backups|chats/prompts|schedules|comfy|comfy/jobs|sdremote|sdremote/jobs|remake)"),
+    ("GET", r"/api/remake/[0-9a-f]{12}"),                    # 仿拍影片：只看得到、改得到自己的專案
+    ("POST", r"/api/remake/(start|[0-9a-f]{12}/(write|edit|make|redo|pause|resume|delete))"),
     ("GET", r"/api/comfy/jobs/[0-9a-f]{12}(/output/[0-9]{1,2})?"),
     ("GET", r"/api/sdremote/jobs/[0-9a-f]{12}(/output/[0-7]|/init)?"),
     ("GET", r"/api/chats/(blob/[0-9a-f]{16}|[0-9a-f]{12})"),
     ("GET", r"/api/agent/tasks/[0-9a-f]{12}"),
     ("GET", r"/api/agent/skills(/[0-9a-f]{12})?"),        # Agent技能：管理員安裝，所有人都能看、能用
     ("GET", r"/api/node/[\w.-]+/(agent/folders|sd/recommend|sd/folder|sd/loras)"),
-    ("GET", r"/api/node/[\w.-]+/sd/jobs(/[0-9a-f]{8}(/output(/[0-7])?|/thumb/[0-7]|/init|/end|/ref/[0-3])?)?"),
+    ("GET", r"/api/node/[\w.-]+/sd/jobs(/[0-9a-f]{8}(/output(/1?\d)?|/thumb/1?\d|/file/1?\d(/mp4)?|/init|/end|/ref/[0-8])?)?"),
+    ("GET", r"/api/node/[\w.-]+/sd/ffmpeg"),
+    ("POST", r"/api/node/[\w.-]+/sd/media/upload"),        # 影片要參考的影片與聲音：只有本人用得到自己傳的
     ("POST", r"/api/(logout|account/password|chats/save|chats/delete-all|chats/import|chats/prompts|chats/backups/(restore|forget)|extract|preview|agent/tasks|agent/notices/ack|keys/create|assistant|assistant/continue)"),
     ("GET", r"/api/issues/(mine|checking)"),          # 問題回報（清單 #19）：每個人都能回報、看自己的回條
     ("POST", r"/api/issues"),
@@ -791,6 +797,8 @@ def _user_remove(username, me):
         STORE.key_revoke(kid, me)
     STORE.folders_reassign(username, me)             # Agent 資料夾裡的檔案不刪，改歸做這件事的管理員
     cut_agent_tasks(username, drop=True)
+    MEDIA.drop_key(revoked)
+    REMAKE.purge(username)
     jobs = purge_sd_jobs(username) + purge_comfy_jobs(username) + purge_sdr_jobs(username)
     STORE.kb_reassign(username, me)                  # 分享給大家用的知識庫改歸做這件事的管理員；私人的跟著帳號刪掉
     transfer_legacy_auth(username, me)
@@ -2894,6 +2902,15 @@ WantedBy=default.target
 """
 
 
+def probe_agent(addr, port, name, ctx, token, timeout=10):
+    """加入前試連那台的代理：連核對過的位址，憑證照name驗。不用主機名稱連，免得核對完到連線之間解析結果被換掉。"""
+    with socket.create_connection((addr, port), timeout) as raw, ctx.wrap_socket(raw, server_hostname=name) as sock:
+        conn = http.client.HTTPConnection(addr, port, timeout=timeout)
+        conn.sock = sock
+        conn.request("GET", "/state", headers={"Authorization": f"Bearer {token}"})
+        return conn.getresponse().status
+
+
 def valid_host(h):
     """機器位址：IP，或主機名稱（不含埠）。"""
     try:
@@ -3309,13 +3326,14 @@ def _join_node(handler, body):
             hosts.append(str(a))
     if ip in ("127.0.0.1", "::1"):
         hosts.insert(0, "127.0.0.1")         # 主控台自己這台
+    tries = [(h, h) for h in hosts]
     if valid_host(hostname) and hostname != "node":
         try:
             resolved = {i[4][0] for i in socket.getaddrinfo(hostname, port, proto=socket.IPPROTO_TCP)}
         except OSError:
             resolved = set()
         if resolved and resolved <= set(hosts):
-            hosts.append(hostname)           # 重新加入時 IP 可能換了：舊憑證的 SAN 還有主機名稱
+            tries.append((next(h for h in hosts if h in resolved), hostname))      # 重新加入時 IP 可能換了：舊憑證的 SAN 還有主機名稱
     tmp = os.path.join(CERTS.p.trust, f".join-{secrets.token_hex(6)}.pem")
     with open(tmp, "wb") as fh:
         fh.write(pem)
@@ -3324,22 +3342,21 @@ def _join_node(handler, body):
     try:
         # 跟日後 call_node 同一套驗證（含主機名稱）：這裡連得上，之後就連得上
         ctx = tls.client_context(tmp)
-        for h in hosts:
-            url = f"https://{'[' + h + ']' if ':' in h else h}:{port}/state"
-            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        for addr, name in tries:
             try:
-                with agent_open(req, ctx, 10) as resp:
-                    if resp.status == 200:
-                        good = h
-                        break
+                code = probe_agent(addr, port, name, ctx, token)
+                if code == 200:
+                    good = name
+                    break
+                why = f"HTTP {code}"
             except Exception as exc:  # noqa: BLE001
                 why = str(exc)[:160]           # 只寫進操作紀錄，不回給請求方（不讓人拿加入端點分辨埠的狀態）
         link = "pull"
         if not good:
             os.remove(tmp)
-            STORE.audit("", ip, "node.join_probe", "", False, {"hosts": hosts, "port": port, "why": why})
+            STORE.audit("", ip, "node.join_probe", "", False, {"hosts": [n for _, n in tries], "port": port, "why": why})
             if not body.get("push"):
-                return fail(f"主控台連不到這台的代理（試過 {', '.join(f'{h}:{port}' for h in hosts)}）。"
+                return fail(f"主控台連不到這台的代理（試過 {', '.join(f'{n}:{port}' for _, n in tries)}）。"
                             f"請確認防火牆讓主控台連得到這台的 {port} 埠，而且送來的權杖與憑證是這台代理的。", j)
             # 工作站：防火牆擋連入、IP 會換。改由這台用長輪詢連回主控台，權杖由它第一次連回時證明
             link, good = "push", ip
@@ -4464,8 +4481,9 @@ def comfy_wf_list(admin=True):
     return [comfy_wf_public(r, admin) for r in STORE.comfy_wf_list(with_body=True)]
 
 
-def comfy_check(api, info):
+def comfy_check(api, info, show=None):
     a = comfy.analyze(api, info, comfy_models_dir())
+    a["fields"] = comfy.pick_fields(a["every"], show)
     block, warn = comfy.problems_text(a)
     return a, block, warn
 
@@ -4504,6 +4522,33 @@ def comfy_import(body, by):
            "body": json.dumps({"api": api, "source": fmt, "fields": a["fields"], "warnings": warn}, ensure_ascii=False)}
     STORE.comfy_wf_put(row)
     return 200, {"ok": True, "workflow": comfy_wf_public(STORE.comfy_wf_get(row["id"])), "warnings": warn}
+
+
+def comfy_wf_fields(wid, body=None):
+    """管理者挑這個工作流要給人填哪些欄位。body＝None 只讀清單；show＝None 回到自動判斷。"""
+    row = STORE.comfy_wf_get(wid)
+    if not row:
+        return 404, {"error": "沒有這個工作流"}
+    doc = json.loads(row["body"])
+    try:
+        a = comfy.analyze(doc["api"], comfy_info(comfy_conn(timeout=60)), comfy_models_dir())
+    except comfy.ComfyError as exc:
+        return exc.code, {"error": "要先連上ComfyUI才能挑欄位：" + exc.msg}
+    if body is not None:
+        try:
+            show = comfy.check_show(a["every"], body.get("show"))
+        except ValueError as exc:
+            return 400, {"error": str(exc)}
+        doc.update(show=show, fields=comfy.pick_fields(a["every"], show), warnings=comfy.problems_text(a)[1])
+        STORE.comfy_wf_put({**row, "body": json.dumps(doc, ensure_ascii=False)})
+        return 200, {"ok": True, "workflow": comfy_wf_public(STORE.comfy_wf_get(wid))}
+    on = {f["id"]: f["label"] for f in comfy.pick_fields(a["every"], doc.get("show"))}
+    rows = [{"id": f["id"], "node": f["node"], "title": f["title"], "input": f["input"], "kind": f["kind"],
+             "label": on.get(f["id"]) or f["label"], "on": f["id"] in on, "must": bool(f.get("required")),
+             "value": f["value"] if isinstance(f.get("value"), (int, float)) else str(f.get("value") or "")[:80]} for f in a["every"]]
+    at = list(on)
+    rows.sort(key=lambda r: at.index(r["id"]) if r["on"] else len(at))
+    return 200, {"fields": rows, "picked": doc.get("show") is not None, "max": comfy.MAX_SHOW}
 
 
 def _comfy_doc(job):
@@ -4557,10 +4602,11 @@ def comfy_generate(user, body, admin=False):
         live = sum(1 for j in COMFY_RUNS.values() if j["user"] == user)
     if live >= COMFY_LIVE_PER_USER:
         return 429, {"error": f"同時最多 {COMFY_LIVE_PER_USER} 件在跑，等前面的跑完再送"}
-    api = json.loads(wf["body"])["api"]
+    doc = json.loads(wf["body"])
+    api = doc["api"]
     try:
         conn = comfy_conn(timeout=60)
-        a, block, warn = comfy_check(api, comfy_info(conn))
+        a, block, warn = comfy_check(api, comfy_info(conn), doc.get("show"))
     except comfy.ComfyError as exc:
         return exc.code, {"error": exc.msg}
     if block or warn:
@@ -5090,6 +5136,7 @@ def keys_overview(owner=None):
     return {"items": [gateway.public(r, use.get(r["id"], zero)) for r in STORE.key_list(owner)],
             "url": gateway_url(), "url_custom": bool((fleet().get("gateway") or {}).get("public_url")),
             "models": sorted({r["name"] for r in GW_ROUTES.rows() if r.get("online") and (ok is None or r["node"] in ok)}),
+            "media": media_on(), "media_models": media_list(media_models(ok)),
             "limits": {"name": gateway.NAME_MAX, "inflight": gateway.INFLIGHT_MAX, "default_inflight": gateway.DEFAULT_INFLIGHT}}
 
 
@@ -5104,10 +5151,10 @@ def key_create(body, by, owner=None, scope=None):
     key = gateway.new_key()
     row = {"id": secrets.token_hex(4), "name": f["name"], "owner": owner, "prefix": key[:8], "hash": gateway.key_hash(key),
            "slots": f["slots"], "max_inflight": f["max_inflight"], "created": time.time(), "created_by": by or "",
-           "expires": f["expires"], "revoked": None, "revoked_by": None, "last_used": None, "last_ip": None, "source": "new"}
+           "expires": f["expires"], "revoked": None, "revoked_by": None, "last_used": None, "last_ip": None, "source": "new", "media": f["media"]}
     STORE.key_insert(row)
     return 200, {"ok": True, "key": key, "item": gateway.public(row), "url": gateway_url()}, \
-        {"id": row["id"], "name": f["name"], "slots": f["slots"], "max_inflight": f["max_inflight"], "expires": f["expires"]}
+        {"id": row["id"], "name": f["name"], "slots": f["slots"], "max_inflight": f["max_inflight"], "expires": f["expires"], "media": bool(f["media"])}
 
 
 def key_update(kid, body, scope=None):
@@ -5134,7 +5181,159 @@ def key_revoke(kid, by):
         return 404, {"error": "沒有這把金鑰"}, None
     if not STORE.key_revoke(kid, by):
         return 409, {"error": "這把金鑰已經撤銷了"}, None
+    MEDIA.drop_key([kid])
     return 200, {"ok": True, "item": gateway.public(STORE.key_get(kid))}, {"name": cur["name"]}
+
+
+# ---------------------------------------------------------------- 對外的畫圖與影片（/v1/images、/v1/videos，邏輯在 studioapi.py）
+
+_MEDIA_MODELS, _MEDIA_LOCK = [0.0, []], threading.Lock()
+
+
+def media_on():
+    cur = (fleet().get("gateway") or {}).get("media") or {}
+    return {k: cur.get(k) is True for k in studioapi.KINDS}
+
+
+def _media_scan():
+    def one(n):
+        code, lib = call_node(n["id"], "/sd/library", timeout=15)
+        if code != 200 or not lib.get("sd_cli"):
+            return []
+        return [{"node": n["id"], "id": m["id"], "title": m["title"], "kind": m["kind"], "defaults": m.get("defaults") or {}}
+                for m in lib.get("models") or [] if m.get("ready")]
+    nodes = [n for n in fleet()["nodes"] if n.get("link") != "user"]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(nodes) or 1)) as ex:
+        return [r for rows in ex.map(one, nodes) for r in rows]
+
+
+def media_models(ok=None):
+    """各台裝好、能產的畫圖與影片模型；ok＝只看這幾台。問一輪要時間，留 15 秒。"""
+    with _MEDIA_LOCK:
+        if time.time() - _MEDIA_MODELS[0] > 15:
+            _MEDIA_MODELS[:] = [time.time(), _media_scan()]
+        rows = _MEDIA_MODELS[1]
+    return [r for r in rows if ok is None or r["node"] in ok]
+
+
+def media_list(rows):
+    return [{"id": i, "title": t, "kind": k} for i, t, k in sorted({(r["id"], r["title"], r["kind"]) for r in rows})]
+
+
+def media_nodes(row):
+    """這把金鑰的畫圖與影片能用哪幾台：限定了模型的金鑰只用那幾格所在的機器，使用者自己的再套他目前的群組範圍。"""
+    owner = STORE.user_get(row["owner"]) if row.get("owner") else None
+    ok = scope_nodes(scope_of(owner) if owner else None)
+    return ok if row["slots"] == "*" else ok & {s.split("/", 1)[0] for s in row["slots"]}
+
+
+def _media_save(j):
+    STORE.sealed_put("media_jobs", j["id"], j["by"], chat_seal(json.dumps(j, ensure_ascii=False).encode()))
+
+
+def _media_drop(jid):
+    for r in STORE.sealed_rows("media_jobs"):
+        if r["id"] == jid:
+            STORE.sealed_delete("media_jobs", jid, r["user"])
+
+
+def _media_audit(j, state, ok, det):
+    STORE.audit(j["by"], "", f"gateway.{j['kind']}.{state}", j["id"] if j["kind"] == "video" else j["key"], ok,
+                {"key": j["key"], "node": j["node"], "model": j["model"], **{k: v for k, v in det.items() if v}})
+    STORE.usage_add(j["key"], gateway.hour(), j["node"], "sd-" + j["kind"], ok, 0, 0)
+
+
+MEDIA = studioapi.Queue(lambda *a, **k: call_node(*a, **k), _media_save, _media_drop, _media_audit)
+
+
+def _sealed_docs(table, decode):
+    rows = []
+    for r in STORE.sealed_rows(table):
+        try:
+            j = decode(chat_unseal(r["body"]))
+        except Exception:  # noqa: BLE001  # 讀不回來的當作沒有，不能讓主控台起不來
+            j = None
+        if j:
+            rows.append(j)
+        else:
+            STORE.sealed_delete(table, r["id"], r["user"])
+    return rows
+
+
+def media_load():
+    MEDIA.load(_sealed_docs("media_jobs", studioapi.decode_doc))
+    REMAKE.load(_sealed_docs("remakes", json.loads))
+
+
+# ---------------------------------------------------------------- 仿拍影片（流程在 remake.py）
+
+REMAKE_URL_MAX = 300 << 20
+
+
+def local_models(ok=None):
+    """正在跑、能對話的模型，給看分鏡與寫分鏡用。ok＝只看這幾台。"""
+    return [{"ref": f"{r['node']}/{r['slot']}", "name": r["name"], "vision": bool(r.get("vision"))}
+            for r in GW_ROUTES.rows() if r.get("online") and (ok is None or r["node"] in ok)]
+
+
+def local_ask(ref, messages, top):
+    """請一顆本機模型回一段話（不串流、不給工具）。"""
+    node, slot = ref.split("/", 1)
+    name = next((r["name"] for r in GW_ROUTES.rows() if (r["node"], r["slot"]) == (node, slot)), "")
+    code, out = call_node(node, f"/relay/{slot}", "POST", {"path": "chat/completions", "method": "POST", "body": {
+        "model": name, "messages": messages, "max_tokens": top, "temperature": 0.4, "stream": False,
+        "chat_template_kwargs": {"enable_thinking": False}}}, timeout=600)
+    try:
+        return str(out["choices"][0]["message"].get("content") or "") if code == 200 else _ask_fail(out)
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return ""
+
+
+def _ask_fail(out):
+    why = out.get("error") if isinstance(out, dict) else ""
+    raise remake.Fail(f"模型沒有回應：{str(why.get('message') if isinstance(why, dict) else why or '')[:160]}；確認它還在執行，再按「接著做」")
+
+
+def remake_fetch(p, stop):
+    """把使用者指定的影片檔網址抓下來，交給那台代理。只認直接指到檔案的網址：影音網站的網頁抓下來不是影片，也多半不准下載。"""
+    with tempfile.TemporaryFile() as tmp:
+        def sink(piece):
+            if stop.is_set():
+                raise remake.Stop
+            if tmp.tell() == 0 and re.match(rb"\s*<", piece):
+                raise remake.Fail("這個網址是網頁，不是影片檔。影音網站的網頁不支援；請貼直接指到 MP4、MOV、WebM 的網址，或下載你有權使用的檔案再上傳")
+            tmp.write(piece)
+        try:
+            total = chattools.fetch_bytes(p["url"], REMAKE_URL_MAX, lambda h: True, 60, sink=sink)
+        except chattools.FetchError as ex:
+            raise remake.Fail(f"下載不到這支影片：{ex}") from None
+        tmp.seek(0)
+        up, at = None, 0
+        while at < total:
+            data = tmp.read(8 << 20)
+            code, out = call_node(p["node"], "/sd/media/upload", "POST", {
+                "kind": "remake", "name": "url", "offset": at, "total": total, "by": p["by"], "b64": base64.b64encode(data).decode(),
+                **({"up": up} if up else {})}, timeout=120)
+            if code != 200:
+                raise remake.Fail(out.get("error") or "影片送不到那台機器")
+            up, at = out["up"], at + len(data)
+    return up
+
+
+def remake_models(node):
+    """那台能產的畫圖與影片模型，標出影片模型能不能照圖片產。"""
+    tags = {e["repo"]: e.get("tags") for e in SD_CATALOG.load()}
+    code, lib = call_node(node, "/sd/library", timeout=30)
+    return [{"id": m["id"], "title": m["title"], "kind": m["kind"], "defaults": m.get("defaults") or {},
+             "i2v": bool((recommend.sd_video_caps(m["kind"], m.get("defaults"), tags.get(m.get("catalog"))) or {}).get("i2v"))}
+            for m in lib.get("models") or [] if m.get("ready")] if code == 200 else []
+
+
+REMAKE = remake.Remakes(
+    lambda *a, **k: call_node(*a, **k), lambda *a: local_ask(*a), remake_fetch, remake_models,
+    lambda p: STORE.sealed_put("remakes", p["id"], p["by"], chat_seal(json.dumps(p, ensure_ascii=False).encode())),
+    lambda pid: [STORE.sealed_delete("remakes", pid, r["user"]) for r in STORE.sealed_rows("remakes") if r["id"] == pid],
+    lambda p, act, ok, det: STORE.audit(p["by"], "", "remake." + act, p["id"], ok, {k: v for k, v in {"node": p["node"], **det}.items() if v}))
 
 
 def gateway_slots():
@@ -5315,6 +5514,7 @@ def gateway_selftest(node_id, slot_id):
 GW_TEMP = {}
 GW_ROUTES = gateway.Routes(gateway_slots)
 GW_MAX = 64 * 1024 * 1024
+NODE_FILE_PART = 4 * 1024 * 1024
 GW_QUERY_SECRETS = {"key", "api_key", "apikey", "api-key", "token", "access_token", "auth", "authorization", "x-api-key"}
 GW_INFLIGHT = gateway.Inflight()
 GW_FAILS = gateway.FailLimit()
@@ -7455,18 +7655,84 @@ class Handler(BaseHTTPRequestHandler):
             while chunk := fh.read(4 << 20):
                 self.wfile.write(chunk)
 
+    def _node_file(self, node_id, path, save_as=None):
+        """那台機器上的一個產出，分段轉給瀏覽器或程式：收 Range，影片才拖得動進度條；主控台這邊一次只拿 4 MB。"""
+        code, info = call_node(node_id, path + "?info=1", timeout=300)        # 第一次要 MP4 時那台會先轉檔
+        if code != 200:
+            return self._json(code, info)
+        size, mime = int(info.get("size") or 0), str(info.get("mime") or "")
+        if size <= 0 or not re.fullmatch(r"(video|image|audio)/[\w.+-]{1,40}", mime):
+            return self._json(502, {"error": "那台回的檔案資訊不對"})
+        try:
+            want = studioapi.byte_range(self.headers.get("Range"), size)
+        except studioapi.Bad as ex:
+            return self._send(416, json.dumps({"error": str(ex)}, ensure_ascii=False).encode(), "application/json; charset=utf-8",
+                              {"Content-Range": f"bytes */{size}"})
+        start, end = want or (0, size - 1)
+        node = next((n for n in fleet()["nodes"] if n["id"] == node_id), None)
+        ctx = node_ctx(node) if node else None
+        if ctx is None:
+            return self._json(502, {"error": "連不上那台機器"})
+
+        def part(a):
+            b = min(end, a + NODE_FILE_PART - 1)
+            req = urllib.request.Request(node_url(node, f"{path}?r={a}-{b}"), headers={"Authorization": f"Bearer {node_token(node)}"})
+            with agent_open(req, ctx, 120) as r:
+                data = r.read(NODE_FILE_PART + 1)
+            if len(data) != b - a + 1:
+                raise OSError("那台送來的長度不對")
+            return data
+        try:
+            data = part(start)
+        except Exception as exc:  # noqa: BLE001
+            return self._json(502, {"error": f"拿不到那台的檔案：{str(exc)[:120]}"})
+        self.send_response(206 if want else 200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "no-store")
+        if want:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        if save_as:
+            self.send_header("Content-Disposition", f'attachment; filename="{save_as}"')
+        self._sec_headers()
+        self.end_headers()
+        at = start
+        while True:
+            self.wfile.write(data)
+            at += len(data)
+            if at > end:
+                return None
+            try:
+                data = part(at)
+            except Exception:  # noqa: BLE001  # 標頭已經送出去了，只能斷線讓對方知道沒收完
+                self.close_connection = True
+                return None
+
     def _send_file(self, full, ctype):
         """大檔分塊送，不一次讀進記憶體（Windows執行環境包幾十MB）。"""
         size = os.path.getsize(full)
-        self.send_response(200)
+        try:
+            want = studioapi.byte_range(self.headers.get("Range"), size)      # 影片拖進度條時只要其中一段
+        except studioapi.Bad as ex:
+            return self._send(416, json.dumps({"error": str(ex)}, ensure_ascii=False).encode(), "application/json; charset=utf-8",
+                              {"Content-Range": f"bytes */{size}"})
+        start, end = want or (0, size - 1)
+        self.send_response(206 if want else 200)
         self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        if want:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.send_header("Cache-Control", "no-store")
         self._sec_headers()
         self.end_headers()
+        left = end - start + 1
         with open(full, "rb") as fh:
-            for b in iter(lambda: fh.read(1 << 20), b""):
+            fh.seek(start)
+            while left and (b := fh.read(min(left, 1 << 20))):
                 self.wfile.write(b)
+                left -= len(b)
         return None
 
     def _json(self, code, obj, cookie=None):
@@ -7796,12 +8062,37 @@ class Handler(BaseHTTPRequestHandler):
                         {"total": body.get("total"), "done": bool(out.get("done")), "message": out.get("error")})
         return self._json(code, out)
 
-    def _sd_job_mine(self, node_id, jid):
-        if self.is_admin:
-            return True
+    def _remake(self, pid, act, body):
+        """仿拍影片的動作。機器與模型都要在這個帳號的範圍內；別人的專案當作不存在。"""
+        refs = [body[k] for k in ("vision", "writer") if body.get(k)]
+        seen = {m["ref"]: m for m in local_models()} if refs else {}
+        if any(not isinstance(r, str) or r not in seen or not self._in_scope(r.split("/")[0]) for r in refs):
+            return self._json(400, {"error": "選的模型沒有在執行，請重新整理再選"})
+        if act == "start":
+            node = str(body.get("node") or "")
+            if not any(n["id"] == node for n in fleet()["nodes"]) or not self._in_scope(node):
+                return self._json(404, {"error": "沒有這台機器"})
+            if not body.get("vision") or not seen[body["vision"]]["vision"]:
+                return self._json(400, {"error": "要選一顆看得懂圖片的模型來看分鏡"})
+            return self._json(*REMAKE.start(self.user, {**body, "node": node}))
+        p = REMAKE.get(pid, self.user)
+        if not p:
+            return self._json(404, {"error": "沒有這個仿拍專案"})
+        if not self._in_scope(p["node"]) and act != "delete":
+            return self._json(403, {"error": "你已經不能使用這台機器"})
+        code, out = getattr(REMAKE, act)(p, body) if act in ("write", "edit", "make", "redo") else getattr(REMAKE, act)(p)
+        if act == "delete":
+            self._audit("remake.delete", pid, code == 200)
+        return self._json(code, out)
+
+    def _sd_job(self, node_id, jid):
+        """看得到的那一件在那台的編號（管理員看得到全部），沒有回None。編號取自那台的清單，不用網址送來的字。"""
         code, out = call_node(node_id, "/sd/jobs", timeout=60)
-        items = (out.get("jobs") if isinstance(out, dict) else None) or []
-        return code == 200 and any(j.get("id") == jid and j.get("by") == self.user for j in items if isinstance(j, dict))
+        items = (out.get("jobs") if isinstance(out, dict) else None) or [] if code == 200 else []
+        return next((j["id"] for j in items if isinstance(j, dict) and j.get("id") == jid and (self.is_admin or j.get("by") == self.user)), None)
+
+    def _sd_job_mine(self, node_id, jid):
+        return self.is_admin or bool(self._sd_job(node_id, jid))
 
     def _need_auth(self):
         if self.user:
@@ -7957,6 +8248,9 @@ class Handler(BaseHTTPRequestHandler):
             self._headers_done()
             self.close_connection = True
             return self._oai(429, "這把金鑰同時開的連線太多", "rate_limited", {"Retry-After": "5"})
+        media = studioapi.route(sub)
+        if media:
+            return self._media(method, row, limit, *media)
         want = gateway.PATHS.get(sub) or gateway.STRATA_PATHS.get(sub)
         if not want:
             if method == "POST":
@@ -7976,7 +8270,9 @@ class Handler(BaseHTTPRequestHandler):
             names = [r["name"] for r in rows]
             return self._json(200, {"object": "list", "data": [
                 {"id": r["name"], "object": "model", "created": 0, "owned_by": "xconsole",
-                 **({"context_length": r["ctx"]} if r.get("ctx") else {})} for r in rows if names.count(r["name"]) == 1]})
+                 **({"context_length": r["ctx"]} if r.get("ctx") else {})} for r in rows if names.count(r["name"]) == 1]
+                + [{"id": m["id"], "object": "model", "created": 0, "owned_by": "xconsole", "type": m["kind"]}
+                   for m in (media_list(media_models(media_nodes(row))) if row.get("media") else []) if media_on()[m["kind"]]]})
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
             self._body(MAX_ANON_BODY)
             self._headers_done()
@@ -8011,6 +8307,105 @@ class Handler(BaseHTTPRequestHandler):
                 STORE.usage_add(row["id"], gateway.hour(), hit["node"], hit["slot"], status == 200, *usage)
                 gateway_touch(row["id"], self.ip)
         return None
+
+    def _media(self, method, row, limit, act, kind, vid, allow):
+        """/v1/images 與 /v1/videos。圖片等產好直接回，影片先回編號再來查。"""
+        post = method == "POST"
+        try:
+            why = studioapi.Bad(f"這個網址要用 {'、'.join(allow)}", 405, "method_not_allowed") if method not in allow else \
+                studioapi.Bad("這把金鑰不能用畫圖與影片；請在 API 串接頁把金鑰的「可以用畫圖與影片」打開", 403, "permission_denied") \
+                if not row.get("media") else None
+            # 關掉之後不收新的，已經送出的還是查得到、下載得到
+            if not why and post and act != "cancel" and not media_on()[kind]:
+                why = studioapi.Bad(f"管理者還沒開放程式{'畫圖' if kind == 'image' else '產影片'}（在{'畫圖' if kind == 'image' else '影片'}頁打開）",
+                                    403, "permission_denied")
+            if why:
+                if post:
+                    self._body(MAX_ANON_BODY)
+                self._headers_done()
+                raise why
+            if row.get("source") != "selftest":
+                gateway_touch(row["id"], self.ip)
+            if not post or act == "cancel":
+                if post:
+                    self._body(MAX_ANON_BODY)
+                self._headers_done()
+                return self._media_video(method, row["id"], act, vid)
+            ctype = self.headers.get("Content-Type") or ""
+            base = ctype.split(";")[0].strip().lower()
+            if base != "application/json" and not (base == "multipart/form-data" and act != "generations"):
+                self._body(MAX_ANON_BODY)
+                self._headers_done()
+                raise studioapi.Bad("只接受 application/json" + ("" if act == "generations" else " 或 multipart/form-data"), 415)
+            raw = self._raw(studioapi.BODY_MAX)
+            self._headers_done()
+            if raw is None:
+                raise studioapi.Bad(f"請求內容太大（上限 {studioapi.BODY_MAX >> 20} MB）", 413)
+            files = []
+            if base == "application/json":
+                try:
+                    body = json.loads(raw)
+                except ValueError:
+                    body = None
+                if not isinstance(body, dict):
+                    raise studioapi.Bad("本文要是 JSON 物件")
+            else:
+                body, files = studioapi.parse_form(ctype, raw)
+            model = studioapi.pick_model(media_models(media_nodes(row)), body.get("model"), kind, MEDIA.waiting)
+            want = studioapi.video_request(body, files, model) if kind == "video" else \
+                studioapi.image_request(body, files, model, act == "edits")
+            by = row.get("owner") or "api:" + row["id"]
+            if kind == "video":
+                j = MEDIA.add(row["id"], by, model, kind, want)
+                STORE.audit(by, self.ip, "gateway.video.create", j["id"], True,
+                            {"key": row["id"], "node": j["node"], "model": j["model"], "size": f"{j['width']}x{j['height']}"})
+                return self._json(200, studioapi.video_public(j, MEDIA.waiting(j["node"]) - 1))
+            return self._media_image(row, limit, by, model, want)
+        except studioapi.Bad as ex:
+            return self._oai(ex.code, str(ex), ex.typ, {"Retry-After": "5"} if ex.code == 429 else None)
+
+    def _media_video(self, method, kid, act, vid):
+        if act == "videos":
+            return self._json(200, {"object": "list", "data": [studioapi.video_public(j) for j in MEDIA.list(kid)]})
+        j = MEDIA.get(kid, vid)
+        if act == "content":
+            if j["state"] != "done":
+                raise studioapi.Bad("這支影片沒有產出" if j["_done"].is_set() else "這支影片還沒產好", 409, "not_ready")
+            return self._node_file(j["node"], f"/sd/jobs/{j['agent_job']}/file/0/mp4", f"{vid}.mp4")
+        if act == "cancel" or method == "DELETE":
+            STORE.audit(j["by"], self.ip, "gateway.video." + ("cancel" if act == "cancel" else "delete"), vid, True, {"key": kid})
+        if act == "cancel":
+            if not MEDIA.cancel(j):
+                raise studioapi.Bad("這支影片已經結束了", 409, "already_finished")
+            j["_done"].wait(10)
+        elif method == "DELETE":
+            MEDIA.forget(j)
+            return self._json(200, {"id": vid, "object": "video.deleted", "deleted": True})
+        return self._json(200, studioapi.video_public(j))
+
+    def _media_image(self, row, limit, by, model, want):
+        if not GW_INFLIGHT.acquire(row["id"], limit):
+            raise studioapi.Bad(f"這把金鑰同時進行中的請求已達上限（{limit}），請等前一個回完", 429, "rate_limited")
+        try:
+            j = MEDIA.add(row["id"], by, model, "image", want)
+            STORE.audit(by, self.ip, "gateway.image.create", row["id"], True,
+                        {"node": j["node"], "model": j["model"], "size": f"{j['width']}x{j['height']}", "count": want["count"]})
+            try:
+                if not j["_done"].wait(studioapi.IMAGE_WAIT):
+                    raise studioapi.Bad(f"等了 {studioapi.IMAGE_WAIT // 60} 分鐘還沒產好，已取消；請減少張數或步數", 504, "timeout")
+                if j["state"] != "done":
+                    raise studioapi.Bad(j.get("error") or "沒有產出", 500, "server_error")
+                data = []
+                for i in range(j.get("outputs") or 1):
+                    code, o = call_node(j["node"], f"/sd/jobs/{j['agent_job']}/output/{i}", timeout=60)
+                    if code != 200:
+                        raise studioapi.Bad("圖產好了，但從那台拿不回來", 502, "server_error")
+                    data.append({"b64_json": o["b64"]})
+            finally:
+                MEDIA.forget(j)                 # 交給對方就不留：程式產的圖不該一直占那台的硬碟
+            return self._json(200, {"created": int(time.time()), "data": data})
+        finally:
+            GW_INFLIGHT.release(row["id"])
 
     def _gateway_forward(self, hit, sub, body, injected):
         """經代理送給模型。回 (狀態碼, (輸入 token, 輸出 token))。"""
@@ -8529,18 +8924,25 @@ class Handler(BaseHTTPRequestHandler):
                      "cmd": mask_secret(ask.get("command") or "")[:300] or None, "path": ask.get("path")})
         return self._assist_reply(run, {"allow": body.get("allow") is True, "always": body.get("always") is True})
 
-    def _body(self, limit=None):
+    def _raw(self, limit):
+        """本文的位元組；太大回 None 並關連線。"""
         try:
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             n = 0
         n = max(n, 0)            # 負數交給 read() 會一直讀到連線結束，執行緒就卡住
-        if n > (limit or MAX_BODY):
+        if n > limit:
             # 不讀完就回 413 並關連線：照宣稱的長度去讀，對方宣稱 10 GB 卻不送，執行緒就被占住
             self.close_connection = True
             return None
+        return self.rfile.read(n)
+
+    def _body(self, limit=None):
+        raw = self._raw(limit or MAX_BODY)
+        if raw is None:
+            return None
         try:
-            return json.loads(self.rfile.read(n) or b"{}")
+            return json.loads(raw or b"{}")
         except Exception:  # noqa: BLE001
             return {}
 
@@ -8710,6 +9112,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def version_string(self):
         return "xconsole"
+
+    def do_DELETE(self):  # noqa: N802
+        """只有 /v1/videos/{編號} 用得到。本文不讀，回完就關，免得沒讀的內容被當成下一個請求。"""
+        self.close_connection = True
+        path = urlparse(self.path).path
+        if path.startswith("/v1/"):
+            return self._gateway("DELETE")
+        self._headers_done()
+        return self._json(404, {"error": "找不到"})
 
     # ---- GET
     def do_GET(self):  # noqa: N802
@@ -9030,6 +9441,9 @@ class Handler(BaseHTTPRequestHandler):
             if f.get("node") == comfy_cfg().get("bundled"):         # 內建的那份：學生自己的電腦也問得到（不必能瀏覽資料夾）
                 return self._json(*call_node(f["node"], "/comfy/bundle/models", timeout=60))
             return self._json(*call_node(f["node"], "/comfy/scan", "POST", {"path": f["path"]}, timeout=60))
+        m = re.fullmatch(r"/api/comfy/workflows/([0-9a-f]{12})/fields", path)
+        if m:
+            return self._json(*comfy_wf_fields(m.group(1)))
         if path == "/api/comfy/jobs":
             jobs = comfy_jobs(None if self.is_admin else self.user)
             return self._json(200, {"jobs": [comfy_public(j, self.is_admin) for j in jobs]})
@@ -9066,6 +9480,14 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/loras", path)
         if m:
             return self._json(*call_node(m.group(1), "/sd/loras", timeout=30))
+        # ---- 仿拍影片：每個人只看得到自己的專案
+        if path == "/api/remake":
+            return self._json(200, {"items": REMAKE.list(self.user), "models": local_models(None if self.scope is None else scope_nodes(self.scope)),
+                                    "limits": {"projects": remake.PROJECTS_MAX, "mb": REMAKE_URL_MAX >> 20, "secs": 180}})
+        m = re.fullmatch(r"/api/remake/([0-9a-f]{12})", path)
+        if m:
+            p = REMAKE.get(m.group(1), self.user)
+            return self._json(200, remake.public(p)) if p else self._json(404, {"error": "沒有這個仿拍專案"})
         # ---- 遠端畫圖服務：清單（使用者看得到名稱與能不能吃參考圖，網址與金鑰狀態只給管理員）、產出
         if path == "/api/sdremote":
             return self._json(200, {"items": [sdr_public(s, self.is_admin) for s in sdr_list()], "kinds": sdremote.KINDS})
@@ -9079,7 +9501,16 @@ class Handler(BaseHTTPRequestHandler):
             if m.group(2) or m.group(4):
                 return self._json(*sdr_output(j, "init" if m.group(4) else "output", int(m.group(3) or 0)))
             return self._json(200, j)
-        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs(/[0-9a-f]{8}(?:/output(?:/[0-7])?|/thumb/[0-7]|/init|/end|/ref/[0-3])?)?", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/(files|ffmpeg)", path)
+        if m:
+            return self._json(*call_node(m.group(1), f"/sd/{m.group(2)}", timeout=30))
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs/([0-9a-f]{8})/file/(1?\d)(/mp4)?", path)
+        if m:
+            jid = self._sd_job(m.group(1), m.group(2))
+            if not jid:
+                return self._json(404, {"error": "沒有這件產出"})
+            return self._node_file(m.group(1), f"/sd/jobs/{jid}/file/{int(m.group(3))}{'/mp4' if m.group(4) else ''}")
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs(/[0-9a-f]{8}(?:/output(?:/1?\d)?|/thumb/1?\d|/init|/end|/ref/[0-8])?)?", path)
         if m:
             if m.group(2) and not self._sd_job_mine(m.group(1), m.group(2)[1:9]):
                 return self._json(404, {"error": "沒有這件產出"})
@@ -9261,7 +9692,7 @@ class Handler(BaseHTTPRequestHandler):
                           else CHAT_BODY if path in ("/api/chats/save", "/api/assistant") else IMPORT_BODY if path == "/api/chats/import" else AGENT_UPLOAD_BODY if AGENT_UPLOAD_RX.fullmatch(path)
                           else SD_GEN_BODY if re.fullmatch(r"/api/(node/[\w.-]+/sd|sdremote)/generate", path)
                           else KB_BODY if re.fullmatch(r"/api/kb/[0-9a-f]{12}/add", path)
-                          else LIP_UP_BODY if re.fullmatch(r"/api/node/[\w.-]+/lipsync/upload", path) else MAX_BODY)
+                          else LIP_UP_BODY if re.fullmatch(r"/api/node/[\w.-]+/(lipsync|sd/media)/upload", path) else MAX_BODY)
         self._headers_done()             # 本文讀完才停計時：後面像換模型這種要等好幾分鐘的處理不受影響
         if body is None:
             return self._json(413, {"error": "請求內容太大"})
@@ -9688,6 +10119,13 @@ class Handler(BaseHTTPRequestHandler):
             update_fleet(lambda c: c.setdefault("gateway", {}).__setitem__("public_url", u or None))
             self._audit("apikey.settings", "", True, {"public_url": u or None})
             return self._json(200, {"ok": True, "url": gateway_url()})
+        if path == "/api/keys/media":
+            kind, on = body.get("kind"), body.get("on")
+            if kind not in studioapi.KINDS or not isinstance(on, bool):
+                return self._json(400, {"error": "要指定畫圖或影片，以及開或關"})
+            update_fleet(lambda c: c.setdefault("gateway", {}).setdefault("media", {}).__setitem__(kind, on))
+            self._audit("gateway.media", kind, True, {"on": on})
+            return self._json(200, {"ok": True, "media": media_on()})
         # ---- 第三方 API
         if path == "/api/providers/save":
             code, out, det = provider_save(body)
@@ -10132,6 +10570,14 @@ class Handler(BaseHTTPRequestHandler):
             self._audit("comfy.workflow.import", (out.get("workflow") or {}).get("id") or "", code == 200,
                         {"name": str(body.get("name") or "")[:60], "message": out.get("error"), "warnings": len(out.get("warnings") or [])})
             return self._json(code, out)
+        m = re.fullmatch(r"/api/comfy/workflows/([0-9a-f]{12})/fields", path)
+        if m:
+            if "show" not in body:
+                return self._json(400, {"error": "沒有說要顯示哪些欄位"})
+            code, out = comfy_wf_fields(m.group(1), body)
+            self._audit("comfy.workflow.fields", m.group(1), code == 200,
+                        {"fields": len(body["show"]) if isinstance(body["show"], list) else None, "message": out.get("error")})
+            return self._json(code, out)
         m = re.fullmatch(r"/api/comfy/workflows/([0-9a-f]{12})/(update|delete)", path)
         if m:
             wid, act = m.groups()
@@ -10192,9 +10638,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/(delete|admit|generate)", path)
         if m:
             node_id, act = m.groups()
-            keys = {"delete": ("id",), "admit": ("model", "width", "height", "frames", "fps", "loras"),
+            keys = {"delete": ("id", "keep_files"), "admit": ("model", "width", "height", "frames", "fps", "loras", "place"),
                     "generate": ("model", "prompt", "negative", "width", "height", "steps", "cfg", "sampler", "seed", "frames", "fps",
-                                 "count", "strength", "init_image", "end_image", "ref_images", "loras")}[act]
+                                 "count", "strength", "init_image", "end_image", "ref_images", "ref_videos", "ref_audios", "loras", "place")}[act]
             if act == "delete" and not self.is_admin:
                 return self._json(403, {"error": "這個功能只有管理員能用", "admin_only": True})
             want = {k: body.get(k) for k in keys}
@@ -10206,10 +10652,30 @@ class Handler(BaseHTTPRequestHandler):
                             {"message": out.get("error")} | ({"job": out.get("id"), "size": f"{body.get('width')}x{body.get('height')}",
                                                              "count": body.get("count") or 1, "init_image": bool(body.get("init_image")),
                                                              "end_image": bool(body.get("end_image")),
-                                                             "ref_images": len(body.get("ref_images") or []) if isinstance(body.get("ref_images"), list) else 0,
+                                                             **{k: len(body[k]) for k in ("ref_images", "ref_videos", "ref_audios") if isinstance(body.get(k), list)},
                                                              "loras": [str(x.get("name"))[:80] for x in body.get("loras") or [] if isinstance(x, dict)][:8]
                                                              if isinstance(body.get("loras"), list) else []}
                                                             if act == "generate" else {"freed_gib": out.get("freed_gib")}))
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/custom", path)
+        if m:
+            spec, err = recommend.sd_custom_spec(body, SD_CATALOG.load())
+            code, out = (400, {"error": err}) if err else call_node(m.group(1), "/sd/download", "POST", {"spec": spec}, timeout=120)
+            self._audit("sd.custom", f"{m.group(1)}/{(spec or {}).get('id') or ''}", code == 200,
+                        {"title": str(body.get("title") or "")[:60], "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/ffmpeg/install", path)
+        if m:
+            code, out = call_node(m.group(1), "/sd/ffmpeg/install", "POST", {}, timeout=60)
+            self._audit("sd.ffmpeg.install", m.group(1), code == 200, {"message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/media/upload", path)
+        if m:
+            want = {k: body.get(k) for k in ("kind", "name", "offset", "total", "up", "b64")}
+            code, out = call_node(m.group(1), "/sd/media/upload", "POST", {**want, "by": self.user, "admin": bool(self.is_admin)}, timeout=120)
+            if str(body.get("offset")) == "0" or out.get("done"):
+                self._audit("sd.media.upload", f"{m.group(1)}/{str(body.get('kind'))[:20]}", code == 200,
+                            {"total": body.get("total"), "done": bool(out.get("done")), "message": out.get("error")})
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/lipsync/(setup|setup/cancel|variant|delete|upload|upload/preview|reuse|admit|generate)", path)
         if m:
@@ -10255,6 +10721,11 @@ class Handler(BaseHTTPRequestHandler):
             code, out = call_node(m.group(1), "/sd/lora/delete", "POST", {"name": name}, timeout=30)
             self._audit("sd.lora.delete", f"{m.group(1)}/{name}", code == 200, {"freed_gib": out.get("freed_gib"), "message": out.get("error")})
             return self._json(code, out)
+        if path == "/api/remake/start":
+            return self._remake(None, "start", body)
+        m = re.fullmatch(r"/api/remake/([0-9a-f]{12})/(write|edit|make|redo|pause|resume|delete)", path)
+        if m:
+            return self._remake(m.group(1), m.group(2), body)
         # ---- 遠端畫圖服務：設定、測試、刪除（管理員）；產生、取消、刪除（使用者只動自己的）
         if path in ("/api/sdremote/save", "/api/sdremote/test"):
             if path.endswith("/test"):
@@ -10851,6 +11322,11 @@ class LinkHandler(Handler):
             return self._json(200, {"ok": True, "service": "xconsole-link"})
         return self._json(404, {"error": "這個埠只給代理連回；管理網頁在另一個埠"})
 
+    def do_DELETE(self):  # noqa: N802
+        self.close_connection = True
+        self._headers_done()
+        return self._json(404, {"error": "這個埠只給代理連回；管理網頁在另一個埠"})
+
     def do_POST(self):  # noqa: N802
         path = urlparse(self.path).path
         if path in ("/api/agent/poll", "/api/agent/result"):
@@ -10989,6 +11465,7 @@ def main():
     atexit.register(MCPH.stop_all)
     comfy_jobs_load()
     sdr_load()
+    media_load()
     n = agent_tasks_load()
     if n:
         print(f"讀回{n}件Agent任務", flush=True)

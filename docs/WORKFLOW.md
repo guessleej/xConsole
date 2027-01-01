@@ -31,8 +31,9 @@
 5. Agent：選一個工作資料夾（新建在 ~/xconsole-agent/，或「連結這台的資料夾」選既有的專案），交代一件事，
    Agent 自己規劃、建檔、寫程式、跑指令；寫檔、改檔與每條指令都要人按允許。
    對話頁的「操作電腦」：看得懂圖的模型看這台的螢幕、控制滑鼠鍵盤，每一步預設先問（管理者要先在這台的設定打開）。
-6. 畫圖、影片：寫一句描述就產出；模型不在就帶去下載。畫圖可選方形、直式、橫式畫幅、一次 1～8 張，
-   也可以放一張參考圖在上面重繪；影片可以放第一格畫面，接著往下演。
+6. 畫圖、影片：寫一句描述就產出；模型不在就帶去下載。畫圖可選方形、直式、橫式畫幅、一次 1～20 張，
+   也可以放一張參考圖在上面重繪；影片可以放第一格畫面，接著往下演。仿拍影片：給一段有權使用的影片，照它的分鏡拍自己的主題。
+   管理員按「開放程式使用」之後，其他系統可以拿金鑰來產圖、產影片。
 
 **管理者（多一台、多台）**
 
@@ -51,7 +52,7 @@
 | 模型 | 總覽 → 1 裝推理引擎 → 2 下載模型（推薦模型、搜尋 Hugging Face）→ 3 啟動模型（執行模型、已安裝的模型）→ 4 給其他程式用（API 串接）；進階：角色欄位、存放區 |
 | 對話 | 對話、知識庫 |
 | Agent | Agent任務、定時任務（在頁首切換） |
-| 創作 | 1 準備模型 → 2 畫圖（畫圖、畫布）→ 3 做影片（生成影片、對口型影片） |
+| 創作 | 1 準備模型 → 2 畫圖（畫圖、畫布）→ 3 做影片（生成影片、對口型影片、仿拍影片） |
 | 設定 | 總覽 → 1 加入機器（機器、群組）→ 2 設好安全（金鑰與授權、HTTPS 與憑證、帳號與安全）→ 3 開帳號 → 4 接外部服務（第三方 API、MCP服務）→ 5 日常維護（版本與更新、問題回報、使用報告、記錄）；進階：內部鏡像、品牌與外觀、企業版模組 |
 
 - 使用者只有對話、Agent、創作三區；API 金鑰與我的帳號在右上角頭像選單。維運與檢視沒有下載模型與系統設定。
@@ -79,7 +80,8 @@
 | 對話 | 左：新對話、搜尋、對話清單；上：模型選擇、狀態、思考強度、問題清單、對話設定、匯出；中：訊息；下：輸入框（Enter 送出、擋輸入法組字、上緣可拉高）；左下：管理知識庫、匯入與備份 |
 | 知識庫 | 上：檢索方式（文字比對，或加語意檢索）與準備嵌入模型；左：知識庫清單；右：檔案、放進檔案、分享、試查 |
 | Agent任務 | 模型、工作資料夾；對話與步驟；右側面板：計畫、改動的檔案、工作資料夾 |
-| 畫圖／生成影片 | 左：表單；右：結果；下：作品 |
+| 畫圖／生成影片 | 左：表單；右：結果（兩格各自捲動）；下：作品 |
+| 仿拍影片 | 清單：左開新的、右我的仿拍；專案：上面六步，下面左邊鏡頭、右邊那一鏡的拍法與文字 |
 
 三色分層條的顏色語意固定：藍色＝放顯示卡（最快）、綠色＝放系統記憶體、灰色＝放硬碟（最慢）；紅色只給品牌與選取。
 
@@ -117,8 +119,12 @@
    帶 `X-XConsole-Upload: 1`）、`POST .../import/status {name}`、`.../import/cancel {name}`、`.../import/install {name, sha256?}`；
    安裝進度與編譯共用 `.../build/progress`（`mode: "import"`）。
 9. **對話附件**：`POST /api/extract {name, b64}` → `{text, chars, truncated, pages}`；上限 15 MB、抽出最多 60 萬字（送給模型時再照它的上下文截）。
-10. **畫圖參數**：`POST /api/node/{n}/sd/generate` 多 `count`（1～8，只限畫圖）、`init_image`（data URL，PNG／JPEG／WebP，4 MB 內）、
+10. **畫圖參數**：`POST /api/node/{n}/sd/generate` 多 `count`（1～20，只限畫圖）、`init_image`（data URL，PNG／JPEG／WebP，4 MB 內）、
     `strength`（0.05～1，只限畫圖）。一次多張的產出用 `GET .../sd/jobs/{id}/output/{i}` 取第 i 張，參考圖用 `.../init`。
+    另有 `guidance`、`place`（`auto|gpu|split|ram`）、`ref_videos`／`ref_audios`（先分塊上傳拿到的編號，最多各 3 個）。工作多回 `stages: [{stage, secs}]`。
+    自己組模型 `POST .../sd/custom`；影片工具 `GET .../sd/ffmpeg`、`POST .../sd/ffmpeg/install`（管理員）。
+    仿拍影片 `GET /api/remake`、`GET /api/remake/{id}`、`POST /api/remake/start`、`POST /api/remake/{id}/(write|edit|make|redo|pause|resume|delete)`。
+    ComfyUI 挑欄位 `GET／POST /api/comfy/workflows/{id}/fields`（管理員；`{show: [{id, label}] | null}`）。
 11. **機器偵測**：Linux 的 Intel 顯示卡（sysfs vendor 0x8086）用 Vulkan 編譯（缺 `libvulkan-dev glslc spirv-headers` 時講清楚要裝什麼）；
     存放區是不是機械硬碟：Linux 讀 `queue/rotational`、macOS 讀 `diskutil` 的 SolidState、Windows 讀 `Get-PhysicalDisk` 的 MediaType。
 12. **對話紀錄**（每個人只看得到自己的；內容與附圖 AES-256-GCM 加密落地；每人最多 500 則，超過刪最舊的）：
