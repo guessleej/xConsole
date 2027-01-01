@@ -20,6 +20,7 @@ const UI_ICON = {
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
   canvas: '<path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 11 6-4v10l-6-4"/>',
+  wave: '<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
@@ -71,6 +72,7 @@ const PAGES = {
   sd: { t: "畫圖與影片模型", why: "先下載一顆，畫圖與影片才做得出來", i: "box" },
   image: { t: "畫圖", why: "寫一句描述就產出圖", i: "image" },
   canvas: { t: "畫布", why: "把圖擺在一起，選幾張當參考接著改", i: "canvas" },
+  voice: { t: "做語音", why: "錄音轉文字、文字念成語音、複製聲音", i: "wave" },
   video: { t: "生成影片", why: "寫一句描述，或從一張圖往下演", i: "video" },
   lipsync: { t: "對口型影片", why: "讓照片裡的人跟著聲音對嘴", i: "mic" },
   "set:overview": { t: "設定總覽", why: "照左邊的編號，一步一步做", i: "home" },
@@ -103,7 +105,7 @@ function uiAreas() {
   const chat = { id: "chat", label: "對話", items: [page("chat")] };
   const agent = { id: "agent", label: "Agent", items: [page("agent"), page("schedule")] };
   const create = { id: "create", label: "創作", items: [...(admin ? [page("sd", "準備模型")] : []),
-    page("image", "畫圖"), page("canvas", "畫圖"), page("video", "做影片"), page("lipsync", "做影片")] };
+    page("image", "畫圖"), page("canvas", "畫圖"), page("voice", "做語音"), page("video", "做影片"), page("lipsync", "做影片")] };
   const me = { id: "me", label: "個人", menu: true, items: [page("mykeys"), page("account")] };
   if (role === "user") return [chat, agent, create, me];
   if (!admin) {
