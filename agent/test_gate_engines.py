@@ -99,6 +99,39 @@ def case(name, got, want=True):
         FAILS.append(name)
 
 
+# ---- 看到「完成」就能接著裝下一個：結果寫好的那一刻不能還算在安裝中，也不能被看成中斷
+_save, job = A.save_json, os.path.join(tempfile.mkdtemp(), "job.json")
+A.save_json(job, {"state": "running"})
+A._BUILD.update(thread_alive=True, kind="mlx")
+wrote = threading.Event()
+
+
+def slow_save(path, obj):
+    _save(path, obj)
+    wrote.set()
+    time.sleep(0.3)
+
+
+A.save_json = slow_save
+t = threading.Thread(target=A._job_end, args=(job, {"state": "done"}))
+t.start()
+wrote.wait(5)
+with A._BUILD_LOCK:                              # 開始安裝要先拿到這把鎖
+    case("結果寫好時已經不算在安裝中", (A.load_json(job, {})["state"], A._BUILD["thread_alive"]), ("done", False))
+t.join()
+A.save_json = _save
+A.save_json(job, {"state": "running"})
+case("代理重啟過才算中斷", A._job_read(job, "mlx"), ({"state": "running"}, False))
+with A._BUILD_LOCK:
+    got = []
+    t = threading.Thread(target=lambda: got.append(A._job_read(job, "mlx")))
+    t.start()
+    time.sleep(0.2)
+    A._BUILD["thread_alive"] = True
+t.join()
+case("正要開始的那一刻不會被看成中斷", got, [({"state": "running"}, True)])
+A._BUILD["thread_alive"] = False
+
 # ---- 這台能不能用
 def sup(kind, plat, mac=(), libc=(2, 39)):
     return A.gate_support(kind, plat, mac, libc)

@@ -28,10 +28,26 @@ class Stop(Exception):
     pass
 
 
+def patient(do, *args):
+    """Windows：檔案正被別人開著（另一個執行緒在讀、防毒在掃）的那一瞬間，開檔與換檔都會被拒，等一下再試。"""
+    for left in range(19, -1, -1):
+        try:
+            return do(*args)
+        except PermissionError:
+            if os.name != "nt" or not left:
+                raise
+            time.sleep(0.05)
+    return None
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
 def _load(path):
     try:
-        with open(path, encoding="utf-8") as fh:
-            d = json.load(fh)
+        d = patient(read_json, path)
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
@@ -43,7 +59,7 @@ def _save(path, obj):
         json.dump(obj, fh, ensure_ascii=False)
         fh.flush()
         os.fsync(fh.fileno())
-    os.replace(tmp, path)
+    patient(os.replace, tmp, path)
 
 
 def _under(path, base):
@@ -93,7 +109,7 @@ def _copy(src, dst, tick):
         os.remove(dst + PART)
         raise OSError(f"「{os.path.basename(src)}」寫過去之後讀回來不一樣，這顆硬碟可能有問題")
     shutil.copystat(src, dst + PART)
-    os.replace(dst + PART, dst)
+    patient(os.replace, dst + PART, dst)
 
 
 def _sync(src, dst, tick, final=False):
@@ -149,7 +165,7 @@ def _copy_db(src, dst):
     for x in (part + "-wal", part + "-shm", dst + "-wal", dst + "-shm"):
         if os.path.exists(x):
             os.remove(x)
-    os.replace(part, dst)
+    patient(os.replace, part, dst)
 
 
 # ---------------------------------------------------------------- 啟動時
