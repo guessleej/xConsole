@@ -243,7 +243,7 @@ bash deploy_standalone.sh 20      # 代理＋主控台都裝在 .20，它只管�
 
 ### 換模型的方法（任何模型都照這四步）
 
-xConsole 管三種引擎：**Strata 只跑 Qwen3.8-Flash-Next 這一家**（原版、Coder、Swift、Unsloth 各量化），
+xConsole 管三種引擎：**Strata 跑它認得的15個模型家族**（Qwen3.8-Flash-Next 各版本、Qwen4、Muse-Glimmer、Inkling、NemoChonk、Hy4.1、Ling、DeepSeek-V4.1…），
 **Basalt 只跑 `.basalt` 檔**（新一代 NVIDIA 顯示卡上最快，見下方），**其他模型（Gemma、gpt-oss、Llama…）一律走 llama.cpp**。
 在畫面上是同一個「換模型」；「執行模型」最上面一列切換引擎，只列這台跑得起來的模型，並記住上次用的引擎與模型。
 
@@ -264,8 +264,12 @@ llama-server 自動挑家目錄下版本最新、有 GPU 後端的那支（`mach
 （統一記憶體機開 mmap 會多一份頁快取，系統記憶體那塊先爆）；金鑰用 `--api-key-file` 交給它，不放在指令列。
 機器需要額外參數或環境變數就寫在登錄檔 `machine.llama_args`、`machine.llama_env`。
 
-**Strata 家族的模型**照舊由 Strata 的 `setup.sh --setup --family <名稱> --model <量化>` 安裝，會產生
-`<model_root>/packs/<名稱>/`（含 tokenizer）、`<model_root>/models/<名稱>/*.gguf` 與 `strata-<名稱>.json`，三樣齊了才列入清單。
+**Strata 的模型**在網頁上裝：「執行模型」選 Strata 按「安裝其他模型或更新」，先選家族再選大小（每種都標下載量與要多少記憶體），
+或在「用自己的檔案」挑這台已經有的 `.gguf`／`.strata` 檔，由 Strata 自己的 `strata.py scan` 辨認家族與缺的配件，檔案留在原處。
+背後跑的是 Strata 的 `setup.sh --family <名稱> --model <大小>`，每顆產生一份 `strata-<名稱>.json`；清單認這份設定檔加上它指到的模型檔。
+有新版時同一個視窗按「更新Strata」：模型與設定不變、模型檔不重新下載，新版起不來就換回舊版，其他裝好的模型一起帶過去。
+固定版本在 `agent/engines.json` 的 `strata`：外層那一版給已出貨、只認得 Qwen3.8-Flash-Next 家族的代理，`next` 是新代理用的版本。
+執行頁可以改 Strata 的上下文長度與區網存取（關掉就只聽 127.0.0.1，重新開放時沒有金鑰會自動配一把）。
 換 Strata 模型換的是**一整份設定**，不是 `--pack`／`--native` 兩個路徑：以 `strata-<名稱>.json` 為底，
 只覆寫跟機器有關的 `exe`、`lib_dirs`、`port`、`parallel`、`host`，以及跟著欄位走的 `api_key`、`max_tokens`。
 

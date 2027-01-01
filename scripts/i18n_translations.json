@@ -47353,5 +47353,580 @@
 "en": "Measured speed appears after the first chat",
 "ja": "一度チャットすると実測速度が表示されます",
 "ko": "한 번 대화하면 실측 속도가 표시됩니다"
+},
+"Strata 引擎把大型模型拆開放在顯示卡與系統記憶體，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。": {
+"en": "Strata splits large models between the graphics card and system memory; \"Install Strata\" lets xConsole download, configure and attach it to a slot. Basalt only runs .basalt files and needs a new-generation NVIDIA card. Every other model is GGUF and runs on llama.cpp.",
+"ja": "Strataは大きなモデルをグラフィックカードとシステムメモリに分けて載せます。「Strataをインストール」を押すとxConsoleがダウンロード、設定、スロットへの接続まで行います。Basaltは.basaltファイル専用で、新世代のNVIDIAカードが必要です。その他のモデルはGGUFで、llama.cppで動きます。",
+"ko": "Strata는 큰 모델을 그래픽카드와 시스템 메모리에 나누어 올립니다. \"Strata 설치\"를 누르면 xConsole이 다운로드, 설정, 슬롯 연결까지 처리합니다. Basalt는 .basalt 파일만 실행하며 최신 세대 NVIDIA 그래픽카드가 필요합니다. 나머지 모델은 모두 GGUF이며 llama.cpp로 실행됩니다."
+},
+"{0} 沒有帶到新版，要用時重新安裝一次": {
+"en": "{0} was not carried over to the new version; install it again when you need it",
+"ja": "{0}は新バージョンに引き継がれませんでした。使うときに再インストールしてください",
+"ko": "{0}은(는) 새 버전으로 옮겨지지 않았습니다. 필요할 때 다시 설치하세요"
+},
+"沒有帶到新版，要用時重新安裝一次": {
+"en": "was not carried over to the new version; install it again when you need it",
+"ja": "は新バージョンに引き継がれませんでした。使うときに再インストールしてください",
+"ko": "은(는) 새 버전으로 옮겨지지 않았습니다. 필요할 때 다시 설치하세요"
+},
+"{0}沒有 {1} 這個大小": {
+"en": "{0} has no size {1}",
+"ja": "{0}に{1}というサイズはありません",
+"ko": "{0}에는 {1} 크기가 없습니다"
+},
+"這個大小": {
+"en": "this size",
+"ja": "このサイズ",
+"ko": "이 크기"
+},
+".gguf、.strata 檔或整個資料夾；檔案留在原來的位置，不會搬動": {
+"en": "A .gguf or .strata file, or a whole folder. Files stay where they are and are not moved",
+"ja": ".gguf／.strataファイル、またはフォルダー全体。ファイルは元の場所のままで移動しません",
+"ko": ".gguf／.strata 파일 또는 폴더 전체. 파일은 원래 위치에 그대로 두며 옮기지 않습니다"
+},
+"220B，一次只用到12B，要很多記憶體與硬碟": {
+"en": "220B with 12B active at a time; needs a lot of memory and disk",
+"ja": "220Bのうち一度に使うのは12B。大量のメモリとディスクが必要",
+"ko": "220B 중 한 번에 12B만 사용. 메모리와 디스크가 많이 필요"
+},
+"26B，一次只用到3.4B，記憶體需求最小": {
+"en": "26B with 3.4B active at a time; the smallest memory footprint",
+"ja": "26Bのうち一度に使うのは3.4B。必要メモリが最小",
+"ko": "26B 중 한 번에 3.4B만 사용. 메모리 요구량이 가장 적음"
+},
+"30B，可看圖，整顆放進顯示卡最快": {
+"en": "30B, reads images; fastest when it fits entirely on the graphics card",
+"ja": "30B、画像対応。全体がグラフィックカードに収まると最速",
+"ko": "30B, 이미지 인식 가능. 전체가 그래픽카드에 들어가면 가장 빠름"
+},
+"35B，一次只用到3B": {
+"en": "35B with 3B active at a time",
+"ja": "35Bのうち一度に使うのは3B",
+"ko": "35B 중 한 번에 3B만 사용"
+},
+"35B，一次只用到3B，一般電腦就跑得快": {
+"en": "35B with 3B active at a time; runs fast on an ordinary PC",
+"ja": "35Bのうち一度に使うのは3B。普通のPCでも速い",
+"ko": "35B 중 한 번에 3B만 사용. 일반 PC에서도 빠름"
+},
+"35B，一次只用到3B，架構跟Qwen3.6相同": {
+"en": "35B with 3B active at a time; same architecture as Qwen3.6",
+"ja": "35Bのうち一度に使うのは3B。構造はQwen3.6と同じ",
+"ko": "35B 중 한 번에 3B만 사용. 구조는 Qwen3.6과 동일"
+},
+"4-bit浮點版，RTX 50系列算得最快": {
+"en": "4-bit floating point; fastest on RTX 50 series",
+"ja": "4ビット浮動小数点版。RTX 50シリーズで最速",
+"ko": "4비트 부동소수점 버전. RTX 50 시리즈에서 가장 빠름"
+},
+"95B，一次只用到7B，可看圖": {
+"en": "95B with 7B active at a time; reads images",
+"ja": "95Bのうち一度に使うのは7B。画像対応",
+"ko": "95B 중 한 번에 7B만 사용. 이미지 인식 가능"
+},
+"Qwen3.8-Flash-Next的微調版，想得比較短、回答比較快": {
+"en": "A fine-tune of Qwen3.8-Flash-Next that thinks less and answers faster",
+"ja": "Qwen3.8-Flash-Nextの微調整版。考える時間が短く回答が速い",
+"ko": "Qwen3.8-Flash-Next의 미세조정 버전. 생각이 짧고 답변이 빠름"
+},
+"Strata {0}，有新版 {1}": {
+"en": "Strata {0}, new version {1} available",
+"ja": "Strata {0}、新バージョン{1}があります",
+"ko": "Strata {0}, 새 버전 {1} 있음"
+},
+"Strata 引擎": {
+"en": "Strata engine",
+"ja": "Strataエンジン",
+"ko": "Strata 엔진"
+},
+"Strata認不出這個檔，它只跑清單裡那些家族的模型：": {
+"en": "Strata does not recognise this file; it only runs the model families in the list: ",
+"ja": "Strataはこのファイルを認識できません。一覧にあるファミリーのモデルだけを実行します：",
+"ko": "Strata가 이 파일을 인식하지 못합니다. 목록에 있는 제품군의 모델만 실행합니다: "
+},
+"setup 寫的設定檔裡沒有模型檔的位置，無法接上欄位": {
+"en": "The configuration written by setup has no model path, so it cannot be attached to a slot",
+"ja": "setupが書いた設定にモデルの場所がないため、スロットに接続できません",
+"ko": "setup이 작성한 설정에 모델 위치가 없어 슬롯에 연결할 수 없습니다"
+},
+"{0} 所在的磁碟只剩 {1} GiB，這次要下載約 {2} GiB；請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟": {
+"en": "The disk holding {0} has only {1} GiB left and this needs about {2} GiB. Free some space, or change the Strata location to another disk in \"Machine settings\"",
+"ja": "{0}のあるディスクの残りは{1} GiBで、今回約{2} GiB必要です。空きを作るか、「このマシンの設定」でStrataの場所を別のディスクに変えてください",
+"ko": "{0}이(가) 있는 디스크에 {1} GiB만 남았고 약 {2} GiB가 필요합니다. 공간을 비우거나 \"이 컴퓨터 설정\"에서 Strata 위치를 다른 디스크로 바꾸세요"
+},
+"{0}的Strata引擎": {
+"en": "Strata engine on {0}",
+"ja": "{0}のStrataエンジン",
+"ko": "{0}의 Strata 엔진"
+},
+"的Strata引擎": {
+"en": "'s Strata engine",
+"ja": "のStrataエンジン",
+"ko": "의 Strata 엔진"
+},
+"上下文長度要在 {0}～{1} 之間": {
+"en": "Context length must be between {0} and {1}",
+"ja": "コンテキスト長は{0}〜{1}にしてください",
+"ko": "컨텍스트 길이는 {0}~{1} 사이여야 합니다"
+},
+"下載中斷或取消後，再按「繼續安裝」會從斷掉的地方接著下載。載入失敗會整組換回原本的模型。": {
+"en": "If the download stops or you cancel, \"Continue install\" resumes where it left off. If loading fails, the original model is restored.",
+"ja": "ダウンロードが途中で止まっても「インストールを続ける」で続きから再開します。読み込みに失敗すると元のモデルに戻します。",
+"ko": "다운로드가 중단되거나 취소되면 \"설치 계속\"으로 이어서 받습니다. 불러오기에 실패하면 원래 모델로 되돌립니다."
+},
+"不變": {
+"en": "No change",
+"ja": "変更なし",
+"ko": "변경 안 함"
+},
+"螞蟻集團": {
+"en": "Ant Group",
+"ja": "アントグループ",
+"ko": "앤트그룹"
+},
+"中國・螞蟻集團": {
+"en": "China · Ant Group",
+"ja": "中国・アントグループ",
+"ko": "중국 · 앤트그룹"
+},
+"中國・DeepSeek": {
+"en": "China · DeepSeek",
+"ja": "中国・DeepSeek",
+"ko": "중국 · DeepSeek"
+},
+"中國・阿里巴巴": {
+"en": "China · Alibaba",
+"ja": "中国・アリババ",
+"ko": "중국 · 알리바바"
+},
+"中國・阿里巴巴（UkisAI微調）": {
+"en": "China · Alibaba (fine-tuned by UkisAI)",
+"ja": "中国・アリババ（UkisAIが微調整）",
+"ko": "중국 · 알리바바 (UkisAI 미세조정)"
+},
+"中國・騰訊": {
+"en": "China · Tencent",
+"ja": "中国・テンセント",
+"ko": "중국 · 텐센트"
+},
+"法國・Mistral AI": {
+"en": "France · Mistral AI",
+"ja": "フランス・Mistral AI",
+"ko": "프랑스 · Mistral AI"
+},
+"美國・Meta": {
+"en": "US · Meta",
+"ja": "米国・Meta",
+"ko": "미국 · Meta"
+},
+"美國・Thinking Machines": {
+"en": "US · Thinking Machines",
+"ja": "米国・Thinking Machines",
+"ko": "미국 · Thinking Machines"
+},
+"例：/home/me/models/My-Glimmer.gguf": {
+"en": "e.g. /home/me/models/My-Glimmer.gguf",
+"ja": "例：/home/me/models/My-Glimmer.gguf",
+"ko": "예: /home/me/models/My-Glimmer.gguf"
+},
+"先挑一個檔，或填完整路徑": {
+"en": "Pick a file first, or enter the full path",
+"ja": "先にファイルを選ぶか、完全なパスを入力してください",
+"ko": "먼저 파일을 고르거나 전체 경로를 입력하세요"
+},
+"別的引擎": {
+"en": "another engine",
+"ja": "別のエンジン",
+"ko": "다른 엔진"
+},
+"原版，長文件與長對話最省記憶體": {
+"en": "The original; uses the least memory for long documents and chats",
+"ja": "オリジナル版。長い文書や会話で最もメモリを節約",
+"ko": "원본. 긴 문서와 대화에서 메모리를 가장 적게 사용"
+},
+"只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省": {
+"en": "Keeps only the half of the experts used for coding, tool calls and images; needs the least memory",
+"ja": "コーディング、ツール呼び出し、画像に使う半分のエキスパートだけを残した省メモリ版",
+"ko": "코딩, 도구 호출, 이미지에 쓰는 전문가 절반만 남겨 메모리를 가장 적게 사용"
+},
+"同一個模型的其他壓縮版，從1-bit到8-bit都有": {
+"en": "Other compressed versions of the same model, from 1-bit to 8-bit",
+"ja": "同じモデルの他の圧縮版。1ビットから8ビットまで",
+"ko": "같은 모델의 다른 압축 버전. 1비트부터 8비트까지"
+},
+"壓得最小的版本，給記憶體少的電腦": {
+"en": "The most compressed version, for PCs with little memory",
+"ja": "最も小さく圧縮した版。メモリの少ないPC向け",
+"ko": "가장 작게 압축한 버전. 메모리가 적은 PC용"
+},
+"大型模型，下載量最大，要97 GiB以上記憶體": {
+"en": "A very large model; the biggest download, needs 97 GiB of memory or more",
+"ja": "大型モデル。ダウンロードが最大で、97 GiB以上のメモリが必要",
+"ko": "대형 모델. 다운로드가 가장 크고 97 GiB 이상의 메모리가 필요"
+},
+"大型模型，可看圖，只有一種大小": {
+"en": "A very large model that reads images; one size only",
+"ja": "大型モデル、画像対応。サイズは1種類のみ",
+"ko": "대형 모델, 이미지 인식 가능. 크기는 한 가지뿐"
+},
+"存放區裡沒有找到跑得動的檔": {
+"en": "No runnable files found in storage",
+"ja": "保存場所に実行できるファイルがありません",
+"ko": "저장 위치에서 실행 가능한 파일을 찾지 못했습니다"
+},
+"安裝其他模型或更新": {
+"en": "Install another model or update",
+"ja": "別のモデルを入れる・更新",
+"ko": "다른 모델 설치 또는 업데이트"
+},
+"建立不了Strata的Python環境。請管理者在這台執行 sudo apt install python3-venv，再按「繼續安裝」": {
+"en": "Could not create Strata's Python environment. Ask the administrator to run sudo apt install python3-venv on this machine, then press \"Continue install\"",
+"ja": "StrataのPython環境を作成できません。管理者がこのマシンで sudo apt install python3-venv を実行してから「インストールを続ける」を押してください",
+"ko": "Strata의 Python 환경을 만들 수 없습니다. 관리자가 이 컴퓨터에서 sudo apt install python3-venv 를 실행한 뒤 \"설치 계속\"을 누르세요"
+},
+"從找到的檔挑一個": {
+"en": "Choose one of the files found",
+"ja": "見つかったファイルから選ぶ",
+"ko": "찾은 파일 중에서 선택"
+},
+"從清單下載": {
+"en": "Download from the list",
+"ja": "一覧からダウンロード",
+"ko": "목록에서 다운로드"
+},
+"或填完整路徑": {
+"en": "Or enter the full path",
+"ja": "または完全なパスを入力",
+"ko": "또는 전체 경로 입력"
+},
+"找不到 {0}，或它不是 .gguf／.strata 檔": {
+"en": "{0} was not found, or it is not a .gguf/.strata file",
+"ja": "{0}が見つからないか、.gguf／.strataファイルではありません",
+"ko": "{0}을(를) 찾을 수 없거나 .gguf／.strata 파일이 아닙니다"
+},
+"找不到模型檔 {0}，可能被移走或刪掉了": {
+"en": "Model file {0} was not found; it may have been moved or deleted",
+"ja": "モデルファイル{0}が見つかりません。移動または削除された可能性があります",
+"ko": "모델 파일 {0}을(를) 찾을 수 없습니다. 옮겨졌거나 삭제되었을 수 있습니다"
+},
+"把其他裝好的模型帶到新版（{0}/{1}）": {
+"en": "Carrying the other installed models over to the new version ({0}/{1})",
+"ja": "他のインストール済みモデルを新バージョンに引き継ぎ中（{0}/{1}）",
+"ko": "설치된 다른 모델을 새 버전으로 옮기는 중 ({0}/{1})"
+},
+"把其他裝好的模型帶到新版": {
+"en": "Carrying the other installed models over to the new version",
+"ja": "他のインストール済みモデルを新バージョンに引き継ぎ中",
+"ko": "설치된 다른 모델을 새 버전으로 옮기는 중"
+},
+"把大型模型拆開放在顯示卡與系統記憶體，長上下文最省記憶體。": {
+"en": "Splits large models between the graphics card and system memory; uses the least memory for long context.",
+"ja": "大きなモデルをグラフィックカードとシステムメモリに分けて載せます。長いコンテキストで最もメモリを節約します。",
+"ko": "큰 모델을 그래픽카드와 시스템 메모리에 나누어 올립니다. 긴 컨텍스트에서 메모리를 가장 적게 씁니다."
+},
+"掃描 {0} 失敗：{1}": {
+"en": "Scanning {0} failed: {1}",
+"ja": "{0}のスキャンに失敗しました：{1}",
+"ko": "{0} 검사 실패: {1}"
+},
+"換掉現在這顆（{0}）": {
+"en": "Replace the current model ({0})",
+"ja": "現在のモデルを入れ替える（{0}）",
+"ko": "현재 모델 교체 ({0})"
+},
+"換掉現在這顆": {
+"en": "Replace the current model",
+"ja": "現在のモデルを入れ替える",
+"ko": "현재 모델 교체"
+},
+"放得下、但沒有拒答限制的版本": {
+"en": "Fits, but without refusal limits",
+"ja": "収まるが、回答拒否の制限がない版",
+"ko": "들어가지만 답변 거부 제한이 없는 버전"
+},
+"整個模型放進記憶體要約 {0} GiB": {
+"en": "Holding the whole model in memory takes about {0} GiB",
+"ja": "モデル全体をメモリに載せるには約{0} GiB必要",
+"ko": "모델 전체를 메모리에 올리려면 약 {0} GiB 필요"
+},
+"整個模型放進記憶體要約": {
+"en": "Holding the whole model in memory takes about",
+"ja": "モデル全体をメモリに載せるには約",
+"ko": "모델 전체를 메모리에 올리려면 약"
+},
+"新版起不來": {
+"en": "The new version did not start",
+"ja": "新バージョンが起動しません",
+"ko": "새 버전이 시작되지 않습니다"
+},
+"更新Strata": {
+"en": "Update Strata",
+"ja": "Strataを更新",
+"ko": "Strata 업데이트"
+},
+"會安裝云碩驗證過的Strata版本與這台顯示卡用的引擎，裝好後接上欄位並啟動。": {
+"en": "Installs the Strata version verified by xCloudinfo and the engine for this machine's graphics card, then attaches it to the slot and starts it.",
+"ja": "xCloudinfoが検証したStrataと、このマシンのグラフィックカード用エンジンを入れ、スロットに接続して起動します。",
+"ko": "xCloudinfo가 검증한 Strata 버전과 이 컴퓨터 그래픽카드용 엔진을 설치한 뒤 슬롯에 연결하고 시작합니다."
+},
+"模型從哪裡來": {
+"en": "Where the model comes from",
+"ja": "モデルの入手元",
+"ko": "모델 가져오는 곳"
+},
+"模型與設定都不變，模型檔不會重新下載；更新時模型會停幾分鐘，新版起不來會自動換回舊版。": {
+"en": "The model and settings stay the same and nothing is downloaded again. The model stops for a few minutes, and the old version comes back automatically if the new one fails to start.",
+"ja": "モデルも設定も変わらず、モデルファイルは再ダウンロードしません。更新中は数分間停止し、新バージョンが起動しないときは自動で元に戻します。",
+"ko": "모델과 설정은 그대로이며 모델 파일을 다시 받지 않습니다. 업데이트하는 몇 분 동안 모델이 멈추고, 새 버전이 시작되지 않으면 자동으로 이전 버전으로 돌아갑니다."
+},
+"欄位 {0} 的Strata有新版：{1} 換成 {2}": {
+"en": "New Strata version for slot {0}: {1} to {2}",
+"ja": "スロット{0}のStrataに新バージョンがあります：{1}から{2}へ",
+"ko": "슬롯 {0}의 Strata 새 버전: {1}에서 {2}(으)로"
+},
+"的Strata有新版": {
+"en": "has a new Strata version",
+"ja": "のStrataに新バージョンがあります",
+"ko": "의 Strata 새 버전 있음"
+},
+"準備新版引擎": {
+"en": "Preparing the new engine",
+"ja": "新しいエンジンを準備中",
+"ko": "새 엔진 준비 중"
+},
+"用 CPU 算（顯存留給模型）": {
+"en": "On the CPU (leaves graphics memory for the model)",
+"ja": "CPUで処理（ビデオメモリはモデル用に残す）",
+"ko": "CPU로 처리 (그래픽 메모리는 모델용으로 남김)"
+},
+"用自己的檔案": {
+"en": "Use my own file",
+"ja": "自分のファイルを使う",
+"ko": "내 파일 사용"
+},
+"空白就用檔名": {
+"en": "Leave empty to use the file name",
+"ja": "空欄ならファイル名を使用",
+"ko": "비워 두면 파일 이름 사용"
+},
+"給人看的名字，例：公司微調版": {
+"en": "A name people will see, e.g. Company fine-tune",
+"ja": "表示用の名前。例：自社微調整版",
+"ko": "사람이 볼 이름, 예: 회사 미세조정 버전"
+},
+"裝好了：欄位 {0} 已改用 Strata {1}（{2}）": {
+"en": "Installed: slot {0} now uses Strata {1} ({2})",
+"ja": "インストール完了：スロット{0}はStrata {1}（{2}）を使用中",
+"ko": "설치 완료: 슬롯 {0}이(가) Strata {1} ({2})을(를) 사용합니다"
+},
+"記憶體不夠，會很慢": {
+"en": "Not enough memory, will be very slow",
+"ja": "メモリ不足で非常に遅い",
+"ko": "메모리가 부족해 매우 느림"
+},
+"認不出這個欄位現在跑的是哪一種大小，請按「安裝 Strata」重新選一次": {
+"en": "Could not tell which size this slot is running. Press \"Install Strata\" and choose again",
+"ja": "このスロットで動いているサイズを判別できません。「Strataをインストール」を押して選び直してください",
+"ko": "이 슬롯에서 실행 중인 크기를 알 수 없습니다. \"Strata 설치\"를 눌러 다시 선택하세요"
+},
+"認出來了：{0}，檔案留在原來的位置": {
+"en": "Recognised: {0}. The file stays where it is",
+"ja": "認識しました：{0}。ファイルは元の場所のままです",
+"ko": "인식했습니다: {0}. 파일은 원래 위치에 그대로 둡니다"
+},
+"越長能讀越長的文件，但佔記憶體；啟動前會先試算，放不下會擋下來。": {
+"en": "Longer context reads longer documents but takes memory. It is checked before starting and blocked if it does not fit.",
+"ja": "長いほど長い文書を読めますがメモリを使います。起動前に試算し、収まらなければ止めます。",
+"ko": "길수록 긴 문서를 읽을 수 있지만 메모리를 씁니다. 시작 전에 계산해 들어가지 않으면 차단합니다."
+},
+"越長越佔記憶體；超過模型上限會自動用最長的": {
+"en": "Longer uses more memory; anything above the model's limit uses the longest it supports",
+"ja": "長いほどメモリを使います。モデルの上限を超えると自動で最長になります",
+"ko": "길수록 메모리를 더 씁니다. 모델 한도를 넘으면 자동으로 최대 길이를 씁니다"
+},
+"跟現在一樣": {
+"en": "same as now",
+"ja": "今と同じ",
+"ko": "지금과 동일"
+},
+"辨認你的模型檔": {
+"en": "Identifying your model file",
+"ja": "モデルファイルを識別中",
+"ko": "모델 파일 인식 중"
+},
+"這個家族只支援{0}的顯示卡，這台沒有": {
+"en": "This family only supports {0} graphics cards, and this machine has none",
+"ja": "このファミリーは{0}のグラフィックカードだけに対応し、このマシンにはありません",
+"ko": "이 제품군은 {0} 그래픽카드만 지원하며 이 컴퓨터에는 없습니다"
+},
+"這個欄位現在跑的是別的引擎，先切回Strata再更新": {
+"en": "This slot is running another engine. Switch back to Strata before updating",
+"ja": "このスロットは別のエンジンで動いています。Strataに戻してから更新してください",
+"ko": "이 슬롯은 다른 엔진을 실행 중입니다. Strata로 되돌린 뒤 업데이트하세요"
+},
+"這個欄位的Strata已經是最新版，或不是xConsole裝的": {
+"en": "This slot's Strata is already up to date, or was not installed by xConsole",
+"ja": "このスロットのStrataは最新版か、xConsoleがインストールしたものではありません",
+"ko": "이 슬롯의 Strata는 이미 최신이거나 xConsole이 설치한 것이 아닙니다"
+},
+"這個資料夾裡有好幾組模型，請直接選其中一個檔：": {
+"en": "This folder contains several models. Choose one file directly: ",
+"ja": "このフォルダーには複数のモデルがあります。ファイルを1つ選んでください：",
+"ko": "이 폴더에 여러 모델이 있습니다. 파일 하나를 직접 선택하세요: "
+},
+"這台已經有的檔": {
+"en": "Files already on this machine",
+"ja": "このマシンにあるファイル",
+"ko": "이 컴퓨터에 있는 파일"
+},
+"這台放得下": {
+"en": "Fits on this machine",
+"ja": "このマシンに収まる",
+"ko": "이 컴퓨터에 들어감"
+},
+"這台記憶體放不下整個模型，回答時會一直從硬碟讀，會慢很多": {
+"en": "The whole model does not fit in this machine's memory, so it keeps reading from disk while answering and is much slower",
+"ja": "モデル全体がこのマシンのメモリに収まらず、回答中ずっとディスクから読むため、かなり遅くなります",
+"ko": "모델 전체가 이 컴퓨터 메모리에 들어가지 않아 답변하는 동안 계속 디스크에서 읽으므로 훨씬 느립니다"
+},
+"還缺這些檔，放在同一個資料夾再試：{0}": {
+"en": "These files are missing. Put them in the same folder and try again: {0}",
+"ja": "次のファイルが足りません。同じフォルダーに置いて再試行してください：{0}",
+"ko": "다음 파일이 없습니다. 같은 폴더에 넣고 다시 시도하세요: {0}"
+},
+"開始更新Strata，可以關掉這個視窗，之後再回來看進度": {
+"en": "Updating Strata. You can close this window and check progress later",
+"ja": "Strataの更新を開始しました。このウィンドウを閉じて後で進捗を確認できます",
+"ko": "Strata 업데이트를 시작했습니다. 이 창을 닫고 나중에 진행 상황을 확인할 수 있습니다"
+},
+"；已換回原本的版本": {
+"en": "; the previous version has been restored",
+"ja": "。元のバージョンに戻しました",
+"ko": "; 이전 버전으로 되돌렸습니다"
+},
+" GiB，這次要下載約 ": {
+"en": " GiB left, this needs about ",
+"ja": " GiB、今回のダウンロードは約",
+"ko": " GiB, 이번 다운로드는 약 "
+},
+"GiB，這次要下載約": {
+"en": "GiB left, this needs about",
+"ja": "GiB、今回のダウンロードは約",
+"ko": "GiB, 이번 다운로드는 약"
+},
+" 沒有帶到新版，要用時重新安裝一次": {
+"en": " was not carried over to the new version; install it again when you need it",
+"ja": "は新バージョンに引き継がれませんでした。使うときに再インストールしてください",
+"ko": "은(는) 새 버전으로 옮겨지지 않았습니다. 필요할 때 다시 설치하세요"
+},
+" 這個大小": {
+"en": " as a size",
+"ja": "というサイズ",
+"ko": " 크기"
+},
+"上下文長度要在 ": {
+"en": "Context length must be between ",
+"ja": "コンテキスト長は次の範囲にしてください：",
+"ko": "컨텍스트 길이 범위: "
+},
+"上下文長度要在": {
+"en": "Context length must be between",
+"ja": "コンテキスト長は次の範囲にしてください：",
+"ko": "컨텍스트 길이 범위:"
+},
+"可能被移走或刪掉了": {
+"en": "it may have been moved or deleted",
+"ja": "移動または削除された可能性があります",
+"ko": "옮겨졌거나 삭제되었을 수 있습니다"
+},
+"，可能被移走或刪掉了": {
+"en": "; it may have been moved or deleted",
+"ja": "。移動または削除された可能性があります",
+"ko": "; 옮겨졌거나 삭제되었을 수 있습니다"
+},
+"或它不是 .gguf／.strata 檔": {
+"en": "or it is not a .gguf/.strata file",
+"ja": "または.gguf／.strataファイルではありません",
+"ko": "또는 .gguf／.strata 파일이 아닙니다"
+},
+"，或它不是 .gguf／.strata 檔": {
+"en": ", or it is not a .gguf/.strata file",
+"ja": "。または.gguf／.strataファイルではありません",
+"ko": ", 또는 .gguf／.strata 파일이 아닙니다"
+},
+"找不到模型檔 ": {
+"en": "Model file not found: ",
+"ja": "モデルファイルが見つかりません：",
+"ko": "모델 파일을 찾을 수 없음: "
+},
+"找不到模型檔": {
+"en": "Model file not found",
+"ja": "モデルファイルが見つかりません",
+"ko": "모델 파일을 찾을 수 없음"
+},
+"找不到 ": {
+"en": "Not found: ",
+"ja": "見つかりません：",
+"ko": "찾을 수 없음: "
+},
+"把其他裝好的模型帶到新版（": {
+"en": "Carrying the other installed models over to the new version (",
+"ja": "他のインストール済みモデルを新バージョンに引き継ぎ中（",
+"ko": "설치된 다른 모델을 새 버전으로 옮기는 중 ("
+},
+"掃描 ": {
+"en": "Scanning ",
+"ja": "スキャン中：",
+"ko": "검사 중: "
+},
+"掃描": {
+"en": "Scan",
+"ja": "スキャン",
+"ko": "검사"
+},
+"檔案留在原來的位置": {
+"en": "the file stays where it is",
+"ja": "ファイルは元の場所のままです",
+"ko": "파일은 원래 위치에 그대로 둡니다"
+},
+"，檔案留在原來的位置": {
+"en": ". The file stays where it is",
+"ja": "。ファイルは元の場所のままです",
+"ko": ". 파일은 원래 위치에 그대로 둡니다"
+},
+"的顯示卡，這台沒有": {
+"en": " graphics cards, and this machine has none",
+"ja": "のグラフィックカードが、このマシンにはありません",
+"ko": " 그래픽카드가 이 컴퓨터에는 없습니다"
+},
+"認出來了": {
+"en": "Recognised",
+"ja": "認識しました",
+"ko": "인식했습니다"
+},
+"認出來了：": {
+"en": "Recognised: ",
+"ja": "認識しました：",
+"ko": "인식했습니다: "
+},
+"這個家族只支援": {
+"en": "This family only supports",
+"ja": "このファミリーの対応は次のみ：",
+"ko": "이 제품군이 지원하는 것:"
+},
+"這個欄位現在跑的是別的引擎，先切回Strata再更新。": {
+"en": "This slot is running another engine. Switch back to Strata before updating.",
+"ja": "このスロットは別のエンジンで動いています。Strataに戻してから更新してください。",
+"ko": "이 슬롯은 다른 엔진을 실행 중입니다. Strata로 되돌린 뒤 업데이트하세요."
+},
+"還缺這些檔，放在同一個資料夾再試": {
+"en": "These files are missing. Put them in the same folder and try again",
+"ja": "次のファイルが足りません。同じフォルダーに置いて再試行してください",
+"ko": "다음 파일이 없습니다. 같은 폴더에 넣고 다시 시도하세요"
+},
+"還缺這些檔，放在同一個資料夾再試：": {
+"en": "These files are missing. Put them in the same folder and try again: ",
+"ja": "次のファイルが足りません。同じフォルダーに置いて再試行してください：",
+"ko": "다음 파일이 없습니다. 같은 폴더에 넣고 다시 시도하세요: "
 }
 }

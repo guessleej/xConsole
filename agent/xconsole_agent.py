@@ -1963,6 +1963,19 @@ def unit_rss_gib(unit):
     return round(total * 1024 / GIB, 2)
 
 
+STRATA_NATIVE, STRATA_CTX_FLAGS = ("--native", "--model"), ("--max-context", "--ctx")      # 每個家族的引擎參數名稱不同
+
+
+def strata_arg(cfg, flags, default=None):
+    """Strata設定檔args裡第一個找得到的參數值。"""
+    args = [str(x) for x in (cfg or {}).get("args") or []]
+    return next((args[args.index(f) + 1] for f in flags if f in args[:-1]), default)
+
+
+def strata_ctx_flag(cfg):
+    return next((f for f in STRATA_CTX_FLAGS if f in ((cfg or {}).get("args") or [])), STRATA_CTX_FLAGS[0])
+
+
 def strata_config(path):
     cfg = load_json(path, None)
     if not cfg:
@@ -1970,10 +1983,7 @@ def strata_config(path):
     args = cfg.get("args") or []
 
     def val(flag, default=None):
-        try:
-            return args[args.index(flag) + 1]
-        except (ValueError, IndexError):
-            return default
+        return strata_arg(cfg, (flag,), default)
 
     def num(x, cast=int, default=0):
         try:
@@ -1981,9 +1991,14 @@ def strata_config(path):
         except (TypeError, ValueError):
             return default
 
+    native, kv = strata_arg(cfg, STRATA_NATIVE), val("--kv", "fp16")
+    per = STRATA_FAMILIES[strata_family(native, cfg)]["kv"]
+    if per:
+        per = int(per * (0.3 if kv.startswith("q4") else 0.52 if "8" in kv else 1.0))
+
     return {
-        "max_context": num(val("--max-context", 4096), int, 4096),
-        "kv": val("--kv", "fp16"),
+        "max_context": num(strata_arg(cfg, STRATA_CTX_FLAGS, 4096), int, 4096),
+        "kv": kv,
         "kv_grow": "--kv-grow" in args,
         "parallel": num(cfg.get("parallel", 1), int, 1),
         "expert_cache": val("--expert-cache"),
@@ -1992,8 +2007,8 @@ def strata_config(path):
         "port": cfg.get("port"),
         "model_name": cfg.get("model_name"),
         "exe": cfg.get("exe"),
-        "kv_bytes_per_cell": None,
-        "_native": val("--native"),
+        "kv_bytes_per_cell": per,
+        "_native": native,
         "_pack": val("--pack"),
     }
 
@@ -2118,6 +2133,7 @@ def slot_state(slot, reg, hw):
         "model": slot.get("model"), "quant": slot.get("quant"),
         "cn_origin": any(c in f"{slot.get('model') or ''} {slot.get('unit') or ''}".lower() for c in CN_ORIGIN),
         "caps": slot_caps(slot), "kind": slot.get("kind"), "strata_managed": bool(slot.get("strata_managed")),
+        "strata_tag": strata_tag(slot.get("config")) if slot.get("kind") == "strata" else None,
         "gpu_ids": slot.get("gpu_ids"),
         "active": active,
         "state": state,
@@ -2214,10 +2230,8 @@ def record_model_measure(slot_id, model_name):
     size_gib = None
     cfgx = slot_config(slot)
     if cfgx and cfgx.get("_native"):
-        d = os.path.dirname(cfgx["_native"])
         try:
-            size_gib = round(sum(os.path.getsize(os.path.join(d, f))
-                                 for f in os.listdir(d) if f.endswith(".gguf")) / GIB, 1)
+            size_gib = round(sum(os.path.getsize(p) for p in shard_paths(cfgx["_native"])) / GIB, 1)
         except OSError:
             size_gib = None
     reg.setdefault("model_est", {})[model_name] = {
@@ -2280,14 +2294,15 @@ def catalog_for(slot, reg):
         for sl in ([slot] if slot else []) + reg["slots"]:
             c = slot_config(sl)
             if c and sl.get("config"):
-                raw = load_json(sl["config"], {}) or {}
-                args = raw.get("args") or []
-                if "--pack" in args:
-                    root = os.path.dirname(os.path.dirname(args[args.index("--pack") + 1]))
+                pk = strata_arg(load_json(sl["config"], {}), ("--pack",))
+                if pk and os.path.basename(os.path.dirname(pk)) == "packs":
+                    root = os.path.dirname(os.path.dirname(pk))
                     break
-    if not root or not os.path.isdir(root):
+    builds = strata_builds(os.path.dirname(slot["config"])) if slot and slot.get("config") else []
+    if (not root or not os.path.isdir(root)) and not builds:
         return {"root": root, "models": [], "orphans": [],
                 "error": "找不到模型目錄，請在欄位登錄填 model_root"}
+    root = root or ""
 
     # 基準＝現在跑著、而且量過的那顆
     baseline = None
@@ -2365,7 +2380,25 @@ def catalog_for(slot, reg):
     for key, pk in packs.items():
         if key not in weights:
             orphans.append({"name": pk["name"], "missing": "只有 pack、沒有權重檔"})
+    # 新的家族沒有packs資料夾，認setup寫的設定檔
+    known = {os.path.realpath(m["native"]) for m in models}
+    for b in builds:
+        if os.path.realpath(b["native"]) in known:
+            continue
+        name = (b["own"] or {}).get("label") or os.path.basename(b["cfg"])[len("strata-"):-len(".json")]
+        parts = [p for p in shard_paths(b["native"]) if os.path.isfile(p)]
+        if not parts:
+            orphans.append({"name": name, "missing": f"找不到模型檔 {b['native']}，可能被移走或刪掉了"})
+            continue
+        size = round(sum(os.path.getsize(p) for p in parts) / GIB, 1)
+        est = model_estimate(reg, name, 0.0, size, cur, baseline)
+        tok = b["raw"].get("tokenizer") or os.path.join(b["pack"], "tokenizer")
+        models.append({"id": _norm(name), "name": name, "pack": b["pack"], "native": b["native"], "shards": len(parts), "size_gib": size,
+                       "experts_gib": 0.0, "est_ram_gib": est["ram"], "est_vram_gib": est["vram"], "est_source": est["source"],
+                       "has_tokenizer": os.path.exists(tok), "config_file": b["cfg"], "ready": os.path.exists(tok), "own": bool(b["own"]),
+                       "current": bool(cur_native and os.path.realpath(cur_native) == os.path.realpath(b["native"]))})
     for m in models:
+        m.update(strata_origin(m["native"], load_json(m["config_file"], {}) if m["config_file"] else None))
         if not m["config_file"]:
             orphans.append({"name": m["name"],
                             "missing": "缺 strata-<名稱>.json 設定檔，請用 setup.sh 重新安裝這顆"})
@@ -2727,22 +2760,26 @@ def pretty_model(native):
     """從權重檔名取給人看的模型名稱與量化：
     Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf → ("Qwen3.8-Flash-Next", "UD-IQ4_XS")。
     （以前直接拿資料夾名，畫面就顯示成 unsloth-UD-IQ4_XS，看不出是哪顆模型。）"""
-    base = re.sub(r"-\d{5}-of-\d{5}$", "", os.path.basename(native).removesuffix(".gguf"))
+    base = re.sub(r"-\d{5}-of-\d{5}$", "", os.path.basename(native).removesuffix(".gguf").removesuffix(".strata"))
     m = QUANT_RX.search(base)
     return (base[:m.start()], m.group(1)) if m else (base, None)
 
 
-def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True):
+def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True, ctx=None, lan=None):
     """把某個欄位換成另一顆模型：先驗證成套、備份、改設定、重啟，失敗自動還原。
-    revert=False：欄位原本沒有在跑的模型（剛裝好第一次起），失敗就停下來，不必再拿同一份設定重起一次。"""
+    revert=False：欄位原本沒有在跑的模型（剛裝好第一次起），失敗就停下來，不必再拿同一份設定重起一次。
+    ctx、lan：上下文長度與區網存取，沒給就沿用欄位原本的。"""
+    if ctx is not None and not (isinstance(ctx, int) and STRATA_CTX[0] <= ctx <= STRATA_CTX[1]):
+        return 400, {"error": f"上下文長度要在 {STRATA_CTX[0]:,}～{STRATA_CTX[1]:,} 之間"}
     reg = registry()
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
     if not slot or not slot.get("config"):
         return 404, {"error": f"{slot_id} 沒有可改的設定檔"}
 
-    allowed = {m["pack"]: m for m in (catalog_for(slot, reg).get("models") or [])}
-    pick = allowed.get(pack)
-    if not pick or os.path.abspath(pick["native"]) != os.path.abspath(native):
+    want = (os.path.realpath(pack or ""), os.path.realpath(native or ""))
+    pick = next((m for m in (catalog_for(slot, reg).get("models") or [])
+                 if os.path.realpath(m["native"]) == want[1] and (not pack or os.path.realpath(m["pack"]) == want[0])), None)
+    if not pick:
         # 只接受掃描掃得到的組合，避免有人用這支 API 指到任意路徑
         return 400, {"error": "這個組合不在本機掃到的模型清單內"}
     if not pick["has_tokenizer"]:
@@ -2783,7 +2820,15 @@ def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True):
     if new_cfg.get("api_key"):
         new_cfg["api_key"] = str(new_cfg["api_key"]).strip()        # 結尾換行會讓用戶端判定金鑰無效
     if managed:
-        strata_set_arg(new_cfg, "--max-context", (strata_config(slot["config"]) or {}).get("max_context"))
+        strata_set_arg(new_cfg, strata_ctx_flag(new_cfg), ctx or (strata_config(slot["config"]) or {}).get("max_context"))
+    elif ctx:
+        strata_set_arg(new_cfg, strata_ctx_flag(new_cfg), ctx)
+    auto_key = None
+    if lan is not None:
+        new_cfg["host"] = "0.0.0.0" if lan else "127.0.0.1"
+        auto_key = lan_key(new_cfg["host"], _first_key(new_cfg.get("api_key")), old_cfg.get("host") or "0.0.0.0")
+        if auto_key:
+            new_cfg["api_key"] = auto_key
     # 使用者在網頁上自己取過 API 模型名稱，就沿用（IDE 那邊不必跟著改）；沒取過就用新模型自己的名稱
     if slot.get("api_model_name"):
         new_cfg["model_name"] = slot["api_model_name"]
@@ -2835,7 +2880,7 @@ def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True):
     time.sleep(8)                        # 等它把權重載進去再量，不然量到載入中的瞬間
     record_model_measure(slot_id, pick["name"])
     return 200, {"ok": True, "model": pretty_model(pick["native"])[0], "folder": pick["name"], "backup": backup,
-                 "api_model_name": new_cfg.get("model_name")}
+                 "api_model_name": new_cfg.get("model_name"), **({"api_key": auto_key} if auto_key else {})}
 
 
 # ---------------------------------------------------------------- API 串接
@@ -3251,12 +3296,8 @@ def api_settings(slot_id, body, force=False):
         if k == "lan":
             new["host"] = v
         elif k == "max_context":
-            args = list(new.get("args") or [])
-            if "--max-context" in args:
-                args[args.index("--max-context") + 1] = str(v)
-            else:
-                args += ["--max-context", str(v)]
-            new["args"] = args
+            new["args"] = list(new.get("args") or [])
+            strata_set_arg(new, strata_ctx_flag(new), v)
         elif v is None:
             new.pop(k, None)
         else:
@@ -3569,7 +3610,7 @@ SHARD_RX = re.compile(r"-(\d{5})-of-(\d{5})$")
 HF_REPO_RX = re.compile(r"[A-Za-z0-9][\w.-]{0,95}/[A-Za-z0-9][\w.-]{0,95}")
 # 政府案不得使用中國來源模型；這裡只負責標示，選不選由人決定（內部測試可以用）
 CN_ORIGIN = ("qwen", "deepseek", "glm", "chatglm", "kimi", "moonshot", "minimax", "hunyuan",
-             "internlm", "baichuan", "doubao", "ernie", "seed-oss")
+             "internlm", "baichuan", "doubao", "ernie", "seed-oss", "hy4", "ling-3.2")
 
 
 # 跟模型放在一起、但自己不能跑的 GGUF：MTP／DFlash／DSpark／EAGLE 推測解碼草稿頭、imatrix 量化校正資料
@@ -5539,7 +5580,7 @@ def _usage_reclaim(old_slot, hw=None):
     return (float(st["vram_gib"] or 0), float(st["ram_gib"] or 0)) if st["busy"] else (0.0, 0.0)
 
 
-def back_to_strata(slot_id, pack, native, force=False):
+def back_to_strata(slot_id, pack, native, force=False, ctx=None, lan=None):
     """欄位現在跑 llama.cpp 或 Basalt，要換回 Strata 家族的某顆：先切回 Strata 的服務，再走原本的 Strata 換模型流程；
     任何一步失敗就整組換回原本的引擎。"""
     reg = registry()
@@ -5581,7 +5622,7 @@ def back_to_strata(slot_id, pack, native, force=False):
     if l_enabled:
         sysctl(lunit, "disable", timeout=30)
     sysctl(eng["unit"], "enable", timeout=30)
-    code, out = set_model(slot_id, pack, native, force=force, extra_free=(lv, lr))
+    code, out = set_model(slot_id, pack, native, force=force, extra_free=(lv, lr), ctx=ctx, lan=lan)
     if code == 200:
         return code, {**out, "engine": "strata", "switched_engine": True}
     sysctl(eng["unit"], "stop")
@@ -5643,8 +5684,8 @@ def library():
         for m in cat.get("models", []):
             strata.append({"engine": "strata", "id": m["id"], "name": pretty_model(m["native"])[0],
                            "quant": pretty_model(m["native"])[1], "folder": m["name"], "size_gib": m["size_gib"],
-                           "ready": m["ready"], "in_use": in_use.get(os.path.abspath(m["native"])),
-                           "cn_origin": True, "arch": "qwen3.8-flash-next"})
+                           "ready": m["ready"], "in_use": in_use.get(os.path.abspath(m["native"])), "own": bool(m.get("own")),
+                           "free": bool(STRATA_FREE_RX.search(m["native"])), "vendor": m["vendor"], "cn_origin": m["cn_origin"], "arch": m["arch"]})
     basalt = basalt_library(reg, loads)
     os.makedirs(root, exist_ok=True)
     free_gib, total_gib = disk_free(root)
@@ -7370,12 +7411,13 @@ def check_pins(d):
                         return None
                 continue
             if kind == "strata":
-                f = p["source"]
-                if not (re.fullmatch(STRATA_TAG_RX, p["tag"]) and re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"])
-                        and re.fullmatch(r"[0-9a-f]{40}", p["commit"]) and STRATA_REPO_RX.fullmatch(p.get("repo") or STRATA_REPO)
-                        and PIN_NAME_RX.fullmatch(f["name"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
-                        and isinstance(f["size"], int) and f["size"] > 0):
-                    return None
+                for c in [p] + ([p["next"]] if "next" in p else []):
+                    f = c["source"]
+                    if not (re.fullmatch(STRATA_TAG_RX, c["tag"]) and re.fullmatch(r"engines-[\w.-]{1,80}", c["mirror"])
+                            and re.fullmatch(r"[0-9a-f]{40}", c["commit"]) and STRATA_REPO_RX.fullmatch(c.get("repo") or STRATA_REPO)
+                            and PIN_NAME_RX.fullmatch(f["name"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
+                            and isinstance(f["size"], int) and f["size"] > 0):
+                        return None
                 continue
             if kind not in ENGINES or not re.fullmatch(ENGINES[kind]["tag_rx"], p["tag"]) \
                     or not re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"]) or not re.fullmatch(r"[0-9a-f]{40}", p.get("commit") or "0" * 40):
@@ -7789,26 +7831,95 @@ def start_prebuilt(kind="llama"):
 
 
 # ---------------------------------------------------------------- Strata：安裝、啟動與換模型
-# Strata 只跑 Qwen3.8-Flash-Next 家族。安裝＝下載云碩固定版本的原始碼（engines.json 的 strata），以非互動方式跑它自己的
+# Strata只跑它認得的模型家族（STRATA_FAMILIES）。安裝＝下載云碩固定版本的原始碼（engines.json 的 strata），以非互動方式跑它自己的
 # setup（Linux／macOS：setup.sh；Windows：START-HERE.bat），再把欄位接上去。之後的啟停、換模型、准入與失敗還原
 # 走跟其他 Strata 欄位同一套流程（set_model、back_to_strata），服務跟 llama.cpp 共用欄位的埠。
 STRATA_REPO = "https://github.com/Niko1221/Strata"
 STRATA_TAG_RX = r"v(\d+)\.(\d+)\.(\d+)"
 STRATA_REPO_RX = re.compile(r"https://github\.com/[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,64}")
 STRATA_FILE = os.path.join(STATE_DIR, "strata-install.json")
-STRATA_FAMILIES = ("qwen", "swift", "coder", "unsloth")
 STRATA_VISION = ("gpu", "cpu", "yes", "no")
 STRATA_MODEL_RX = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}")
 STRATA_CFG_RX = re.compile(r"strata-[A-Za-z0-9_.-]{1,80}\.json")
 STRATA_CTX = (4096, 1048576)
-# 網頁上列出的大小：家族、全部放進記憶體要幾 GiB、下載量 GB（取自 Strata setup 的模型表）
-STRATA_SIZES = {
-    "IQ1_M": ("coder", 32, 58.4),
-    "IQ2_XS": ("qwen", 48, 68.0),
-    "IQ3_XXS": ("qwen", 60, 75.8),
-    "IQ3_S": ("qwen", 62, 83.6),
-    "UD-IQ4_XS": ("unsloth", 48, 93.7),
+# 網頁上列出的家族與大小。sizes：大小 →（整顆放進顯存加系統記憶體要幾GiB, 下載量GB），取自Strata自己的模型表。
+# cfg是setup幫這個家族的設定檔取名的前綴；file是權重檔名裡認得出這個家族的字；kv是每個token的對話記憶位元組，
+# 沒寫的照KV_BYTES；gpus是只支援哪幾家的顯示卡，沒寫就是都支援。
+STRATA_FAMILIES = {
+    "qwen": {"title": "Qwen3.8-Flash-Next", "by": "中國・阿里巴巴", "cfg": "", "file": "", "kv": None, "gpus": None,
+        "about": "原版，長文件與長對話最省記憶體", "sizes": {
+            "Q2_0": (48, 66.4), "IQ2_XS": (48, 68.0), "IQ3_XXS": (60, 75.8), "IQ3_S": (62, 83.6)}},
+    "coder": {"title": "Qwen3.8-Flash-Next Coder", "by": "中國・阿里巴巴", "cfg": "coder-", "file": "", "kv": None, "gpus": None,
+        "about": "只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省", "sizes": {
+            "IQ1_M": (32, 58.4)}},
+    "unsloth": {"title": "Qwen3.8-Flash-Next（Unsloth）", "by": "中國・阿里巴巴", "cfg": "unsloth-", "file": "", "kv": None, "gpus": None,
+        "about": "同一個模型的其他壓縮版，從1-bit到8-bit都有", "sizes": {
+            "UD-IQ4_XS": (48, 93.7), "UD-Q4_K_XL": (48, 111.3), "UD-Q5_K_XL": (108, 158.3), "UD-Q6_K_XL": (118, 169.2),
+            "Q8_0": (136, 188.2), "UD-IQ1_M": (48, 68.0), "UD-Q2_0": (48, 70.5), "UD-IQ2_XS": (48, 75.8),
+            "UD-Q2_K_XL": (48, 79.6), "UD-IQ3_XXS": (48, 83.6), "UD-Q3_K_XL": (48, 89.5), "UD-IQ4_XS-v31": (48, 93.7)}},
+    "gyro": {"title": "Qwen3.8-Flash-Next（Gyro）", "by": "中國・阿里巴巴", "cfg": "gyro-", "file": "", "kv": None, "gpus": None,
+        "about": "壓得最小的版本，給記憶體少的電腦", "sizes": {
+            "Gyro-S": (28, 58.5), "Gyro-M": (35, 92.0)}},
+    "nvfp4": {"title": "Qwen3.8-Flash-Next（NVFP4）", "by": "中國・阿里巴巴", "cfg": "nvfp4-", "file": "", "kv": None, "gpus": ("nvidia",),
+        "about": "4-bit浮點版，RTX 50系列算得最快", "sizes": {
+            "NVFP4": (80, 128.0), "NVFP4-NVIDIA": (80, 128.0), "NVFP4-QAD": (80, 102.2)}},
+    "swift": {"title": "Swift 1.5", "by": "中國・阿里巴巴（UkisAI微調）", "cfg": "swift-", "file": "swift-qwen3.8", "kv": None, "gpus": None,
+        "about": "Qwen3.8-Flash-Next的微調版，想得比較短、回答比較快", "sizes": {
+            "IQ2_XS": (48, 68.0), "IQ3_XXS": (60, 75.8), "IQ3_S": (62, 83.6)}},
+    "qwen4-35b-a3b": {"title": "Qwen4-35B-A3B", "by": "中國・阿里巴巴", "cfg": "qwen4-35b-a3b-", "file": "qwen4-35b", "kv": 20480, "gpus": None,
+        "about": "35B，一次只用到3B，一般電腦就跑得快", "sizes": {
+            "Compact": (17, 28.1), "Balanced": (26, 37.7), "Ultra": (29, 40.9), "UD-Q4_K_XL": (26, 39.5),
+            "UD-IQ4_XS": (22, 34.9), "UD-IQ3_XXS": (19, 31.7), "UD-Q5_K_XL": (28, 46.1), "UD-Q6_K_XL": (31, 55.1),
+            "UD-Q8_K_XL": (41, 66.3), "UD-Q4_K_M": (25, 38.1), "GSQ-RCO-IQ2_S": (15, 36.0), "GSQ-RCO-Q2_K_XL": (16, 37.1),
+            "GSQ-RCO-IQ3_XXS": (17, 38.2), "GSQ-RCO-IQ3_S": (18, 39.3), "GSQ-RCO-IQ3_XXS-abliterated": (17, 38.2),
+            "GSQ-RCO-IQ2_S-abliterated": (15, 36.0), "UkisAI-GSQ-RCO-IQ2_S": (15, 36.0), "UkisAI-GSQ-RCO-Q2_K_XL": (16, 37.1),
+            "UkisAI-GSQ-RCO-IQ3_XXS": (17, 38.2), "UkisAI-GSQ-RCO-IQ3_S": (18, 39.3), "GSQ-RCO-Q3_K_XXS": (16, 37.1),
+            "GSQ-RCO-Q3_K": (18, 39.3), "GSQ-RCO-Q3_K_XL": (20, 41.4), "GSQ-RCO-Q4_K_S": (22, 43.6),
+            "AD-Uncensored-IQ2_XXS": (13, 24.0), "AD-Uncensored-IQ2_XS": (14, 25.1), "AD-Uncensored-IQ3_S": (21, 32.0),
+            "AD-Uncensored-IQ4_XS": (24, 38.9), "AD-Uncensored-Q4_K_M": (25, 40.8), "AD-Uncensored-Q5_K_M": (29, 44.6),
+            "AD-Uncensored-Q6_K": (33, 55.0), "AD-Uncensored-Q8_0": (38, 60.9), "GSQ-RCO-Q4_K_S-abliterated": (22, 43.7)}},
+    "qwen36": {"title": "Qwen3.6-35B-A3B", "by": "中國・阿里巴巴", "cfg": "qwen36-", "file": "qwen3.6-35b", "kv": None, "gpus": ("nvidia", "amd"),
+        "about": "35B，一次只用到3B", "sizes": {
+            "UD-Q4_K_XL": (32, 23.8), "UD-Q6_K_XL": (44, 33.5), "Q8_0": (52, 38.7)}},
+    "ornith": {"title": "Ornith-1.5-35B-A3B", "by": "Ornith AI", "cfg": "ornith-1.5-35b-a3b-", "file": "ornith", "kv": None, "gpus": ("nvidia", "amd"),
+        "about": "35B，一次只用到3B，架構跟Qwen3.6相同", "sizes": {
+            "Q4_K_M": (22, 22.6), "Q5_K_M": (26, 26.3), "Q6_K": (30, 30.1), "Q8_0": (38, 38.7)}},
+    "glimmer": {"title": "Muse-Glimmer 1.5 30B", "by": "美國・Meta", "cfg": "glimmer-", "file": "glimmer", "kv": 32768, "gpus": None,
+        "about": "30B，可看圖，整顆放進顯示卡最快", "sizes": {
+            "GSQ-RCO-IQ2_XS": (14, 14.7), "GSQ-RCO-IQ2_S": (14, 15.5), "GSQ-RCO-IQ3_XXS": (15, 16.3),
+            "GSQ-RCO-IQ3_S": (16, 17.1), "NVFP4": (19, 20.1), "UD-Q4_K_XL": (18, 19.4), "UD-IQ4_XS": (18, 19.4),
+            "UD-Q5_K_XL": (24, 25.5), "UD-Q6_K_XL": (28, 29.9), "Q8_0": (31, 33.3), "BF16": (55, 59.4), "UD-Q5_K_L": (22, 23.5),
+            "UD-Q5_K_M": (21, 22.9), "UD-Q3_K_XL": (17, 17.8), "UD-IQ3_M": (16, 17.1), "UD-IQ3_XXS": (16, 16.8),
+            "UD-Q2_K_XL": (15, 16.1), "UD-IQ2_M": (15, 16.0), "UD-IQ2_XS": (14, 15.2), "UD-IQ2_XXS": (14, 14.4),
+            "INT4-Q4_K": (18, 19.4), "GSQ-RCO-CHiPS-IQ2_XS": (14, 14.7), "GSQ-RCO-CHiPS-IQ2_S": (14, 15.5),
+            "GSQ-RCO-CHiPS-IQ3_XXS": (15, 16.3), "GSQ-RCO-CHiPS-IQ3_S": (16, 17.1), "CHiPS-NVFP4": (19, 20.1),
+            "CHiPS-UD-Q4_K_XL": (18, 19.4), "CHiPS-UD-IQ4_XS": (18, 19.4), "CHiPS-UD-Q5_K_XL": (24, 25.5),
+            "CHiPS-UD-Q6_K_XL": (28, 29.9), "CHiPS-Q8_0": (31, 33.3), "CHiPS-BF16": (55, 59.4), "CHiPS-UD-Q5_K_L": (22, 23.5),
+            "CHiPS-UD-Q5_K_M": (21, 22.9), "CHiPS-UD-Q3_K_XL": (17, 17.8), "CHiPS-UD-IQ3_M": (16, 17.1),
+            "CHiPS-UD-IQ3_XXS": (16, 16.8), "CHiPS-UD-Q2_K_XL": (15, 16.1), "CHiPS-UD-IQ2_M": (15, 16.0),
+            "CHiPS-UD-IQ2_XS": (14, 15.2), "CHiPS-UD-IQ2_XXS": (14, 14.4)}},
+    "inkling-2-mini": {"title": "Inkling-2-Mini", "by": "美國・Thinking Machines", "cfg": "inkling-2-mini-", "file": "inkling-2-mini", "kv": 32768, "gpus": None,
+        "about": "26B，一次只用到3.4B，記憶體需求最小", "sizes": {
+            "SQ-20": (21, 20.8), "SQ-15": (16, 15.8), "SQ-10": (12, 11.9), "GSQ-RCO-IQ3_S": (13, 12.9),
+            "UD-Q4_K_XL": (19, 19.1)}},
+    "nemochonk": {"title": "NemoChonk-Nano-95B-A7B", "by": "法國・Mistral AI", "cfg": "nemochonk-", "file": "nemochonk", "kv": 5120, "gpus": None,
+        "about": "95B，一次只用到7B，可看圖", "sizes": {
+            "GSQ-RCO-IQ3_S": (38, 42.8), "GSQ-RCO-IQ3_XXS": (35, 39.8), "GSQ-RCO-IQ2_S": (32, 36.9),
+            "GSQ-RCO-IQ2_XS": (29, 33.9), "GSQ-RCO-IQ2_XXS": (27, 31.0), "Ultra": (48, 53.5), "Compact": (36, 41.0),
+            "CHiPS-Ultra": (48, 53.5), "CHiPS-Compact": (36, 41.0)}},
+    "hy4-flash": {"title": "Hy4.1-Flash", "by": "中國・騰訊", "cfg": "hy4-flash-", "file": "hy4", "kv": 34700, "gpus": None,
+        "about": "220B，一次只用到12B，要很多記憶體與硬碟", "sizes": {
+            "GSQ-RCO-IQ2_XXS": (48, 171.1), "GSQ-RCO-IQ2_S": (64, 180.8), "GSQ-RCO-Q2_K_XL": (64, 185.6),
+            "GSQ-RCO-Q3_K_S": (80, 195.4), "IQ2_CH": (64, 126.1), "IQ2_AH": (80, 135.0), "Q4_K_M": (128, 168.4),
+            "IQ2_M": (64, 91.9), "IQ3_XXS": (64, 100.5), "IQ3_S": (64, 107.9), "IQ4_XS": (96, 122.6)}},
+    "ling-3.2-air": {"title": "Ling-3.2-Air", "by": "中國・螞蟻集團", "cfg": "ling-3.2-air-", "file": "ling-3.2-air", "kv": 16128, "gpus": None,
+        "about": "大型模型，可看圖，只有一種大小", "sizes": {
+            "SQ-96": (83, 87.7)}},
+    "deepseek41": {"title": "DeepSeek-V4.1-Flash", "by": "中國・DeepSeek", "cfg": "deepseek-v4.1-flash-", "file": "deepseek-v4.1", "kv": 32768, "gpus": None,
+        "about": "大型模型，下載量最大，要97 GiB以上記憶體", "sizes": {
+            "GSQ-RCO-IQ1_S": (97, 223.5), "GSQ-RCO-IQ1_M": (113, 240.7), "GSQ-RCO-IQ2_XXS": (130, 258.4)}},
 }
+STRATA_FREE_RX = re.compile(r"uncensored|abliterated|CHiPS", re.I)     # 拿掉拒答訓練的版本，畫面要標出來
 STRATA_RESERVE_GB = 5.0            # 作業系統自己要留的，跟 Strata setup 算推薦時扣的一樣
 PAGEFILE_HINT = ("Windows 的分頁檔太小，Strata 配置專家快取時要不到記憶體。請到「設定 → 系統 → 系統資訊 → 進階系統設定 → "
                  "效能的設定 → 進階 → 虛擬記憶體的變更」，把系統磁碟的分頁檔改成「系統管理大小」（或至少 {gb} GB），"
@@ -7831,8 +7942,48 @@ def strata_root(reg=None):
     return expand(reg["machine"].get("strata_root") or os.path.join(os.path.dirname(gguf_root(reg)), "strata"))
 
 
+def strata_family(native, raw=None):
+    """從設定檔或權重檔名認出家族；認不出來的都是Qwen3.8-Flash-Next（它的檔名因壓縮的人而異）。"""
+    fam = (raw or {}).get("base_family")
+    if fam in STRATA_FAMILIES:
+        return fam
+    low = os.path.basename(native or "").lower()
+    return next((k for k, f in STRATA_FAMILIES.items() if f["file"] and f["file"] in low), "qwen")
+
+
+def strata_origin(native, raw=None):
+    """給畫面標產地用：{"vendor", "cn_origin", "arch"}。"""
+    f = STRATA_FAMILIES[strata_family(native, raw)]
+    return {"vendor": f["by"].split("・")[-1], "cn_origin": f["by"].startswith("中國"), "arch": f["title"]}
+
+
+def strata_builds(term):
+    """Strata的terminal資料夾裡裝好的每一顆：setup寫的設定檔，對回家族與大小（自備的檔另記來源）。"""
+    names = {f"strata-{f['cfg']}{m}.json".lower(): (k, m) for k, f in STRATA_FAMILIES.items() for m in f["sizes"]}
+    out = []
+    for f in sorted(os.listdir(term)) if os.path.isdir(term) else []:
+        if not STRATA_CFG_RX.fullmatch(f):
+            continue
+        raw = load_json(os.path.join(term, f), None)
+        native = strata_arg(raw, STRATA_NATIVE) if isinstance(raw, dict) else None
+        if not native:
+            continue
+        fam, model = (raw.get("base_family"), raw.get("base_model")) if raw.get("custom") else names.get(f.lower(), (None, None))
+        out.append({"cfg": os.path.join(term, f), "raw": raw, "native": native, "pack": strata_arg(raw, ("--pack",)) or os.path.join(term, f),
+                    "family": fam, "model": model,
+                    "own": {"path": raw.get("custom_source"), "label": raw.get("display_name")} if raw.get("custom") else None})
+    return out
+
+
+def strata_tag(cfg_path):
+    """這個欄位的Strata是哪一版；手動裝的資料夾名稱不一定帶版本，認不出來回None。"""
+    m = re.search(r"[\\/]Strata-(\d+\.\d+\.\d+)[\\/]", cfg_path or "")
+    return "v" + m.group(1) if m else None
+
+
 def strata_pin():
-    """云碩驗證過的 Strata 版本（engines.json 的 strata）：{"tag","commit","repo","asset"}；沒有就 None。"""
+    """云碩驗證過的 Strata 版本（engines.json 的 strata）：{"tag","commit","repo","asset"}；沒有就 None。
+    外層那一版留給已經出貨、不認得新家族設定檔的代理；看得懂新版的代理用next那一版。"""
     pins, _ = engine_pins()
     p = (pins or {}).get("strata")
     if not p:                                   # 線上清單還是沒有 Strata 的舊版：用隨附的那一份
@@ -7843,6 +7994,7 @@ def strata_pin():
             p = None
     if not p:
         return None
+    p = {**p, **(p.get("next") or {})}
     s, repo = p["source"], p.get("repo") or STRATA_REPO
     urls = [f"https://github.com/{XC_REPO}/releases/download/{p['mirror']}/{s['name']}",
             f"{repo}/archive/refs/tags/{p['tag']}.tar.gz"]
@@ -7873,17 +8025,19 @@ def strata_memory(reg=None, gpus=None):
 
 
 def strata_pick(ram, vram):
-    """依 RAM＋顯存挑預設大小。只是推薦，每一種都能選。
+    """依 RAM＋顯存挑預設的（家族, 大小）。只是推薦，每一種都能選。
     96 GB 以上：獨立顯卡又有 80 GB 以上系統記憶體的，專家整份放得進記憶體，挑 4-bit 的 UD-IQ4_XS，其餘挑 IQ3_S；
-    64 GB：IQ3_XXS；48 GB：IQ2_XS；再小只剩 Coder（一半專家）。級距比標示的少 2 GB，作業系統回報的總量會少一點。"""
+    64 GB：IQ3_XXS；48 GB：IQ2_XS；32 GB：Coder（一半專家）；再小挑Inkling。級距比標示的少 2 GB，作業系統回報的總量會少一點。"""
     total = ram + vram
     if total >= 94:
-        return "UD-IQ4_XS" if vram and ram >= 80 else "IQ3_S"
+        return ("unsloth", "UD-IQ4_XS") if vram and ram >= 80 else ("qwen", "IQ3_S")
     if total >= 62:
-        return "IQ3_XXS"
+        return "qwen", "IQ3_XXS"
     if total >= 46:
-        return "IQ2_XS"
-    return "IQ1_M"
+        return "qwen", "IQ2_XS"
+    if total >= 30:
+        return "coder", "IQ1_M"
+    return "inkling-2-mini", "SQ-15" if total >= 22 else "SQ-10"
 
 
 def strata_vision_default(gpus):
@@ -7916,11 +8070,11 @@ def win_commit():
         return None
 
 
-def strata_commit_check(model, ram, vram, commit):
+def strata_commit_check(need_gib, ram, vram, commit):
     """Windows：這顆要放進系統記憶體的量，認可上限還剩不剩得下。回 None（夠）或要講給人聽的話。"""
-    if not commit or model not in STRATA_SIZES:
+    if not commit:
         return None
-    need = max(8.0, STRATA_SIZES[model][1] - vram * 0.9) + 8.0
+    need = max(8.0, need_gib - vram * 0.9) + 8.0
     if commit[1] >= need:
         return None
     return PAGEFILE_HINT.format(gb=int(need - commit[1] + commit[0] - ram + 1))
@@ -7936,17 +8090,52 @@ def strata_recommend():
     pin = strata_pin()
     root = strata_root(reg)
     free_gib, _ = disk_free(root if os.path.isdir(root) else HOME)
-    sizes = []
-    for model, (fam, need, dl) in STRATA_SIZES.items():
-        fits = have >= need
-        sizes.append({"family": fam, "model": model, "ram_gib": need, "download_gib": round(dl * 1e9 / GIB, 1), "recommended": model == pick,
-                      "note": None if fits else "這台記憶體放不下整份專家，回答時會一直從硬碟讀，會慢很多",
-                      "pagefile": strata_commit_check(model, ram, vram, commit)})
+    vendors = {g.get("vendor") for g in gpus}
+    families, sizes = [], []
+    for fam, f in STRATA_FAMILIES.items():
+        only = f["gpus"]
+        families.append({"id": fam, "title": f["title"], "vendor": f["by"].split("・")[-1], "cn_origin": f["by"].startswith("中國"), "about": f["about"],
+                         "gpu_note": f"這個家族只支援{'、'.join({'nvidia': 'NVIDIA', 'amd': 'AMD'}[v] for v in only)}的顯示卡，這台沒有"
+                         if only and not vendors & set(only) else None})
+        for model, (need, dl) in f["sizes"].items():
+            sizes.append({"family": fam, "model": model, "ram_gib": need, "download_gib": round(dl * 1e9 / GIB, 1),
+                          "recommended": (fam, model) == pick, "free": bool(STRATA_FREE_RX.search(model)),
+                          "note": None if have >= need else "這台記憶體放不下整個模型，回答時會一直從硬碟讀，會慢很多",
+                          "pagefile": strata_commit_check(need, ram, vram, commit)})
     slots = [{"id": s["id"], "kind": s.get("kind") or "empty", "model": s.get("model"),
               "ok": s.get("kind") != "strata" or bool(s.get("strata_managed"))} for s in reg["slots"]]
-    return 200, {"ram_gib": ram, "vram_gib": vram, "pick": pick, "sizes": sizes, "vision": strata_vision_default(gpus),
+    return 200, {"ram_gib": ram, "vram_gib": vram, "pick": pick, "families": families, "sizes": sizes, "own_files": strata_own_files(reg),
+                 "updates": strata_updates(reg, pin), "vision": strata_vision_default(gpus),
                  "root": root, "free_gib": free_gib, "tag": pin["tag"] if pin else None, "commit_gib": commit, "os": OS,
                  "context": 131072, "slots": slots, "install": strata_install_status()}
+
+
+def strata_own_files(reg):
+    """存放區與其他模型資料夾裡，看檔名像是Strata跑得動的檔。只是給人挑，能不能跑由Strata自己的掃描判斷。"""
+    words = ("flash-next", *(f["file"] for f in STRATA_FAMILIES.values() if f["file"]))
+    out = []
+    for base in (gguf_root(reg), *model_dirs(reg)):
+        for _, d in _walk_dirs(base, 3) if os.path.isdir(base) else []:
+            for f in sorted(os.listdir(d)):
+                low = f.lower()
+                first = SHARD_RX.search(f[:-5]) if low.endswith(".gguf") else None
+                if low.endswith((".gguf", ".strata")) and any(w in low for w in words) and not low.startswith(("mmproj", "mtp", "dflash")) \
+                        and (not first or int(first.group(1)) == 1):
+                    out.append(os.path.join(d, f))
+    return out[:200]
+
+
+def strata_updates(reg, pin):
+    """xConsole裝的Strata欄位裡，版本比清單舊的：[{"slot", "from", "to"}]。"""
+    def num(t):
+        return tuple(int(x) for x in t.lstrip("v").split("."))
+    out = []
+    for sl in reg["slots"]:
+        e = sl if sl.get("kind") == "strata" else (sl.get("engines") or {}).get("strata") or {}
+        tag = strata_tag(e.get("config")) if sl.get("strata_managed") else None
+        if tag and pin and num(tag) < num(pin["tag"]):
+            out.append({"slot": sl["id"], "from": tag, "to": pin["tag"], "active": sl.get("kind") == "strata"})
+    return out
 
 
 def strata_set_arg(cfg, flag, value):
@@ -7963,7 +8152,10 @@ def strata_set_arg(cfg, flag, value):
 def strata_vision(cfg):
     """這份設定有沒有開看圖。"""
     args = (cfg or {}).get("args") or []
-    return bool((cfg or {}).get("vision")) or "--vision" in args or "--vision-shard" in args
+    if strata_arg(cfg, ("--vision",)) == "off":
+        return False
+    return bool((cfg or {}).get("vision")) or any(f in args for f in ("--vision", "--vision-shard", "--mmproj")) \
+        or any(v for k, v in (cfg or {}).items() if k.endswith(("_vision", "_mmproj")))
 
 
 def strata_launch(cfg_path):
@@ -8031,11 +8223,19 @@ def strata_progress():
 
 def _strata_options(body, reg):
     """檢查網頁送來的安裝選項，回 (選項, None) 或 (None, 錯誤)。"""
-    fam, model = body.get("family"), str(body.get("model") or "")
-    if fam not in STRATA_FAMILIES:
+    fam, model, own = body.get("family"), str(body.get("model") or ""), None
+    if body.get("path"):
+        real, err = _place_ok(body["path"], False, known_model_dirs())
+        if err:
+            return None, err
+        if not (os.path.isdir(real) or os.path.isfile(real) and real.lower().endswith((".gguf", ".strata"))):
+            return None, f"找不到 {real}，或它不是 .gguf／.strata 檔"
+        label = re.sub(r"[\x00-\x1f<>]", "", str(body.get("label") or "")).strip()[:60]
+        fam, model, own = None, "", {"path": real, "label": label or os.path.basename(real).rsplit(".", 1)[0]}
+    elif fam not in STRATA_FAMILIES:
         return None, f"family 只能是 {'、'.join(STRATA_FAMILIES)}"
-    if not STRATA_MODEL_RX.fullmatch(model):
-        return None, "model 格式不對"
+    elif model not in STRATA_FAMILIES[fam]["sizes"]:
+        return None, f"{STRATA_FAMILIES[fam]['title']}沒有 {model[:40]} 這個大小"
     try:
         ctx = int(body.get("context") or 131072)
     except (TypeError, ValueError):
@@ -8056,7 +8256,36 @@ def _strata_options(body, reg):
             return None, "這個欄位跑的是另外手動裝的 Strata，xConsole 不改它；請選「新增欄位」"
         if slot.get("kind") not in (None, *GEN_KINDS):
             return None, "這個欄位是登記進來的服務，不能換成 Strata"
-    return {"family": fam, "model": model, "context": ctx, "vision": vision, "target": target}, None
+    return {"family": fam, "model": model, "context": ctx, "vision": vision, "target": target, "own": own}, None
+
+
+def start_strata_update(body):
+    """把一個欄位的Strata換成清單上的版本：同一顆模型、同樣的上下文與看圖，模型檔不重新下載。
+    舊版留著，新版起不來就換回去；同一份Strata裡其他裝好的模型也一起帶到新版。"""
+    reg = registry()
+    sid = str((body or {}).get("slot") or "")
+    up = next((u for u in strata_updates(reg, strata_pin()) if u["slot"] == sid), None)
+    if not up:
+        return 400, {"error": "這個欄位的Strata已經是最新版，或不是xConsole裝的"}
+    if not up["active"]:
+        return 400, {"error": "這個欄位現在跑的是別的引擎，先切回Strata再更新"}
+    slot = next(s for s in reg["slots"] if s["id"] == sid)
+    cfg = load_json(slot["config"], {}) or {}
+    native = strata_arg(cfg, STRATA_NATIVE) or ""
+    builds = [b for b in strata_builds(os.path.dirname(slot["config"])) if b["family"] in STRATA_FAMILIES and b["model"]]
+    cur = next((b for b in builds if os.path.realpath(b["native"]) == os.path.realpath(native)), None)
+    if not cur:
+        return 400, {"error": "認不出這個欄位現在跑的是哪一種大小，請按「安裝 Strata」重新選一次"}
+
+    def opts(b):
+        vis = b["raw"].get("vision")
+        on = strata_vision(b["raw"])
+        return {"family": b["family"], "model": b["model"], "own": b["own"],
+                "vision": "no" if not on else "yes" if OS == "darwin" else
+                ("gpu" if vis.get("gpu") else "cpu") if isinstance(vis, dict) else strata_vision_default(probe_gpus())}
+    ctx = int(strata_arg(cfg, STRATA_CTX_FLAGS, 131072))
+    return _strata_begin(reg, {**opts(cur), "context": ctx, "target": sid, "update_from": up["from"],
+                               "others": [{**opts(b), "context": ctx} for b in builds if b is not cur]}, 0.0)
 
 
 def start_strata_install(body):
@@ -8064,6 +8293,11 @@ def start_strata_install(body):
     opts, err = _strata_options(body or {}, reg)
     if err:
         return 400, {"error": err}
+    need = 0.0 if opts["own"] else STRATA_FAMILIES[opts["family"]]["sizes"][opts["model"]][1] * 1e9 / GIB
+    return _strata_begin(reg, opts, need)
+
+
+def _strata_begin(reg, opts, need):
     src_override = os.environ.get("XCONSOLE_STRATA_SRC")       # 測試：用本機的 Strata 原始碼樹，不下載
     pin = strata_pin()
     if not pin and not src_override:
@@ -8074,11 +8308,10 @@ def start_strata_install(body):
         os.makedirs(root, exist_ok=True)
     except OSError as ex:
         return 400, {"error": f"建立不了 Strata 的安裝資料夾 {root}：{explain_oserror(ex)}"}
-    need = STRATA_SIZES.get(opts["model"], ("", 0, 70.0))[2] * 1e9 / GIB
-    have = dir_size_gib(os.path.join(root, "Strata-data", "models"), opts["model"].lower())
+    have = dir_size_gib(os.path.join(root, "Strata-data", "models"), opts["model"].lower()) if need else 0.0
     free_gib, _ = disk_free(root)
     if free_gib is not None and free_gib + have < need + 5:
-        return 400, {"error": f"{root} 所在的磁碟只剩 {free_gib:.0f} GiB，這顆要下載約 {need:.0f} GiB；"
+        return 400, {"error": f"{root} 所在的磁碟只剩 {free_gib:.0f} GiB，這次要下載約 {max(need, 5):.0f} GiB；"
                               "請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟"}
     with _BUILD_LOCK:
         if _BUILD.get("thread_alive"):
@@ -8155,10 +8388,53 @@ def strata_setup_argv(opts):
     """非互動跑 Strata 自己的 setup。--no-start：裝完不要自己起服務，由 xConsole 接上欄位後再起。
     不在指令列帶金鑰：指令列看得到（ps、工作管理員），金鑰由 xConsole 之後寫進設定檔。"""
     args = ["--yes", "--no-start", "--no-browser", "--output", "jsonl", "--family", opts["family"],
-            "--model", opts["model"], "--context", str(opts["context"]), "--vision", opts["vision"]]
+            "--model", opts["model"], "--context", str(opts["context"]), "--vision", opts["vision"], *opts.get("own_args", [])]
+    return strata_setup_cmd(args)
+
+
+def strata_setup_cmd(args):
     if OS == "windows":
         return ["cmd.exe", "/d", "/c", "START-HERE.bat", *args]
     return own_scope(["/bin/sh", "setup.sh", *args])
+
+
+def strata_child_env():
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
+    env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    return env
+
+
+def strata_scan_own(st, note):
+    """自備的模型檔：用Strata自己的掃描認出家族、大小與缺的配件，填回安裝選項。掃描只讀檔，不改也不搬。"""
+    term = os.path.join(st["src"], "terminal")
+    env, own = strata_child_env(), st["own"]
+    if not strata_python(term):                      # 掃描要用Strata自己的Python環境，先讓setup把它建好
+        subprocess.run(strata_setup_cmd(["--help"]), cwd=st["src"], stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=900)
+    py = strata_python(term)
+    if not py:
+        raise RuntimeError("建立不了Strata的Python環境。請管理者在這台執行 sudo apt install python3-venv，再按「繼續安裝」")
+    p = subprocess.run([py, "strata.py", "scan", own["path"], "--output", "json"], cwd=term, stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=900)
+    try:
+        got = json.loads(p.stdout)
+    except ValueError:
+        raise RuntimeError(f"掃描 {own['path']} 失敗：{(p.stderr or p.stdout).strip()[-200:]}") from None
+    if got.get("choices"):
+        raise RuntimeError("這個資料夾裡有好幾組模型，請直接選其中一個檔：" + "、".join(got["choices"][:5]))
+    builds = [b for b in got.get("builds") or [] if b.get("family") in STRATA_FAMILIES]
+    b = next((x for x in builds if x.get("can_start")), None)
+    if not b:
+        lack = [m.get("name") for x in builds for m in x.get("missing") or []]
+        raise RuntimeError(f"還缺這些檔，放在同一個資料夾再試：{'、'.join(lack[:5])}" if lack else
+                           "Strata認不出這個檔，它只跑清單裡那些家族的模型：" + "；".join(got.get("problems") or [])[:300])
+    st.update(family=b["family"], model=b["model"])
+    args = ["--gguf-dir", own["path"] if b.get("custom") or b["family"] in ("inkling-2-mini", "nemochonk") else got["folder"]]
+    if b.get("custom"):
+        args += ["--custom-label", own["label"]]
+    if b["family"] == "qwen4-35b-a3b":
+        args += [x for f in b.get("files") or [] if f["role"] in ("shard1", "shard2") for x in ("--gguf-file", f"{f['role']}={f['path']}")]
+    st["own_args"] = args
+    note(f"認出來了：{b.get('title')}，檔案留在原來的位置")
 
 
 def strata_event(st, ev, note):
@@ -8184,8 +8460,7 @@ def strata_event(st, ev, note):
 
 
 def _strata_setup(st, note, save):
-    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
-    env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    env = strata_child_env()
     kw = ({"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True})
     with open(st["log"], "ab") as errlog:
         p = subprocess.Popen(strata_setup_argv(st), cwd=st["src"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -8243,7 +8518,11 @@ def _strata_run(st, src_override=None):
         _strata_fetch_source(st, src_override, note)
         if _BUILD["cancel"]:
             raise RuntimeError("已取消")
-        st["phase"] = "下載模型與引擎"
+        if st.get("own"):
+            st["phase"] = "辨認你的模型檔"
+            save()
+            strata_scan_own(st, note)
+        st["phase"] = "準備新版引擎" if st.get("update_from") else "下載模型與引擎"
         save()
         rc = _strata_setup(st, note, save)
         if _BUILD["cancel"]:
@@ -8256,9 +8535,26 @@ def _strata_run(st, src_override=None):
         code, out = strata_attach(st, st["run_config"])
         if code != 200:
             raise RuntimeError(out.get("error") or "接上欄位失敗")
-        st.update(state="done", phase="完成", slot=out["slot"], model=out.get("model"),
+        st.update(slot=out["slot"], model=out.get("model"),
                   api_model_name=out.get("api_model_name"), port=out.get("port"))
         note(f"完成：欄位 {out['slot']} 已改用 Strata（{out.get('model')}）")
+        for i, other in enumerate(st.get("others") or [], 1):
+            if _BUILD["cancel"]:
+                break
+            st["phase"] = f"把其他裝好的模型帶到新版（{i}/{len(st['others'])}）"
+            save()
+            sub = {**other, "src": st["src"], "log": st["log"]}
+            try:
+                if sub.get("own"):
+                    strata_scan_own(sub, note)
+                ok = _strata_setup(sub, note, save) == 0
+            except (RuntimeError, OSError, subprocess.SubprocessError) as ex:
+                note(str(ex))
+                ok = False
+            if not ok:
+                st["warnings"] = (st.get("warnings") or [])[-4:] + [f"{other['model'] or other['own']['label']} 沒有帶到新版，要用時重新安裝一次"]
+        strata_lock_cfgs(os.path.join(st["src"], "terminal"))
+        st.update(state="done", phase="完成")
         if out.get("auto_key"):
             note("已自動配一把直連金鑰，別台電腦要帶金鑰才連得進來；要用時到「API串接」頁重新產生一把")
     except Exception as ex:  # noqa: BLE001
@@ -8306,8 +8602,14 @@ def strata_managed_cfg(base, slot, sid, context, reg):
         cfg["max_tokens"] = prev["max_tokens"]
     if slot.get("api_model_name"):
         cfg["model_name"] = slot["api_model_name"]
-    strata_set_arg(cfg, "--max-context", context)
+    strata_set_arg(cfg, strata_ctx_flag(cfg), context)
     return cfg
+
+
+def strata_lock_cfgs(term):
+    for f in os.listdir(term):
+        if STRATA_CFG_RX.fullmatch(f) or f.startswith("xconsole-"):
+            os.chmod(os.path.join(term, f), 0o600)        # setup 寫成 664，設定檔可能帶著金鑰
 
 
 def strata_attach(st, run_config):
@@ -8317,14 +8619,12 @@ def strata_attach(st, run_config):
     rc_path = os.path.realpath(run_config)
     if os.path.dirname(rc_path) != term or not STRATA_CFG_RX.fullmatch(os.path.basename(rc_path)):
         return 500, {"error": f"setup 回報的設定檔不在這次安裝的資料夾裡：{run_config}"}
-    for f in os.listdir(term):
-        if STRATA_CFG_RX.fullmatch(f) or f.startswith("xconsole-"):
-            os.chmod(os.path.join(term, f), 0o600)        # setup 寫成 664，設定檔可能帶著金鑰
+    strata_lock_cfgs(term)
     base = load_json(rc_path, None)
-    args = (base or {}).get("args") or []
-    if "--pack" not in args[:-1] or "--native" not in args[:-1]:
-        return 500, {"error": "setup 寫的設定檔裡沒有 --pack／--native，無法接上欄位"}
-    pack, native = args[args.index("--pack") + 1], args[args.index("--native") + 1]
+    native = strata_arg(base, STRATA_NATIVE)
+    if not native:
+        return 500, {"error": "setup 寫的設定檔裡沒有模型檔的位置，無法接上欄位"}
+    pack = strata_arg(base, ("--pack",)) or rc_path
     with REG_LOCK:
         reg = registry()
         if st["target"] == "new":
@@ -8381,10 +8681,19 @@ def strata_attach(st, run_config):
     else:
         put({**old, **strata_fields, "kind": "strata", "unit": unit, "config": cfg_path, "port": mc["port"]})
         sysctl(unit, "enable", timeout=30)
-        # 原本就是這個欄位的 Strata：換模型失敗時 set_model 會自己換回原本那顆；新欄位與空欄位沒有原本的可換回
-        code, out = set_model(sid, pack, native, revert=old.get("kind") == "strata")
+        # 同一份 Strata：換模型失敗時 set_model 會自己換回原本那顆；新欄位、空欄位與換版本的，原本的不在這個資料夾裡
+        moved = old.get("kind") == "strata" and os.path.realpath(old["config"]) != os.path.realpath(cfg_path)
+        code, out = set_model(sid, pack, native, revert=old.get("kind") == "strata" and not moved)
         if code != 200:
-            if old.get("kind") != "strata":
+            if moved:
+                put(old)
+                ensure_strata_unit(sid, old["config"])
+                sysctl(unit, "reset-failed", timeout=20)
+                sysctl(unit, "restart")
+                back_ok, _ = wait_healthy(old, seconds=900)
+                out = {**out, "reverted": True, "restored_ok": back_ok, "error": (out.get("error") or "新版起不來") + "；已換回原本的版本"
+                       + ("" if back_ok else "，但它還沒起來，請查記錄")}
+            elif old.get("kind") != "strata":
                 undo()
             return code, out
     return 200, {"slot": sid, "model": out.get("model"), "api_model_name": out.get("api_model_name"), "port": mc["port"],
@@ -14847,9 +15156,9 @@ class Handler(BaseHTTPRequestHandler):
                                              lan=body.get("lan"), kv=body.get("kv"), vision=body.get("vision"),
                                              **({"gpus": body.get("gpus")} if "gpus" in body else {}))
             elif cur.get("kind") in ("llama", "basalt"):
-                code, out = back_to_strata(sid, body.get("pack") or "", body.get("native") or "", force=force)
+                code, out = back_to_strata(sid, body.get("pack") or "", body.get("native") or "", force=force, ctx=body.get("ctx"), lan=body.get("lan"))
             else:
-                code, out = set_model(sid, body.get("pack") or "", body.get("native") or "", force=force)
+                code, out = set_model(sid, body.get("pack") or "", body.get("native") or "", force=force, ctx=body.get("ctx"), lan=body.get("lan"))
             return self._send(code, out)
         if path in ("/library/hf", "/library/hf/profile"):
             repo, tok = str(body.get("repo") or "").strip(), str(body.get("token") or "")
@@ -14971,6 +15280,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*delete_basalt_model(str(body.get("model") or "")))
         if path == "/strata/install":
             return self._send(*start_strata_install(body))
+        if path == "/strata/update":
+            return self._send(*start_strata_update(body))
         if path == "/strata/install/cancel":
             return self._send(*cancel_strata_install())
         if path == "/comfy/bundle/install":
