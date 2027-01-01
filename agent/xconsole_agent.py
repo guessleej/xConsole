@@ -11942,6 +11942,7 @@ def _loopback_port():
 GATE_PATHS = {"magnitude": {"/v1/chat/completions": "/v1/chat/completions", "/v1/responses": "/v1/responses", "/v1/messages": "/anthropic/v1/messages"},
               "mlx": {"/v1/chat/completions": "/v1/chat/completions", "/v1/completions": "/v1/completions"}}
 GATE_BODY_MAX = 64 << 20
+GATE_LINGER_S = 5
 GATE_THINK_KEYS = ("enable_thinking", "reasoning", "reasoning_effort", "thinking")
 GATE_MODEL_RX = re.compile(rb'(?<!\\)"model"(\s*:\s*)"(?:[^"\\]|\\.)*"')
 GATE_CTX_RX = re.compile(r"XC_CTX (\d+) (\d+)|prompt is too long: (\d+) tokens\D+(\d+)-token")
@@ -12196,6 +12197,7 @@ class _GateServer(ThreadingHTTPServer):
 
 class _GateHandler(BaseHTTPRequestHandler):
     timeout = 120
+    unread = 0                                                  # 對方說要送、還沒讀進來的位元組數
 
     def __init__(self, gate, *a):
         self.gate = gate
@@ -12215,6 +12217,18 @@ class _GateHandler(BaseHTTPRequestHandler):
 
     def refuse(self, code, msg):
         self.reply(code, {"error": {"message": msg, "type": "invalid_request_error" if code < 500 else "server_error", "code": code}})
+        # 對方還在送就關線，收到的會是「連線中斷」而不是上面的原因：讀掉剩下的再關，最多5秒
+        end = time.monotonic() + GATE_LINGER_S
+        try:
+            self.connection.settimeout(GATE_LINGER_S)
+            while self.unread > 0 and time.monotonic() < end and (got := self.rfile.read1(min(self.unread, 1 << 16))):
+                self.unread -= len(got)
+        except OSError:
+            pass
+
+    def take(self):
+        n, self.unread = self.unread, 0
+        return self.rfile.read(n)
 
     def allowed(self):
         g = self.gate
@@ -12246,8 +12260,7 @@ class _GateHandler(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         g, path = self.gate, urllib.parse.urlsplit(self.path).path.rstrip("/")
         size = self.headers.get("Content-Length") or ""
-        # 先把小的內容讀完再回拒絕，不然連線會被重設，對方看不到原因；大的等驗過金鑰才讀
-        data = self.rfile.read(int(size)) if size.isdigit() and int(size) <= 1 << 20 else None
+        self.unread = int(size) if size.isdigit() else 0
         if not self.allowed():
             return None
         target = GATE_PATHS[g.kind].get(path)
@@ -12261,7 +12274,7 @@ class _GateHandler(BaseHTTPRequestHandler):
             if not g.loaded:
                 raise GateRefuse(503, "模型還在載入，請稍後再試")
             try:
-                body = json.loads(self.rfile.read(int(size)) if data is None else data)
+                body = json.loads(self.take())
             except (ValueError, RecursionError):
                 raise GateRefuse(400, "請求內容不是JSON") from None
             body = gate_body(g.kind, path, g.raw, g.model, body)

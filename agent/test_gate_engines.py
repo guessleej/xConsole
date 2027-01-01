@@ -335,7 +335,7 @@ got = seen({**HI, "model": "someone/else"})
 case("模型名稱改成這一顆、上下文固定、連不出去", (got["body"]["model"], got["ctx"], got["proxy"]), ("local:Good-Q4_K_M.gguf", 8192, "http://127.0.0.1:9"))
 case("回應裡的模型名稱是欄位的名稱", json.loads(call("/v1/chat/completions", HI)[1])["model"], out["api_model_name"])
 case("沒帶金鑰、帶錯金鑰都打不進去", (call("/v1/chat/completions", HI, key="")[0], call("/v1/chat/completions", HI, key="xc-wrong")[0], call("/v1/models", key="")[0]), (401, 401, 401))
-case("大的請求沒帶金鑰也擋", call("/v1/chat/completions", raw=b"x" * (2 << 20), key="")[0] if A.OS == "linux" else 401, 401)
+case("大的請求沒帶金鑰：每次都收得到原因，不是連線中斷", {call("/v1/chat/completions", raw=b"x" * (n << 20), key="")[0] for n in (1, 2, 8, 24) for _ in range(3)}, {401})
 case("x-api-key也收（Anthropic的用戶端）", call("/v1/messages", HI, key="", headers={"x-api-key": A.llama_key(cfg)})[0], 200)
 case("Anthropic格式轉到引擎自己的路徑", json.loads(json.loads(call("/v1/messages", HI)[1])["choices"][0]["message"]["content"])["path"], "/anthropic/v1/messages")
 case("管理與下載的API不對外", [call(p, {}, method=m)[0] for p, m in (("/api/v1/instances", "POST"), ("/api/v1/local-models", "GET"), ("/v1/chat/completions/../../api/v1/instances", "POST"),
