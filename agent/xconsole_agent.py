@@ -12242,12 +12242,13 @@ class BrowserProxy:
         rel = path.strip("/")
         if not rel or path.endswith("/"):
             rel = (rel + "/index.html").strip("/")
-        if any(p.startswith(".") for p in rel.split("/")) and ".." not in rel.split("/"):
-            raise BrowserError("隱藏檔不給網頁讀", 403)
         try:
-            _, full = agent_path(self.folder, rel)
+            base, full = agent_path(self.folder, rel)
         except (ValueError, FileNotFoundError) as ex:
             raise BrowserError(str(ex), 400) from None
+        # 看真正會打開的那個檔：反斜線與指到隱藏檔的連結，從網址上看不出來
+        if any(p.startswith(".") for p in os.path.relpath(full, base).split(os.sep)):
+            raise BrowserError("隱藏檔不給網頁讀", 403)
         if not os.path.isfile(full):
             raise BrowserError(f"工作資料夾裡沒有{rel}", 404)
         return full, rel
@@ -12307,6 +12308,20 @@ BROWSER_READ_JS = r"""(() => {
       value: /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && e.type !== "password" ? String(e.type === "checkbox" || e.type === "radio" ? e.checked : e.value).slice(0, 200) : undefined,
       href: e.tagName === "A" ? e.href.slice(0, 300) : undefined })) };
 })()""".replace("MAX_ITEMS", str(BROWSER_ITEMS_MAX)).replace("MAX_TEXT", str(BROWSER_TEXT_MAX))
+
+# 即時連線與共用的背景程式不會經過送出資料的檢查，所以在網頁的程式開始跑之前就換掉；做成「連不上」而不是拿掉，網頁才不會整個壞掉
+BROWSER_OFFLINE_JS = r"""(() => {
+  const off = class extends EventTarget {
+    constructor(url) { super(); this.url = String(url); this.readyState = 3;
+      setTimeout(() => ["error", "close"].forEach((k) => { const e = new Event(k); this.dispatchEvent(e); if (this["on" + k]) this["on" + k](e); })); }
+    send() {}
+    close() {}
+  };
+  Object.assign(off, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+  globalThis.WebSocket = off;
+  ["WebSocketStream", "WebTransport", "SharedWorker"].forEach((k) => delete globalThis[k]);
+  if (globalThis.Navigator) delete Navigator.prototype.serviceWorker;
+})()"""
 
 # 準備操作第n個：捲到看得到的地方、回位置，並說明按下去是不是送出表單（給人核准時要看的內容）
 BROWSER_AIM_JS = r"""((n, key) => {
@@ -12506,6 +12521,8 @@ class Browser:
     def _guard(self, session):
         """每個分頁、內嵌框架、背景程式的請求都要先經過這裡；設好才准它開始跑。"""
         self.pipe.send("Fetch.enable", {"handleAuthRequests": True, "patterns": [{"urlPattern": "*"}]}, session)
+        self.pipe.send("Page.addScriptToEvaluateOnNewDocument", {"source": BROWSER_OFFLINE_JS}, session)
+        self.pipe.send("Runtime.evaluate", {"expression": BROWSER_OFFLINE_JS}, session)     # 背景程式（Worker）沒有上面那一招
         self.pipe.send("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}, session)
         self.pipe.send("Runtime.runIfWaitingForDebugger", None, session)
 
@@ -12637,6 +12654,9 @@ def _browser_end():
 
 
 def browser_cancel(tag=None):
+    cur = BROWSER["cur"]
+    if cur and cur.tree and (tag is None or cur.sid == str(tag)):
+        cur.tree.kill()                   # 先關掉再等鎖：正在等網頁載入的動作會馬上結束，停止才不會卡住
     with BROWSER_LOCK:
         if BROWSER["cur"] and (tag is None or BROWSER["cur"].sid == str(tag)):
             _browser_end()
@@ -12909,6 +12929,8 @@ def browser_download(body):
             size = 0
             for chunk in iter(lambda: r.read(1 << 16), b""):
                 size += len(chunk)
+                if b.pipe.dead:
+                    raise BrowserError("任務已停止，沒有下載完", 409)
                 if size > BROWSER_DOWNLOAD_MAX:
                     raise BrowserError(f"檔案超過{BROWSER_DOWNLOAD_MAX >> 20} MB，不下載", 413)
                 tmp.write(chunk)
@@ -18659,8 +18681,10 @@ def _swap_in(tmp):
 
     def bye():
         time.sleep(1.5)
-        agent_exec_cancel()               # 換新版之前把Agent開的程式收乾淨，新版認不得它們
-        os._exit(3)                       # 不是 0：Windows 排程要「失敗」才會重新啟動；systemd／launchd 一律重啟
+        try:
+            agent_exec_cancel()           # 換新版之前把Agent開的程式收乾淨，新版認不得它們
+        finally:
+            os._exit(3)                   # 不是 0：Windows 排程要「失敗」才會重新啟動；systemd／launchd 一律重啟
     threading.Thread(target=bye, daemon=True).start()
 
 

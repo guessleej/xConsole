@@ -25,6 +25,11 @@ os.environ["HOME"] = os.environ["USERPROFILE"] = TMP
 sys.path.insert(0, HERE)
 import xconsole_agent as A  # noqa: E402
 
+if sys.platform == "darwin":       # 家目錄是暫存的時候，macOS會替瀏覽器跳鑰匙圈的視窗
+    import pwd
+    _env = A.agent_env
+    A.agent_env = lambda: {**_env(), "HOME": pwd.getpwuid(os.getuid()).pw_dir}
+
 OK = True
 HITS = []          # 測試網站收到的請求：(方法, 主機, 路徑, 本文)
 
@@ -47,6 +52,10 @@ PAGES = {
 <button>送出申請</button></form>""",
     "/js": """<title>程式送出</title><input id="q"><button type="button" onclick="fetch('/api/save',{method:'POST',body:document.getElementById('q').value})
 .then(r=>r.text()).then(t=>document.getElementById('o').textContent=t).catch(e=>document.getElementById('o').textContent='失敗')">儲存草稿</button><p id="o">還沒存</p>""",
+    "/ws": """<title>即時連線</title><iframe srcdoc="<script>new WebSocket('ws://site.test:PORT/wsdata')</script>"></iframe>
+<button type="button" onclick="const code='new WebSocket(\\'ws://'+location.host+'/wsdata\\').onerror=()=>postMessage(1)';
+new Worker(window.URL.createObjectURL(new Blob([code]))).onmessage=()=>{document.title+='、背景也連不上'};
+const w=new WebSocket('ws://'+location.host+'/wsdata');w.onerror=()=>{document.title='連不上'}">即時送出</button>""",
     "/long": "<title>長頁</title>" + "<p>行</p>" * 400 + "<button onclick=\"alert('嗨');document.title='按過了'\">最下面</button>",
 }
 
@@ -68,6 +77,8 @@ class Site(BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         host = (self.headers.get("Host") or "").split(":")[0]
         HITS.append(("GET", host, self.path, ""))
+        if self.path == "/slow":
+            time.sleep(12)
         if self.path == "/jump":
             return self._out(302, "", Location=f"http://intra.test:{self.server.server_address[1]}/admin")
         if self.path == "/file.csv":
@@ -239,6 +250,12 @@ def main():
     time.sleep(0.5)
     check("  核准後送得出去", len(posts()) == 2 and "已存" in A.browser_read({"sid": "t1"})[1]["text"], (out, posts()))
 
+    A.browser_open({"sid": "t1", "url": site + "/ws", "folder": "w"})
+    r = A.browser_read({"sid": "t1"})[1]
+    A.browser_click({"sid": "t1", "n": item(r, "即時送出")})
+    time.sleep(0.5)
+    check("網頁想用即時連線送資料：連不出去", A.browser_read({"sid": "t1"})[1]["title"] == "連不上、背景也連不上" and not any(h[2] == "/wsdata" for h in HITS), HITS[-4:])
+
     # ---- 下載
     A.browser_open({"sid": "t1", "url": site + "/", "folder": "w"})
     r = A.browser_read({"sid": "t1"})[1]
@@ -278,7 +295,11 @@ def main():
     time.sleep(0.4)
     title = A.browser_read({"sid": "t1"})[1]["title"]
     check("看得到工作資料夾裡的網頁；隱藏檔拿不到", code == 200 and title == "狀態403", (out, title))
-    for bad in ("../x.html", "/etc/passwd", ".env", "out/evil.html"):
+    with open(os.path.join(root, "site", ".key"), "w", encoding="utf-8") as fh:
+        fh.write("K")
+    if os.name != "nt":
+        os.symlink(os.path.join(root, ".env"), os.path.join(root, "site", "env.html"))
+    for bad in ("../x.html", "site/.key", "site\\.key", "site/env.html", "/etc/passwd", ".env", "out/evil.html"):
         check(f"資料夾外或隱藏的{bad}開不了", A.browser_open({"sid": "t1", "file": bad, "folder": "w"})[0] in (400, 403, 404))
     code, out = A.browser_open({"sid": "t1", "url": f"http://localhost:{port}/two", "folder": "w"})
     check("這台的開發伺服器：沒有執行指令權限的帳號不能看", code == 403, out)
@@ -301,7 +322,13 @@ def main():
         A.browser_key({"sid": "t1", "key": "Tab"})
         still = still or mouse_pos() == before
     check("使用者的滑鼠沒有被動到", still)
+    th = threading.Thread(target=A.browser_open, args=({"sid": "t1", "url": site + "/slow", "folder": "w"},), daemon=True)
+    th.start()
+    time.sleep(1)
+    t0 = time.time()
     A.agent_exec_cancel("t1")
+    th.join(5)
+    check("網頁開到一半按停止：馬上停，不用等它載完", time.time() - t0 < 8 and not th.is_alive(), f"{time.time() - t0:.1f}秒")
     check("任務停止：瀏覽器跟著關、使用者資料夾刪掉", A.BROWSER["cur"] is None and not os.path.exists(profile))
     time.sleep(0.3)
     gone = not A._tree_pids(pid) if os.name != "nt" else True
