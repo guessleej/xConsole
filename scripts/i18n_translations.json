@@ -50433,5 +50433,820 @@
 "en": "These files are missing. Put them in the same folder and try again: ",
 "ja": "次のファイルが足りません。同じフォルダーに置いて再試行してください：",
 "ko": "다음 파일이 없습니다. 같은 폴더에 넣고 다시 시도하세요: "
+},
+"補上對照檔": {
+"en": "Add the shared table",
+"ja": "対照ファイルを補う",
+"ko": "대조 파일 보충"
+},
+"這台已經有同一份就直接共用，沒有才下載（{0} GiB）": {
+"en": "Reuses the copy already on this computer if there is one; otherwise downloads it ({0} GiB)",
+"ja": "このパソコンに同じものがあれば共用し、なければダウンロードします（{0} GiB）",
+"ko": "이 컴퓨터에 같은 파일이 있으면 함께 쓰고, 없으면 내려받습니다({0} GiB)"
+},
+"這台已經有同一份就直接共用，沒有才下載": {
+"en": "Reuses the copy already on this computer if there is one; otherwise downloads it",
+"ja": "このパソコンに同じものがあれば共用し、なければダウンロードします",
+"ko": "이 컴퓨터에 같은 파일이 있으면 함께 쓰고, 없으면 내려받습니다"
+},
+"這台已經有同一份對照檔，補好了，可以啟動了": {
+"en": "This computer already had the same table, so it is in place now. You can start the model",
+"ja": "同じ対照ファイルがあったので補いました。起動できます",
+"ko": "같은 대조 파일이 있어 보충했습니다. 이제 시작할 수 있습니다"
+},
+"開始下載對照檔（{0} GiB），下載完就能啟動": {
+"en": "Downloading the shared table ({0} GiB). You can start the model when it finishes",
+"ja": "対照ファイルのダウンロードを開始しました（{0} GiB）。終わると起動できます",
+"ko": "대조 파일을 내려받기 시작했습니다({0} GiB). 끝나면 시작할 수 있습니다"
+},
+"開始下載對照檔": {
+"en": "Downloading the shared table",
+"ja": "対照ファイルのダウンロードを開始しました",
+"ko": "대조 파일을 내려받기 시작했습니다"
+},
+"GiB），下載完就能啟動": {
+"en": "GiB). You can start the model when it finishes",
+"ja": "GiB）。終わると起動できます",
+"ko": "GiB). 끝나면 시작할 수 있습니다"
+},
+"自己填": {
+"en": "Enter it myself",
+"ja": "自分で入力",
+"ko": "직접 입력"
+},
+"這台看到的顯示卡": {
+"en": "Graphics cards found on this computer",
+"ja": "このパソコンで見つかったグラフィックボード",
+"ko": "이 컴퓨터에서 찾은 그래픽 카드"
+},
+"選一張，下面三格會自動填好": {
+"en": "Pick one and the three fields below fill in automatically",
+"ja": "1枚選ぶと、下の3つの欄が自動で入ります",
+"ko": "하나를 고르면 아래 세 칸이 자동으로 채워집니다"
+},
+"自動挑選（建議）": {
+"en": "Choose automatically (recommended)",
+"ja": "自動で選ぶ（おすすめ）",
+"ko": "자동 선택(권장)"
+},
+"Vulkan（NVIDIA、AMD、Intel都能用）": {
+"en": "Vulkan (works with NVIDIA, AMD and Intel)",
+"ja": "Vulkan（NVIDIA、AMD、Intelで使えます）",
+"ko": "Vulkan(NVIDIA, AMD, Intel 모두 사용 가능)"
+},
+"只用CPU": {
+"en": "CPU only",
+"ja": "CPUのみ",
+"ko": "CPU만 사용"
+},
+"這顆模型需要b{0}以後的版本；驗證過的版本還不夠新時，會改抓官方最新版。": {
+"en": "This model needs version b{0} or later. If our tested version is not new enough, the latest official version is used instead.",
+"ja": "このモデルにはb{0}以降が必要です。検証済みの版が古い場合は、公式の最新版を取得します。",
+"ko": "이 모델은 b{0} 이후 버전이 필요합니다. 검증된 버전이 충분히 새롭지 않으면 공식 최신 버전을 받습니다."
+},
+"這顆模型需要b": {
+"en": "This model needs version b",
+"ja": "このモデルにはb",
+"ko": "이 모델에 필요한 버전: b"
+},
+"以後的版本；驗證過的版本還不夠新時，會改抓官方最新版": {
+"en": " or later. If our tested version is not new enough, the latest official version is used instead",
+"ja": "以降が必要です。検証済みの版が古い場合は、公式の最新版を取得します",
+"ko": " 이후. 검증된 버전이 충분히 새롭지 않으면 공식 최신 버전을 받습니다"
+},
+"平常用自動就好。自動選的跑不起來，或是沒有輸出畫面的NVIDIA礦卡認不到時，再自己指定；選好之後按安裝，下次啟動模型就用它。": {
+"en": "Automatic is fine for most people. Choose one yourself only if the automatic choice does not run, or if an NVIDIA mining card without display outputs is not detected. Then press Install; the next model you start will use it.",
+"ja": "ふだんは自動のままで大丈夫です。自動で選んだものが動かないとき、または映像出力のないNVIDIAマイニング用カードが認識されないときだけ指定してください。選んでからインストールを押すと、次に起動するモデルから使われます。",
+"ko": "보통은 자동이면 충분합니다. 자동으로 고른 방식이 실행되지 않거나 화면 출력이 없는 NVIDIA 채굴용 카드가 인식되지 않을 때만 직접 지정하세요. 고른 뒤 설치를 누르면 다음에 시작하는 모델부터 적용됩니다."
+},
+"語言模型": {
+"en": "Language models",
+"ja": "言語モデル",
+"ko": "언어 모델"
+},
+"影片模型不用先啟動：到影片頁按「產生」時才載入，做完就放掉記憶體。": {
+"en": "Video models do not need to be started first. They load when you press Generate on the Video page and free the memory when done.",
+"ja": "動画モデルは先に起動する必要はありません。動画ページで「生成」を押したときに読み込まれ、終わるとメモリを解放します。",
+"ko": "동영상 모델은 먼저 시작할 필요가 없습니다. 동영상 페이지에서 '생성'을 누르면 불러오고, 끝나면 메모리를 비웁니다."
+},
+"畫圖模型不用先啟動：到畫圖頁按「產生」時才載入，做完就放掉記憶體。": {
+"en": "Image models do not need to be started first. They load when you press Generate on the Image page and free the memory when done.",
+"ja": "画像モデルは先に起動する必要はありません。画像ページで「生成」を押したときに読み込まれ、終わるとメモリを解放します。",
+"ko": "이미지 모델은 먼저 시작할 필요가 없습니다. 이미지 페이지에서 '생성'을 누르면 불러오고, 끝나면 메모리를 비웁니다."
+},
+"用這顆做影片": {
+"en": "Make a video with this model",
+"ja": "このモデルで動画を作る",
+"ko": "이 모델로 동영상 만들기"
+},
+"用這顆畫圖": {
+"en": "Create an image with this model",
+"ja": "このモデルで画像を作る",
+"ko": "이 모델로 이미지 만들기"
+},
+"看圖元件要多用約{0} GiB": {
+"en": "The image-reading part uses about {0} GiB more",
+"ja": "画像を読む部品は約{0} GiB多く使います",
+"ko": "이미지 읽기 구성 요소는 약 {0} GiB를 더 씁니다"
+},
+"看圖元件要多用約": {
+"en": "The image-reading part uses about this much more:",
+"ja": "画像を読む部品が追加で使う量：約",
+"ko": "이미지 읽기 구성 요소가 더 쓰는 양: 약"
+},
+"看圖元件會多占記憶體": {
+"en": "The image-reading part uses extra memory",
+"ja": "画像を読む部品はメモリを余分に使います",
+"ko": "이미지 읽기 구성 요소는 메모리를 더 씁니다"
+},
+"；不用看圖時關掉，可以開更長的上下文": {
+"en": "; turn it off when you do not need to read images, and you can use a longer context",
+"ja": "。画像を読まないときはオフにすると、コンテキストを長くできます",
+"ko": ". 이미지를 읽지 않을 때 끄면 컨텍스트를 더 길게 쓸 수 있습니다"
+},
+"上面的規劃是照 {0} 個 token 算的。調到{1}可能就放得下，按啟動會先用這個長度做一次記憶體試算，放不下會擋下來告訴你。": {
+"en": "The plan above is based on {0} tokens. {1} may fit. When you press Start, memory is checked with this length first, and you are told if it does not fit.",
+"ja": "上の計画は{0}トークンで計算しています。{1}にすると収まる可能性があります。起動を押すと、まずこの長さでメモリを試算し、収まらなければお知らせします。",
+"ko": "위 계획은 {0}토큰 기준입니다. {1}(으)로 줄이면 들어갈 수 있습니다. 시작을 누르면 먼저 이 길이로 메모리를 계산하고, 들어가지 않으면 알려 드립니다."
+},
+"可能就放得下，按啟動會先用這個長度做一次記憶體試算，放不下會擋下來告訴你": {
+"en": " may fit. When you press Start, memory is checked with this length first, and you are told if it does not fit",
+"ja": "にすると収まる可能性があります。起動を押すと、まずこの長さでメモリを試算し、収まらなければお知らせします",
+"ko": "(으)로 줄이면 들어갈 수 있습니다. 시작을 누르면 먼저 이 길이로 메모리를 계산하고, 들어가지 않으면 알려 드립니다"
+},
+"同時{0}個請求": {
+"en": "{0} requests at once",
+"ja": "同時{0}件",
+"ko": "동시 요청 {0}개"
+},
+"同時": {
+"en": "At once:",
+"ja": "同時",
+"ko": "동시"
+},
+"個請求": {
+"en": " requests",
+"ja": "件のリクエスト",
+"ko": "개 요청"
+},
+"檔案映射開": {
+"en": "File mapping on",
+"ja": "ファイルマッピング オン",
+"ko": "파일 매핑 켜짐"
+},
+"先猜後面幾個字再一次檢查，回答內容不變。會不會變快要看模型與用途，預設關閉；開了起不來會自動關掉。": {
+"en": "Guesses the next few words and checks them together; the answers stay the same. Whether it is faster depends on the model and what you use it for, so it is off by default. If the model fails to start with it on, it is turned off automatically.",
+"ja": "次の数文字を先に予測してまとめて確認します。回答の内容は変わりません。速くなるかはモデルと用途によるため、初期設定はオフです。オンで起動できないときは自動でオフになります。",
+"ko": "다음 몇 글자를 먼저 예측한 뒤 한꺼번에 확인합니다. 답변 내용은 같습니다. 빨라지는지는 모델과 용도에 따라 달라 기본값은 꺼짐입니다. 켠 상태로 시작되지 않으면 자동으로 꺼집니다."
+},
+"這台實測：{0}。": {
+"en": "Measured on this computer: {0}.",
+"ja": "このパソコンでの実測：{0}。",
+"ko": "이 컴퓨터 실측: {0}."
+},
+"這台實測": {
+"en": "Measured on this computer",
+"ja": "このパソコンでの実測",
+"ko": "이 컴퓨터 실측"
+},
+"這台還沒有實測速度，開著對話幾次就會顯示在這裡。": {
+"en": "No measured speed on this computer yet. It appears here after a few chats with this on.",
+"ja": "このパソコンの実測値はまだありません。オンにして何度か会話するとここに表示されます。",
+"ko": "이 컴퓨터의 실측 속도가 아직 없습니다. 켜고 몇 번 대화하면 여기에 표시됩니다."
+},
+"下載MTP草稿檔": {
+"en": "Download the MTP draft file",
+"ja": "MTPドラフトファイルをダウンロード",
+"ko": "MTP 초안 파일 내려받기"
+},
+"開始下載{0}，下載完就能選MTP": {
+"en": "Downloading {0}. You can choose MTP when it finishes",
+"ja": "{0}のダウンロードを開始しました。終わるとMTPを選べます",
+"ko": "{0} 내려받기를 시작했습니다. 끝나면 MTP를 고를 수 있습니다"
+},
+"下載完就能選MTP": {
+"en": "you can choose MTP when it finishes",
+"ja": "終わるとMTPを選べます",
+"ko": "끝나면 MTP를 고를 수 있습니다"
+},
+"這顆支援MTP加速，要的草稿檔放在另一個檔，還沒下載。": {
+"en": "This model supports MTP acceleration. The draft file it needs is separate and has not been downloaded.",
+"ja": "このモデルはMTP高速化に対応しています。必要なドラフトファイルは別ファイルで、まだダウンロードされていません。",
+"ko": "이 모델은 MTP 가속을 지원합니다. 필요한 초안 파일은 별도 파일이며 아직 내려받지 않았습니다."
+},
+"同時處理幾個請求": {
+"en": "Requests handled at once",
+"ja": "同時に処理するリクエスト数",
+"ko": "동시에 처리할 요청 수"
+},
+"自己一個人用選1。好幾個人或好幾支程式會同時問的話再調高；每個請求都有自己完整的上下文，占用的記憶體跟著變成幾倍。": {
+"en": "Choose 1 if only you use it. Raise it if several people or programs ask at the same time. Each request gets its own full context, so memory use multiplies accordingly.",
+"ja": "1人で使うなら1を選びます。複数の人やプログラムが同時に質問する場合は増やしてください。リクエストごとに完全なコンテキストを持つため、使うメモリもその倍数になります。",
+"ko": "혼자 쓰면 1을 고르세요. 여러 사람이나 프로그램이 동시에 물으면 늘리세요. 요청마다 전체 컨텍스트를 따로 가지므로 메모리도 그만큼 배로 늘어납니다."
+},
+"檔案映射": {
+"en": "File mapping",
+"ja": "ファイルマッピング",
+"ko": "파일 매핑"
+},
+"關著時整顆讀進記憶體，回答速度穩定，建議關著。打開後啟動比較快，記憶體吃緊時作業系統會把暫時用不到的部分丟掉、要用再讀": {
+"en": "When off, the whole model is read into memory and answers come at a steady speed; we recommend leaving it off. When on, it starts faster, and the system drops parts it does not need right now when memory is tight and reads them again later",
+"ja": "オフではモデル全体をメモリに読み込み、回答速度が安定します（おすすめ）。オンでは起動が速くなり、メモリが足りないときはOSが今使わない部分を手放し、必要になると読み直します",
+"ko": "끄면 모델 전체를 메모리에 읽어 답변 속도가 일정합니다(권장). 켜면 시작이 빠르고, 메모리가 부족하면 운영체제가 당장 쓰지 않는 부분을 비웠다가 필요할 때 다시 읽습니다"
+},
+"這顆恢復預設": {
+"en": "Reset this model",
+"ja": "このモデルを初期設定に戻す",
+"ko": "이 모델 기본값으로"
+},
+"效能選項、自訂引數與兼容模式都清掉，下次啟動用預設的": {
+"en": "Clears performance options, custom arguments and compatibility mode; defaults are used next time it starts",
+"ja": "性能設定、カスタム引数、互換モードを消し、次回は初期設定で起動します",
+"ko": "성능 옵션, 사용자 지정 인수, 호환 모드를 지우고 다음 시작부터 기본값을 씁니다"
+},
+"{0}已恢復預設參數，下次啟動生效": {
+"en": "{0} is back to its default settings. They apply next time it starts",
+"ja": "{0}を初期設定に戻しました。次回の起動から有効です",
+"ko": "{0}을(를) 기본값으로 되돌렸습니다. 다음 시작부터 적용됩니다"
+},
+"已恢復預設參數，下次啟動生效": {
+"en": " is back to its default settings. They apply next time it starts",
+"ja": "を初期設定に戻しました。次回の起動から有効です",
+"ko": "을(를) 기본값으로 되돌렸습니다. 다음 시작부터 적용됩니다"
+},
+"全部模型都恢復預設": {
+"en": "Reset all models",
+"ja": "すべてのモデルを初期設定に戻す",
+"ko": "모든 모델 기본값으로"
+},
+"（記憶體不太夠，上下文自動縮到{0}）": {
+"en": " (memory is a little short, so the context was reduced to {0})",
+"ja": "（メモリが少し足りないため、コンテキストを{0}に縮めました）",
+"ko": "(메모리가 조금 부족해 컨텍스트를 {0}(으)로 줄였습니다)"
+},
+"{0}上每一顆模型的啟動設定都會清掉：效能選項、自訂引數與兼容模式。": {
+"en": "This clears the start settings of every model on {0}: performance options, custom arguments and compatibility mode.",
+"ja": "{0}にあるすべてのモデルの起動設定（性能設定、カスタム引数、互換モード）を消します。",
+"ko": "{0}에 있는 모든 모델의 시작 설정(성능 옵션, 사용자 지정 인수, 호환 모드)을 지웁니다."
+},
+"上每一顆模型的啟動設定都會清掉：效能選項、自訂引數與兼容模式": {
+"en": ": clears the start settings of every model (performance options, custom arguments and compatibility mode)",
+"ja": "：すべてのモデルの起動設定（性能設定、カスタム引数、互換モード）を消します",
+"ko": ": 모든 모델의 시작 설정(성능 옵션, 사용자 지정 인수, 호환 모드)을 지웁니다"
+},
+"模型檔不會動；正在跑的模型照舊，下次啟動才用預設參數。": {
+"en": "Model files are not touched. Models that are running continue as they are and use the defaults next time they start.",
+"ja": "モデルファイルはそのままです。実行中のモデルは変わらず、次回の起動から初期設定になります。",
+"ko": "모델 파일은 그대로입니다. 실행 중인 모델은 그대로 두고 다음 시작부터 기본값을 씁니다."
+},
+"全部模型都恢復預設參數": {
+"en": "Reset all models to default settings",
+"ja": "すべてのモデルを初期設定に戻す",
+"ko": "모든 모델을 기본값으로 되돌리기"
+},
+"全部恢復": {
+"en": "Reset all",
+"ja": "すべて戻す",
+"ko": "모두 되돌리기"
+},
+"全部模型都已恢復預設參數": {
+"en": "All models are back to default settings",
+"ja": "すべてのモデルを初期設定に戻しました",
+"ko": "모든 모델을 기본값으로 되돌렸습니다"
+},
+"{0}沒有啟動成功": {
+"en": "{0} did not start",
+"ja": "{0}を起動できませんでした",
+"ko": "{0}을(를) 시작하지 못했습니다"
+},
+"沒有啟動成功": {
+"en": " did not start",
+"ja": "を起動できませんでした",
+"ko": "을(를) 시작하지 못했습니다"
+},
+"已經處理好了。按「重新載入模型」，會用剛才選的設定再啟動一次。": {
+"en": "This has been fixed. Press Reload model to start again with the same settings.",
+"ja": "対処が終わりました。「モデルを再読み込み」を押すと、先ほどの設定でもう一度起動します。",
+"ko": "처리가 끝났습니다. '모델 다시 불러오기'를 누르면 방금 고른 설정으로 다시 시작합니다."
+},
+"推理引擎安裝中，裝好之後這裡會出現「重新載入模型」。": {
+"en": "The inference engine is being installed. Reload model appears here when it is ready.",
+"ja": "推論エンジンをインストール中です。終わるとここに「モデルを再読み込み」が表示されます。",
+"ko": "추론 엔진을 설치하고 있습니다. 끝나면 여기에 '모델 다시 불러오기'가 나타납니다."
+},
+"有沒關乾淨的推理引擎還占著記憶體，可以先結束它：": {
+"en": "An inference engine that did not close properly is still using memory. You can end it first:",
+"ja": "正しく終了しなかった推論エンジンがまだメモリを使っています。先に終了できます：",
+"ko": "제대로 닫히지 않은 추론 엔진이 아직 메모리를 쓰고 있습니다. 먼저 종료할 수 있습니다:"
+},
+"重新載入模型": {
+"en": "Reload model",
+"ja": "モデルを再読み込み",
+"ko": "모델 다시 불러오기"
+},
+"再試一次": {
+"en": "Try again",
+"ja": "もう一度試す",
+"ko": "다시 시도"
+},
+"複製記錄": {
+"en": "Copy log",
+"ja": "ログをコピー",
+"ko": "로그 복사"
+},
+"記錄裡寫的原文": {
+"en": "Original log text",
+"ja": "ログの原文",
+"ko": "로그 원문"
+},
+"・占用{0} GiB": {
+"en": " · using {0} GiB",
+"ja": "・使用量{0} GiB",
+"ko": " · {0} GiB 사용"
+},
+"占用": {
+"en": "Using",
+"ja": "使用量",
+"ko": "사용량"
+},
+"結束它": {
+"en": "End it",
+"ja": "終了する",
+"ko": "종료"
+},
+"已結束，記憶體會在幾秒內空出來": {
+"en": "Ended. The memory is freed within a few seconds",
+"ja": "終了しました。数秒でメモリが空きます",
+"ko": "종료했습니다. 몇 초 안에 메모리가 비워집니다"
+},
+"恢復預設參數": {
+"en": "Reset to default settings",
+"ja": "初期設定に戻す",
+"ko": "기본값으로 되돌리기"
+},
+"{0}已恢復預設參數": {
+"en": "{0} is back to its default settings",
+"ja": "{0}を初期設定に戻しました",
+"ko": "{0}을(를) 기본값으로 되돌렸습니다"
+},
+"已恢復預設參數": {
+"en": " is back to its default settings",
+"ja": "を初期設定に戻しました",
+"ko": "을(를) 기본값으로 되돌렸습니다"
+},
+"效能選項、自訂引數與兼容模式都清掉": {
+"en": "Clears performance options, custom arguments and compatibility mode",
+"ja": "性能設定、カスタム引数、互換モードを消します",
+"ko": "성능 옵션, 사용자 지정 인수, 호환 모드를 지웁니다"
+},
+"每個模型欄位正在回答幾則對話，以及各自占用多少CPU（占整台的百分比）與系統記憶體": {
+"en": "How many chats each model slot is answering, and how much CPU (share of the whole computer) and system memory it uses",
+"ja": "各モデルスロットが回答中の会話数と、使用中のCPU（全体に対する割合）・システムメモリ",
+"ko": "각 모델 슬롯이 답변 중인 대화 수와 사용하는 CPU(전체 대비 비율), 시스템 메모리"
+},
+"進行中的對話": {
+"en": "Active chats",
+"ja": "進行中の会話",
+"ko": "진행 중인 대화"
+},
+"沒關乾淨的推理引擎": {
+"en": "Inference engines that did not close properly",
+"ja": "正しく終了しなかった推論エンジン",
+"ko": "제대로 닫히지 않은 추론 엔진"
+},
+"沒有任何模型在用，卻還占著記憶體。結束它不會影響正在跑的模型": {
+"en": "No model is using them, but they still hold memory. Ending them does not affect running models",
+"ja": "どのモデルも使っていないのにメモリを占めています。終了しても実行中のモデルには影響しません",
+"ko": "어떤 모델도 쓰지 않는데 메모리를 차지하고 있습니다. 종료해도 실행 중인 모델에는 영향이 없습니다"
+},
+"同時處理的請求數要是1～16的整數": {
+"en": "Requests at once must be a whole number from 1 to 16",
+"ja": "同時リクエスト数は1～16の整数にしてください",
+"ko": "동시 요청 수는 1~16의 정수여야 합니다"
+},
+"讀不到這台的記憶體狀態": {
+"en": "Cannot read this computer's memory status",
+"ja": "このパソコンのメモリ状態を読み取れません",
+"ko": "이 컴퓨터의 메모리 상태를 읽을 수 없습니다"
+},
+"Windows還沒回報這張卡的使用率，過幾秒會出現；一直沒有就更新顯示卡驅動": {
+"en": "Windows has not reported this card's usage yet. It should appear in a few seconds; if not, update the graphics driver",
+"ja": "Windowsがまだこのカードの使用率を返していません。数秒で表示されます。出ないままならドライバーを更新してください",
+"ko": "Windows가 아직 이 카드의 사용률을 알려 주지 않았습니다. 몇 초 뒤 표시되며, 계속 없으면 그래픽 드라이버를 업데이트하세요"
+},
+"同時處理的請求數要是1～{0}的整數": {
+"en": "Requests at once must be a whole number from 1 to {0}",
+"ja": "同時リクエスト数は1～{0}の整数にしてください",
+"ko": "동시 요청 수는 1~{0}의 정수여야 합니다"
+},
+"同時處理的請求數要是1～": {
+"en": "Requests at once must be a whole number from 1 to ",
+"ja": "同時リクエスト数は次の範囲の整数にしてください：1～",
+"ko": "동시 요청 수의 정수 범위: 1~"
+},
+"有一個啟動參數這版推理引擎不認得。可以把這顆模型恢復成預設參數，或更新推理引擎": {
+"en": "This version of the inference engine does not recognise one of the start settings. Reset this model to default settings or update the inference engine",
+"ja": "この版の推論エンジンが認識できない起動設定があります。モデルを初期設定に戻すか、推論エンジンを更新してください",
+"ko": "이 버전의 추론 엔진이 인식하지 못하는 시작 설정이 있습니다. 이 모델을 기본값으로 되돌리거나 추론 엔진을 업데이트하세요"
+},
+"這顆模型比推理引擎新，引擎讀不懂它的內容。更新推理引擎再試；已經是最新的話，這個檔可能還沒有引擎支援": {
+"en": "This model is newer than the inference engine, which cannot read it. Update the engine and try again; if it is already the latest, this file may not be supported yet",
+"ja": "モデルが推論エンジンより新しく、内容を読み取れません。エンジンを更新してお試しください。すでに最新なら、このファイルはまだ対応していない可能性があります",
+"ko": "모델이 추론 엔진보다 새로워 내용을 읽지 못합니다. 엔진을 업데이트한 뒤 다시 시도하세요. 이미 최신이면 아직 지원되지 않는 파일일 수 있습니다"
+},
+"模型檔不完整，多半是下載中斷。請刪掉這顆重新下載": {
+"en": "The model file is incomplete, most likely because the download was interrupted. Delete this model and download it again",
+"ja": "モデルファイルが不完全です。ダウンロードが途中で止まった可能性があります。削除してもう一度ダウンロードしてください",
+"ko": "모델 파일이 완전하지 않습니다. 내려받기가 중단된 것 같습니다. 이 모델을 삭제하고 다시 내려받으세요"
+},
+"顯示記憶體不夠。關掉占顯示記憶體的程式，或把對話長度調短、同時處理的請求數調小、關掉看圖": {
+"en": "Not enough graphics memory. Close programs that use it, or use a shorter context, fewer requests at once, or turn off image reading",
+"ja": "ビデオメモリが足りません。使っているプログラムを閉じるか、コンテキストを短く、同時リクエスト数を少なく、または画像の読み取りをオフにしてください",
+"ko": "그래픽 메모리가 부족합니다. 사용 중인 프로그램을 닫거나, 컨텍스트를 줄이거나, 동시 요청 수를 줄이거나, 이미지 읽기를 끄세요"
+},
+"系統記憶體不夠。關掉其他程式，或換小一點的版本": {
+"en": "Not enough system memory. Close other programs or choose a smaller version",
+"ja": "システムメモリが足りません。ほかのプログラムを閉じるか、小さい版を選んでください",
+"ko": "시스템 메모리가 부족합니다. 다른 프로그램을 닫거나 더 작은 버전을 고르세요"
+},
+"這個模型要用的連線埠被別的程式占用了。先結束殘留的引擎，再啟動一次": {
+"en": "Another program is using the port this model needs. End the leftover engine first, then start again",
+"ja": "このモデルが使うポートをほかのプログラムが使っています。残っているエンジンを終了してから起動してください",
+"ko": "이 모델이 쓸 포트를 다른 프로그램이 사용하고 있습니다. 남아 있는 엔진을 종료한 뒤 다시 시작하세요"
+},
+"顯示卡驅動跟推理引擎合不起來。先更新顯示卡驅動；急著用可以改用CPU版引擎": {
+"en": "The graphics driver does not work with the inference engine. Update the driver first; if you are in a hurry, switch to the CPU engine",
+"ja": "グラフィックドライバーが推論エンジンに合いません。まずドライバーを更新してください。急ぐ場合はCPU版エンジンに切り替えられます",
+"ko": "그래픽 드라이버가 추론 엔진과 맞지 않습니다. 먼저 드라이버를 업데이트하세요. 급하면 CPU 엔진으로 바꿀 수 있습니다"
+},
+"推理引擎被防毒軟體擋下或隔離了。請到防毒軟體的「保護歷程記錄」還原這個檔案並設成允許，再更新一次推理引擎；公司或學校的電腦請先問資訊人員": {
+"en": "Antivirus software blocked or quarantined the inference engine. Open the antivirus protection history, restore the file and allow it, then update the inference engine. On a work or school computer, ask your IT staff first",
+"ja": "推論エンジンがウイルス対策ソフトにブロックまたは隔離されました。「保護の履歴」でファイルを復元して許可し、推論エンジンをもう一度更新してください。会社や学校のパソコンでは、先に担当者へ確認してください",
+"ko": "추론 엔진이 백신 프로그램에 차단되거나 격리되었습니다. '보호 기록'에서 파일을 복원하고 허용한 뒤 추론 엔진을 다시 업데이트하세요. 회사나 학교 컴퓨터라면 먼저 담당자에게 문의하세요"
+},
+"Windows還沒回報這張Intel顯示卡的使用率，過幾秒會出現；一直沒有就更新顯示卡驅動": {
+"en": "Windows has not reported this Intel graphics card's usage yet. It should appear in a few seconds; if not, update the graphics driver",
+"ja": "WindowsがまだこのIntelグラフィックスの使用率を返していません。数秒で表示されます。出ないままならドライバーを更新してください",
+"ko": "Windows가 아직 이 Intel 그래픽 카드의 사용률을 알려 주지 않았습니다. 몇 초 뒤 표시되며, 계속 없으면 그래픽 드라이버를 업데이트하세요"
+},
+"還讀不到Intel顯示卡的使用率：現在沒有模型在用它，或系統核心太舊": {
+"en": "Cannot read the Intel graphics card's usage yet: no model is using it, or the system kernel is too old",
+"ja": "Intelグラフィックスの使用率をまだ読み取れません。使っているモデルがないか、カーネルが古すぎます",
+"ko": "Intel 그래픽 카드의 사용률을 아직 읽을 수 없습니다. 사용 중인 모델이 없거나 시스템 커널이 너무 오래되었습니다"
+},
+"{0}只能是開或關": {
+"en": "{0} can only be on or off",
+"ja": "{0}はオンかオフだけです",
+"ko": "{0}은(는) 켜기 또는 끄기만 가능합니다"
+},
+"只能是開或關": {
+"en": " can only be on or off",
+"ja": "はオンかオフだけです",
+"ko": "은(는) 켜기 또는 끄기만 가능합니다"
+},
+"這顆模型可能本來就不會看圖，或要另外找配套的mmproj檔": {
+"en": "This model may not be able to read images, or you may need to find the matching mmproj file",
+"ja": "このモデルは画像を読めないか、対応するmmprojファイルを別に用意する必要があります",
+"ko": "이 모델은 원래 이미지를 읽지 못하거나, 맞는 mmproj 파일을 따로 찾아야 할 수 있습니다"
+},
+"原作者可能沒有提供，可以改用n-gram加速": {
+"en": "The author may not provide one. You can use n-gram acceleration instead",
+"ja": "作者が提供していない可能性があります。代わりにn-gram高速化を使えます",
+"ko": "원작자가 제공하지 않을 수 있습니다. 대신 n-gram 가속을 쓸 수 있습니다"
+},
+"連不到GitHub（{0}）": {
+"en": "Cannot reach GitHub ({0})",
+"ja": "GitHubに接続できません（{0}）",
+"ko": "GitHub에 연결할 수 없습니다({0})"
+},
+"連不到GitHub": {
+"en": "Cannot reach GitHub",
+"ja": "GitHubに接続できません",
+"ko": "GitHub에 연결할 수 없습니다"
+},
+"官方還沒有發佈": {
+"en": "The project has not released it yet",
+"ja": "公式からまだ公開されていません",
+"ko": "공식 배포판이 아직 없습니다"
+},
+"加速方式只能是auto、cuda、vulkan、cpu": {
+"en": "Acceleration must be auto, cuda, vulkan or cpu",
+"ja": "高速化の方式はauto、cuda、vulkan、cpuのいずれかです",
+"ko": "가속 방식은 auto, cuda, vulkan, cpu 중 하나여야 합니다"
+},
+"這個引擎已經結束，或正被某個模型使用": {
+"en": "This engine has already ended, or a model is using it",
+"ja": "このエンジンはすでに終了したか、モデルが使っています",
+"ko": "이 엔진은 이미 종료되었거나 모델이 사용 중입니다"
+},
+"看圖只能是開或關": {
+"en": "Image reading can only be on or off",
+"ja": "画像の読み取りはオンかオフだけです",
+"ko": "이미지 읽기는 켜기 또는 끄기만 가능합니다"
+},
+"這顆不缺對照檔，或已經補好了；請重新整理": {
+"en": "This model is not missing the shared table, or it has already been added. Please refresh",
+"ja": "対照ファイルは不足していないか、すでに補われています。再読み込みしてください",
+"ko": "대조 파일이 부족하지 않거나 이미 보충되었습니다. 새로 고침하세요"
+},
+"這顆放在你加進來的資料夾，xConsole不會改動那裡的檔案。請先把主檔匯入模型庫，再按一次補上對照檔": {
+"en": "This model is in a folder you added, and xConsole does not change files there. Import the main file into the library first, then add the shared table again",
+"ja": "このモデルは追加されたフォルダーにあり、xConsoleはそこのファイルを変更しません。本体をライブラリに取り込んでから、もう一度対照ファイルを補ってください",
+"ko": "이 모델은 추가하신 폴더에 있으며 xConsole은 그곳의 파일을 바꾸지 않습니다. 먼저 본 파일을 라이브러리로 가져온 뒤 대조 파일을 다시 보충하세요"
+},
+"硬碟不夠：對照檔要{0} GiB，這顆硬碟只剩{1} GiB（另需保留10 GiB）": {
+"en": "Not enough disk space: the shared table needs {0} GiB, but this drive has only {1} GiB left (10 GiB must stay free)",
+"ja": "ディスクが足りません。対照ファイルに{0} GiB必要ですが、残りは{1} GiBです（ほかに10 GiBの空きが必要です）",
+"ko": "디스크가 부족합니다. 대조 파일에 {0} GiB가 필요하지만 남은 공간은 {1} GiB입니다(10 GiB는 비워 두어야 합니다)"
+},
+"硬碟不夠：對照檔要": {
+"en": "Not enough disk space: the shared table needs ",
+"ja": "ディスクが足りません。対照ファイルに必要な容量：",
+"ko": "디스크가 부족합니다. 대조 파일에 필요한 용량: "
+},
+"GiB，這顆硬碟只剩": {
+"en": "GiB; space left on this drive:",
+"ja": "GiB、残り容量：",
+"ko": "GiB, 남은 공간:"
+},
+"GiB（另需保留10 GiB": {
+"en": "GiB (10 GiB must stay free",
+"ja": "GiB（ほかに10 GiBの空きが必要",
+"ko": "GiB(10 GiB는 비워 두어야 함"
+},
+" GiB，這顆硬碟只剩": {
+"en": " GiB; space left on this drive: ",
+"ja": " GiB、残り容量：",
+"ko": " GiB, 남은 공간: "
+},
+" GiB（另需保留10 GiB）": {
+"en": " GiB (10 GiB must stay free)",
+"ja": " GiB（ほかに10 GiBの空きが必要です）",
+"ko": " GiB(10 GiB는 비워 두어야 합니다)"
+},
+"。更新推理引擎就能用": {
+"en": ". Update the inference engine to use it",
+"ja": "。推論エンジンを更新すると使えます",
+"ko": ". 추론 엔진을 업데이트하면 쓸 수 있습니다"
+},
+"第一次啟動沒有認到顯示卡，已自動重開一次": {
+"en": "The graphics card was not detected on the first start, so it was restarted automatically",
+"ja": "最初の起動でグラフィックボードを認識できなかったため、自動で起動し直しました",
+"ko": "첫 시작에서 그래픽 카드를 인식하지 못해 자동으로 다시 시작했습니다"
+},
+"{0}載不起來": {
+"en": "{0} could not be loaded",
+"ja": "{0}を読み込めません",
+"ko": "{0}을(를) 불러오지 못했습니다"
+},
+"看圖組件": {
+"en": "image-reading part",
+"ja": "画像を読む部品",
+"ko": "이미지 읽기 구성 요소"
+},
+"MTP草稿檔": {
+"en": "MTP draft file",
+"ja": "MTPドラフトファイル",
+"ko": "MTP 초안 파일"
+},
+"只能補看圖組件或MTP草稿檔": {
+"en": "Only the image-reading part or the MTP draft file can be added",
+"ja": "補えるのは画像を読む部品かMTPドラフトファイルだけです",
+"ko": "이미지 읽기 구성 요소나 MTP 초안 파일만 보충할 수 있습니다"
+},
+"這顆已經有{0}了，重新載入就會帶上": {
+"en": "This model already has the {0}. Reload it to use it",
+"ja": "このモデルにはすでに{0}があります。再読み込みすると使われます",
+"ko": "이 모델에는 이미 {0}이(가) 있습니다. 다시 불러오면 적용됩니다"
+},
+"這顆已經有": {
+"en": "This model already has the ",
+"ja": "このモデルにすでにあるもの：",
+"ko": "이 모델에 이미 있는 것: "
+},
+"了，重新載入就會帶上": {
+"en": ". Reload it to use it",
+"ja": "。再読み込みすると使われます",
+"ko": ". 다시 불러오면 적용됩니다"
+},
+"磁碟不夠：{0}要 {1} GiB，存放區只剩 {2} GiB": {
+"en": "Not enough disk space: the {0} needs {1} GiB, but only {2} GiB is left in the storage area",
+"ja": "ディスクが足りません。{0}に{1} GiB必要ですが、保存先の残りは{2} GiBです",
+"ko": "디스크가 부족합니다. {0}에 {1} GiB가 필요하지만 저장 위치에는 {2} GiB만 남았습니다"
+},
+"磁碟不夠：": {
+"en": "Not enough disk space: ",
+"ja": "ディスクが足りません：",
+"ko": "디스크가 부족합니다: "
+},
+"要 ": {
+"en": " needs ",
+"ja": " に必要な容量： ",
+"ko": "에 필요한 용량: "
+},
+"官方給Intel Mac的版本只用CPU；你指定了顯示卡，所以在這台編一份用Metal加速的（約10～30分鐘）": {
+"en": "The official build for Intel Macs uses the CPU only. You chose a graphics card, so a Metal-accelerated version is being built on this Mac (about 10–30 minutes)",
+"ja": "Intel Mac向けの公式版はCPUのみです。グラフィックボードを指定したため、Metalで高速化した版をこのMacでビルドします（約10～30分）",
+"ko": "Intel Mac용 공식 버전은 CPU만 씁니다. 그래픽 카드를 지정하셨으므로 Metal 가속 버전을 이 Mac에서 빌드합니다(약 10~30분)"
+},
+"你指定用Vulkan加速": {
+"en": "You chose Vulkan acceleration",
+"ja": "Vulkanでの高速化が指定されています",
+"ko": "Vulkan 가속을 지정했습니다"
+},
+"連不到GitHub（": {
+"en": "Cannot reach GitHub (",
+"ja": "GitHubに接続できません（",
+"ko": "GitHub에 연결할 수 없습니다("
+},
+"這顆模型要b{0}以上的{1}，云碩驗證過的版本還沒跟上，{2}。請稍後再試，或用「手動匯入安裝包」": {
+"en": "This model needs {1} b{0} or later. The version xCloudinfo has tested is older, and {2}. Try again later or use \"Import installation package\"",
+"ja": "このモデルには{1}のb{0}以降が必要です。云碩の検証済み版はまだ古く、{2}。時間をおいて試すか、「インストールパッケージを手動で取り込む」を使ってください",
+"ko": "이 모델은 {1} b{0} 이상이 필요합니다. 云碩이 검증한 버전은 아직 그보다 오래되었고, {2}. 나중에 다시 시도하거나 '설치 패키지 직접 가져오기'를 쓰세요"
+},
+"這顆模型要b": {
+"en": "This model needs version b",
+"ja": "このモデルに必要な版：b",
+"ko": "이 모델에 필요한 버전: b"
+},
+"以上的": {
+"en": " or later of ",
+"ja": "以降の",
+"ko": " 이상의 "
+},
+"云碩驗證過的版本還沒跟上": {
+"en": "the version xCloudinfo has tested is older",
+"ja": "云碩の検証済み版はまだ古い状態です",
+"ko": "云碩이 검증한 버전은 아직 오래되었습니다"
+},
+"，云碩驗證過的版本還沒跟上，": {
+"en": "; the version xCloudinfo has tested is older; ",
+"ja": "。云碩の検証済み版はまだ古い状態です。",
+"ko": ". 云碩이 검증한 버전은 아직 오래되었습니다. "
+},
+"請稍後再試，或用「手動匯入安裝包」": {
+"en": "Try again later or use \"Import installation package\"",
+"ja": "時間をおいて試すか、「インストールパッケージを手動で取り込む」を使ってください",
+"ko": "나중에 다시 시도하거나 '설치 패키지 직접 가져오기'를 쓰세요"
+},
+"。請稍後再試，或用「手動匯入安裝包」": {
+"en": ". Try again later or use \"Import installation package\"",
+"ja": "。時間をおいて試すか、「インストールパッケージを手動で取り込む」を使ってください",
+"ko": ". 나중에 다시 시도하거나 '설치 패키지 직접 가져오기'를 쓰세요"
+},
+"這顆只有主檔，會另外下載Qwen4共用的對照檔（約{0} GiB）": {
+"en": "This has only the main file. The table shared by Qwen4 models is downloaded as well (about {0} GiB)",
+"ja": "本体だけのため、Qwen4共用の対照ファイルも別にダウンロードします（約{0} GiB）",
+"ko": "본 파일만 있어 Qwen4 공용 대조 파일도 따로 내려받습니다(약 {0} GiB)"
+},
+"這顆只有主檔，會另外下載Qwen4共用的對照檔（約": {
+"en": "This has only the main file. The table shared by Qwen4 models is downloaded as well (about ",
+"ja": "本体だけのため、Qwen4共用の対照ファイルも別にダウンロードします（約",
+"ko": "본 파일만 있어 Qwen4 공용 대조 파일도 따로 내려받습니다(약 "
+},
+"這是LoRA（替主模型加上新風格或新知識的小檔），不能單獨啟動。請下載已經跟主模型（{0}架構）合併好的版本": {
+"en": "This is a LoRA, a small file that adds a style or knowledge to a main model, so it cannot start on its own. Download a version already merged with the main model ({0} architecture)",
+"ja": "これはLoRA（本体モデルに新しい作風や知識を加える小さなファイル）で、単独では起動できません。本体モデル（{0}アーキテクチャ）と統合済みの版をダウンロードしてください",
+"ko": "이것은 LoRA(본 모델에 새로운 스타일이나 지식을 더하는 작은 파일)라서 단독으로 시작할 수 없습니다. 본 모델({0} 아키텍처)과 병합된 버전을 내려받으세요"
+},
+"這是LoRA（替主模型加上新風格或新知識的小檔），不能單獨啟動。請下載已經跟主模型": {
+"en": "This is a LoRA, a small file that adds a style or knowledge to a main model, so it cannot start on its own. Download a version already merged with the main model",
+"ja": "これはLoRA（本体モデルに新しい作風や知識を加える小さなファイル）で、単独では起動できません。統合済みの版をダウンロードしてください。本体モデル",
+"ko": "이것은 LoRA(본 모델에 새로운 스타일이나 지식을 더하는 작은 파일)라서 단독으로 시작할 수 없습니다. 병합된 버전을 내려받으세요. 본 모델"
+},
+"這是LoRA（替主模型加上新風格或新知識的小檔），不能單獨啟動。請下載已經跟主模型（": {
+"en": "This is a LoRA, a small file that adds a style or knowledge to a main model, so it cannot start on its own. Download a version already merged with the main model (",
+"ja": "これはLoRA（本体モデルに新しい作風や知識を加える小さなファイル）で、単独では起動できません。統合済みの版をダウンロードしてください。本体モデル（",
+"ko": "이것은 LoRA(본 모델에 새로운 스타일이나 지식을 더하는 작은 파일)라서 단독으로 시작할 수 없습니다. 병합된 버전을 내려받으세요. 본 모델("
+},
+"架構）合併好的版本": {
+"en": " architecture)",
+"ja": "アーキテクチャ）",
+"ko": " 아키텍처)"
+},
+"架構）": {
+"en": " architecture)",
+"ja": "アーキテクチャ）",
+"ko": " 아키텍처)"
+},
+"架構": {
+"en": "architecture",
+"ja": "アーキテクチャ",
+"ko": "아키텍처"
+},
+"已經有一個下載在進行，一次只下載一個，等它下完再補對照檔": {
+"en": "A download is already running, and only one runs at a time. Add the shared table when it finishes",
+"ja": "ダウンロードは一度に1件だけです。進行中のものが終わってから対照ファイルを補ってください",
+"ko": "내려받기는 한 번에 하나만 진행됩니다. 지금 것이 끝난 뒤 대조 파일을 보충하세요"
+},
+"已經有一個下載在進行，一次只下載一個，等它下完再補": {
+"en": "A download is already running, and only one runs at a time. When it finishes, add the ",
+"ja": "ダウンロードは一度に1件だけです。進行中のものが終わってから補ってください：",
+"ko": "내려받기는 한 번에 하나만 진행됩니다. 지금 것이 끝난 뒤 보충하세요: "
+},
+"這台的推理引擎太舊，不認得這顆模型（{0}架構）": {
+"en": "The inference engine on this computer is too old to recognise this model ({0} architecture)",
+"ja": "このパソコンの推論エンジンが古く、このモデル（{0}アーキテクチャ）を認識できません",
+"ko": "이 컴퓨터의 추론 엔진이 오래되어 이 모델({0} 아키텍처)을 인식하지 못합니다"
+},
+"這台的推理引擎太舊，不認得這顆模型": {
+"en": "The inference engine on this computer is too old to recognise this model",
+"ja": "このパソコンの推論エンジンが古く、このモデルを認識できません",
+"ko": "이 컴퓨터의 추론 엔진이 오래되어 이 모델을 인식하지 못합니다"
+},
+"這台的推理引擎太舊，不認得這顆模型（": {
+"en": "The inference engine on this computer is too old to recognise this model (",
+"ja": "このパソコンの推論エンジンが古く、このモデルを認識できません（",
+"ko": "이 컴퓨터의 추론 엔진이 오래되어 이 모델을 인식하지 못합니다("
+},
+"放進模型所在的資料夾，再重新載入": {
+"en": " into the folder that holds the model, then reload it",
+"ja": "をモデルのあるフォルダーに入れて、再読み込みしてください",
+"ko": "을(를) 모델이 있는 폴더에 넣고 다시 불러오세요"
+},
+"這顆不在存放區自己的資料夾裡：請把它的": {
+"en": "This model is not in its own folder in the storage area. Put its ",
+"ja": "このモデルは保存先の専用フォルダーにありません。入れるファイル：",
+"ko": "이 모델은 저장 위치의 전용 폴더에 없습니다. 넣을 파일: "
+},
+"推理引擎的執行檔不見了，多半是防毒軟體把它隔離了。請到防毒軟體還原並設成允許，或重新安裝推理引擎": {
+"en": "The inference engine program is missing, most likely quarantined by antivirus software. Restore and allow it in the antivirus software, or reinstall the inference engine",
+"ja": "推論エンジンの実行ファイルがありません。ウイルス対策ソフトが隔離した可能性があります。復元して許可するか、推論エンジンを入れ直してください",
+"ko": "추론 엔진 실행 파일이 없습니다. 백신 프로그램이 격리했을 가능성이 큽니다. 복원해 허용하거나 추론 엔진을 다시 설치하세요"
+},
+"少了Qwen4共用的對照檔。微調版常常只附主檔，這個檔每一版都一樣，按「補上對照檔」就能用": {
+"en": "The table shared by Qwen4 models is missing. Fine-tuned versions often include only the main file. The table is the same for every version; press Add the shared table to use this model",
+"ja": "Qwen4共用の対照ファイルがありません。ファインチューニング版は本体だけのことがよくあります。このファイルはどの版でも同じなので、「対照ファイルを補う」を押せば使えます",
+"ko": "Qwen4 공용 대조 파일이 없습니다. 미세 조정 버전은 본 파일만 들어 있는 경우가 많습니다. 이 파일은 모든 버전이 같으므로 '대조 파일 보충'을 누르면 쓸 수 있습니다"
+},
+"：現在是b{0}，要更新的版本": {
+"en": ": this is b{0}, and a newer version is needed",
+"ja": "：現在はb{0}です。より新しい版が必要です",
+"ko": ": 현재 b{0}이며 더 새로운 버전이 필요합니다"
+},
+"現在是b": {
+"en": "this is b",
+"ja": "現在はb",
+"ko": "현재 b"
+},
+"：現在是b": {
+"en": ": this is b",
+"ja": "：現在はb",
+"ko": ": 현재 b"
+},
+"要更新的版本": {
+"en": "a newer version is needed",
+"ja": "より新しい版が必要です",
+"ko": "더 새로운 버전이 필요합니다"
+},
+"，要更新的版本": {
+"en": ", and a newer version is needed",
+"ja": "です。より新しい版が必要です",
+"ko": "이며 더 새로운 버전이 필요합니다"
+},
+"你指定用Vulkan加速，編成Vulkan版": {
+"en": "You chose Vulkan acceleration, so the Vulkan version is being built",
+"ja": "Vulkanでの高速化が指定されたため、Vulkan版をビルドします",
+"ko": "Vulkan 가속을 지정했으므로 Vulkan 버전을 빌드합니다"
+},
+"你指定用Vulkan加速，但這台沒有Vulkan開發套件，會編成只用CPU。請先執行：sudo apt install {0}": {
+"en": "You chose Vulkan acceleration, but this computer does not have the Vulkan development packages, so a CPU-only version would be built. First run: sudo apt install {0}",
+"ja": "Vulkanでの高速化が指定されましたが、Vulkanの開発パッケージがないためCPUのみの版になります。先に実行してください：sudo apt install {0}",
+"ko": "Vulkan 가속을 지정했지만 Vulkan 개발 패키지가 없어 CPU 전용으로 빌드됩니다. 먼저 실행하세요: sudo apt install {0}"
+},
+"你指定用Vulkan加速，但這台沒有Vulkan開發套件，會編成只用CPU。請先執行：sudo apt install": {
+"en": "You chose Vulkan acceleration, but this computer does not have the Vulkan development packages, so a CPU-only version would be built. First run: sudo apt install",
+"ja": "Vulkanでの高速化が指定されましたが、Vulkanの開発パッケージがないためCPUのみの版になります。先に実行してください：sudo apt install",
+"ko": "Vulkan 가속을 지정했지만 Vulkan 개발 패키지가 없어 CPU 전용으로 빌드됩니다. 먼저 실행하세요: sudo apt install"
+},
+"你指定用Vulkan加速，但這台沒有Vulkan開發套件，會編成只用CPU。請先執行：sudo apt install ": {
+"en": "You chose Vulkan acceleration, but this computer does not have the Vulkan development packages, so a CPU-only version would be built. First run: sudo apt install ",
+"ja": "Vulkanでの高速化が指定されましたが、Vulkanの開発パッケージがないためCPUのみの版になります。先に実行してください：sudo apt install ",
+"ko": "Vulkan 가속을 지정했지만 Vulkan 개발 패키지가 없어 CPU 전용으로 빌드됩니다. 먼저 실행하세요: sudo apt install "
+},
+"NVIDIA 顯示卡，用": {
+"en": "NVIDIA graphics card, using",
+"ja": "NVIDIAグラフィックボード、使用するもの：",
+"ko": "NVIDIA 그래픽 카드, 사용:"
+},
+"你指定用": {
+"en": "You chose",
+"ja": "指定された方式：",
+"ko": "지정한 방식:"
+},
+"上下文與請求數要是數字": {
+"en": "Context and number of requests must be numbers",
+"ja": "コンテキストとリクエスト数は数字にしてください",
+"ko": "컨텍스트와 요청 수는 숫자여야 합니다"
+},
+"在Hugging Face找不到這顆的{0}": {
+"en": "Could not find this model's {0} on Hugging Face",
+"ja": "このモデルの{0}はHugging Faceに見つかりません",
+"ko": "Hugging Face에서 이 모델의 {0}을(를) 찾을 수 없습니다"
+},
+"在Hugging Face找不到這顆的": {
+"en": "Not found on Hugging Face for this model: ",
+"ja": "Hugging Faceに見つからないもの：",
+"ko": "Hugging Face에서 이 모델용으로 찾을 수 없음: "
 }
 }

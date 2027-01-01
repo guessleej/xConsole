@@ -59,10 +59,10 @@ gguf(os.path.join(root, "loose-Q8_0.gguf"))
 _, ms, _ = A.scan_gguf()
 ids = {m["id"]: m for m in ms}
 
-case("3. 沒有這顆 → 404", A.start_mmproj_download("nope/nope")[0] == 404)
-c, out = A.start_mmproj_download("ggml-org--has-vision/has-vision-Q4_K_M")
+case("3. 沒有這顆 → 404", A.start_part_download("nope/nope")[0] == 404)
+c, out = A.start_part_download("ggml-org--has-vision/has-vision-Q4_K_M")
 case("   已經有看圖組件：不下載，叫你重新載入", c == 400 and "重新載入" in out["error"], (c, out))
-c, out = A.start_mmproj_download("./loose-Q8_0")
+c, out = A.start_part_download("./loose-Q8_0")
 case("   存放區根目錄的散檔：不下載，請自己放進資料夾", c == 400 and "資料夾" in out["error"], (c, out))
 
 asked = []
@@ -79,19 +79,19 @@ def fake_hf(repo, token=""):
 A.hf_files = fake_hf
 started = []
 A._download_job = lambda jid, dest: started.append((jid, dest))
-c, out = A.start_mmproj_download("my-model/my-model-Q4_K_M")
+c, out = A.start_part_download("my-model/my-model-Q4_K_M")
 case("   資料夾名推不出 repo：說找不到、可能本來就不會看圖", c == 404 and "本來就不會看圖" in out["error"] and not asked, (c, out))
-c, out = A.start_mmproj_download("my-model/my-model-Q4_K_M", repo="../etc")
+c, out = A.start_part_download("my-model/my-model-Q4_K_M", repo="../etc")
 case("   自己給的 repo 格式不對：不連外", c == 404 and not asked, (c, out))
 
-c, out = A.start_mmproj_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M")
+c, out = A.start_part_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M")
 job = A._DL.get(out.get("id"), {})
 case("4. 找到：排進下載、挑 F16", c == 200 and out["file"] == "mmproj-F16.gguf" and out["repo"] == "unsloth/gemma-4-E4B-it-GGUF"
-     and job.get("files") == ["mmproj-F16.gguf"] and job.get("mmproj_for") == "unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M", (c, out))
+     and job.get("files") == ["mmproj-F16.gguf"] and job.get("part_for") == "unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M", (c, out))
 case("   放進模型自己的資料夾（在存放區裡）", job.get("dest") == os.path.join(os.path.realpath(root), "unsloth--gemma-4-E4B-it")
      or os.path.realpath(job.get("dest", "")) == os.path.realpath(os.path.join(root, "unsloth--gemma-4-E4B-it")), job.get("dest"))
 case("   真的開了下載工作", started and started[0][0] == out["id"])
-c2, out2 = A.start_mmproj_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M")
+c2, out2 = A.start_part_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M")
 case("   已經有一個在下載：409", c2 == 409, (c2, out2))
 A._DL.clear()
 
@@ -101,8 +101,20 @@ def tight(repo, token=""):
 
 
 A.hf_files = tight
-c, out = A.start_mmproj_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M")
+c, out = A.start_part_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M")
 case("   磁碟不夠：先擋，不開始下載", c == 400 and "磁碟不夠" in out["error"] and not A._DL, (c, out))
+
+choice = [{"stem": "gemma-4-E4B-it-Q4_K_M", "quant": "Q4_K_M", "files": ["gemma-4-E4B-it-Q4_K_M.gguf"], "size_gib": 5.0},
+          {"stem": "gemma-4-E4B-it-MTP-F16", "quant": "F16", "files": ["MTP/gemma-4-E4B-it-MTP-F16.gguf"], "size_gib": 0.2},
+          {"stem": "gemma-4-E4B-it-MTP-Q8_0", "quant": "Q8_0", "files": ["MTP/gemma-4-E4B-it-MTP-Q8_0.gguf"], "size_gib": 0.1}]
+A.hf_files = lambda repo, token="": (200, {"mmproj": [], "mmproj_sizes": {}, "free_gib": 500, "choices": choice})
+c, out = A.start_part_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M", "mtp")
+case("5. 推測解碼的MTP草稿檔也能補：挑Q8，不會挑到主模型", c == 200 and out["file"] == "gemma-4-E4B-it-MTP-Q8_0.gguf", (c, out))
+A._DL.clear()
+A.hf_files = lambda repo, token="": (200, {"mmproj": [], "mmproj_sizes": {}, "free_gib": 500, "choices": choice[:1]})
+c, out = A.start_part_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M", "mtp")
+case("   原作者沒提供：講明白，叫人改用別的加速", c == 404 and "n-gram" in out["error"], (c, out))
+case("   不認得的種類：擋下來", A.start_part_download("unsloth--gemma-4-E4B-it/gemma-4-E4B-it-Q4_K_M", "other")[0] == 400)
 
 print("全部通過" if OK else "有項目失敗")
 sys.exit(0 if OK else 1)

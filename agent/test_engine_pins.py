@@ -326,7 +326,7 @@ def install(bench, broken=False):
     rt = served(f"cudart-llama-b13067-bin-{v}.tar.gz", tarball(f"cudart-llama-b13067-bin-{v}", {"libcudart.so.13": "x"}))
     if broken:
         main["digest"] = "sha256:" + "0" * 64
-    A.resolve_prebuilt = lambda kind="llama": (200, {"tag": "b13067", "variant": v, "asset": main, "extra": rt, "why": "測試", "source": "pinned"})
+    A.resolve_prebuilt = lambda kind="llama", min_build=None: (200, {"tag": "b13067", "variant": v, "asset": main, "extra": rt, "why": "測試", "source": "pinned"})
     for p in A.llama_globs():
         shutil.rmtree(os.path.join(A.HOME, os.path.relpath(p, A.HOME).split(os.sep)[0]))
     code, _ = A.start_build("llama")
@@ -392,7 +392,7 @@ else:
         case("試算失敗又連不到原始碼：記成失敗，兩個原因都講", (st["state"], "unsupported toolchain" in st["error"], "連不到 GitHub" in st["error"],
                                               A._BUILD.get("thread_alive")), ("failed", True, True, False))
         A.ENGINES["llama"]["repo"] = "file://" + repo
-        A.resolve_prebuilt = lambda kind="llama": (502, {"error": "拿不到"})
+        A.resolve_prebuilt = lambda kind="llama", min_build=None: (502, {"error": "拿不到"})
         case("官方版拿不到：直接在這台編譯", (A.start_build("llama")[0], "mode" in A.load_json(A.ENGINES["llama"]["file"], {})), (200, False))
         for _ in range(300):
             if not A._BUILD.get("thread_alive"):
