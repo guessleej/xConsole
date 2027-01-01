@@ -289,7 +289,6 @@ def main():
     aid = o.get("id")
     check("送出語音轉文字並做完", c == 200 and done(aid), (c, o, aid and job(aid)))
     check("  標題是檔名", job(aid)["title"] == "會議.wav")
-    check("  上傳的原檔用完就刪", not [f for f in os.listdir(os.path.join(A.VOICE_DIR, aid)) if f.startswith("in.")], os.listdir(os.path.join(A.VOICE_DIR, aid)))
     c, o = go("asr", up=upload(WAV, by="bob"), model="asr-turbo")
     check("拿別人的上傳來用：當作沒有", c == 400, (c, o))
     check("模型選自動：挑已裝好的", go("asr", up=upload(WAV), model="auto", hotwords="BAD")[0] == 200)
@@ -377,6 +376,13 @@ def main():
     c, o = go("asr", model="asr-turbo", from_job=sep, from_file="vocals.wav")
     check("分離出來的人聲可以直接拿去轉文字", c == 200 and done(o["id"]), (c, o))
     check("  別人的成品不行", go("asr", by="bob", model="asr-turbo", from_job=sep, from_file="vocals.wav")[0] == 404)
+    def raw(jid):
+        return A._voice_find({"id": jid, "by": "amy"})["input"]
+    prev = o["id"]
+    c, o = go("denoise", from_job=prev, from_file="input", level="strong")
+    check("同一個檔換設定再做一次，不用重新上傳", c == 200 and done(o["id"]) and bool(raw(o["id"])), o)
+    check("  上傳的原檔只留最近一件", not raw(prev) and not raw(sep) and not [f for f in os.listdir(A._voice_dir(prev)) if f.startswith("in.")])
+    check("  別人上傳的檔不行", go("denoise", by="bob", from_job=o["id"], from_file="input")[0] == 404)
     check("去雜音強度只有兩種", go("denoise", up=upload(WAV), level="max")[0] == 400)
 
     # 刪除與重開

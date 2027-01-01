@@ -13810,7 +13810,9 @@ def _voice_install_part(job, root, part):
     for rel, src, path, size, want in VOICE_PARTS[part]["files"]:
         job["file"] = os.path.basename(path or src)
         dest = _lip_path(tmp, "archive.part-done" if rel == "@" else rel)
-        if not (os.path.isfile(dest) and os.path.getsize(dest) == size and _lip_hash_ok(dest, want)):
+        if os.path.isfile(dest) and os.path.getsize(dest) == size and _lip_hash_ok(dest, want):
+            job["done_bytes"] += size
+        else:
             _lip_fetch(job, _lip_url(src, path), dest, size, want, not isinstance(src, str))
         if rel == "@":
             job["phase"] = "unpack"
@@ -14116,9 +14118,13 @@ def voice_start(body):
         if body.get("from_job"):
             j0 = _voice_find({"id": body["from_job"], "by": by})
             name = str(body.get("from_file") or "")
-            if not j0 or name not in (j0.get("files") or []):
+            if j0 and name == "input" and j0.get("input"):        # 同一個檔換個設定再做一次，不用重新上傳
+                src, title = os.path.join(_voice_dir(j0["id"]), j0["input"]), j0["title"]
+            elif j0 and name in (j0.get("files") or []):
+                src, title = os.path.join(_voice_dir(j0["id"]), "out", name), f"{j0['title']}・{name}"
+            else:
                 return 404, {"error": "找不到那個檔案，可能已經刪掉了"}
-            src, ext, title = os.path.join(_voice_dir(j0["id"]), "out", name), name.rsplit(".", 1)[1], f"{j0['title']}・{name}"
+            ext = src.rsplit(".", 1)[1]
         else:
             up = _lip_up_get(body.get("up"), by, False)
             if not up or up["kind"] != "voice":
@@ -14132,7 +14138,7 @@ def voice_start(body):
     jid = secrets.token_hex(4)
     d = _voice_dir(jid)
     os.makedirs(d, mode=0o700)
-    j = {"id": jid, "task": task, "by": by, "title": (title or prm.get("text", "").split("\n")[0])[:60], "state": "queued", "stage": None,
+    j = {"id": jid, "task": task, "by": by, "title": title[:60] if title else re.split(r"(?<=[。！？!?])|\n", prm["text"])[0][:30], "state": "queued", "stage": None,
          "pct": 0.0, "eta": None, "created": int(time.time()), "started": None, "ended": None, "parts": parts, "files": [], "bytes": 0,
          "warnings": list(verdict["warnings"]), "error": None, "ai": task in ("tts", "clone"), "prm": prm, "input": None, "_cancel": False}
     if task in ("asr", "separate", "denoise"):
@@ -14271,6 +14277,18 @@ def _voice_once(j, root, mps):
             time.sleep(0.5)
 
 
+def _voice_drop_inputs(j):
+    """上傳的原檔只留這個人最近做好的那一件，想換設定再做一次不必重新上傳；更早的刪掉，不占空間。"""
+    with _VOICE_LOCK:
+        for x in _voice_rows():
+            if x is not j and x["by"] == j["by"] and x["state"] == "done" and x.get("input"):
+                try:
+                    os.remove(os.path.join(_voice_dir(x["id"]), x["input"]))
+                except FileNotFoundError:
+                    pass
+                x.update(input=None, bytes=_voice_size(_voice_dir(x["id"])))
+
+
 def _voice_run(j):
     root, d = voice_root(), _voice_dir(j["id"])
     try:
@@ -14290,10 +14308,9 @@ def _voice_run(j):
             j.update(state="failed", error=j.get("_error") or ("沒做成：" + (tail[-1][-240:] if tail else f"結束碼{rc}，沒有任何輸出")))
         else:
             j.update(state="done", pct=100.0, files=[f for f in j["files"] if os.path.isfile(os.path.join(out, f))])
-            if j["input"]:
-                os.remove(os.path.join(d, j["input"]))
-                j["input"] = None
             os.remove(os.path.join(d, "run.log"))
+            if j["input"]:
+                _voice_drop_inputs(j)
     except Exception as ex:  # noqa: BLE001
         j.update(state="failed", error=(explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400])
     shutil.rmtree(os.path.join(d, "work"), ignore_errors=True)

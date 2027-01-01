@@ -128,14 +128,11 @@ class Hant:
                 k, _, v = line.rstrip("\n").partition("\t")
                 if k and k not in v.split():
                     self.only.add(k)
-        self.keep = [(self.cc.convert(w), w) for w in keep if w]
+        self.keep = [(v.replace("臺", "台"), w) for w in keep if w for v in (self.cc.convert(w), w)]
 
     def __call__(self, text):
-        if not any(c in self.only for c in text):
-            return text
-        out = self.cc.convert(text)
-        if len(out) == len(text):
-            out = "".join("台" if a == "台" else b for a, b in zip(text, out))
+        out = self.cc.convert(text) if any(c in self.only for c in text) else text
+        out = out.replace("臺", "台")         # 模型兩種寫法混著給；正式名稱要用「臺」就填在專有名詞
         for bad, good in self.keep:
             out = out.replace(bad, good)
         return out
@@ -482,6 +479,13 @@ def renumber(rows):
     return len(seen)
 
 
+def close_turns(rows):
+    """一個人講完那一列的逗號改成句號；逐列轉的時候還不知道後面是不是換人。"""
+    for r, nxt in zip(rows, rows[1:] + [{}]):
+        if r["text"].endswith("，") and (not nxt or nxt.get("speaker") != r.get("speaker")):
+            r["text"] = r["text"][:-1] + "。"
+
+
 def tidy_zh(text):
     """中文字後面的半形標點換成全形；小模型常混著用。"""
     text = text.replace("﹐", "，").replace("﹔", "；").replace("﹖", "？").replace("﹗", "！")
@@ -557,6 +561,7 @@ def run_asr(job):
     def save(partial):
         done = [dict(r, text=text_of(r["text"], lang)) for r in rows]
         k = renumber(done)
+        close_turns(done)
         write_json(out, {"kind": "asr", "language": lang, "secs": round(total, 2), "partial": partial, "rows": done,
                          "speakers": {str(i): f"說話者{i}" for i in range(1, k + 1)}})
         return len(done), k

@@ -65,6 +65,9 @@ def ws(text, sp=None, t=0.0, d=0.2):
 r = v.build_rows(ws("早安各位。今天開會。"))
 check("句號換列、時間接得上", [x["text"] for x in r] == ["早安各位。", "今天開會。"] and r[0]["start"] == 0 and r[1]["start"] >= r[0]["end"] - .01, r)
 r = v.build_rows(ws("我先說", 4) + ws("換我說", 2, 0.6))
+t = [{"text": "先看業績，", "speaker": 1}, {"text": "再看客服，", "speaker": 1}, {"text": "好，", "speaker": 2}]
+v.close_turns(t)
+check("一個人講完的逗號改句號，話還沒講完的不動", [x["text"] for x in t] == ["先看業績，", "再看客服。", "好。"], t)
 check("換人就換列，照開口順序編成1、2", v.renumber(r) == 2 and [x["speaker"] for x in r] == [1, 2], r)
 r = v.build_rows(ws("字" * 70))
 check("一直沒標點也不會出現超長字幕", all(v.text_width(x["text"]) <= 26 for x in r) and "".join(x["text"] for x in r) == "字" * 70)
@@ -150,6 +153,7 @@ else:
         h = v.Hant(["云碩"])
         check("已經是繁體就完全不動", h("云碩科技的總經理在台中，離這裡三公里") == "云碩科技的總經理在台中，離這裡三公里")
         check("有簡體字才轉，台字不變成臺", h("台湾的软件") == "台灣的軟件", h("台湾的软件"))
+        check("臺與台統一寫成台，填了正式名稱的照填的", h("臺中跟台北") == "台中跟台北" and v.Hant(["國立臺灣大學"])("在臺北的國立臺灣大學") == "在台北的國立臺灣大學")
         check("填了專有名詞就照原樣", h("云碩的网络").startswith("云碩"), h("云碩的网络"))
         check("給發音字典用的簡體是逐字換、不換詞", v.to_hans("軟體與網路") == "软体与网路", v.to_hans("軟體與網路"))
     if importlib.util.find_spec("janome"):
