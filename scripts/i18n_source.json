@@ -892,6 +892,14 @@
 "pattern": false
 },
 {
+"zh": "資源回收筒（{0}）",
+"pattern": true
+},
+{
+"zh": "資源回收筒",
+"pattern": false
+},
+{
 "zh": "模型",
 "pattern": false
 },
@@ -956,7 +964,23 @@
 "pattern": false
 },
 {
-"zh": "會從 {0} 的磁碟永久刪除這顆模型的檔案（約 {1} GiB），無法復原。",
+"zh": "這顆模型（約{0} GiB）會先放進資源回收筒，{1}天內都能還原。這段時間還是占著硬碟空間，急著要空間就到「存放區」清空資源回收筒。",
+"pattern": true
+},
+{
+"zh": "這顆模型（約",
+"pattern": false
+},
+{
+"zh": "GiB）會先放進資源回收筒",
+"pattern": false
+},
+{
+"zh": "天內都能還原。這段時間還是占著硬碟空間，急著要空間就到「存放區」清空資源回收筒",
+"pattern": false
+},
+{
+"zh": "會從{0}的硬碟直接刪除這顆模型的檔案（約{1} GiB），無法復原。",
 "pattern": true
 },
 {
@@ -964,7 +988,7 @@
 "pattern": false
 },
 {
-"zh": "的磁碟永久刪除這顆模型的檔案（約",
+"zh": "的硬碟直接刪除這顆模型的檔案（約",
 "pattern": false
 },
 {
@@ -972,27 +996,19 @@
 "pattern": false
 },
 {
-"zh": "存放區根目錄",
-"pattern": false
-},
-{
-"zh": "會從 {0} 的磁碟永久刪除 {1} 裡這顆模型的檔案（約 {2} GiB），無法復原。",
-"pattern": true
-},
-{
-"zh": "的磁碟永久刪除",
-"pattern": false
-},
-{
-"zh": "裡這顆模型的檔案（約",
-"pattern": false
-},
-{
 "zh": "刪除 {0}{1}",
 "pattern": true
 },
 {
+"zh": "移到資源回收筒",
+"pattern": false
+},
+{
 "zh": "永久刪除",
+"pattern": false
+},
+{
+"zh": "已移到資源回收筒，可以到「存放區」還原",
 "pattern": false
 },
 {
@@ -1001,6 +1017,10 @@
 },
 {
 "zh": "已刪除，釋出",
+"pattern": false
+},
+{
+"zh": "放模型的外接硬碟沒接上，接回來就會出現。",
 "pattern": false
 },
 {
@@ -1117,6 +1137,150 @@
 },
 {
 "zh": "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。",
+"pattern": false
+},
+{
+"zh": "{0}放模型的外接硬碟沒接上",
+"pattern": true
+},
+{
+"zh": "放模型的外接硬碟沒接上",
+"pattern": false
+},
+{
+"zh": "模型沒有不見，都還在那顆硬碟上（原本的位置：{0}）。把硬碟接回來，大約10秒內會自動認出來，換了插孔或磁碟代號也可以。",
+"pattern": true
+},
+{
+"zh": "模型沒有不見，都還在那顆硬碟上（原本的位置",
+"pattern": false
+},
+{
+"zh": "把硬碟接回來，大約10秒內會自動認出來，換了插孔或磁碟代號也可以",
+"pattern": false
+},
+{
+"zh": "上面有{0}顆：{1}{2}",
+"pattern": true
+},
+{
+"zh": "上面有",
+"pattern": false
+},
+{
+"zh": "硬碟不用了，改放別的位置",
+"pattern": false
+},
+{
+"zh": "已清掉，騰出{0} GiB",
+"pattern": true
+},
+{
+"zh": "已清掉，騰出",
+"pattern": false
+},
+{
+"zh": "{0}筆，占用{1} GiB",
+"pattern": true
+},
+{
+"zh": "筆，占用",
+"pattern": false
+},
+{
+"zh": "是空的。刪掉的模型會先放在這裡。",
+"pattern": false
+},
+{
+"zh": "不保留，直接刪除",
+"pattern": false
+},
+{
+"zh": "保留3天",
+"pattern": false
+},
+{
+"zh": "保留7天",
+"pattern": false
+},
+{
+"zh": "保留14天",
+"pattern": false
+},
+{
+"zh": "保留30天",
+"pattern": false
+},
+{
+"zh": "保留90天",
+"pattern": false
+},
+{
+"zh": "刪掉的模型保留多久",
+"pattern": false
+},
+{
+"zh": "已改好保留天數",
+"pattern": false
+},
+{
+"zh": "全部清空",
+"pattern": false
+},
+{
+"zh": "清空資源回收筒",
+"pattern": false
+},
+{
+"zh": "裡面的{0}筆會永久刪除，騰出約{1} GiB，無法復原。",
+"pattern": true
+},
+{
+"zh": "裡面的",
+"pattern": false
+},
+{
+"zh": "筆會永久刪除，騰出約",
+"pattern": false
+},
+{
+"zh": "GiB，無法復原",
+"pattern": false
+},
+{
+"zh": "{0} GiB・{1}後自動刪除",
+"pattern": true
+},
+{
+"zh": "後自動刪除",
+"pattern": false
+},
+{
+"zh": "還原",
+"pattern": false
+},
+{
+"zh": "已還原{0}",
+"pattern": true
+},
+{
+"zh": "已還原",
+"pattern": false
+},
+{
+"zh": "立刻刪除",
+"pattern": false
+},
+{
+"zh": "永久刪除{0}",
+"pattern": true
+},
+{
+"zh": "會騰出約{0} GiB，無法復原。",
+"pattern": true
+},
+{
+"zh": "會騰出約",
 "pattern": false
 },
 {
@@ -1240,7 +1404,7 @@
 "pattern": false
 },
 {
-"zh": "每台一次下載一個；中斷了再按一次會接續",
+"zh": "每台一次下載一個；大檔會分好幾條線同時下載，斷線自動重連",
 "pattern": false
 },
 {
@@ -1512,7 +1676,7 @@
 "pattern": false
 },
 {
-"zh": "中斷（再下載一次會接續）",
+"zh": "中斷了，按重試接著下載",
 "pattern": false
 },
 {
@@ -1521,6 +1685,14 @@
 },
 {
 "zh": "去畫圖",
+"pattern": false
+},
+{
+"zh": "重試",
+"pattern": false
+},
+{
+"zh": "接著下載，已經下載的部分不會重來",
 "pattern": false
 },
 {
@@ -1569,6 +1741,22 @@
 },
 {
 "zh": "個檔",
+"pattern": false
+},
+{
+"zh": "從{0}下載",
+"pattern": true
+},
+{
+"zh": "從",
+"pattern": false
+},
+{
+"zh": "{0}，第{1}次重新連線",
+"pattern": true
+},
+{
+"zh": "次重新連線",
 "pattern": false
 },
 {
@@ -6024,6 +6212,10 @@
 "pattern": false
 },
 {
+"zh": "資料放在哪",
+"pattern": false
+},
+{
 "zh": "金鑰與授權",
 "pattern": false
 },
@@ -6250,10 +6442,6 @@
 {
 "zh": "llama.cpp {0}・從 {1} 收進來・{2}",
 "pattern": true
-},
-{
-"zh": "從",
-"pattern": false
 },
 {
 "zh": "收進來",
@@ -6549,6 +6737,46 @@
 },
 {
 "zh": "這一版還沒有這台能用的安裝檔。剛發布的版本要等十幾分鐘才會附上，晚點再檢查一次。",
+"pattern": false
+},
+{
+"zh": "下載新版，解壓縮到一個新的資料夾。",
+"pattern": false
+},
+{
+"zh": "在系統匣的xConsole圖示按右鍵，選「結束xConsole」。",
+"pattern": false
+},
+{
+"zh": "把這一份的data資料夾整個搬到新資料夾裡（現在在{0}）。",
+"pattern": true
+},
+{
+"zh": "把這一份的data資料夾整個搬到新資料夾裡（現在在",
+"pattern": false
+},
+{
+"zh": "打開新資料夾裡的xConsole.exe；確認都正常之後，舊的資料夾就可以刪掉。",
+"pattern": false
+},
+{
+"zh": "下載新版{0}",
+"pattern": true
+},
+{
+"zh": "下載新版",
+"pattern": false
+},
+{
+"zh": "這是免安裝版，不會自己更新，換新版照這樣做：",
+"pattern": false
+},
+{
+"zh": "下載後可以核對sha256：{0}",
+"pattern": true
+},
+{
+"zh": "下載後可以核對sha256",
 "pattern": false
 },
 {
@@ -8013,10 +8241,6 @@
 },
 {
 "zh": "還原上一張憑證",
-"pattern": false
-},
-{
-"zh": "還原",
 "pattern": false
 },
 {
@@ -9884,11 +10108,19 @@
 "pattern": false
 },
 {
+"zh": "外接",
+"pattern": false
+},
+{
 "zh": "機械硬碟，大模型載入會很慢",
 "pattern": false
 },
 {
-"zh": "{0}・剩 {1} GiB",
+"zh": "・FAT32格式，超過4 GB的模型放不下",
+"pattern": false
+},
+{
+"zh": "{0}{1}・剩 {2} GiB{3}",
 "pattern": true
 },
 {
@@ -9904,7 +10136,7 @@
 "pattern": false
 },
 {
-"zh": "一顆模型一個資料夾；建議放 SSD。換了位置，舊位置的模型不會自動搬過去",
+"zh": "一顆模型一個資料夾；建議放SSD。這裡只改位置、不搬檔案；要連模型一起搬，到「模型 › 存放區」按「選新位置」",
 "pattern": false
 },
 {
@@ -11176,6 +11408,10 @@
 "pattern": false
 },
 {
+"zh": "硬碟快滿了，把對話與記錄搬到別的磁碟",
+"pattern": false
+},
+{
 "zh": "機器不必每台都連外網下載模型",
 "pattern": false
 },
@@ -11717,6 +11953,14 @@
 },
 {
 "zh": "讓這台跑起來",
+"pattern": false
+},
+{
+"zh": "找別的模型：輸入關鍵字（例：gemma 4），或貼Hugging Face網址",
+"pattern": false
+},
+{
+"zh": "搜尋Hugging Face上的模型",
 "pattern": false
 },
 {
@@ -13844,7 +14088,7 @@
 "pattern": false
 },
 {
-"zh": "本機模型放不下、或要用更強的模型時，接 OpenAI 相容的雲端服務；對話與 Agent 裡可以切換本機或這些服務",
+"zh": "本機模型放不下、或要用更強的模型時，接雲端服務；對話、Agent與定時任務裡可以切換本機或這些服務",
 "pattern": false
 },
 {
@@ -13892,6 +14136,42 @@
 "pattern": true
 },
 {
+"zh": "可以選的模型：{0}",
+"pattern": true
+},
+{
+"zh": "可以選的模型",
+"pattern": false
+},
+{
+"zh": "近30天用了{0}次，讀入{1} token，輸出{2} token",
+"pattern": true
+},
+{
+"zh": "近30天用了",
+"pattern": false
+},
+{
+"zh": "次，讀入",
+"pattern": false
+},
+{
+"zh": "token，輸出",
+"pattern": false
+},
+{
+"zh": "快取命中率{0}%：重複的前文由對方從快取讀，費用比較低",
+"pattern": true
+},
+{
+"zh": "快取命中率",
+"pattern": false
+},
+{
+"zh": "%：重複的前文由對方從快取讀，費用比較低",
+"pattern": false
+},
+{
 "zh": "金鑰會一起刪除，對話與 Agent 就不能再選這個服務。",
 "pattern": false
 },
@@ -13900,11 +14180,67 @@
 "pattern": false
 },
 {
+"zh": "找模型",
+"pattern": false
+},
+{
+"zh": "勾了{0}個，對話、Agent與定時任務只列這幾個",
+"pattern": true
+},
+{
+"zh": "勾了",
+"pattern": false
+},
+{
+"zh": "個，對話、Agent與定時任務只列這幾個",
+"pattern": false
+},
+{
+"zh": "都沒勾＝不限制，這個服務的模型都可以選",
+"pattern": false
+},
+{
+"zh": "{0}的顯示名稱",
+"pattern": true
+},
+{
+"zh": "的顯示名稱",
+"pattern": false
+},
+{
+"zh": "照對方",
+"pattern": false
+},
+{
+"zh": "{0}一次最多回幾個token",
+"pattern": true
+},
+{
+"zh": "一次最多回幾個token",
+"pattern": false
+},
+{
+"zh": "最多回",
+"pattern": false
+},
+{
+"zh": "要給大家選的模型",
+"pattern": false
+},
+{
 "zh": "已設定；留空＝不更改",
 "pattern": false
 },
 {
 "zh": "貼上 API Key",
+"pattern": false
+},
+{
+"zh": "OpenAI相容（大部分服務）",
+"pattern": false
+},
+{
+"zh": "Anthropic原生（Claude）",
 "pattern": false
 },
 {
@@ -13944,11 +14280,15 @@
 "pattern": false
 },
 {
-"zh": "網址（OpenAI 相容）",
+"zh": "要 https；只有內網位址可以用 http",
 "pattern": false
 },
 {
-"zh": "要 https；只有內網位址可以用 http",
+"zh": "協定",
+"pattern": false
+},
+{
+"zh": "對方文件寫「OpenAI compatible」就選第一種；接Claude選第二種，才用得到快取與思考強度",
 "pattern": false
 },
 {
@@ -13956,7 +14296,7 @@
 "pattern": false
 },
 {
-"zh": "金鑰可用（{0} 毫秒），有 {1} 個模型可選；點「預設模型」欄就會列出來。",
+"zh": "金鑰可用（{0} 毫秒），有 {1} 個模型可選；點「預設模型」欄就會列出來，要給大家選的在下面打勾。",
 "pattern": true
 },
 {
@@ -13968,7 +14308,7 @@
 "pattern": false
 },
 {
-"zh": "個模型可選；點「預設模型」欄就會列出來",
+"zh": "個模型可選；點「預設模型」欄就會列出來，要給大家選的在下面打勾",
 "pattern": false
 },
 {
@@ -14206,6 +14546,10 @@
 {
 "zh": "這顆模型已經沒有在執行，可能被停掉或換成別的模型了。",
 "pattern": false
+},
+{
+"zh": "快取命中{0}%",
+"pattern": true
 },
 {
 "zh": "本機模型",
@@ -16924,7 +17268,7 @@
 "pattern": false
 },
 {
-"zh": "第三方API・{0}・{1}（{2}）",
+"zh": "第三方API・{0}（{1}）",
 "pattern": true
 },
 {
@@ -17413,6 +17757,290 @@
 },
 {
 "zh": "加",
+"pattern": false
+},
+{
+"zh": "例：/Volumes/Data/xConsole 或 D:\\xConsole",
+"pattern": false
+},
+{
+"zh": "搬到哪裡",
+"pattern": false
+},
+{
+"zh": "把模型搬到別的磁碟",
+"pattern": false
+},
+{
+"zh": "改回舊位置",
+"pattern": false
+},
+{
+"zh": "還是要改回去",
+"pattern": false
+},
+{
+"zh": "現在放在{0}。硬碟快滿、想換到比較大或比較快的磁碟時用；複製的時候照常使用，最後切換時用到的模型會停一下再自動開回來。",
+"pattern": true
+},
+{
+"zh": "現在放在",
+"pattern": false
+},
+{
+"zh": "硬碟快滿、想換到比較大或比較快的磁碟時用；複製的時候照常使用，最後切換時用到的模型會停一下再自動開回來",
+"pattern": false
+},
+{
+"zh": "選新位置",
+"pattern": false
+},
+{
+"zh": "機械硬碟，載入會變慢",
+"pattern": false
+},
+{
+"zh": "{0}（{1}{2}・剩{3} GiB）",
+"pattern": true
+},
+{
+"zh": "要選一個空的或還不存在的資料夾",
+"pattern": false
+},
+{
+"zh": "要搬{0}個檔、{1} GiB；新位置剩{2} GiB，放得下。",
+"pattern": true
+},
+{
+"zh": "要搬",
+"pattern": false
+},
+{
+"zh": "GiB；新位置剩",
+"pattern": false
+},
+{
+"zh": "GiB，放得下",
+"pattern": false
+},
+{
+"zh": "這是外接硬碟：拔掉的時候，上面的模型都用不了，接回來會自動恢復。",
+"pattern": false
+},
+{
+"zh": "切換時會停一下、再自動開回來：{0}",
+"pattern": true
+},
+{
+"zh": "切換時會停一下、再自動開回來",
+"pattern": false
+},
+{
+"zh": "開始搬",
+"pattern": false
+},
+{
+"zh": "先算放不放得下",
+"pattern": false
+},
+{
+"zh": "搬到",
+"pattern": false
+},
+{
+"zh": "已暫停。模型還在舊位置，照常使用；接著搬不會重來。",
+"pattern": false
+},
+{
+"zh": "接著搬",
+"pattern": false
+},
+{
+"zh": "不搬了",
+"pattern": false
+},
+{
+"zh": "會刪掉新位置那一份還沒搬完的檔。舊位置的模型不受影響。",
+"pattern": false
+},
+{
+"zh": "舊的那一份刪掉了，騰出{0} GiB。",
+"pattern": true
+},
+{
+"zh": "舊的那一份刪掉了，騰出",
+"pattern": false
+},
+{
+"zh": "有{0}個檔不是搬過去的那一批，沒有替你刪，還在{1}。",
+"pattern": true
+},
+{
+"zh": "個檔不是搬過去的那一批，沒有替你刪，還在",
+"pattern": false
+},
+{
+"zh": "已經改回舊位置。確認模型都正常後，再刪掉新位置那一份。",
+"pattern": false
+},
+{
+"zh": "搬好了，現在用的是新位置。舊的那一份還留著；先用用看，確認模型都正常再刪。",
+"pattern": false
+},
+{
+"zh": "{0}沒有自動開回來：{1}。請到「執行」頁按一次啟動。",
+"pattern": true
+},
+{
+"zh": "沒有自動開回來",
+"pattern": false
+},
+{
+"zh": "請到「執行」頁按一次啟動",
+"pattern": false
+},
+{
+"zh": "刪掉不用的那一份",
+"pattern": false
+},
+{
+"zh": "會永久刪除{0}裡搬過的檔，無法復原。",
+"pattern": true
+},
+{
+"zh": "會永久刪除",
+"pattern": false
+},
+{
+"zh": "裡搬過的檔，無法復原",
+"pattern": false
+},
+{
+"zh": "先留著",
+"pattern": false
+},
+{
+"zh": "複製中，模型照常使用",
+"pattern": false
+},
+{
+"zh": "等正在做的事做完",
+"pattern": false
+},
+{
+"zh": "切換中，用到的模型會停一下",
+"pattern": false
+},
+{
+"zh": "刪除舊的那一份",
+"pattern": false
+},
+{
+"zh": "主控台的資料",
+"pattern": false
+},
+{
+"zh": "對話、知識庫、記錄、附件與內部鏡像；模型檔另外放在每台機器上",
+"pattern": false
+},
+{
+"zh": "模型檔",
+"pattern": false
+},
+{
+"zh": "每台機器各放各的，到「模型 › 存放區」搬",
+"pattern": false
+},
+{
+"zh": "去存放區",
+"pattern": false
+},
+{
+"zh": "開始搬主控台的資料",
+"pattern": false
+},
+{
+"zh": "搬回預設位置",
+"pattern": false
+},
+{
+"zh": "先在背景複製，主控台照常使用。複製完要你按「切換」，主控台會重新啟動約十秒，這時候正在產生的回答會中斷；執行中的模型不受影響。",
+"pattern": false
+},
+{
+"zh": "{0}（剩{1}）",
+"pattern": true
+},
+{
+"zh": "要選一個空的或還不存在的資料夾。放在外接硬碟的話，拔掉時主控台會停在提示頁，接回來才繼續",
+"pattern": false
+},
+{
+"zh": "請填新位置",
+"pattern": false
+},
+{
+"zh": "要搬{0}，放得下。",
+"pattern": true
+},
+{
+"zh": "加密金鑰、帳號密碼、憑證與機器名單留在原本的系統碟，不會跟著搬：那顆硬碟被拿走，也解不開裡面的對話。",
+"pattern": false
+},
+{
+"zh": "{0}（預設位置）",
+"pattern": true
+},
+{
+"zh": "預設位置",
+"pattern": false
+},
+{
+"zh": "現在放在{0}，共{1}；這顆碟還剩{2}。",
+"pattern": true
+},
+{
+"zh": "這顆碟還剩",
+"pattern": false
+},
+{
+"zh": "檔案已經複製到{0}。按「切換」後主控台會重新啟動約十秒，把資料庫也搬過去；沒有成功的話會自動用回舊位置。",
+"pattern": true
+},
+{
+"zh": "檔案已經複製到",
+"pattern": false
+},
+{
+"zh": "按「切換」後主控台會重新啟動約十秒，把資料庫也搬過去；沒有成功的話會自動用回舊位置",
+"pattern": false
+},
+{
+"zh": "切換",
+"pattern": false
+},
+{
+"zh": "搬好了，現在用的是新位置。舊的那一份還留著；先看看對話與記錄都在，再刪。",
+"pattern": false
+},
+{
+"zh": "刪掉舊的那一份",
+"pattern": false
+},
+{
+"zh": "會永久刪除{0}裡搬過的資料，無法復原。",
+"pattern": true
+},
+{
+"zh": "裡搬過的資料，無法復原",
+"pattern": false
+},
+{
+"zh": "舊的那一份刪掉了，騰出{0}。",
+"pattern": true
+},
+{
+"zh": "複製中，主控台照常使用",
 "pattern": false
 },
 {
@@ -21448,7 +22076,7 @@
 "pattern": false
 },
 {
-"zh": "Anthropic 的 OpenAI 相容端點；金鑰在 console.anthropic.com 產生",
+"zh": "走Anthropic原生的協定，重複的前文會用快取，比較省；金鑰在 platform.claude.com 產生",
 "pattern": false
 },
 {
@@ -22245,6 +22873,18 @@
 },
 {
 "zh": "請先選模型（這筆第三方 API 沒有設預設模型）",
+"pattern": false
+},
+{
+"zh": "管理者沒有勾選 {0}，請換一個模型",
+"pattern": true
+},
+{
+"zh": "管理者沒有勾選",
+"pattern": false
+},
+{
+"zh": "請換一個模型",
 "pattern": false
 },
 {
@@ -23108,6 +23748,10 @@
 "pattern": false
 },
 {
+"zh": "協定只能選OpenAI相容或Anthropic原生",
+"pattern": false
+},
+{
 "zh": "的ComfyUI沒有在執行（",
 "pattern": false
 },
@@ -23257,6 +23901,14 @@
 },
 {
 "zh": "回 200（",
+"pattern": false
+},
+{
+"zh": "管理者沒有勾選 ",
+"pattern": false
+},
+{
+"zh": "，請換一個模型",
 "pattern": false
 },
 {
@@ -24709,6 +25361,10 @@
 },
 {
 "zh": "這個功能只有管理員能用",
+"pattern": false
+},
+{
+"zh": "免安裝版不會自己更新：下載新版解壓縮到新的資料夾，再把這一份的data資料夾整個搬過去",
 "pattern": false
 },
 {
@@ -26677,6 +27333,226 @@
 },
 {
 "zh": " MB，不下載",
+"pattern": false
+},
+{
+"zh": "（對方的安全規則不讓這個模型回答這一題，請換個問法或換一個模型）",
+"pattern": false
+},
+{
+"zh": "模型最多勾{0}個",
+"pattern": true
+},
+{
+"zh": "模型最多勾",
+"pattern": false
+},
+{
+"zh": "模型名稱只能用英數與 . _ : / @ + -，最多 120 字",
+"pattern": false
+},
+{
+"zh": "「{0}」的顯示名稱最多60個字，不能有 < >",
+"pattern": true
+},
+{
+"zh": "」的顯示名稱最多60個字，不能有 < >",
+"pattern": false
+},
+{
+"zh": "「{0}」的{1}要是大於0的整數",
+"pattern": true
+},
+{
+"zh": "要是大於0的整數",
+"pattern": false
+},
+{
+"zh": "（接續先前的對話）",
+"pattern": false
+},
+{
+"zh": "請接著上一則沒寫完的地方繼續。",
+"pattern": false
+},
+{
+"zh": "對方中途回了錯誤",
+"pattern": false
+},
+{
+"zh": "放資料的硬碟沒有接上",
+"pattern": false
+},
+{
+"zh": "對話、知識庫與記錄放在",
+"pattern": false
+},
+{
+"zh": "把那顆硬碟接回來，這一頁會自己恢復，資料不會少。模型照常服務，不受影響",
+"pattern": false
+},
+{
+"zh": "<p>硬碟壞了、接不回來的話，請管理這台主機的人在啟動主控台的指令後面加上 <code>--data-reset</code>，改回用系統碟上的資料。</p>",
+"pattern": false
+},
+{
+"zh": "硬碟壞了、接不回來的話，請管理這台主機的人在啟動主控台的指令後面加上",
+"pattern": false
+},
+{
+"zh": "改回用系統碟上的資料",
+"pattern": false
+},
+{
+"zh": "<p>硬碟壞了、接不回來：<button id=\"r\" style=\"font:inherit;padding:6px 14px;cursor:pointer\">改用系統碟上的資料</button></p>\n<script>document.getElementById(\"r\").onclick = async () => {\n  if (!confirm(\"系統碟上沒有留一份的話，對話與記錄會從空的開始。確定要改用系統碟嗎？\")) return;\n  await fetch(\"/reset\", { method: \"POST\", body: (location.hash.match(/desktop=([\\w-]+)/) || [])[1] || \"\" }); location.reload(); };</script>",
+"pattern": false
+},
+{
+"zh": "硬碟壞了、接不回來",
+"pattern": false
+},
+{
+"zh": "改用系統碟上的資料",
+"pattern": false
+},
+{
+"zh": "{\n  if (!confirm(\"系統碟上沒有留一份的話，對話與記錄會從空的開始。確定要改用系統碟嗎？\")) return;\n  await fetch(\"/reset\", { method: \"POST\", body: (location.hash.match(/desktop=([\\w-]+)/) || [])[1] || \"\" }); location.reload(); };",
+"pattern": false
+},
+{
+"zh": "{0}。資料還是用舊位置，沒有受影響",
+"pattern": true
+},
+{
+"zh": "資料還是用舊位置，沒有受影響",
+"pattern": false
+},
+{
+"zh": "新位置的硬碟滿了。清出空間後再按一次「開始搬」，搬好的不用重來；資料還是用舊位置",
+"pattern": false
+},
+{
+"zh": "。資料還是用舊位置，沒有受影響",
+"pattern": false
+},
+{
+"zh": "「{0}」寫過去之後讀回來不一樣，這顆硬碟可能有問題",
+"pattern": true
+},
+{
+"zh": "」寫過去之後讀回來不一樣，這顆硬碟可能有問題",
+"pattern": false
+},
+{
+"zh": "資料庫{0}還有沒寫完的部分",
+"pattern": true
+},
+{
+"zh": "資料庫",
+"pattern": false
+},
+{
+"zh": "還有沒寫完的部分",
+"pattern": false
+},
+{
+"zh": "放資料的硬碟沒有接上：{0}",
+"pattern": true
+},
+{
+"zh": "資料庫{0}複製過去之後檢查沒過",
+"pattern": true
+},
+{
+"zh": "複製過去之後檢查沒過",
+"pattern": false
+},
+{
+"zh": "放資料的硬碟沒有接上：",
+"pattern": false
+},
+{
+"zh": "資料夾的位置格式不對",
+"pattern": false
+},
+{
+"zh": "請寫完整路徑，而且是磁碟裡的一個資料夾，例：/Volumes/Data/xConsole-data 或 D:\\xConsole-data",
+"pattern": false
+},
+{
+"zh": "不能放在系統資料夾裡",
+"pattern": false
+},
+{
+"zh": "新位置跟現在的位置重疊，請選另一個資料夾",
+"pattern": false
+},
+{
+"zh": "那個資料夾裡面已經有東西。為了不蓋掉它，請換一個空的資料夾",
+"pattern": false
+},
+{
+"zh": "主控台的帳號寫不進這個位置，請先調整資料夾的權限",
+"pattern": false
+},
+{
+"zh": "新位置剩{0} GiB，資料有{1} GiB，再加上預留的2 GiB，放不下",
+"pattern": true
+},
+{
+"zh": "新位置剩",
+"pattern": false
+},
+{
+"zh": "GiB，資料有",
+"pattern": false
+},
+{
+"zh": "GiB，再加上預留的2 GiB，放不下",
+"pattern": false
+},
+{
+"zh": "現在這一步不能做這個動作，請重新整理看最新進度",
+"pattern": false
+},
+{
+"zh": "主控台重新啟動過，複製停在一半。再按一次「開始搬」會接著搬",
+"pattern": false
+},
+{
+"zh": "資料本來就在預設位置",
+"pattern": false
+},
+{
+"zh": " GiB，資料有",
+"pattern": false
+},
+{
+"zh": " GiB，再加上預留的2 GiB，放不下",
+"pattern": false
+},
+{
+"zh": "上一次的搬家還沒有結束，先把它處理完",
+"pattern": false
+},
+{
+"zh": "有檔案刪不掉（{0}），可能正被別的程式開著。關掉那個程式再按一次",
+"pattern": true
+},
+{
+"zh": "有檔案刪不掉",
+"pattern": false
+},
+{
+"zh": "可能正被別的程式開著。關掉那個程式再按一次",
+"pattern": false
+},
+{
+"zh": "有檔案刪不掉（",
+"pattern": false
+},
+{
+"zh": "），可能正被別的程式開著。關掉那個程式再按一次",
 "pattern": false
 },
 {
@@ -34032,6 +34908,30 @@
 "pattern": false
 },
 {
+"zh": "讀寫硬碟時出錯（{0}）。按「接著搬」再試一次；模型還是用舊位置",
+"pattern": true
+},
+{
+"zh": "讀寫硬碟時出錯",
+"pattern": false
+},
+{
+"zh": "按「接著搬」再試一次；模型還是用舊位置",
+"pattern": false
+},
+{
+"zh": "這顆硬碟是FAT32格式，單一檔案最多4 GB，放不下這個模型。請換一顆硬碟，或把它重新格式化成exFAT（格式化會清掉裡面的資料，請先備份）",
+"pattern": false
+},
+{
+"zh": "寫不進硬碟：{0}",
+"pattern": true
+},
+{
+"zh": "寫不進硬碟",
+"pattern": false
+},
+{
 "zh": "載完只剩約 {0} GiB（建議留 {1} GiB）。這台是 Windows／macOS，記憶體不夠時會改用硬碟分頁，會變慢但不會當機；要快一點可以先關掉其他程式",
 "pattern": true
 },
@@ -34364,6 +35264,74 @@
 "pattern": false
 },
 {
+"zh": "正在切換到新的存放位置，模型會停一下再自動開回來，請等一會兒",
+"pattern": false
+},
+{
+"zh": "模型正在搬到別的磁碟，搬完才能做這個動作；到「模型 › 存放區」可以看進度或暫停",
+"pattern": false
+},
+{
+"zh": "畫圖、語音這類功能的環境裡有捷徑檔，這顆硬碟的格式（FAT32、exFAT）放不了。請換一顆硬碟，或選系統原生格式的",
+"pattern": false
+},
+{
+"zh": "新位置剩{0} GiB，要搬的有{1} GiB，再加上預留的2 GiB，放不下",
+"pattern": true
+},
+{
+"zh": "GiB，要搬的有",
+"pattern": false
+},
+{
+"zh": "新位置的硬碟滿了。清出空間後按「接著搬」，已經搬好的不用重來；模型還是用舊位置",
+"pattern": false
+},
+{
+"zh": "新位置的硬碟不見了，可能被拔掉。接回來後按「接著搬」；模型還是用舊位置",
+"pattern": false
+},
+{
+"zh": "讀寫硬碟時出錯（",
+"pattern": false
+},
+{
+"zh": "）。按「接著搬」再試一次；模型還是用舊位置",
+"pattern": false
+},
+{
+"zh": "找不到這個網站，請看這台有沒有連上網路",
+"pattern": false
+},
+{
+"zh": "對方的安全憑證驗不過，可能是公司或學校的防火牆擋在中間",
+"pattern": false
+},
+{
+"zh": "等太久沒有回應",
+"pattern": false
+},
+{
+"zh": "對方拒絕連線",
+"pattern": false
+},
+{
+"zh": "連線中斷",
+"pattern": false
+},
+{
+"zh": "硬碟滿了，請先清出空間再按重試；已經下載的會接著用",
+"pattern": false
+},
+{
+"zh": "寫不進硬碟：外接硬碟可能被拔掉了，接回來再按重試",
+"pattern": false
+},
+{
+"zh": "寫不進硬碟：",
+"pattern": false
+},
+{
 "zh": "統一記憶體，GPU 與系統共用同一個池",
 "pattern": false
 },
@@ -34673,6 +35641,14 @@
 },
 {
 "zh": "從歌曲分離出人聲",
+"pattern": false
+},
+{
+"zh": "對口型　{0}",
+"pattern": true
+},
+{
+"zh": "對口型　",
 "pattern": false
 },
 {
@@ -35080,6 +36056,42 @@
 "pattern": false
 },
 {
+"zh": "正在安裝推理引擎",
+"pattern": false
+},
+{
+"zh": "正在安裝ComfyUI",
+"pattern": false
+},
+{
+"zh": "正在安裝對口型",
+"pattern": false
+},
+{
+"zh": "正在安裝語音",
+"pattern": false
+},
+{
+"zh": "正在畫圖或做影片",
+"pattern": false
+},
+{
+"zh": "正在做語音",
+"pattern": false
+},
+{
+"zh": " GiB，要搬的有",
+"pattern": false
+},
+{
+"zh": "「{0}」寫到新位置之後讀回來不一樣，這顆硬碟可能有問題。模型還是用舊位置，沒有受影響",
+"pattern": true
+},
+{
+"zh": "」寫到新位置之後讀回來不一樣，這顆硬碟可能有問題。模型還是用舊位置，沒有受影響",
+"pattern": false
+},
+{
 "zh": "Hugging Face 名稱或檔名不合法",
 "pattern": false
 },
@@ -35172,7 +36184,7 @@
 "pattern": false
 },
 {
-"zh": "NVIDIA 顯示卡（sm_{0}），用 CUDA 13（驅動 {1}）",
+"zh": "NVIDIA 顯示卡（sm_{0}），用 CUDA {1}（驅動 {2}）",
 "pattern": true
 },
 {
@@ -35180,7 +36192,11 @@
 "pattern": false
 },
 {
-"zh": "用 CUDA 13（驅動",
+"zh": "用 CUDA",
+"pattern": false
+},
+{
+"zh": "驅動",
 "pattern": false
 },
 {
@@ -35853,18 +36869,6 @@
 },
 {
 "zh": "GiB：權重放不進顯示卡的部分要放系統記憶體，建議至少16 GiB，並選省記憶體版",
-"pattern": false
-},
-{
-"zh": "{0}下載不完整（{1}／{2}位元組），重新按準備會接著下載",
-"pattern": true
-},
-{
-"zh": "下載不完整",
-"pattern": false
-},
-{
-"zh": "位元組），重新按準備會接著下載",
 "pattern": false
 },
 {
@@ -36576,6 +37580,54 @@
 "pattern": false
 },
 {
+"zh": "放模型的外接硬碟沒接上（{0}）。把硬碟接回來，xConsole會自動認出它；硬碟壞了或不用了，到「模型 › 存放區」改成別的位置",
+"pattern": true
+},
+{
+"zh": "把硬碟接回來，xConsole會自動認出它；硬碟壞了或不用了，到「模型 › 存放區」改成別的位置",
+"pattern": false
+},
+{
+"zh": "保留天數要在0～90之間（0＝不保留，直接刪除）",
+"pattern": false
+},
+{
+"zh": "還有模型在下載",
+"pattern": false
+},
+{
+"zh": "請選要搬到哪裡",
+"pattern": false
+},
+{
+"zh": "主控台的內部鏡像",
+"pattern": false
+},
+{
+"zh": "Hugging Face官方",
+"pattern": false
+},
+{
+"zh": "對方的伺服器出錯（{0}）",
+"pattern": true
+},
+{
+"zh": "對方的伺服器出錯",
+"pattern": false
+},
+{
+"zh": "對方拒絕（{0}）",
+"pattern": true
+},
+{
+"zh": "對方拒絕",
+"pattern": false
+},
+{
+"zh": "沒有可以下載的地方",
+"pattern": false
+},
+{
 "zh": "名稱格式是「作者/模型」，例：unsloth/gemma-4-E4B-it-GGUF",
 "pattern": false
 },
@@ -36653,6 +37705,14 @@
 },
 {
 "zh": "磁碟不夠：看圖組件要",
+"pattern": false
+},
+{
+"zh": "{0}：沒有說檔案多大",
+"pattern": true
+},
+{
+"zh": "沒有說檔案多大",
 "pattern": false
 },
 {
@@ -36836,7 +37896,11 @@
 "pattern": false
 },
 {
-"zh": "），用 CUDA 13（驅動 ",
+"zh": "），用 CUDA ",
+"pattern": false
+},
+{
+"zh": "（驅動 ",
 "pattern": false
 },
 {
@@ -37480,10 +38544,6 @@
 "pattern": true
 },
 {
-"zh": "驅動",
-"pattern": false
-},
-{
 "zh": "套件說明檔格式不對",
 "pattern": false
 },
@@ -38028,7 +39088,15 @@
 "pattern": false
 },
 {
-"zh": "下載不完整（",
+"zh": "{0}下載不完整：{1}。重新按準備會接著下載",
+"pattern": true
+},
+{
+"zh": "下載不完整",
+"pattern": false
+},
+{
+"zh": "重新按準備會接著下載",
 "pattern": false
 },
 {
@@ -38169,6 +39237,14 @@
 },
 {
 "zh": "沒有這個項目",
+"pattern": false
+},
+{
+"zh": "語音　{0}",
+"pattern": true
+},
+{
+"zh": "語音　",
 "pattern": false
 },
 {
@@ -38864,6 +39940,74 @@
 "pattern": false
 },
 {
+"zh": "放模型的外接硬碟沒接上（",
+"pattern": false
+},
+{
+"zh": "）。把硬碟接回來，xConsole會自動認出它；硬碟壞了或不用了，到「模型 › 存放區」改成別的位置",
+"pattern": false
+},
+{
+"zh": "資源回收筒裡沒有這一筆，可能已經過期清掉了",
+"pattern": false
+},
+{
+"zh": "原本的位置已經有同名的檔（{0}），先把它改名或刪掉再還原",
+"pattern": true
+},
+{
+"zh": "原本的位置已經有同名的檔",
+"pattern": false
+},
+{
+"zh": "先把它改名或刪掉再還原",
+"pattern": false
+},
+{
+"zh": "資源回收筒裡沒有這一筆，可能已經清掉了",
+"pattern": false
+},
+{
+"zh": "{0} 裡面已經有東西。為了不蓋掉它，請換一個空的資料夾",
+"pattern": true
+},
+{
+"zh": "裡面已經有東西。為了不蓋掉它，請換一個空的資料夾",
+"pattern": false
+},
+{
+"zh": "現在這一步不能暫停",
+"pattern": false
+},
+{
+"zh": "正在把模型開回來，等一下再按",
+"pattern": false
+},
+{
+"zh": "還在搬，先按暫停",
+"pattern": false
+},
+{
+"zh": "沒有停下來的搬家可以接著做",
+"pattern": false
+},
+{
+"zh": "存放區檢查：",
+"pattern": false
+},
+{
+"zh": "這台設定的鏡像",
+"pattern": false
+},
+{
+"zh": "對方的伺服器出錯（",
+"pattern": false
+},
+{
+"zh": "對方拒絕（",
+"pattern": false
+},
+{
 "zh": "連不到 Hugging Face：{0}",
 "pattern": true
 },
@@ -38924,15 +40068,27 @@
 "pattern": false
 },
 {
-"zh": "{0} 大小不對（{1}／{2}），可能連線中斷，重新下載會接續",
+"zh": "：沒有說檔案多大",
+"pattern": false
+},
+{
+"zh": "{0} 大小不對（{1}／{2}），請按重試",
 "pattern": true
 },
 {
-"zh": "可能連線中斷，重新下載會接續",
+"zh": "請按重試",
 "pattern": false
 },
 {
 "zh": "沒有這筆下載紀錄",
+"pattern": false
+},
+{
+"zh": "這筆不用重試：已經下載完，或還在下載",
+"pattern": false
+},
+{
+"zh": "已經有一個下載在進行，等它下完再重試",
 "pattern": false
 },
 {
@@ -39137,6 +40293,14 @@
 },
 {
 "zh": "MB 繼續下載",
+"pattern": false
+},
+{
+"zh": "{0} 下載中斷（{1}），重新連線接著下載",
+"pattern": true
+},
+{
+"zh": "重新連線接著下載",
 "pattern": false
 },
 {
@@ -39888,6 +41052,14 @@
 "pattern": false
 },
 {
+"zh": "下載不完整：",
+"pattern": false
+},
+{
+"zh": "。重新按準備會接著下載",
+"pattern": false
+},
+{
 "zh": "安裝步驟失敗（",
 "pattern": false
 },
@@ -40408,6 +41580,10 @@
 "pattern": false
 },
 {
+"zh": "檔頭壞了",
+"pattern": false
+},
+{
 "zh": "不支援的巢狀陣列",
 "pattern": false
 },
@@ -40492,6 +41668,50 @@
 "pattern": false
 },
 {
+"zh": "這一筆的說明檔壞了，不知道原本放在哪，沒辦法還原",
+"pattern": false
+},
+{
+"zh": "原本的位置已經有同名的檔（",
+"pattern": false
+},
+{
+"zh": "），先把它改名或刪掉再還原",
+"pattern": false
+},
+{
+"zh": " 裡面已經有東西。為了不蓋掉它，請換一個空的資料夾",
+"pattern": false
+},
+{
+"zh": "這一步沒做完：{0}",
+"pattern": true
+},
+{
+"zh": "這一步沒做完",
+"pattern": false
+},
+{
+"zh": "已經切換過去了，要回舊位置請按「改回舊位置」",
+"pattern": false
+},
+{
+"zh": "要登入才能下載，請填Hugging Face令牌",
+"pattern": false
+},
+{
+"zh": "沒有權限，請先到模型頁面同意條款，再填Hugging Face令牌",
+"pattern": false
+},
+{
+"zh": "那裡沒有這個檔",
+"pattern": false
+},
+{
+"zh": "下載的人太多，被限制了",
+"pattern": false
+},
+{
 "zh": "要登入才看得到（請貼 Hugging Face 權杖）",
 "pattern": false
 },
@@ -40536,15 +41756,15 @@
 "pattern": false
 },
 {
-"zh": "），可能連線中斷，重新下載會接續",
+"zh": "），請按重試",
 "pattern": false
 },
 {
-"zh": "{0} 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請重新下載",
+"zh": "{0} 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請按重試重新下載",
 "pattern": true
 },
 {
-"zh": "的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請重新下載",
+"zh": "的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請按重試重新下載",
 "pattern": false
 },
 {
@@ -40660,10 +41880,6 @@
 "pattern": false
 },
 {
-"zh": "（驅動 ",
-"pattern": false
-},
-{
 "zh": "接著上次的 ",
 "pattern": false
 },
@@ -40677,6 +41893,14 @@
 },
 {
 "zh": "%] 下載",
+"pattern": false
+},
+{
+"zh": " 下載中斷（",
+"pattern": false
+},
+{
+"zh": "），重新連線接著下載",
 "pattern": false
 },
 {
@@ -41376,6 +42600,34 @@
 "pattern": false
 },
 {
+"zh": "說明檔壞了，只能清掉",
+"pattern": false
+},
+{
+"zh": "這一步沒做完：",
+"pattern": false
+},
+{
+"zh": "沒有可以改回去的搬家",
+"pattern": false
+},
+{
+"zh": "舊位置已經不在了，改不回去",
+"pattern": false
+},
+{
+"zh": "搬過去之後新增了{0}個檔（{1} GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來",
+"pattern": true
+},
+{
+"zh": "搬過去之後新增了",
+"pattern": false
+},
+{
+"zh": "GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來",
+"pattern": false
+},
+{
 "zh": " 的檔頭",
 "pattern": false
 },
@@ -41384,7 +42636,7 @@
 "pattern": false
 },
 {
-"zh": " 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請重新下載",
+"zh": " 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請按重試重新下載",
 "pattern": false
 },
 {
@@ -41788,6 +43040,30 @@
 "pattern": false
 },
 {
+"zh": "，等它做完再改回去",
+"pattern": false
+},
+{
+"zh": "個檔（",
+"pattern": false
+},
+{
+"zh": " GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來",
+"pattern": false
+},
+{
+"zh": "現在沒有可以刪的舊資料",
+"pattern": false
+},
+{
+"zh": "存放區後來又改過位置，不敢替你刪，請自己確認後再刪",
+"pattern": false
+},
+{
+"zh": "現在用的那一份所在的硬碟沒接上，這時候刪掉另一份就沒有模型可用了。把硬碟接回來再刪",
+"pattern": false
+},
+{
 "zh": "，但找不到 gcc-",
 "pattern": false
 },
@@ -41933,6 +43209,10 @@
 },
 {
 "zh": "查某個城市現在的時間",
+"pattern": false
+},
+{
+"zh": "搬家還沒有結束",
 "pattern": false
 },
 {

@@ -188,8 +188,8 @@ function settingsData(wrap) {
 
   const draw = (st) => {
     bar = null;
-    const kv = el("p", "small break");
-    kv.append(el("span", "muted", "現在放在"), el("code", "mono", info.path), el("span", "muted", `${info.is_default ? "（預設位置）" : ""}・共${gibOf(info.size)}・這顆碟剩${gibOf(info.free)}`));
+    const at = info.is_default ? `${info.path}（預設位置）` : info.path;
+    const kv = el("p", "small break", `現在放在${at}，共${gibOf(info.size)}；這顆碟還剩${gibOf(info.free)}。`);
     body.appendChild(kv);
     if (st.phase === "copying") {
       bar = moveBar();
