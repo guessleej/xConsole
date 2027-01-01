@@ -28840,6 +28840,10 @@
 "pattern": false
 },
 {
+"zh": "請寫完整路徑，而且是磁碟裡的一個資料夾，例：/Volumes/Data/xConsole-data 或 D:\\xConsole-data",
+"pattern": false
+},
+{
 "zh": "「{0}」寫過去之後讀回來不一樣，這顆硬碟可能有問題",
 "pattern": true
 },
@@ -28880,7 +28884,7 @@
 "pattern": false
 },
 {
-"zh": "請寫完整路徑，而且是磁碟裡的一個資料夾，例：/Volumes/Data/xConsole-data 或 D:\\xConsole-data",
+"zh": "請選這台接著的磁碟（至少10 GB、主控台的帳號寫得進去），或家目錄裡的資料夾",
 "pattern": false
 },
 {
