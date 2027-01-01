@@ -189,6 +189,9 @@ os.environ["XCONSOLE_STRATA_SRC"] = FAKE
 os.environ["XC_FAKE_PY"] = sys.executable
 A.disk_free = lambda p: (10000.0, 20000.0)
 A.engine_pins = lambda: (None, None)
+# 放不放得下用固定的數字算：CI機器同時跑好幾個工作，真的剩餘記憶體會忽高忽低
+A.ram_pool = lambda: {"total_gib": 64.0, "used_gib": 8.0, "free_gib": 56.0}
+A.hardware = lambda *a, **k: {"gpu": {"gpus": []}}
 reg = A.registry()
 reg["slots"] = []
 reg.setdefault("model_est", {})["iq2_xs"] = {"ram": 0.1, "vram": 0.0, "size_gib": 0.0}
@@ -258,6 +261,8 @@ for nm in ("glimmer-ud-q4_k_xl", "my-glimmer"):
     A.save_json(A.REGISTRY, reg)
 A.start_strata_install({"family": "glimmer", "model": "UD-Q4_K_XL", "context": 65536, "vision": "no", "slot": sid})
 st = wait_install()
+if st.get("state") != "done":
+    print(st.get("error"), open(st["log"], encoding="utf-8").read()[-3000:] if st.get("log") else "")
 case("同一個欄位換成另一個家族", (st.get("state"), (slot_of(sid) or {}).get("model")), ("done", "Muse-Glimmer-1.5-30B"))
 case("上下文寫進這個家族用的參數", A.slot_config(slot_of(sid))["max_context"], 65536)
 cat = A.catalog(sid)
