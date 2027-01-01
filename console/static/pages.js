@@ -2209,6 +2209,36 @@ function agentEntry(x) {
 /* ================================================================ 畫圖、影片
    寫一句描述就產出；模型與引擎沒準備好時帶去模型頁的「畫圖與影片模型」。 */
 
+// 對外開放畫圖或影片：預設關著，管理者打開前先講清楚誰能用、會佔用什麼
+function mediaSwitch(kind) {
+  const b = el("button", "btn sm toggle", "開放程式使用");
+  b.hidden = true;
+  const paint = (on) => {
+    b.hidden = false;
+    b.setAttribute("aria-pressed", String(on));
+    setText(b, on ? "程式可以使用" : "開放程式使用");
+    b.title = on ? "拿到金鑰的程式現在可以從外面送工作進來；點一下關掉" : "讓其他系統用金鑰來產圖、產影片；現在是關著的";
+  };
+  const save = async (on) => {
+    try {
+      const r = await api("/api/keys/media", { method: "POST", body: { kind, on } });
+      paint(r.media[kind]);
+      toast(on ? "已開放；再到「API 串接」把金鑰的「可以用畫圖與影片」勾起來" : "已關閉，新的請求會被擋下", "ok");
+    } catch (ex) { toast(ex.message, "bad"); }
+  };
+  b.onclick = () => {
+    const on = b.getAttribute("aria-pressed") !== "true";
+    const d = el("div");
+    d.appendChild(el("p", null, on ? "打開之後，其他系統可以拿金鑰來這裡送工作，跟網頁上的工作排同一條隊、用同一張顯示卡。"
+      : "關掉之後，程式送來的新請求會被擋下；已經在排隊或產好的還是查得到、下載得到。"));
+    if (on) d.appendChild(el("p", "small muted", "只有勾了「可以用畫圖與影片」的金鑰能用，每把金鑰只看得到自己送的工作，每次使用都會記在稽核紀錄。"));
+    modal({ title: on ? `開放程式使用${kind === "video" ? "影片" : "畫圖"}？` : `關閉程式使用${kind === "video" ? "影片" : "畫圖"}？`, bodyNode: d,
+      confirmText: on ? "開放" : "關閉", onConfirm: () => save(on) });
+  };
+  api("/api/keys").then((d) => paint(!!d.media?.[kind]), () => {});
+  return b;
+}
+
 async function viewCreate(kind) {
   const main = $("#main");
   const v = S.view;
@@ -2216,6 +2246,13 @@ async function viewCreate(kind) {
   main.textContent = "";
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
+  if (kind === "video" && pageOf() === "remake") {
+    headActs();
+    const holder = el("div", "stack");
+    wrap.appendChild(holder);
+    remakePane(holder);
+    return;
+  }
   if (kind === "video" && pageOf() === "lipsync") {
     headActs();
     const holder = el("div");
@@ -2241,7 +2278,7 @@ async function viewCreate(kind) {
     rm.title = "接別台的 A1111、Forge、sd-server，或 OpenAI 相容的畫圖 API";
     rm.onclick = () => openSdRemote(() => { if (S.view === v) viewCreate(kind); });
   }
-  headActs(own && n ? sdFolderButton(n.id) : null, rm, mode === "canvas" ? null : src);
+  headActs(own && n ? sdFolderButton(n.id) : null, rm, isAdmin() && own && mode !== "canvas" ? mediaSwitch(kind) : null, mode === "canvas" ? null : src);
   const holder = el("div");
   wrap.appendChild(holder);
   if (S.createSrc === "comfy") { comfyPane(holder, kind); return; }
@@ -2249,8 +2286,9 @@ async function viewCreate(kind) {
   loading(holder);
   let rec;
   try {
-    const [r, remote] = await Promise.all([getSdRec(n.id), kind === "image" ? api("/api/sdremote").then((x) => x.items || [], () => []) : []]);
-    rec = { ...r, remote };
+    const [r, remote, comfy] = await Promise.all([getSdRec(n.id), kind === "image" ? api("/api/sdremote").then((x) => x.items || [], () => []) : [],
+      mode === "canvas" ? api("/api/comfy").then((x) => (x.online ? x.workflows.filter((w) => w.kind === "image" && !w.warnings.length) : []), () => []) : []]);
+    rec = { ...r, remote, comfy };
   } catch (ex) { errNote(holder, ex.message); return; }
   if (S.view !== v || !holder.isConnected) return;
   holder.textContent = "";

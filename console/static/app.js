@@ -46,6 +46,7 @@ const ORIGINS = [
   [/doubao|seed-oss|seedream|seedance|字節/i, "中國", "字節跳動"],
   [/baichuan|百川/i, "中國", "百川智能"],
   [/internlm/i, "中國", "上海人工智慧實驗室"],
+  [/openmoss|(?<![a-z])moss[-_ ]?(image|video|tts)/i, "中國", "OpenMOSS"],
   [/gemma|google|gemini/i, "美國", "Google"],
   [/llama|(?<![a-z])meta(?![a-z])/i, "美國", "Meta"],
   [/gpt-oss|openai|(?<![a-z])gpt-\d/i, "美國", "OpenAI"],
@@ -59,6 +60,7 @@ const ORIGINS = [
   [/hugging ?face|smollm/i, "美國", "Hugging Face"],
   [/mistral|magistral|devstral|ministral|pixtral|codestral/i, "法國", "Mistral AI"],
   [/black forest|(?<![a-z])flux/i, "德國", "Black Forest Labs"],
+  [/(?<![a-z])krea(?![a-z])/i, "美國", "Krea"],
   [/runway|stable[-_ ]?diffusion[-_ ]?v?1[-._ ]5/i, "美國", "Runway"],
   [/stability|stable[-_ ]?diffusion|sdxl|(?<![a-z])sd3/i, "英國", "Stability AI"],
   [/lightricks|(?<![a-z])ltx/i, "以色列", "Lightricks"],
@@ -2271,7 +2273,10 @@ async function libSd(body, ok, only, v) {
   const imp = el("button", "btn sm", "匯入模型檔");
   imp.title = "電腦裡已經有的 GGUF／safetensors 主體檔：上傳到這台，缺的文字編碼器、VAE 自動下載";
   imp.onclick = () => openSdImport(n, rec, redraw);
-  intro.append(txt, el("span", "spacer"), imp, man);
+  const own1 = el("button", "btn sm", "用這台的檔組一顆");
+  own1.title = "檔案都已經在這台了：自己挑主體、文字編碼器、VAE，存成一顆模型";
+  own1.onclick = () => openSdCustom(n, rec, redraw);
+  intro.append(txt, el("span", "spacer"), imp, own1, man);
   holder.appendChild(intro);
 
   if (!rec.sd_cli || rec.building) {
@@ -2460,6 +2465,7 @@ function sdMine(n, rec, redraw) {
     const nm = el("td");
     nm.appendChild(el("div", null, m.title));
     if (m.internal) nm.appendChild(el("span", "chip", "手動組"));
+    if (m.custom) nm.appendChild(el("span", "chip", "自己加的"));
     nm.appendChild(originChips(m));
     tr.appendChild(nm);
     tr.appendChild(el("td", "small nowrap", SD_KIND[m.kind]));
@@ -2468,8 +2474,9 @@ function sdMine(n, rec, redraw) {
       : m.ready ? "可以用" : `缺：${m.missing.map((r) => SD_ROLE[r] || r).join("、")}（到推薦模型按「補齊下載」）`));
     tr.appendChild(el("td", "small muted", m.measured ? sdMeasured(m.measured) : "還沒產過"));
     const td = el("td", "row-acts");
-    const del = el("button", "btn sm danger", "刪除");
-    del.onclick = () => modal({ title: `刪除 ${m.title}`, bodyNode: el("p", null, "刪掉這顆獨用的檔（不可復原）；別顆也在用的共用檔（例：同一份文字編碼器）會留著。"),
+    const del = el("button", "btn sm danger", m.custom ? "移除" : "刪除");
+    if (m.custom) del.onclick = () => sdCustomRemove(n, m, redraw);
+    else del.onclick = () => modal({ title: `刪除 ${m.title}`, bodyNode: el("p", null, "刪掉這顆獨用的檔（不可復原）；別顆也在用的共用檔（例：同一份文字編碼器）會留著。"),
       confirmText: "刪除", danger: true, onConfirm: async () => {
         try { const r = await api(`/api/node/${n.id}/sd/delete`, { method: "POST", body: { id: m.id } }); toast(`已刪除，空出 ${fmt(r.freed_gib)} GiB`, "ok"); } catch (ex) { toast(ex.message, "bad"); return; }
         redraw();
@@ -2617,6 +2624,70 @@ async function sdUpload(nid, kind, f, onProg, signal) {
   return name;
 }
 
+/* ---- 參考影片、參考聲音、仿拍的原片：分塊傳到那台，回上傳編號 */
+const MEDIA_CHUNK = 8 * 1024 * 1024;
+async function sdMediaUp(nid, kind, file, onProg, alive = () => true) {
+  let up = "";
+  for (let off = 0; off < file.size; off += MEDIA_CHUNK) {
+    const b64 = await readB64(file.slice(off, off + MEDIA_CHUNK));
+    if (!alive()) return null;
+    const r = await api(`/api/node/${nid}/sd/media/upload`, { method: "POST", body: { kind, name: file.name, offset: off, total: file.size, up, b64 } });
+    up = r.up;
+    onProg?.(Math.min(1, (off + MEDIA_CHUNK) / file.size));
+  }
+  if (!up) throw new Error("這個檔是空的，請換一個");
+  return up;
+}
+const SD_REF_KINDS = { video: { kind: "refvideo", accept: ".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime", max: 3, mb: 200, add: "選影片" },
+  audio: { kind: "refaudio", accept: ".mp3,.wav,.flac,.ogg,.m4a,audio/*", max: 3, mb: 50, add: "選聲音" } };
+function sdRefFiles(n, what, onChange) {
+  const K = SD_REF_KINDS[what];
+  let items = [];
+  const node = el("div", "sd-refs");
+  const input = el("input");
+  input.type = "file";
+  input.accept = K.accept;
+  input.multiple = true;
+  input.hidden = true;
+  const add = el("button", "btn sm", K.add);
+  add.type = "button";
+  add.onclick = () => input.click();
+  const draw = () => {
+    add.hidden = items.length >= K.max;
+    node.replaceChildren(input, ...items.map((x) => x.node), add);
+  };
+  const put = async (file) => {
+    if (file.size > K.mb << 20) { toast(`一個檔最大${K.mb} MB`, "bad"); return; }
+    const it = { up: "", busy: true, node: el("div", "sd-ref") };
+    const nm = el("span", "sd-ref-n", file.name);
+    nm.dataset.i18nSkip = "";
+    const st = el("span", "small muted", "上傳中…");
+    const x = el("button", "link-btn", "拿掉");
+    x.type = "button";
+    x.onclick = () => { items = items.filter((y) => y !== it); draw(); onChange?.(); };
+    it.node.append(nm, st, x);
+    items.push(it);
+    draw();
+    onChange?.();
+    try {
+      const up = await sdMediaUp(n.id, K.kind, file, (p) => { st.textContent = `${Math.floor(p * 100)}%`; }, () => items.includes(it));
+      if (!up) return;
+      it.up = up;
+      st.textContent = "已上傳";
+    } catch (ex) { st.textContent = ex.message; st.className = "small bad-t"; }
+    it.busy = false;
+    onChange?.();
+  };
+  input.onchange = (e) => {
+    const fs = [...e.currentTarget.files].slice(0, K.max - items.length);
+    e.currentTarget.value = "";
+    fs.forEach(put);
+  };
+  draw();
+  return { node, value: () => items.filter((x) => x.up).map((x) => x.up), busy: () => items.some((x) => x.busy),
+    clear: () => { items = []; draw(); } };
+}
+
 /* ---- LoRA：挑這台LoRA資料夾裡的檔、設強度、可以疊好幾個；管理員可以匯入、刪除、開資料夾 */
 function sdLoraBox(n, onChange) {
   const box = el("div", "sd-loras");
@@ -2631,24 +2702,34 @@ function sdLoraBox(n, onChange) {
   const addRow = el("div", "slot-actions");
   addRow.append(addSel, add);
   const tools = el("div", "slot-actions");
-  const note = el("div", "assume", "LoRA要跟模型同一家族才有用（例：FLUX的LoRA只能配FLUX、SD1.5的只能配SD1.5）。強度0～1.5，1是原本的力道。");
+  const note = el("div", "assume", "LoRA要跟模型同一家族才有用（例：FLUX的LoRA只能配FLUX、SD1.5的只能配SD1.5）。強度直接填0～1.5，1是原本的力道；點名稱可以先關掉、再點一次打開。");
   box.append(list, addRow, note, tools);
   const paint = () => {
     list.replaceChildren(...picked.map((p, i) => {
       const r = el("div", "sd-lora");
-      const nm = el("span", "mono small", p.name);
-      nm.dataset.i18nSkip = "";
-      const w = el("input");
-      w.type = "range";
-      w.min = "0"; w.max = "1.5"; w.step = "0.05";
-      w.value = String(p.weight);
+      const nm = el("button", "sd-lora-n");
+      nm.type = "button";
+      const nmText = el("span", "mono small", p.name);
+      nmText.dataset.i18nSkip = "";
+      const nmState = el("span", "chip");
+      nm.append(nmState, nmText);
+      const w = numInput(p.weight);
+      w.max = "1.5"; w.step = "0.05";
       w.setAttribute("aria-label", `${p.name} 的強度`);
-      const v = el("span", "mono small sd-lora-w", Number(p.weight).toFixed(2));
-      w.oninput = (e) => { p.weight = Number(e.target.value); v.textContent = p.weight.toFixed(2); onChange?.(); };
+      const show = () => {
+        nm.setAttribute("aria-pressed", String(!p.off));
+        nm.title = p.off ? "點一下打開" : "點一下先關掉，不用拿掉";
+        nmState.textContent = p.off ? "關" : "開";
+        w.disabled = !!p.off;
+      };
+      show();
+      nm.onclick = () => { p.off = !p.off; show(); onChange?.(); };
+      w.oninput = (e) => { p.weight = Math.max(0, Math.min(1.5, Number(e.target.value) || 0)); onChange?.(); };
+      w.onchange = (e) => { e.target.value = String(p.weight); };
       const x = el("button", "link-btn", "拿掉");
       x.type = "button";
       x.onclick = () => { picked.splice(i, 1); paint(); onChange?.(); };
-      r.append(nm, w, v, x);
+      r.append(nm, w, x);
       return r;
     }));
     const left = have.filter((h) => !picked.some((p) => p.name === h.name));
@@ -2711,16 +2792,21 @@ function sdLoraBox(n, onChange) {
   reload();
   return {
     node: box,
-    value: () => picked.filter((p) => p.weight > 0).map((p) => ({ name: p.name, weight: p.weight })),
+    value: () => picked.filter((p) => p.weight > 0 && !p.off).map((p) => ({ name: p.name, weight: p.weight })),
+    saved: () => picked.map((p) => ({ name: p.name, weight: p.weight, off: !!p.off })),
     // 清單還沒讀回來時先照收，讀回來再拿掉這台已經沒有的
     set: (arr) => {
       picked = (Array.isArray(arr) ? arr : []).filter((p) => p && (!loaded || have.some((h) => h.name === p.name)))
-        .map((p) => ({ name: String(p.name), weight: Math.max(0, Math.min(1.5, Number(p.weight) || 0)) }));
+        .map((p) => ({ name: String(p.name), weight: Math.max(0, Math.min(1.5, Number(p.weight) || 0)), off: !!p.off }));
       paint();
     },
   };
 }
 
+const SD_COUNT_MAX = 20;
+const SD_REMOTE_COUNT_MAX = 4;
+// 權重放哪裡：只有插獨立顯示卡的機器才有得選
+const SD_PLACES = [["auto", "自動：放不下才分出去"], ["gpu", "只用獨立顯示卡（最快）"], ["split", "文字編碼器放系統記憶體"], ["ram", "全部放系統記憶體（最慢）"]];
 const SD_EDIT_LABEL = { both: "能畫也能改圖", only: "只能改圖", draw: "只能畫圖" };
 
 function sdModelLabel(m) {
@@ -2739,7 +2825,7 @@ const sdJobUrl = (nid, jid) => (sdIsRemoteJob(jid) ? `/api/sdremote/jobs/${jid}`
 
 // 表單內容記在這個瀏覽器：每台機器、畫圖與影片各一份；參考圖不記（太大，也不該留在瀏覽器裡）
 const SD_FORM_FIELDS = ["model", "prompt", "negative", "ratio", "res", "cw", "ch", "aspect", "vres", "secs", "steps", "cfg", "seed",
-  "sampler", "fps", "count", "strength", "loras"];
+  "sampler", "fps", "count", "strength", "loras", "place"];
 const sdFormKey = (nid, kind) => `xconsole-sdform:${nid}:${kind || "all"}`;
 function sdFormLoad(nid, kind) {
   try {
@@ -2816,7 +2902,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
   fSeed.min = "-1";
   fSeed.step = "1";
   const fSampler = selectInput(["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd"].map((x) => [x, x]));
-  const fCount = selectInput([1, 2, 3, 4].map((x) => [String(x), `${x} 張`]));
+  const fCount = selectInput([...Array(SD_COUNT_MAX).keys()].map((x) => [String(x + 1), `${x + 1} 張`]));
   // 畫幅：圖片＝比例＋清晰度（或自訂寬高）；影片＝比例＋480P／720P（或自訂）
   const fRatio = selectInput(IMG_SIZES.map(([k]) => [k, k]), "1:1");
   const fRes = selectInput([...IMG_RES.map(([k]) => [k, k]), ["custom", "自訂寬高"]], "1K");
@@ -2856,11 +2942,20 @@ function sdGen(n, rec, redraw, toRec, kind) {
   const countBox = fieldBox("張數", fCount, "同一組設定一次產幾張，種子依序加一");
   const negBox = fieldBox("不要出現的內容", fNeg);
   const stepsBox = fieldBox("步數", fSteps, "清單的預設通常就是最佳值");
+  const stepPick = el("div", "sd-steps");
+  stepsBox.insertBefore(stepPick, stepsBox.lastChild);
+  const fPlace = selectInput(SD_PLACES, "auto");
+  const placeBox = fieldBox("權重放哪裡", fPlace, "顯示卡記憶體不夠時，可以把模型的一部分留在系統記憶體，用時間換空間");
+  const hasCard = n.state?.pools?.memory_model === "discrete" && (n.state.pools.gpus || []).length > 0;
+  const refV = sdRefFiles(n, "video", () => syncGo());
+  const refA = sdRefFiles(n, "audio", () => syncGo());
+  const refVBox = fieldBox("參考影片（選填，最多3段）", refV.node, "照這幾段的動作與運鏡拍；每段只看前15秒");
+  const refABox = fieldBox("參考聲音（選填，最多3段）", refA.node, "照這幾段的人聲或音樂產生聲音；每段只聽前15秒");
   const cfgBox = fieldBox("引導強度", fCfg, "越大越照提示詞畫；選模型時已填好這顆適合的值");
   const seedBox = fieldBox("種子", fSeed, "-1＝隨機；同種子同設定會產出同一張");
   const samplerBox = fieldBox("取樣方法", fSampler);
   const fr = el("div", "form-row");
-  fr.append(countBox, secsBox, fpsBox, stepsBox, cfgBox, seedBox, samplerBox);
+  fr.append(countBox, secsBox, fpsBox, stepsBox, cfgBox, seedBox, samplerBox, placeBox);
   const admit = el("div", "sd-admit small");
   const err = el("div");
   const go = el("button", "btn primary", "產生");
@@ -2868,7 +2963,13 @@ function sdGen(n, rec, redraw, toRec, kind) {
   goWhy.hidden = true;
   const row = el("div", "slot-actions");
   row.append(admit, el("span", "spacer"), go);
-  if (choices.length) left.append(fieldBox("模型", fModel), fieldBox("提示詞", fPrompt), negBox, picsABox, picsBBox, strengthBox, sizeBox, fr, loraBox, err, row, goWhy);
+  const foot = el("div", "sd-foot");
+  foot.append(err, row, goWhy);
+  const form = el("div", "sd-form");
+  if (choices.length) {
+    form.append(fieldBox("模型", fModel), fieldBox("提示詞", fPrompt), negBox, picsABox, picsBBox, refVBox, refABox, strengthBox, sizeBox, fr, loraBox);
+    left.append(form, foot);
+  }
 
   const model = () => choices.find((m) => m.id === fModel.value);
   const refMode = (m) => m?.defaults?.image === "ref";
@@ -2910,8 +3011,10 @@ function sdGen(n, rec, redraw, toRec, kind) {
     const m = model();
     const need = !!m?.defaults?.needs_image && !picsA.list().length;
     const old = !!m?.engine_old;
-    go.disabled = gate.busy || !gate.admit || need || old;
-    goWhy.hidden = !need && !old;
+    const upping = refV.busy() || refA.busy();
+    go.disabled = gate.busy || !gate.admit || need || old || upping;
+    goWhy.hidden = !need && !old && !upping;
+    if (upping) goWhy.textContent = "參考素材還在上傳，傳完就能產生";
     if (old) goWhy.textContent = "這台的畫圖引擎太舊，讀不懂這顆：請管理員到「模型 › 推理引擎」按「更新畫圖引擎」";
     else if (need) goWhy.textContent = m.edit === "only" ? "這顆只能改圖：先選一張要修改的圖片" : refMode(m) ? "這顆要先選至少一張參考圖" : "這顆要先選一張圖片當第一格畫面";
   };
@@ -2921,7 +3024,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     sdFormSave(n.id, kind, { model: fModel.value, prompt: fPrompt.value, negative: fNeg.value, ratio: fRatio.value, res: fRes.value,
       cw: fW.value, ch: fH.value, aspect: fAspect.value, vres: fVres.value, secs: fSecs.value, steps: fSteps.value, cfg: fCfg.value,
       seed: fSeed.value, sampler: fSampler.value, fps: fFps.value, count: fCount.value, strength: fStrength.value,
-      loras: JSON.stringify(lora.value()) });
+      loras: JSON.stringify(lora.saved()), place: fPlace.value });
   };
   left.addEventListener("input", remember);
   left.addEventListener("change", remember);
@@ -2947,6 +3050,26 @@ function sdGen(n, rec, redraw, toRec, kind) {
       [...fVres.options].forEach((o) => { o.disabled = o.value === "720" && !hd(m); });
       if (!hd(m)) fVres.value = "480";
     }
+    if (remote && Number(fCount.value) > SD_REMOTE_COUNT_MAX) fCount.value = String(SD_REMOTE_COUNT_MAX);
+    [...fCount.options].forEach((o) => { o.hidden = o.disabled = !!remote && Number(o.value) > SD_REMOTE_COUNT_MAX; });
+    const presets = Array.isArray(d.step_presets) ? d.step_presets : [];
+    stepPick.hidden = !presets.length;
+    fSteps.hidden = presets.length > 0;
+    if (presets.length && !presets.includes(Number(fSteps.value))) fSteps.value = d.steps;
+    stepPick.replaceChildren(...presets.map((x, i) => {
+      const b = el("button", "btn sm toggle", i ? `${x} 步` : `${x} 步（快速）`);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(Number(fSteps.value) === x));
+      b.onclick = () => {
+        fSteps.value = String(x);
+        stepPick.querySelectorAll("button").forEach((y) => y.setAttribute("aria-pressed", String(y === b)));
+        remember();
+      };
+      return b;
+    }));
+    placeBox.hidden = !hasCard || !!remote;
+    refVBox.hidden = refABox.hidden = !caps.refs_av;
+    if (!caps.refs_av) { refV.clear(); refA.clear(); }
     secsBox.hidden = fpsBox.hidden = !video;
     countBox.hidden = video;
     loraBox.hidden = !!remote;
@@ -2957,9 +3080,9 @@ function sdGen(n, rec, redraw, toRec, kind) {
     const must = !!d.needs_image;
     const opt = must ? "" : "（選填）";
     const takesPic = remote ? remote.img2img : !video || caps.i2v;
-    picsA.setMax(ref ? 4 : 1);
+    picsA.setMax(ref ? (video ? 9 : 4) : 1);
     picsABox.hidden = !takesPic;
-    picsABox.querySelector("label.field").textContent = ref ? (video ? `參考圖（1～4張）${opt}` : `要改的圖（最多4張）${opt}`)
+    picsABox.querySelector("label.field").textContent = ref ? (video ? `參考圖（1～9張）${opt}` : `要改的圖（最多4張）${opt}`)
       : video ? `第一格畫面${opt}` : `參考圖${opt}`;
     const hint = picsABox.querySelector(".assume") || picsABox.appendChild(el("div", "assume"));
     hint.textContent = ref ? (video ? "影片裡會出現這些圖的人物、商品或場景" : "照提示詞改圖：換背景、改顏色、改圖裡的文字、加減東西；第一張決定比例")
@@ -2993,6 +3116,9 @@ function sdGen(n, rec, redraw, toRec, kind) {
     }
     if (m.kind === "video" && picsB.list().length && pics.length) p.end_image = sdPicUrl(picsB.list()[0]);
     if (!m.remote && lora.value().length) p.loras = lora.value();
+    if (!placeBox.hidden && fPlace.value !== "auto") p.place = fPlace.value;
+    if (refV.value().length) p.ref_videos = refV.value();
+    if (refA.value().length) p.ref_audios = refA.value();
     return p;
   };
   // 試算：換模型、尺寸、長度、LoRA時問代理一次（產的時候還會再算一次，這裡只是先讓人知道夠不夠）
@@ -3015,7 +3141,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     let r;
     try {
       r = await api(`/api/node/${n.id}/sd/admit`, { method: "POST", body: { model: p.model, width: p.width, height: p.height, frames: p.frames,
-        fps: p.fps, loras: p.loras } });
+        fps: p.fps, loras: p.loras, place: p.place } });
     } catch (ex) { if (seq === admitSeq) admit.textContent = ex.message; return; }
     if (seq !== admitSeq) return;
     const pool = r.pools.unified || r.pools.vram || r.pools.ram;
@@ -3034,7 +3160,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
       const h = Math.max(256, Math.round((p.height * k) / 64) * 64);
       let r;
       try {
-        r = await api(`/api/node/${n.id}/sd/admit`, { method: "POST", body: { model: p.model, width: w, height: h, loras: p.loras } });
+        r = await api(`/api/node/${n.id}/sd/admit`, { method: "POST", body: { model: p.model, width: w, height: h, loras: p.loras, place: p.place } });
       } catch { return; }
       if (seq !== admitSeq) return;
       if (!r.allow) continue;
@@ -3050,6 +3176,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     }
   };
   const sizeChanged = () => { syncSize(); checkAdmit(); };
+  fPlace.onchange = checkAdmit;
   fModel.onchange = (e) => { S.sdModel = e.target.value; applyDefaults(model()); checkAdmit(); };
   [fRatio, fRes, fAspect, fVres].forEach((x) => { x.onchange = sizeChanged; });
   [fW, fH, fSecs, fFps].forEach((x) => { x.onchange = sizeChanged; });
@@ -3101,7 +3228,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     if (v.model !== fModel.value) return;              // 參數是那顆模型的；換了模型就用新模型的預設
     const num = (x) => typeof x === "string" && x.trim() !== "" && Number.isFinite(Number(x));
     const opt = (sel, x) => { if ([...sel.options].some((o) => o.value === x && !o.disabled && !o.hidden)) sel.value = x; };
-    [[fRatio, v.ratio], [fRes, v.res], [fAspect, v.aspect], [fVres, v.vres], [fSampler, v.sampler], [fCount, v.count]].forEach(([s, x]) => opt(s, x));
+    [[fRatio, v.ratio], [fRes, v.res], [fAspect, v.aspect], [fVres, v.vres], [fSampler, v.sampler], [fCount, v.count], [fPlace, v.place]].forEach(([s, x]) => opt(s, x));
     [[fW, v.cw], [fH, v.ch], [fSecs, v.secs], [fSteps, v.steps], [fCfg, v.cfg], [fSeed, v.seed], [fFps, v.fps], [fStrength, v.strength]]
       .forEach(([i, x]) => { if (num(x)) i.value = x; });
     try { lora.set(JSON.parse(v.loras || "[]")); } catch (_) { /* 舊版存的沒有LoRA */ }
@@ -3119,6 +3246,9 @@ function sdGen(n, rec, redraw, toRec, kind) {
     if (j.frames) { fFps.value = j.fps; fSecs.value = Math.max(1, Math.round((j.frames - 1) / (j.fps || 24))); }
     fCount.value = String(j.count || 1);
     if (j.strength) fStrength.value = j.strength;
+    fPlace.value = SD_PLACES.some(([k]) => k === j.place) ? j.place : "auto";
+    refV.clear();
+    refA.clear();
     lora.set(j.loras || []);
     picsA.set([]);
     picsB.set([]);
@@ -3130,7 +3260,8 @@ function sdGen(n, rec, redraw, toRec, kind) {
     applyDefaults(m, true);
     remember();
     checkAdmit();
-    toast("已帶入這件的全部設定（提示詞、畫幅、張數、步數、引導強度、種子、取樣方法、參考圖、LoRA）", "ok");
+    toast((j.ref_videos || []).length + (j.ref_audios || []).length ? "已帶入這件的設定；參考影片與聲音要重新選檔"
+      : "已帶入這件的全部設定（提示詞、畫幅、張數、步數、引導強度、種子、取樣方法、參考圖、LoRA）", "ok");
     left.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   if (choices.length) {
@@ -3151,6 +3282,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
       else if (last) showJob(n, last, out, ctl);
       else sdOutIdle(out);
     } });
+  if (kind === "video" && ready.length) root.append(ffmpegCard(n));
   root.append(wrap, wall.card);
   wall.reload();
   return root;
@@ -3174,23 +3306,27 @@ function watchGen(n, jid, out, ctl) {
   const seg = el("div", "seg");
   bar.appendChild(seg);
   const meta = el("div", "small muted mono");
+  const stages = el("div", "sd-stages");
   const cancel = el("button", "btn sm", "取消");
   cancel.onclick = async () => { try { await api(`${sdJobUrl(n.id, jid)}/cancel`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); } };
   const top = el("div", "slot-actions");
   top.append(head, el("span", "spacer"), cancel);
-  out.append(top, bar, meta);
+  out.append(top, bar, meta, stages);
   ctl.busy(true);
   const tick = async () => {
     if (!out.isConnected || out.dataset.job !== jid) return;
     let j;
     try { j = await api(sdJobUrl(n.id, jid)); } catch (ex) { meta.textContent = "讀不到進度：" + ex.message; S.genTimer = setTimeout(tick, 3000); return; }
     if (!out.isConnected || out.dataset.job !== jid) return;
-    const pct = j.total ? Math.floor((j.step / j.total) * 100) : 0;
-    head.textContent = `${j.title}：${j.phase}${j.step ? `　${j.step}/${j.total} 步` : ""}`;
+    const many = (j.count || 1) > 1 ? j.count : 1, at = Math.min(many, Math.max(1, j.img || 1));
+    const pct = j.total ? Math.min(100, Math.floor(((at - 1 + j.step / j.total) / many) * 100)) : 0;
+    head.textContent = `${j.title}：${j.phase}${many > 1 && j.step ? `　第 ${at}/${many} 張` : ""}${j.step ? `　${j.step}/${j.total} 步` : ""}`;
     seg.style.width = pct + "%";
+    sdStages(stages, j);
     // 影片在內顯上要二三十分鐘：直接算出還要多久，不要讓人自己拿每步秒數去乘
     const mins = (sec) => sec < 60 ? `${Math.round(sec)} 秒` : `${Math.floor(sec / 60)} 分 ${Math.round(sec % 60)} 秒`;
-    const left = j.s_per_it && j.total && j.step < j.total ? `，大約還要 ${Math.ceil((j.total - j.step) * j.s_per_it / 60)} 分鐘` : "";
+    const steps = j.total ? (many - at) * j.total + j.total - j.step : 0;
+    const left = j.s_per_it && steps > 0 ? `，大約還要 ${Math.ceil(steps * j.s_per_it / 60)} 分鐘` : "";
     meta.textContent = `${j.width}×${j.height}${j.frames ? `、${j.frames} 格` : ""}、種子 ${j.seed}${j.s_per_it ? `、每步 ${fmt(j.s_per_it, 1)} 秒` : ""}、已經 ${mins(Date.now() / 1000 - j.created)}${left}`
       + (j.offload ? "　權重放系統記憶體（較慢）" : "");
     if (j.state === "running") { S.genTimer = setTimeout(tick, 2000); return; }
@@ -3201,6 +3337,44 @@ function watchGen(n, jid, out, ctl) {
   };
   tick();
 }
+
+const SD_SECS = (s) => (s < 60 ? `${fmt(s, s < 10 ? 1 : 0)} 秒` : `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒`);
+// 各階段花多久：走過的列秒數，正在跑的照開始時間往上加。列數沒變就只改字，不重建
+function sdStages(box, j) {
+  const rows = (j.stages || []).map((x) => [x.name, x.secs]);
+  if (j.state === "running" && j.stage_at) {
+    const secs = Math.max(0, Date.now() / 1000 - j.stage_at), hit = rows.find((r) => r[0] === j.phase);
+    if (hit) hit[1] += secs; else rows.push([j.phase, secs]);
+  }
+  while (box.children.length > rows.length) box.lastChild.remove();
+  rows.forEach(([name, secs], i) => {
+    let r = box.children[i];
+    if (!r) { r = el("div", "sd-stage"); r.append(el("span"), el("b")); box.appendChild(r); }
+    const on = j.state === "running" && name === j.phase;
+    r.classList.toggle("on", on);
+    setText(r.firstChild, name);
+    setText(r.lastChild, SD_SECS(secs));
+  });
+  box.hidden = !rows.length;
+}
+
+// 一件作品的規格：自己放進資料夾的檔、接起來的影片沒有步數種子這些欄位，就只寫知道的
+function sdJobInfo(j) {
+  const t = [j.title];
+  if (j.width && j.height) t.push(`${j.width}×${j.height}`);
+  if (j.frames) t.push(`${j.frames} 格`);
+  if ((j.count || 1) > 1) t.push(`${j.count} 張`);
+  if (j.init) t.push(j.kind === "video" ? "從參考圖開始" : `參考圖重繪 ${j.strength}`);
+  if ((j.ref_videos || []).length) t.push(`參考影片 ${j.ref_videos.length} 段`);
+  if ((j.ref_audios || []).length) t.push(`參考聲音 ${j.ref_audios.length} 段`);
+  if (j.steps !== undefined) t.push(`${j.steps} 步`, `引導 ${j.cfg}`, `種子 ${j.seed}`);
+  if (j.secs) t.push(SD_SECS(j.secs));
+  if (j.peak_gib) t.push(`最高用 ${fmt(j.peak_gib)} GiB`);
+  return t.join("・");
+}
+
+// 影片直接給播放器網址，瀏覽器自己分段拿，進度條才拖得動
+const sdStreamUrl = (nid, j) => `/api/node/${nid}/sd/jobs/${j.id}/file/0`;
 
 // 刪掉一件產出：先問一次（電腦上的檔一起刪、救不回來）。失敗、取消、中斷的也能刪，不然會一直留在作品牆上
 function sdConfirmDelete(n, j, done) {
@@ -3229,9 +3403,7 @@ async function showJob(n, j, out, ctl) {
   delete out.dataset.idle;
   const del = el("button", "btn sm danger", "刪除");
   del.onclick = () => sdConfirmDelete(n, j, () => { sdOutIdle(out); ctl.reload(); });
-  const info = el("div", "small muted", `${j.title}・${j.width}×${j.height}${j.frames ? `・${j.frames} 格` : ""}${(j.count || 1) > 1 ? `・${j.count} 張` : ""}`
-    + `${j.init ? (j.kind === "video" ? "・從參考圖開始" : `・參考圖重繪 ${j.strength}`) : ""}・${j.steps} 步・引導 ${j.cfg}・種子 ${j.seed}`
-    + (j.secs ? `・${fmt(j.secs, 0)} 秒` : "") + (j.peak_gib ? `・最高用 ${fmt(j.peak_gib)} GiB` : ""));
+  const info = el("div", "small muted", sdJobInfo(j));
   if (j.state !== "done") {
     out.appendChild(el("p", "note " + (j.state === "failed" ? "bad" : "warn"), j.error || { cancelled: "已取消", interrupted: "代理重啟過，這件沒產完" }[j.state] || j.state));
     out.appendChild(info);
@@ -3246,17 +3418,17 @@ async function showJob(n, j, out, ctl) {
     // 一次多張：第一張先出來，其他張接著抓；點縮圖換大圖，點大圖開全螢幕
     const count = (j.outs || []).length || 1;
     let first;
-    try { first = await sdShot(n.id, j.id, 0, false); } catch (ex) { box.textContent = ex.message; return; }
+    try { first = sdIsVideo(j) ? { mime: "video/", url: sdStreamUrl(n.id, j) } : await sdShot(n.id, j.id, 0, false); } catch (ex) { box.textContent = ex.message; return; }
     if (out.dataset.job !== j.id) return;
     let cur = 0;
     box.textContent = "";
     const media = el(first.mime.startsWith("video") ? "video" : "img");
     media.src = first.url;
-    if (media.tagName === "VIDEO") { media.controls = true; media.loop = true; } else {
+    if (media.tagName === "VIDEO") { media.controls = true; media.loop = true; media.preload = "metadata"; media.playsInline = true; } else {
       media.alt = j.prompt;
       media.classList.add("zoomable");
       media.title = "點一下全螢幕看";
-      media.onclick = () => sdViewer(n, [0, 1, 2, 3].slice(0, count).map((i) => ({ job: j, i })), cur, { reuseOf: ctl.reuse });
+      media.onclick = () => sdViewer(n, [...Array(count).keys()].map((i) => ({ job: j, i })), cur, { reuseOf: ctl.reuse });
     }
     box.appendChild(media);
     if (count > 1) {
@@ -3291,6 +3463,11 @@ async function showJob(n, j, out, ctl) {
     cp.onclick = () => copyText(j.prompt);
     acts.append(cp, el("span", "spacer"), del);
     out.appendChild(acts);
+  }
+  if ((j.stages || []).length) {
+    const st = el("div", "sd-stages");
+    sdStages(st, j);
+    out.appendChild(st);
   }
   const pr = el("p", "sd-prompt small", j.prompt);
   pr.dataset.i18nSkip = "";
@@ -3342,7 +3519,21 @@ function sdCacheDrop(nid, jid) {
   }
 }
 async function sdDownload(nid, j, only) {
-  const count = sdIsVideo(j) ? 1 : (j.outs || []).length || 1;
+  // 影片存成MP4：手機、剪輯軟體、通訊軟體都吃；原檔留在作品資料夾
+  if (sdIsVideo(j)) {
+    const src = sdStreamUrl(nid, j);
+    const probe = await fetch(`${src}/mp4`, { headers: { Range: "bytes=0-0" }, credentials: "same-origin" }).catch(() => null);
+    const isWebm = /webm$/.test(j.out || "");
+    if (!probe?.ok) toast("這台還沒有影片工具，先存原檔；管理員到「仿拍影片」頁可以一鍵安裝", "warn");
+    const a = el("a");
+    a.href = probe?.ok ? `${src}/mp4` : src;
+    a.download = (String(j.prompt || "").replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 40).replace(/^-|-$/g, "") || "video") + (probe?.ok || !isWebm ? ".mp4" : ".webm");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  const count = (j.outs || []).length || 1;
   for (const i of only === undefined ? [...Array(count).keys()] : [only]) {
     let sh;
     try { sh = await sdShot(nid, j.id, i, false); } catch (ex) { toast(ex.message, "bad"); return; }
@@ -3462,7 +3653,7 @@ function sdWall(n, kind, opts) {
   const tile = (j) => {
     const t = el("div", "sd-tile");
     const shot = el("button", "sd-tile-shot");
-    shot.style.setProperty("--ar", `${j.width} / ${j.height}`);
+    if (j.width && j.height) shot.style.setProperty("--ar", `${j.width} / ${j.height}`);
     shot.setAttribute("aria-label", j.state === "done" ? "全螢幕看這件" : "這件沒有產出");
     const status = { running: "產生中", failed: "失敗", cancelled: "已取消", interrupted: "中斷" }[j.state];
     if (status) {
@@ -3471,9 +3662,21 @@ function sdWall(n, kind, opts) {
     } else {
       const isVideo = sdIsVideo(j);
       const m = el(isVideo ? "video" : "img");
-      if (isVideo) { m.muted = true; m.preload = "metadata"; m.playsInline = true; } else m.alt = "";
+      const bad = () => { shot.textContent = ""; shot.appendChild(el("span", "sd-tile-state bad-t", "讀不到")); };
       shot.appendChild(m);
-      sdShot(n.id, j.id, 0, !isVideo).then((s) => { m.src = s.url; }, () => { shot.textContent = ""; shot.appendChild(el("span", "sd-tile-state bad-t", "讀不到")); });
+      if (isVideo) {
+        Object.assign(m, { muted: true, preload: "metadata", playsInline: true, loop: true, onerror: bad, src: `${sdStreamUrl(n.id, j)}#t=0.01` });       // 帶時間點，還沒播就先畫出第一格
+        // 滑過或用鍵盤移到就先播給人看，移開回到開頭
+        const on = () => { m.play().catch(() => {}); }, off = () => { m.pause(); m.currentTime = 0; };
+        shot.addEventListener("pointerenter", on);
+        shot.addEventListener("pointerleave", off);
+        shot.addEventListener("focus", on);
+        shot.addEventListener("blur", off);
+      } else {
+        m.alt = "";
+        sdShot(n.id, j.id, 0, true).then((s) => { m.src = s.url; }, bad);
+      }
+      if (j.imported) shot.appendChild(el("span", "sd-tile-badge", "資料夾裡的檔"));
       if ((j.outs || []).length > 1) shot.appendChild(el("span", "sd-tile-badge", `${j.outs.length}張`));
       if (j.suspect) shot.appendChild(el("span", "sd-tile-badge warn", "可能壞了"));
       shot.onclick = () => view(j);
@@ -3602,7 +3805,8 @@ function sdViewer(n, items, start, opts = {}) {
   cap.dataset.i18nSkip = "";
   ov.append(top, stage, prev, next, cap);
   // 畫布上自己上傳的圖不是作品，由畫布給圖
-  const shotOf = (it) => (opts.shot ? opts.shot(it) : sdShot(n.id, it.job.id, it.i, false));
+  const shotOf = (it) => (opts.shot ? opts.shot(it) : sdIsVideo(it.job) ? { mime: "video/", url: sdStreamUrl(n.id, it.job) }
+    : sdShot(n.id, it.job.id, it.i, false));
 
   // 縮放與平移：在「整張放進畫面」的大小上再放大（1～8倍），以游標位置為中心；回到1倍就置中
   const view = { k: 1, x: 0, y: 0 };
@@ -4258,6 +4462,119 @@ function sdCatalogEditor(e, meta, done) {
   });
 }
 
+function sdCustomRemove(n, m, redraw) {
+  const body = el("div");
+  const r = el("label", "check-row");
+  const cb = el("input");
+  cb.type = "checkbox";
+  r.append(cb, el("span", null, "這顆獨用的檔案也一起刪掉（不能復原）"));
+  body.append(el("p", null, "從清單拿掉，檔案留在這台，之後可以再組一次。"), r);
+  modal({ title: `移除 ${m.title}`, bodyNode: body, confirmText: "移除", danger: true, hasInput: true, onConfirm: async () => {
+    try { await api(`/api/node/${n.id}/sd/delete`, { method: "POST", body: { id: m.id, keep_files: !cb.checked } }); } catch (ex) { toast(ex.message, "bad"); return; }
+    toast("已移除", "ok");
+    redraw();
+  } });
+}
+
+// 用這台已經有的檔組一顆：選「跟哪一顆同一類」就沿用它的參數與元件種類，已經有的文字編碼器、VAE先幫忙選好
+async function openSdCustom(n, rec, redraw) {
+  const get = () => api(`/api/node/${n.id}/sd/files`);
+  let have, meta;
+  try { [have, meta] = await Promise.all([get(), api("/api/sd/catalog")]); } catch (ex) { toast(ex.message, "bad"); return; }
+  const body = el("div");
+  body.appendChild(el("p", "small muted", "清單上沒有的模型，只要檔案在這台就能用：挑主體，再配上它要的文字編碼器和VAE。配錯了不會弄壞東西，只是產不出圖。"));
+  const fTitle = textInput("", "例：我的動畫風模型");
+  fTitle.maxLength = 40;
+  imeGuard(fTitle, () => {});
+  const fBase = selectInput([["", "都不是，我自己填"], ...rec.items.map((it) => [it.repo, `${it.title}（${SD_KIND[it.kind]}）`])], "");
+  const fKind = selectInput(Object.entries(meta.kinds), S.sdKind || "image");
+  const kindBox = fieldBox("種類", fKind);
+  const f = el("div", "form-row");
+  f.append(fieldBox("名稱", fTitle), fieldBox("跟哪一顆同一類", fBase, "選了就沿用那一顆的步數、取樣方法與改圖方式"), kindBox);
+  body.appendChild(f);
+
+  const box = el("div", "sd-parts exact");
+  let rows = [];
+  const fileOpts = () => [["", "（不用）"], ...have.items.map((x) => [x.ref, `${x.name}（${fmt(x.size_gib)} GiB・${x.models.length ? x.models.join("、") : i18nText("自己匯入")}）`])];
+  const add = (role, ref) => {
+    const r = el("div", "sd-part sd-have");
+    const fRole = selectInput(Object.entries(meta.roles), role);
+    fRole.setAttribute("aria-label", "元件種類");
+    const fRef = selectInput(fileOpts(), ref || "");
+    fRef.dataset.i18nSkip = "";
+    fRef.setAttribute("aria-label", "檔案");
+    const rm = el("button", "btn sm", "移除");
+    const item = { fRef, read: () => ({ role: fRole.value, have: fRef.value }) };
+    rm.onclick = () => { rows = rows.filter((x) => x !== item); r.remove(); };
+    r.append(fRole, fRef, rm);
+    rows.push(item);
+    box.insertBefore(r, more);
+  };
+  const more = el("button", "btn sm", "加一個元件");
+  more.onclick = () => add("vae");
+  box.appendChild(more);
+  const defs = sdDefaultsEditor({}, fKind.value, meta.samplers);
+  const defBox = el("div");
+  defBox.append(el("h4", "pick-h", "預設參數"), defs.node);
+  const setRows = () => {
+    box.querySelectorAll(".sd-part").forEach((x) => x.remove());
+    rows = [];
+    const it = rec.items.find((x) => x.repo === fBase.value);
+    const parts = it?.plans?.[0]?.parts || [{ role: "diffusion" }, { role: "clip_l" }, { role: "vae" }];
+    const main = new Set(["diffusion", "model"]);
+    parts.forEach((p) => add(p.role, main.has(p.role) ? "" : have.items.find((x) => p.repo && x.repo === p.repo && x.path === p.path)?.ref));
+    kindBox.hidden = defBox.hidden = !!it;
+  };
+  fBase.onchange = setRows;
+  fKind.onchange = (e) => defs.setKind(e.target.value);
+
+  // 檔案還不在這台：直接上傳，傳完馬上出現在選單裡
+  const pick = el("input");
+  pick.type = "file";
+  pick.accept = ".gguf,.safetensors,.sft";
+  pick.hidden = true;
+  const up = el("button", "btn sm", "上傳檔案到這台");
+  const line = el("span", "small mono");
+  let ctl = null;
+  up.onclick = () => (ctl ? ctl.abort() : pick.click());
+  pick.onchange = async (e) => {
+    const file = e.currentTarget.files[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    ctl = new AbortController();
+    up.textContent = "停止上傳";
+    try {
+      await sdUpload(n.id, "model", file, (a, b) => { line.textContent = `${file.name}　${Math.floor((a / b) * 100)}%`; }, ctl.signal);
+      have = await get();
+      rows.forEach((r) => { const v = r.fRef.value; r.fRef.replaceChildren(...selectInput(fileOpts()).childNodes); r.fRef.value = v; });
+      line.textContent = "上傳好了，在下面的選單裡";
+    } catch (ex) { line.textContent = ex.name === "AbortError" ? "停下來了；再選同一個檔會接著送" : ex.message; }
+    ctl = null;
+    up.textContent = "上傳檔案到這台";
+  };
+  const upRow = el("div", "slot-actions sd-up-row");
+  upRow.append(el("h4", "pick-h", "檔案"), el("span", "spacer"), line, pick, up);
+  body.append(upRow);
+  if (!have.items.length) body.appendChild(el("p", "note warn", "這台還沒有畫圖或影片的模型檔。先按「上傳檔案到這台」，或到清單下載一顆。"));
+  body.append(box, defBox);
+  const err = el("div");
+  body.appendChild(err);
+  setRows();
+  const ov = modal({ title: `用這台的檔組一顆（${n.name}）`, bodyNode: body, hasInput: true });
+  ov.querySelector(".modal").classList.add("wide", "xwide");
+  ov.querySelector(".actions .btn").addEventListener("click", () => ctl?.abort());
+  formButton(ov, "儲存", "primary", async () => {
+    const it = rec.items.find((x) => x.repo === fBase.value);
+    try {
+      await api(`/api/node/${n.id}/sd/custom`, { method: "POST", body: { title: fTitle.value.trim(), base: fBase.value, kind: it ? it.kind : fKind.value,
+        defaults: it ? {} : defs.read(), parts: rows.map((r) => r.read()).filter((p) => p.have) } });
+    } catch (ex) { errNote(err, ex.message); return; }
+    ov.remove();
+    toast("已存成一顆模型，可以直接拿來用", "ok");
+    redraw();
+  });
+}
+
 // 手動組一顆不在清單上的模型；中國來源（含文字編碼器、VAE）照樣可以用，畫面上標出來
 async function openSdManual(n) {
   let meta;
@@ -4561,14 +4878,14 @@ function slotLabel(sk) {
   return n ? `${n.name} ${sl ? sl.role : sid}` : sk;
 }
 
-function gatewayCard(list) {
+function gatewayCard(list, onData) {
   const c = isAdmin() ? card("加密入口與金鑰", "IDE 填這個 https 網址，每位老師或每門課各用一把金鑰；撤銷一把，其他人不受影響")
     : card("我的 API 金鑰", "IDE 填這個 https 網址與你自己的金鑰；金鑰外流就撤銷再產生一把，不影響別人");
   const body = el("div");
   c.appendChild(body);
   const reload = () => {
     loading(body);
-    api("/api/keys").then((d) => renderKeys(body, d, list, reload))
+    api("/api/keys").then((d) => { renderKeys(body, d, list, reload); onData?.(d); })
       .catch((ex) => { body.textContent = ""; body.appendChild(el("p", "note bad", ex.message)); });
   };
   reload();
@@ -4602,7 +4919,7 @@ function renderKeys(body, d, list, reload) {
   const tb = el("table", "api-table");
   const hr = el("tr");
   const own = isAdmin();                       // 管理員看全部：多一欄是誰的（使用者自己產生的，或管理員發的）
-  ["名稱", ...(own ? ["擁有者"] : []), "金鑰開頭", "能用的模型", "同時上限", "本月請求", "本月 token（輸入／輸出）", "最後使用", "狀態", ""]
+  ["名稱", ...(own ? ["擁有者"] : []), "金鑰開頭", "能用的模型", "畫圖與影片", "同時上限", "本月請求", "本月 token（輸入／輸出）", "最後使用", "狀態", ""]
     .forEach((h) => hr.appendChild(el("th", null, h)));
   const th = el("thead");
   th.appendChild(hr);
@@ -4613,7 +4930,7 @@ function renderKeys(body, d, list, reload) {
     const u = k.usage || {};
     const slots = k.slots === "*" ? "全部" : (k.slots || []).map(slotLabel).join("、");
     const cells = [k.name, ...(own ? [k.owner || (k.source === "legacy" ? "直連金鑰" : "管理員發的")] : []), `${k.prefix}…`, slots,
-      String(k.max_inflight), int(u.requests), `${int(u.prompt_tokens)}／${int(u.completion_tokens)}`,
+      k.media ? "可以" : "不行", String(k.max_inflight), int(u.requests), `${int(u.prompt_tokens)}／${int(u.completion_tokens)}`,
       k.last_used ? new Date(k.last_used * 1000).toLocaleString(uiLocale(), { hour12: false }) : "還沒用過",
       KEY_STATE[k.state] + (k.expires && k.state === "active" ? `（${new Date(k.expires * 1000).toLocaleDateString(uiLocale())} 到期）` : "")];
     cells.forEach((v, i) => tr.appendChild(el("td", i === (own ? 2 : 1) ? "mono" : null, v)));
@@ -4648,7 +4965,7 @@ function renderKeys(body, d, list, reload) {
 
 function keyForm(k, list, done, pre) {
   // pre：上一次送出被擋下時填的值（彈窗按下就關了，錯誤時重開並帶回原本填的，不用重打）
-  const v = pre || (k ? { name: k.name, slots: k.slots, max_inflight: k.max_inflight } : { slots: "*", max_inflight: 2 });
+  const v = pre || (k ? { name: k.name, slots: k.slots, max_inflight: k.max_inflight, media: k.media } : { slots: "*", max_inflight: 2 });
   const d = el("div", "form-row");
   const fld = (label, input, hint) => {
     const w = el("div");
@@ -4685,6 +5002,12 @@ function keyForm(k, list, done, pre) {
   fAll.onchange = sync;
   sync();
   fld("能用的模型", box);
+  const mr = el("label", "check-row");
+  const fMedia = el("input");
+  fMedia.type = "checkbox";
+  fMedia.checked = !!v.media;
+  mr.append(fMedia, el("span", null, "可以用畫圖與影片"));
+  fld("畫圖與影片", mr, "勾了，拿這把金鑰的程式就能請這裡產圖、產影片；會佔用顯示卡，不需要就不要勾。管理員也要在畫圖、影片頁打開「開放程式使用」");
   const fIn = el("input");
   fIn.type = "number";
   fIn.min = "1";
@@ -4701,7 +5024,7 @@ function keyForm(k, list, done, pre) {
   [fName, fIn, fExp].forEach((i) => imeGuard(i, () => {}));
   modal({ title: k ? `修改金鑰：${k.name}` : "產生金鑰", bodyNode: d, hasInput: true, confirmText: k ? "儲存" : "產生", onConfirm: async () => {
     const body = { name: fName.value.trim(), slots: fAll.checked ? "*" : picks.filter((cb) => cb.checked).map((cb) => cb.value),
-      max_inflight: Number(fIn.value) };
+      max_inflight: Number(fIn.value), media: fMedia.checked };
     if (fExp.value !== "") body.expires_days = Number(fExp.value);
     try {
       const r = await api(k ? `/api/keys/${k.id}/update` : "/api/keys/create", { method: "POST", body });
@@ -4723,6 +5046,75 @@ function showGatewayKey(key, url, name) {
   d.appendChild(copyRow("金鑰", key));
   d.appendChild(el("p", "small muted", "在這個分頁重新整理之前，各格 API 串接頁的設定範例會直接帶入這把金鑰。"));
   keyModal("新的金鑰", d);
+}
+
+/* ---- 畫圖與影片的接口範例：網址與金鑰跟對話模型共用，模型名稱帶這裡實際裝好的 */
+function mediaExamples(d) {
+  const key = S.gwKey?.key || "<貼上金鑰>", url = d.url;
+  const of = (kind) => (d.media_models || []).find((m) => m.kind === kind)?.id || "（模型名稱）";
+  const img = of("image"), vid = of("video"), auth = `  -H "Authorization: Bearer ${key}" \\`;
+  const save = "| python3 -c \"import sys,json,base64; open('out.png','wb').write(base64.b64decode(json.load(sys.stdin)['data'][0]['b64_json']))\"";
+  return [
+    { key: "img", label: "產圖", note: "送出後等到圖產好才回，圖片以base64放在回應裡；一次最多10張，用n指定。", code: [
+      `curl ${url}/images/generations \\`, auth, '  -H "Content-Type: application/json" \\',
+      `  -d '${JSON.stringify({ model: img, prompt: "a red fox in the snow, morning light", size: "1024x1024", n: 1 })}' \\`, `  ${save}`].join("\n") },
+    { key: "edit", label: "改圖", note: "附上1～4張圖，照prompt修改；一張最大4 MB，收PNG、JPEG、WebP。", code: [
+      `curl ${url}/images/edits \\`, auth, `  -F model=${img} \\`, '  -F prompt="change the background to a beach" \\',
+      '  -F "image[]=@photo.png" \\', `  ${save}`].join("\n") },
+    { key: "vid", label: "產影片", note: "影片要排隊，先拿到工作編號，再查進度，好了才下載MP4。編號只有建立它的那把金鑰看得到，影片留7天。", code: [
+      "# 1. 建立工作，回應的id就是工作編號", `curl ${url}/videos \\`, auth, '  -H "Content-Type: application/json" \\',
+      `  -d '${JSON.stringify({ model: vid, prompt: "waves on a beach at sunset", seconds: 3 })}'`, "",
+      "# 2. 查進度：status變成completed就是好了", `curl ${url}/videos/<工作編號> -H "Authorization: Bearer ${key}"`, "",
+      "# 3. 下載MP4", `curl ${url}/videos/<工作編號>/content -H "Authorization: Bearer ${key}" -o out.mp4`, "",
+      "# 不要了就取消", `curl -X POST ${url}/videos/<工作編號>/cancel -H "Authorization: Bearer ${key}"`].join("\n") },
+    { key: "py", label: "Python", note: "用官方openai套件（pip install openai）。", code: [
+      "import base64", "from openai import OpenAI", "", `client = OpenAI(base_url="${url}", api_key="${key}", timeout=900)`, "",
+      `r = client.images.generate(model="${img}", prompt="a red fox in the snow", size="1024x1024")`,
+      'open("out.png", "wb").write(base64.b64decode(r.data[0].b64_json))', "",
+      `v = client.videos.create_and_poll(model="${vid}", prompt="waves on a beach at sunset", seconds="3")`,
+      'client.videos.download_content(v.id).write_to_file("out.mp4")'].join("\n") },
+  ];
+}
+function mediaApiCard() {
+  const c = card("畫圖與影片的接口", "網址與金鑰跟上面同一組，格式跟OpenAI相同");
+  const body = el("div");
+  c.appendChild(body);
+  c.fill = (d) => {
+    body.textContent = "";
+    const on = d.media || {}, rows = d.media_models || [];
+    const chips = el("div", "chip-row");
+    [["image", "畫圖"], ["video", "影片"]].forEach(([k, t]) => chips.appendChild(el("span", "chip" + (on[k] ? " ok" : ""), `${t}：${on[k] ? "開放中" : "還沒開放"}`)));
+    body.appendChild(chips);
+    if (!on.image && !on.video) {
+      body.appendChild(el("p", "note", isAdmin() ? "現在程式還不能用。到「創作 › 畫圖」或「生成影片」，按右上角的「開放程式使用」，再把金鑰的「可以用畫圖與影片」勾起來。"
+        : "管理員還沒開放程式使用，需要的話請找管理員。"));
+      if (isAdmin()) {
+        const b = el("button", "btn sm primary", "到畫圖頁打開");
+        b.onclick = () => goPage("image");
+        body.appendChild(b);
+      }
+      return;
+    }
+    const names = rows.filter((m) => on[m.kind]);
+    if (!names.length) body.appendChild(el("p", "note", "還沒有裝好的畫圖或影片模型；先到「創作 › 畫圖與影片模型」下載一顆。"));
+    names.slice(0, 6).forEach((m) => body.appendChild(copyRow(`${m.title}（${SD_KIND[m.kind]}）`, m.id)));
+    if (names.length > 6) body.appendChild(el("p", "small muted", "其餘的模型名稱可以用 /v1/models 查到。"));
+    const exs = mediaExamples(d).filter((x) => (x.key === "vid" ? on.video : x.key === "py" ? on.image && on.video : on.image));
+    const tabs = el("div", "tabbar"), note = el("p", "small muted"), pre = el("pre", "code"), acts = el("div", "slot-actions");
+    const cp = el("button", "btn sm", "複製這段");
+    const show = (x) => {
+      S.mediaTab = x.key;
+      [...tabs.children].forEach((b) => b.setAttribute("aria-current", String(b.dataset.k === x.key)));
+      setText(note, x.note);
+      pre.textContent = x.code;
+      cp.onclick = () => copyText(x.code);
+    };
+    exs.forEach((x) => { const b = el("button", null, x.label); b.dataset.k = x.key; b.onclick = () => show(x); tabs.appendChild(b); });
+    acts.appendChild(cp);
+    body.append(tabs, note, pre, acts);
+    show(exs.find((x) => x.key === S.mediaTab) || exs[0]);
+  };
+  return c;
 }
 
 function gatewayUrlForm(d, done) {
@@ -4750,11 +5142,12 @@ function viewApis() {
   main.appendChild(wrap);
   const list = [];
   (S.fleet.nodes || []).forEach((n) => (n.state?.slots || []).filter(isApiSlot).forEach((s) => list.push([n, s])));
-  wrap.appendChild(gatewayCard(list));
+  const mediaC = mediaApiCard();
+  wrap.appendChild(gatewayCard(list, mediaC.fill));
   const c = card("各格的 API", "每一格的模型名稱、上下文與直連網址；改設定、實測、看工具設定範例按右邊的按鈕");
   if (!list.length) {
     c.appendChild(el("p", "note", "目前沒有提供 API 的模型。先到「模型 › 執行模型」啟動一顆文字模型。"));
-    wrap.appendChild(c);
+    wrap.append(c, mediaC);
     return;
   }
   const sb = el("div", "scrollbox");
@@ -4792,7 +5185,7 @@ function viewApis() {
   c.appendChild(sb);
   c.appendChild(el("p", "small muted", "直連網址是 http：金鑰與對話內容會以明文在網路上傳。老師都改用上面的加密入口之後，"
     + "可以到各格的頁面把直連關掉（只走加密入口）。"));
-  wrap.appendChild(c);
+  wrap.append(c, mediaC);
 }
 
 async function viewApi() {
@@ -7848,10 +8241,11 @@ function viewMyKeys() {
   const models = el("p", "small");
   how.appendChild(models);
   wrap.appendChild(how);
-  wrap.appendChild(gatewayCard(list));
-  api("/api/keys").then((d) => {
+  const mediaC = mediaApiCard();
+  wrap.append(gatewayCard(list, (d) => {
     models.textContent = d.models?.length ? `現在可以用的模型名稱：${d.models.join("、")}` : "現在沒有正在跑的模型，請找管理員。";
-  }).catch(() => {});
+    mediaC.fill(d);
+  }), mediaC);
 }
 
 function viewMyAccount() {
