@@ -264,7 +264,7 @@ def memory_part():
     md = x.agent_folder_md("admin", "n1", "proj")
     check("匯出：自己的全部任務，檔案內容只有字數", "寫首頁" in md and "<h1>好</h1>" not in md)
     t.prompt = t.turns[0]["prompt"] = "用金鑰sk" + "-" + "a1b2c3d4e5f6g7h8i9j0k1l2連線"
-    check("  金鑰遮掉", "a1b2c3d4e5f6" not in x.agent_task_md(t), x.agent_task_md(t)[:200])
+    check("  金鑰遮掉", "a1b2c3d4e5f6" not in x.agent_task_md(t))
     check("  別人匯出不到", x.agent_folder_md("別人", "n1", "proj") is None)
     doc = {k: getattr(t, k) for k in t.DOC_KEYS}
     doc["bg"] = [{"id": "b", "command": "x", "state": "running", "code": None, "started": 1}]

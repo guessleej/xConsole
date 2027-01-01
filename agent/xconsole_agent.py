@@ -15358,7 +15358,7 @@ class BrowserProxy:
                     full, rel = px.file(urllib.parse.unquote(path))
                     with open(full, "rb") as fh:
                         st = os.fstat(fh.fileno())
-                        kind = mimetypes.guess_type(rel)[0] or "application/octet-stream"
+                        kind = mimetypes.types_map.get(os.path.splitext(rel)[1].lower(), "application/octet-stream")   # 類型只從固定的表裡挑
                         self.close_connection = True
                         self.send_response(200)
                         self.send_header("Content-Type", kind + ("; charset=utf-8" if kind.startswith("text/") else ""))
