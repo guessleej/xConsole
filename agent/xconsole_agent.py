@@ -12011,9 +12011,9 @@ def _stage(j, name, now=None):
         return
     if cur:
         rows = [dict(x) for x in j.get("stages") or []]
-        hit = next((x for x in rows if x["name"] == cur[0]), None)
+        hit = next((x for x in rows if x["stage"] == cur[0]), None)
         if hit is None:
-            rows.append(hit := {"name": cur[0], "secs": 0.0})
+            rows.append(hit := {"stage": cur[0], "secs": 0.0})
         hit["secs"] = round(hit["secs"] + now - cur[1], 1)
         j["stages"] = rows
     j["_stage"] = (name, now)

@@ -851,7 +851,7 @@ pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size:
 }
 .rec-list > p.pad { padding: 18px; }
 .rec-row {
-  display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(150px, .9fr) minmax(170px, 1.1fr) 104px;
+  display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(150px, .9fr) minmax(170px, 1.1fr) 152px;
   gap: 16px; align-items: center; padding: 14px 18px;
 }
 .rec-row + .rec-row { box-shadow: inset 0 1px 0 var(--line); }
@@ -965,6 +965,7 @@ textarea.short { min-height: 48px; }
   min-height: 160px; overflow: hidden; }
 .sd-media img, .sd-media video { display: block; max-width: 100%; max-height: 380px; object-fit: contain; }
 .sd-prompt { color: var(--ink-2); margin: 6px 0 0; overflow-wrap: anywhere; max-height: 3.2em; overflow: hidden; }
+.sd-foot .slot-actions { align-items: center; }
 .sd-go-why { margin: 6px 0 0; text-align: right; }
 .sd-media img.zoomable { cursor: zoom-in; }
 /* 作品牆：一批固定12件，格子高度固定，縮圖在格子裡照原比例縮放（不裁切），讀進來時版面不跳 */

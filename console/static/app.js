@@ -2314,7 +2314,7 @@ const sdMeasured = (m) => m ? `實測：${m.w}×${m.h}${m.frames > 1 ? `、${m.f
 // 畫圖／影片的等級：流暢／較慢／跑不動，後面一句講原因
 const SD_LEVEL = { smooth: ["流暢", "ok"], ok: ["較慢", "warn"], no: ["跑不動", "bad"], unknown: ["待更新", "idle"] };
 const SD_WHY = { ok: "部分放記憶體，生成較慢", no: "視訊記憶體和記憶體都不夠" };
-const SD_TAG_INFO = new Set(["能改圖", "只能改圖", "圖生影片", "多圖參考", "需要上傳圖片", "首尾幀", "透明背景"]);
+const SD_TAG_INFO = new Set(["能改圖", "只能改圖", "圖生影片", "多圖參考", "影片聲音參考", "需要上傳圖片", "首尾幀", "透明背景"]);
 // 授權排除的地區（MiniMax-H3 系列）：只標示、不擋，所在地區與用途由使用者自己判斷
 const SD_REGION = { US: "美國", EU: "歐盟", GB: "英國", KR: "韓國" };
 function sdRegionNote(codes, cls = "sd-region") {
@@ -2344,7 +2344,7 @@ function sdRow(n, rec, it, redraw, toGen) {
     const t = el("div", "rec-title");
     t.appendChild(el("b", null, it.title));
     (it.tags || []).forEach((x) => t.appendChild(el("span", "chip " + (x === "畫圖" || x === "影片" ? "brand"
-      : x === "帶聲音" ? "ok" : SD_TAG_INFO.has(x) ? "info" : "idle"), x)));
+      : x === "帶聲音" || x === "快速" ? "ok" : x === "不可商用" ? "warn" : SD_TAG_INFO.has(x) ? "info" : "idle"), x)));
     t.appendChild(originChips(it));
     if (it.engine_old) t.appendChild(el("span", "chip warn", "需要較新版畫圖引擎"));
     if (it.released) t.appendChild(el("span", "small muted", relLabel(it.released)));
@@ -3340,7 +3340,7 @@ function watchGen(n, jid, out, ctl) {
 const SD_SECS = (s) => (s < 60 ? `${fmt(s, s < 10 ? 1 : 0)} 秒` : `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒`);
 // 各階段花多久：走過的列秒數，正在跑的照開始時間往上加。列數沒變就只改字，不重建
 function sdStages(box, j) {
-  const rows = (j.stages || []).map((x) => [x.name, x.secs]);
+  const rows = (j.stages || []).map((x) => [x.stage, x.secs]);
   if (j.state === "running" && j.stage_at) {
     const secs = Math.max(0, Date.now() / 1000 - j.stage_at), hit = rows.find((r) => r[0] === j.phase);
     if (hit) hit[1] += secs; else rows.push([j.phase, secs]);

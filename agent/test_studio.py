@@ -127,7 +127,7 @@ check("產的時候講得出在產第幾張", code == 200 and mid and mid["state
 j = wait(lambda: (lambda x: x if x["state"] != "running" else None)(A._sd_job(out["id"])))
 check("12張都在、照序號排（第10張排在第9張後面）", j["state"] == "done" and [f.rsplit("_", 1)[1] for f in A.sd_outs(j)] == [f"{i}.png" for i in range(12)], j)
 check("  第11張拿得到", A.sd_output(j["id"], 11)[0] == 200 and A.sd_output(j["id"], 12)[0] == 404)
-names = [s["name"] for s in j["stages"]]
+names = [s["stage"] for s in j["stages"]]
 check("  記下各階段花幾秒，加起來跟總時間差不多", names[0] == "載入模型中" and "產生中" in names and abs(sum(s["secs"] for s in j["stages"]) - j["secs"]) < 2, j["stages"])
 
 # ================================================================ 2. 權重放哪裡

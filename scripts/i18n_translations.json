@@ -47048,5 +47048,2710 @@
 "en": "There is enough memory now, but reopening this model automatically did not work. Press Start to try again",
 "ja": "メモリに余裕はできましたが、このモデルを自動で起動し直せませんでした。「起動」を押してもう一度お試しください",
 "ko": "메모리는 충분해졌지만 이 모델을 자동으로 다시 시작하지 못했습니다. '시작'을 눌러 다시 시도하세요"
+},
+"用這台的檔組一顆": {
+"en": "Build one from files here",
+"ja": "このマシンのファイルで組む",
+"ko": "이 기기의 파일로 구성"
+},
+"檔案都已經在這台了：自己挑主體、文字編碼器、VAE，存成一顆模型": {
+"en": "The files are already on this machine: pick the main model, text encoder and VAE yourself and save them as one model",
+"ja": "ファイルはもうこのマシンにあります。本体、テキストエンコーダー、VAEを選んで1つのモデルとして保存します",
+"ko": "파일이 이미 이 기기에 있습니다. 본체, 텍스트 인코더, VAE를 직접 골라 하나의 모델로 저장합니다"
+},
+"自己加的": {
+"en": "Added by you",
+"ja": "自分で追加",
+"ko": "직접 추가"
+},
+"這個檔是空的，請換一個": {
+"en": "This file is empty. Choose another one",
+"ja": "このファイルは空です。別のファイルを選んでください",
+"ko": "빈 파일입니다. 다른 파일을 선택하세요"
+},
+"選影片": {
+"en": "Choose video",
+"ja": "動画を選ぶ",
+"ko": "동영상 선택"
+},
+"選聲音": {
+"en": "Choose audio",
+"ja": "音声を選ぶ",
+"ko": "음성 선택"
+},
+"一個檔最大{0} MB": {
+"en": "Each file can be up to {0} MB",
+"ja": "1ファイル最大{0} MB",
+"ko": "파일당 최대 {0} MB"
+},
+"LoRA要跟模型同一家族才有用（例：FLUX的LoRA只能配FLUX、SD1.5的只能配SD1.5）。強度直接填0～1.5，1是原本的力道；點名稱可以先關掉、再點一次打開。": {
+"en": "A LoRA only works with models of the same family (for example, a FLUX LoRA with FLUX, an SD1.5 LoRA with SD1.5). Type a strength from 0 to 1.5; 1 is the original strength. Click the name to turn it off, click again to turn it back on.",
+"ja": "LoRAは同じ系統のモデルでだけ効きます（例：FLUXのLoRAはFLUXだけ、SD1.5のLoRAはSD1.5だけ）。強さは0～1.5を直接入力し、1が本来の強さです。名前をクリックすると一時的にオフ、もう一度クリックでオンになります。",
+"ko": "LoRA는 같은 계열의 모델에서만 효과가 있습니다(예: FLUX용은 FLUX에만, SD1.5용은 SD1.5에만). 강도는 0～1.5를 직접 입력하며 1이 원래 강도입니다. 이름을 누르면 잠시 꺼지고 다시 누르면 켜집니다."
+},
+"點一下打開": {
+"en": "Click to turn on",
+"ja": "クリックでオン",
+"ko": "누르면 켜짐"
+},
+"點一下先關掉，不用拿掉": {
+"en": "Click to turn off without removing it",
+"ja": "クリックでオフ（外さなくてよい）",
+"ko": "누르면 빼지 않고 잠시 끔"
+},
+"自動：放不下才分出去": {
+"en": "Auto: split only when it does not fit",
+"ja": "自動：入りきらないときだけ分ける",
+"ko": "자동: 안 들어갈 때만 나눔"
+},
+"只用獨立顯示卡（最快）": {
+"en": "Discrete GPU only (fastest)",
+"ja": "専用GPUだけを使う（最速）",
+"ko": "외장 그래픽카드만 사용(가장 빠름)"
+},
+"文字編碼器放系統記憶體": {
+"en": "Keep the text encoder in system memory",
+"ja": "テキストエンコーダーをシステムメモリに置く",
+"ko": "텍스트 인코더를 시스템 메모리에 두기"
+},
+"全部放系統記憶體（最慢）": {
+"en": "Keep everything in system memory (slowest)",
+"ja": "すべてシステムメモリに置く（最も遅い）",
+"ko": "전부 시스템 메모리에 두기(가장 느림)"
+},
+"權重放哪裡": {
+"en": "Where to keep the weights",
+"ja": "重みの置き場所",
+"ko": "가중치 위치"
+},
+"顯示卡記憶體不夠時，可以把模型的一部分留在系統記憶體，用時間換空間": {
+"en": "When GPU memory is short, part of the model can stay in system memory. It takes longer but uses less GPU memory",
+"ja": "GPUメモリが足りないとき、モデルの一部をシステムメモリに残せます。時間はかかりますが、そのぶん入ります",
+"ko": "그래픽카드 메모리가 부족하면 모델 일부를 시스템 메모리에 둘 수 있습니다. 시간이 더 걸리는 대신 공간이 생깁니다"
+},
+"參考影片（選填，最多3段）": {
+"en": "Reference videos (optional, up to 3)",
+"ja": "参考動画（任意、最大3本）",
+"ko": "참고 동영상(선택, 최대 3개)"
+},
+"照這幾段的動作與運鏡拍；每段只看前15秒": {
+"en": "Follows the motion and camera work of these clips; only the first 15 seconds of each are used",
+"ja": "これらの動きとカメラワークに合わせます。各動画の最初の15秒だけを見ます",
+"ko": "이 영상들의 움직임과 카메라 워크를 따릅니다. 각 영상의 처음 15초만 봅니다"
+},
+"參考聲音（選填，最多3段）": {
+"en": "Reference audio (optional, up to 3)",
+"ja": "参考音声（任意、最大3本）",
+"ko": "참고 음성(선택, 최대 3개)"
+},
+"照這幾段的人聲或音樂產生聲音；每段只聽前15秒": {
+"en": "Generates sound based on the voices or music in these clips; only the first 15 seconds of each are used",
+"ja": "これらの声や音楽をもとに音を作ります。各音声の最初の15秒だけを聞きます",
+"ko": "이 음성이나 음악을 바탕으로 소리를 만듭니다. 각 파일의 처음 15초만 듣습니다"
+},
+"參考素材還在上傳，傳完就能產生": {
+"en": "Reference files are still uploading. You can generate once they finish",
+"ja": "参考素材をアップロード中です。終わると生成できます",
+"ko": "참고 자료를 업로드하는 중입니다. 끝나면 생성할 수 있습니다"
+},
+"{0} 步（快速）": {
+"en": "{0} steps (fast)",
+"ja": "{0}ステップ（高速）",
+"ko": "{0}스텝(빠름)"
+},
+"參考圖（1～9張）{0}": {
+"en": "Reference images (1–9){0}",
+"ja": "参考画像（1～9枚）{0}",
+"ko": "참고 이미지(1～9장){0}"
+},
+"已帶入這件的設定；參考影片與聲音要重新選檔": {
+"en": "Settings from this item are filled in. Choose the reference videos and audio again",
+"ja": "この作品の設定を入れました。参考動画と音声は選び直してください",
+"ko": "이 작품의 설정을 불러왔습니다. 참고 동영상과 음성은 다시 선택하세요"
+},
+"　第 {0}/{1} 張": {
+"en": "  Image {0}/{1}",
+"ja": "　{0}/{1}枚目",
+"ko": "　{0}/{1}번째"
+},
+"從參考圖開始": {
+"en": "Started from a reference image",
+"ja": "参考画像から開始",
+"ko": "참고 이미지에서 시작"
+},
+"參考圖重繪 {0}": {
+"en": "Redraw from reference {0}",
+"ja": "参考画像の描き直し {0}",
+"ko": "참고 이미지 다시 그리기 {0}"
+},
+"參考影片 {0} 段": {
+"en": "{0} reference videos",
+"ja": "参考動画 {0}本",
+"ko": "참고 동영상 {0}개"
+},
+"參考影片": {
+"en": "Reference video",
+"ja": "参考動画",
+"ko": "참고 동영상"
+},
+"參考聲音 {0} 段": {
+"en": "{0} reference audio clips",
+"ja": "参考音声 {0}本",
+"ko": "참고 음성 {0}개"
+},
+"參考聲音": {
+"en": "Reference audio",
+"ja": "参考音声",
+"ko": "참고 음성"
+},
+"引導 {0}": {
+"en": "Guidance {0}",
+"ja": "ガイダンス {0}",
+"ko": "가이던스 {0}"
+},
+"最高用 {0} GiB": {
+"en": "Peak {0} GiB",
+"ja": "最大 {0} GiB使用",
+"ko": "최대 {0} GiB 사용"
+},
+"這台還沒有影片工具，先存原檔；管理員到「仿拍影片」頁可以一鍵安裝": {
+"en": "This machine has no video tool yet, so the original file was saved. An administrator can install it on the \"Remake a video\" page",
+"ja": "このマシンには動画ツールがまだないため、元のファイルを保存しました。管理者は「動画をまねて撮る」ページでワンクリックでインストールできます",
+"ko": "이 기기에 동영상 도구가 없어 원본 파일을 저장했습니다. 관리자가 \"영상 따라 찍기\" 페이지에서 한 번에 설치할 수 있습니다"
+},
+"資料夾裡的檔": {
+"en": "File in the folder",
+"ja": "フォルダー内のファイル",
+"ko": "폴더의 파일"
+},
+"這顆獨用的檔案也一起刪掉（不能復原）": {
+"en": "Also delete the files only this model uses (cannot be undone)",
+"ja": "このモデルだけが使うファイルも削除する（元に戻せません）",
+"ko": "이 모델만 쓰는 파일도 함께 삭제(되돌릴 수 없음)"
+},
+"從清單拿掉，檔案留在這台，之後可以再組一次。": {
+"en": "Removes it from the list. The files stay on this machine, so you can build it again later.",
+"ja": "一覧から外します。ファイルはこのマシンに残るので、あとでまた組めます。",
+"ko": "목록에서 제거합니다. 파일은 이 기기에 남아 있어 나중에 다시 구성할 수 있습니다."
+},
+"清單上沒有的模型，只要檔案在這台就能用：挑主體，再配上它要的文字編碼器和VAE。配錯了不會弄壞東西，只是產不出圖。": {
+"en": "A model that is not on the list works as long as its files are on this machine: pick the main model, then the text encoder and VAE it needs. A wrong combination breaks nothing; it just will not produce an image.",
+"ja": "一覧にないモデルも、ファイルがこのマシンにあれば使えます。本体を選び、必要なテキストエンコーダーとVAEを組み合わせてください。組み合わせを間違えても壊れません。画像が出ないだけです。",
+"ko": "목록에 없는 모델도 파일이 이 기기에 있으면 쓸 수 있습니다. 본체를 고르고 필요한 텍스트 인코더와 VAE를 맞추세요. 잘못 맞춰도 고장 나지 않고 이미지가 나오지 않을 뿐입니다."
+},
+"例：我的動畫風模型": {
+"en": "Example: My anime-style model",
+"ja": "例：自分のアニメ調モデル",
+"ko": "예: 내 애니메이션풍 모델"
+},
+"都不是，我自己填": {
+"en": "None of these, I will fill it in",
+"ja": "どれでもない、自分で入力する",
+"ko": "해당 없음, 직접 입력"
+},
+"跟哪一顆同一類": {
+"en": "Same kind as",
+"ja": "どれと同じ系統か",
+"ko": "어느 모델과 같은 종류인지"
+},
+"選了就沿用那一顆的步數、取樣方法與改圖方式": {
+"en": "Uses the steps, sampler and image-editing method of the one you choose",
+"ja": "選んだモデルのステップ数、サンプラー、画像編集の方式を引き継ぎます",
+"ko": "선택한 모델의 스텝 수, 샘플러, 이미지 편집 방식을 그대로 씁니다"
+},
+"（不用）": {
+"en": "(None)",
+"ja": "（使わない）",
+"ko": "(사용 안 함)"
+},
+"自己匯入": {
+"en": "Imported",
+"ja": "自分で取り込み",
+"ko": "직접 가져옴"
+},
+"元件種類": {
+"en": "Part type",
+"ja": "部品の種類",
+"ko": "구성 요소 종류"
+},
+"上傳檔案到這台": {
+"en": "Upload a file to this machine",
+"ja": "このマシンにファイルをアップロード",
+"ko": "이 기기에 파일 업로드"
+},
+"停止上傳": {
+"en": "Stop upload",
+"ja": "アップロードを止める",
+"ko": "업로드 중지"
+},
+"上傳好了，在下面的選單裡": {
+"en": "Uploaded. It is now in the menus below",
+"ja": "アップロードできました。下のメニューに入っています",
+"ko": "업로드했습니다. 아래 메뉴에 있습니다"
+},
+"停下來了；再選同一個檔會接著送": {
+"en": "Stopped. Choose the same file again to continue",
+"ja": "止めました。同じファイルを選ぶと続きから送ります",
+"ko": "중지했습니다. 같은 파일을 다시 선택하면 이어서 보냅니다"
+},
+"這台還沒有畫圖或影片的模型檔。先按「上傳檔案到這台」，或到清單下載一顆。": {
+"en": "There are no image or video model files on this machine yet. Use \"Upload a file to this machine\", or download a model from the list.",
+"ja": "このマシンには画像・動画のモデルファイルがまだありません。「このマシンにファイルをアップロード」を押すか、一覧から1つダウンロードしてください。",
+"ko": "이 기기에는 아직 이미지·동영상 모델 파일이 없습니다. \"이 기기에 파일 업로드\"를 누르거나 목록에서 하나를 내려받으세요."
+},
+"用這台的檔組一顆（{0}）": {
+"en": "Build one from files here ({0})",
+"ja": "このマシンのファイルで組む（{0}）",
+"ko": "이 기기의 파일로 구성({0})"
+},
+"已存成一顆模型，可以直接拿來用": {
+"en": "Saved as a model. You can use it right away",
+"ja": "1つのモデルとして保存しました。すぐ使えます",
+"ko": "하나의 모델로 저장했습니다. 바로 사용할 수 있습니다"
+},
+"可以": {
+"en": "Allowed",
+"ja": "可",
+"ko": "가능"
+},
+"不行": {
+"en": "Not allowed",
+"ja": "不可",
+"ko": "불가"
+},
+"可以用畫圖與影片": {
+"en": "Can use images and video",
+"ja": "画像と動画を使える",
+"ko": "이미지와 동영상 사용 가능"
+},
+"勾了，拿這把金鑰的程式就能請這裡產圖、產影片；會佔用顯示卡，不需要就不要勾。管理員也要在畫圖、影片頁打開「開放程式使用」": {
+"en": "Programs with this key can ask this console to make images and videos. This uses the GPU, so leave it off unless needed. An administrator also has to turn on \"Open to programs\" on the image and video pages",
+"ja": "オンにすると、このキーを持つプログラムがここに画像や動画を作らせることができます。GPUを使うので、必要なければオフのままにしてください。管理者が画像・動画ページで「プログラムに開放」をオンにする必要もあります",
+"ko": "켜면 이 키를 가진 프로그램이 여기에 이미지와 동영상 생성을 요청할 수 있습니다. 그래픽카드를 사용하므로 필요 없으면 끄세요. 관리자가 이미지·동영상 페이지에서 \"프로그램에 개방\"도 켜야 합니다"
+},
+"產圖": {
+"en": "Create image",
+"ja": "画像を作る",
+"ko": "이미지 생성"
+},
+"送出後等到圖產好才回，圖片以base64放在回應裡；一次最多10張，用n指定。": {
+"en": "The response comes back when the images are done, with the images in base64. Up to 10 at a time, set with n.",
+"ja": "画像ができてから応答します。画像はbase64で応答に入ります。一度に最大10枚、nで指定します。",
+"ko": "이미지가 완성된 뒤 응답하며, 이미지는 base64로 응답에 담깁니다. 한 번에 최대 10장, n으로 지정합니다."
+},
+"附上1～4張圖，照prompt修改；一張最大4 MB，收PNG、JPEG、WebP。": {
+"en": "Attach 1–4 images and edit them as the prompt says. Up to 4 MB each; PNG, JPEG or WebP.",
+"ja": "画像を1～4枚付け、promptのとおりに編集します。1枚最大4 MB、PNG・JPEG・WebPに対応。",
+"ko": "이미지 1～4장을 첨부해 prompt대로 수정합니다. 장당 최대 4 MB, PNG·JPEG·WebP를 지원합니다."
+},
+"產影片": {
+"en": "Create video",
+"ja": "動画を作る",
+"ko": "동영상 생성"
+},
+"影片要排隊，先拿到工作編號，再查進度，好了才下載MP4。編號只有建立它的那把金鑰看得到，影片留7天。": {
+"en": "Videos are queued: get a job ID first, check its progress, then download the MP4 when it is done. Only the key that created a job can see it. Videos are kept for 7 days.",
+"ja": "動画は順番待ちになります。まずジョブIDを受け取り、進み具合を確認し、できたらMP4をダウンロードします。IDは作ったキーだけが見られ、動画は7日間残ります。",
+"ko": "동영상은 대기열에 들어갑니다. 먼저 작업 번호를 받고, 진행 상황을 확인한 뒤, 완료되면 MP4를 내려받습니다. 번호는 만든 키만 볼 수 있고 동영상은 7일간 보관됩니다."
+},
+"# 1. 建立工作，回應的id就是工作編號": {
+"en": "# 1. Create the job; the id in the response is the job ID",
+"ja": "# 1. ジョブを作成。応答のidがジョブID",
+"ko": "# 1. 작업 생성. 응답의 id가 작업 번호"
+},
+"# 2. 查進度：status變成completed就是好了": {
+"en": "# 2. Check progress: done when status is completed",
+"ja": "# 2. 進み具合を確認。statusがcompletedなら完了",
+"ko": "# 2. 진행 확인: status가 completed면 완료"
+},
+"curl {0}/videos/<工作編號> -H \"Authorization: Bearer {1}\"": {
+"en": "curl {0}/videos/<job-id> -H \"Authorization: Bearer {1}\"",
+"ja": "curl {0}/videos/<ジョブID> -H \"Authorization: Bearer {1}\"",
+"ko": "curl {0}/videos/<작업번호> -H \"Authorization: Bearer {1}\""
+},
+"# 3. 下載MP4": {
+"en": "# 3. Download the MP4",
+"ja": "# 3. MP4をダウンロード",
+"ko": "# 3. MP4 다운로드"
+},
+"curl {0}/videos/<工作編號>/content -H \"Authorization: Bearer {1}\" -o out.mp4": {
+"en": "curl {0}/videos/<job-id>/content -H \"Authorization: Bearer {1}\" -o out.mp4",
+"ja": "curl {0}/videos/<ジョブID>/content -H \"Authorization: Bearer {1}\" -o out.mp4",
+"ko": "curl {0}/videos/<작업번호>/content -H \"Authorization: Bearer {1}\" -o out.mp4"
+},
+"# 不要了就取消": {
+"en": "# Cancel it if you no longer need it",
+"ja": "# 不要になったら取り消す",
+"ko": "# 필요 없으면 취소"
+},
+"curl -X POST {0}/videos/<工作編號>/cancel -H \"Authorization: Bearer {1}\"": {
+"en": "curl -X POST {0}/videos/<job-id>/cancel -H \"Authorization: Bearer {1}\"",
+"ja": "curl -X POST {0}/videos/<ジョブID>/cancel -H \"Authorization: Bearer {1}\"",
+"ko": "curl -X POST {0}/videos/<작업번호>/cancel -H \"Authorization: Bearer {1}\""
+},
+"用官方openai套件（pip install openai）。": {
+"en": "Uses the official openai package (pip install openai).",
+"ja": "公式のopenaiパッケージを使います（pip install openai）。",
+"ko": "공식 openai 패키지를 사용합니다(pip install openai)."
+},
+"畫圖與影片的接口": {
+"en": "Image and video API",
+"ja": "画像と動画のAPI",
+"ko": "이미지·동영상 API"
+},
+"網址與金鑰跟上面同一組，格式跟OpenAI相同": {
+"en": "Same URL and key as above, in the OpenAI format",
+"ja": "URLとキーは上と同じ、形式はOpenAIと同じです",
+"ko": "주소와 키는 위와 같고 형식은 OpenAI와 같습니다"
+},
+"開放中": {
+"en": "Open",
+"ja": "開放中",
+"ko": "개방됨"
+},
+"還沒開放": {
+"en": "Not open",
+"ja": "未開放",
+"ko": "개방 안 됨"
+},
+"現在程式還不能用。到「創作 › 畫圖」或「生成影片」，按右上角的「開放程式使用」，再把金鑰的「可以用畫圖與影片」勾起來。": {
+"en": "Programs cannot use it yet. Go to \"Create › Image\" or \"Generate video\", click \"Open to programs\" at the top right, then turn on \"Can use images and video\" for the key.",
+"ja": "プログラムからはまだ使えません。「制作 › 画像生成」または「動画を生成」の右上にある「プログラムに開放」を押し、キーの「画像と動画を使える」をオンにしてください。",
+"ko": "아직 프로그램에서 사용할 수 없습니다. \"창작 › 이미지\" 또는 \"동영상 생성\" 오른쪽 위의 \"프로그램에 개방\"을 누르고, 키의 \"이미지와 동영상 사용 가능\"을 켜세요."
+},
+"管理員還沒開放程式使用，需要的話請找管理員。": {
+"en": "The administrator has not opened this to programs. Ask the administrator if you need it.",
+"ja": "管理者がまだプログラムに開放していません。必要なら管理者に連絡してください。",
+"ko": "관리자가 아직 프로그램에 개방하지 않았습니다. 필요하면 관리자에게 문의하세요."
+},
+"到畫圖頁打開": {
+"en": "Open it on the image page",
+"ja": "画像ページで開放する",
+"ko": "이미지 페이지에서 개방"
+},
+"還沒有裝好的畫圖或影片模型；先到「創作 › 畫圖與影片模型」下載一顆。": {
+"en": "No image or video model is installed yet. Download one in \"Create › Image and video models\" first.",
+"ja": "インストール済みの画像・動画モデルがありません。先に「制作 › 画像・動画モデル」で1つダウンロードしてください。",
+"ko": "설치된 이미지·동영상 모델이 없습니다. 먼저 \"창작 › 이미지·동영상 모델\"에서 하나를 내려받으세요."
+},
+"其餘的模型名稱可以用 /v1/models 查到。": {
+"en": "Look up the other model names with /v1/models.",
+"ja": "ほかのモデル名は /v1/models で確認できます。",
+"ko": "나머지 모델 이름은 /v1/models에서 확인할 수 있습니다."
+},
+"仿拍影片": {
+"en": "Remake a video",
+"ja": "動画をまねて撮る",
+"ko": "영상 따라 찍기"
+},
+"照一段影片的分鏡，換成你的主題重拍": {
+"en": "Reshoot your own topic using the shot list of an existing video",
+"ja": "ある動画のカット割りを使って、自分の題材で撮り直す",
+"ko": "기존 영상의 샷 구성으로 내 주제를 다시 찍기"
+},
+"開放程式使用": {
+"en": "Open to programs",
+"ja": "プログラムに開放",
+"ko": "프로그램에 개방"
+},
+"程式可以使用": {
+"en": "Programs allowed",
+"ja": "プログラム利用可",
+"ko": "프로그램 사용 가능"
+},
+"拿到金鑰的程式現在可以從外面送工作進來；點一下關掉": {
+"en": "Programs with a key can send jobs from outside now. Click to turn off",
+"ja": "キーを持つプログラムが外から仕事を送れます。クリックでオフ",
+"ko": "키가 있는 프로그램이 외부에서 작업을 보낼 수 있습니다. 누르면 꺼집니다"
+},
+"讓其他系統用金鑰來產圖、產影片；現在是關著的": {
+"en": "Lets other systems make images and videos with a key. Off now",
+"ja": "ほかのシステムがキーで画像や動画を作れるようにします。今はオフです",
+"ko": "다른 시스템이 키로 이미지와 동영상을 만들 수 있게 합니다. 지금은 꺼져 있습니다"
+},
+"已開放；再到「API 串接」把金鑰的「可以用畫圖與影片」勾起來": {
+"en": "Opened. Now go to \"API integration\" and turn on \"Can use images and video\" for the key",
+"ja": "開放しました。次に「API 連携」でキーの「画像と動画を使える」をオンにしてください",
+"ko": "개방했습니다. 이제 \"API 연동\"에서 키의 \"이미지와 동영상 사용 가능\"을 켜세요"
+},
+"已關閉，新的請求會被擋下": {
+"en": "Closed. New requests will be refused",
+"ja": "閉じました。新しい依頼は断られます",
+"ko": "닫았습니다. 새 요청은 거부됩니다"
+},
+"打開之後，其他系統可以拿金鑰來這裡送工作，跟網頁上的工作排同一條隊、用同一張顯示卡。": {
+"en": "Once open, other systems can send jobs here with a key. They share the same queue and GPU as jobs from this page.",
+"ja": "オンにすると、ほかのシステムがキーでここに仕事を送れます。このページの仕事と同じ列に並び、同じGPUを使います。",
+"ko": "켜면 다른 시스템이 키로 여기에 작업을 보낼 수 있습니다. 이 페이지의 작업과 같은 대기열, 같은 그래픽카드를 사용합니다."
+},
+"關掉之後，程式送來的新請求會被擋下；已經在排隊或產好的還是查得到、下載得到。": {
+"en": "Once closed, new requests from programs are refused. Jobs already queued or finished can still be checked and downloaded.",
+"ja": "閉じると、プログラムからの新しい依頼は断られます。順番待ちや完成済みのものは引き続き確認・ダウンロードできます。",
+"ko": "닫으면 프로그램의 새 요청은 거부됩니다. 이미 대기 중이거나 완성된 작업은 계속 조회하고 내려받을 수 있습니다."
+},
+"只有勾了「可以用畫圖與影片」的金鑰能用，每把金鑰只看得到自己送的工作，每次使用都會記在稽核紀錄。": {
+"en": "Only keys with \"Can use images and video\" on can use it. Each key sees only its own jobs, and every use is written to the audit log.",
+"ja": "「画像と動画を使える」をオンにしたキーだけが使えます。各キーは自分が送った仕事だけが見え、利用はすべて監査記録に残ります。",
+"ko": "\"이미지와 동영상 사용 가능\"을 켠 키만 사용할 수 있습니다. 각 키는 자신이 보낸 작업만 볼 수 있고, 모든 사용은 감사 기록에 남습니다."
+},
+"開放程式使用{0}？": {
+"en": "Open {0} to programs?",
+"ja": "{0}をプログラムに開放しますか？",
+"ko": "프로그램에 {0} 기능을 개방할까요?"
+},
+"關閉程式使用{0}？": {
+"en": "Close {0} to programs?",
+"ja": "プログラムへの{0}の開放を止めますか？",
+"ko": "프로그램에 대한 {0} 개방을 중지할까요?"
+},
+"關閉程式使用": {
+"en": "Close to programs",
+"ja": "プログラムへの開放を止める",
+"ko": "프로그램 개방 중지"
+},
+"開放": {
+"en": "Open",
+"ja": "開放する",
+"ko": "개방"
+},
+"挑欄位": {
+"en": "Choose fields",
+"ja": "項目を選ぶ",
+"ko": "항목 선택"
+},
+"選這個工作流要給人填哪些欄位": {
+"en": "Choose which fields of this workflow people fill in",
+"ja": "このワークフローで入力してもらう項目を選びます",
+"ko": "이 워크플로에서 입력받을 항목을 고릅니다"
+},
+"一行文字": {
+"en": "One line of text",
+"ja": "1行テキスト",
+"ko": "한 줄 텍스트"
+},
+"選單": {
+"en": "Menu",
+"ja": "メニュー",
+"ko": "메뉴"
+},
+"開關": {
+"en": "Switch",
+"ja": "スイッチ",
+"ko": "스위치"
+},
+"勾起來的會出現在「產生」那一頁，名稱可以改成大家看得懂的說法；沒勾的照ComfyUI裡存的設定跑。": {
+"en": "Checked fields appear on the \"Generate\" page, and you can rename them so everyone understands. Unchecked ones use the values saved in ComfyUI.",
+"ja": "チェックした項目が「生成」ページに出ます。名前はわかりやすく変えられます。チェックしないものはComfyUIに保存された設定のまま動きます。",
+"ko": "체크한 항목이 \"생성\" 페이지에 나타나며, 이름은 알아보기 쉽게 바꿀 수 있습니다. 체크하지 않은 항목은 ComfyUI에 저장된 설정대로 실행됩니다."
+},
+"找節點或欄位": {
+"en": "Find a node or field",
+"ja": "ノードか項目を探す",
+"ko": "노드나 항목 찾기"
+},
+"<thead><tr><th>要填</th><th>畫面上的名稱</th><th>節點</th><th>種類</th><th>現在的值</th></tr></thead>": {
+"en": "<thead><tr><th>Show</th><th>Name on screen</th><th>Node</th><th>Type</th><th>Current value</th></tr></thead>",
+"ja": "<thead><tr><th>入力する</th><th>画面上の名前</th><th>ノード</th><th>種類</th><th>今の値</th></tr></thead>",
+"ko": "<thead><tr><th>입력</th><th>화면 이름</th><th>노드</th><th>종류</th><th>현재 값</th></tr></thead>"
+},
+"畫面上的名稱": {
+"en": "Name on screen",
+"ja": "画面上の名前",
+"ko": "화면 이름"
+},
+"節點": {
+"en": "Node",
+"ja": "ノード",
+"ko": "노드"
+},
+"現在的值": {
+"en": "Current value",
+"ja": "今の値",
+"ko": "현재 값"
+},
+"沒選圖就跑不了，一定要留著": {
+"en": "It cannot run without an image, so this stays on",
+"ja": "画像を選ばないと動かないので、必ず残ります",
+"ko": "이미지가 없으면 실행되지 않으므로 항상 표시됩니다"
+},
+"已勾 {0} 個，最多 {1} 個": {
+"en": "{0} checked, up to {1}",
+"ja": "{0}個チェック済み、最大{1}個",
+"ko": "{0}개 선택, 최대 {1}개"
+},
+"挑「{0}」要填的欄位": {
+"en": "Choose the fields to fill in for \"{0}\"",
+"ja": "「{0}」で入力する項目を選ぶ",
+"ko": "\"{0}\"에서 입력할 항목 선택"
+},
+"回到自動判斷": {
+"en": "Back to automatic",
+"ja": "自動判定に戻す",
+"ko": "자동 판단으로 되돌리기"
+},
+"從畫布拿掉": {
+"en": "Take off the canvas",
+"ja": "キャンバスから外す",
+"ko": "캔버스에서 빼기"
+},
+"只是不擺在這裡，作品與電腦上的檔案都還在（也可以按Delete鍵）": {
+"en": "Only removes it from this canvas; the work and the files on the computer stay (you can also press Delete)",
+"ja": "ここに置かないだけで、作品とパソコン上のファイルは残ります（Deleteキーでもできます）",
+"ko": "여기에서만 빠지며 작품과 컴퓨터의 파일은 그대로 있습니다(Delete 키도 가능)"
+},
+"ComfyUI工作流": {
+"en": "ComfyUI workflows",
+"ja": "ComfyUIワークフロー",
+"ko": "ComfyUI 워크플로"
+},
+"這個工作流沒有圖片欄位，照提示詞畫新的": {
+"en": "This workflow has no image field, so it draws from the prompt only",
+"ja": "このワークフローには画像の項目がないので、プロンプトから新しく描きます",
+"ko": "이 워크플로에는 이미지 항목이 없어 프롬프트대로 새로 그립니다"
+},
+"這個工作流要先選 {0} 張圖：在畫布上點選，按住Shift可以多選": {
+"en": "This workflow needs {0} images first: click them on the canvas, hold Shift to select several",
+"ja": "このワークフローは先に画像を{0}枚選びます。キャンバスでクリックし、Shiftを押しながらで複数選べます",
+"ko": "이 워크플로는 먼저 이미지 {0}장을 골라야 합니다. 캔버스에서 누르고, Shift를 누른 채로 여러 장을 고를 수 있습니다"
+},
+"選取的 {0} 張照順序放進工作流的圖片欄位": {
+"en": "The {0} selected images go into the workflow's image fields in order",
+"ja": "選んだ{0}枚を順番にワークフローの画像項目に入れます",
+"ko": "선택한 {0}장을 순서대로 워크플로의 이미지 항목에 넣습니다"
+},
+"沒選圖就用工作流裡原本那張": {
+"en": "With no image selected, the workflow's own image is used",
+"ja": "画像を選ばなければ、ワークフローに元からある画像を使います",
+"ko": "이미지를 고르지 않으면 워크플로에 있던 이미지를 씁니다"
+},
+"這顆只拿第一張重畫，比例跟著第一張": {
+"en": "This model redraws the first image only and keeps its proportions",
+"ja": "このモデルは1枚目だけを描き直し、比率も1枚目に合わせます",
+"ko": "이 모델은 첫 장만 다시 그리며 비율도 첫 장을 따릅니다"
+},
+"圖{0}": {
+"en": "Image {0}",
+"ja": "画像{0}",
+"ko": "이미지{0}"
+},
+"放進提示詞": {
+"en": "Insert into the prompt",
+"ja": "プロンプトに入れる",
+"ko": "프롬프트에 넣기"
+},
+"參考圖，按一下把編號放進提示詞：": {
+"en": "Reference images. Click to insert the number into the prompt:",
+"ja": "参考画像。クリックすると番号がプロンプトに入ります：",
+"ko": "참고 이미지. 누르면 번호가 프롬프트에 들어갑니다:"
+},
+"這張圖已經不在了": {
+"en": "This image no longer exists",
+"ja": "この画像はもうありません",
+"ko": "이 이미지는 더 이상 없습니다"
+},
+"這個工作流沒有產出圖片，到「畫圖」的ComfyUI看結果": {
+"en": "This workflow produced no image. See the result under ComfyUI on the \"Image\" page",
+"ja": "このワークフローは画像を出しませんでした。「画像生成」ページのComfyUIで結果を確認してください",
+"ko": "이 워크플로는 이미지를 만들지 않았습니다. \"이미지\" 페이지의 ComfyUI에서 결과를 확인하세요"
+},
+"讀影片": {
+"en": "Read video",
+"ja": "動画を読む",
+"ko": "영상 읽기"
+},
+"寫主題": {
+"en": "Write topic",
+"ja": "題材を書く",
+"ko": "주제 쓰기"
+},
+"改分鏡表": {
+"en": "Edit shot list",
+"ja": "カット表を直す",
+"ko": "샷 목록 수정"
+},
+"首格圖": {
+"en": "First frames",
+"ja": "最初の1枚",
+"ko": "첫 장면 이미지"
+},
+"拍每個鏡頭": {
+"en": "Shoot each shot",
+"ja": "各カットを撮る",
+"ko": "샷별 촬영"
+},
+"接起來": {
+"en": "Join",
+"ja": "つなぐ",
+"ko": "이어 붙이기"
+},
+"運鏡": {
+"en": "Camera",
+"ja": "カメラの動き",
+"ko": "카메라 움직임"
+},
+"構圖": {
+"en": "Framing",
+"ja": "構図",
+"ko": "구도"
+},
+"節奏": {
+"en": "Pace",
+"ja": "テンポ",
+"ko": "속도감"
+},
+"光線": {
+"en": "Light",
+"ja": "光",
+"ko": "조명"
+},
+"橫式 480P": {
+"en": "Landscape 480P",
+"ja": "横 480P",
+"ko": "가로 480P"
+},
+"直式 480P": {
+"en": "Portrait 480P",
+"ja": "縦 480P",
+"ko": "세로 480P"
+},
+"方形 480P": {
+"en": "Square 480P",
+"ja": "正方形 480P",
+"ko": "정사각형 480P"
+},
+"橫式 720P": {
+"en": "Landscape 720P",
+"ja": "横 720P",
+"ko": "가로 720P"
+},
+"直式 720P": {
+"en": "Portrait 720P",
+"ja": "縦 720P",
+"ko": "세로 720P"
+},
+"安裝影片工具": {
+"en": "Install video tool",
+"ja": "動画ツールをインストール",
+"ko": "동영상 도구 설치"
+},
+"正在安裝影片工具…{0}%": {
+"en": "Installing the video tool… {0}%",
+"ja": "動画ツールをインストール中…{0}%",
+"ko": "동영상 도구 설치 중… {0}%"
+},
+"影片工具沒裝成功：{0}": {
+"en": "The video tool was not installed: {0}",
+"ja": "動画ツールをインストールできませんでした：{0}",
+"ko": "동영상 도구를 설치하지 못했습니다: {0}"
+},
+"這台還沒裝影片工具（FFmpeg）。切鏡頭、把鏡頭接起來、下載MP4都要它，約{0} MB。": {
+"en": "The video tool (FFmpeg) is not installed on this machine. It is needed to split shots, join them and download MP4, about {0} MB.",
+"ja": "このマシンには動画ツール（FFmpeg）がまだありません。カットの分割、つなぎ、MP4のダウンロードに必要です。約{0} MB。",
+"ko": "이 기기에 동영상 도구(FFmpeg)가 없습니다. 샷 나누기, 이어 붙이기, MP4 다운로드에 필요합니다. 약 {0} MB."
+},
+"這台還沒裝影片工具（FFmpeg），切鏡頭和下載MP4都要它，請管理員到這一頁安裝。": {
+"en": "The video tool (FFmpeg) is not installed on this machine. It is needed to split shots and download MP4. Ask an administrator to install it from this page.",
+"ja": "このマシンには動画ツール（FFmpeg）がまだありません。カットの分割とMP4のダウンロードに必要です。管理者にこのページからインストールしてもらってください。",
+"ko": "이 기기에 동영상 도구(FFmpeg)가 없습니다. 샷 나누기와 MP4 다운로드에 필요하니 관리자에게 이 페이지에서 설치해 달라고 하세요."
+},
+"只學「怎麼拍」：切鏡頭的位置、運鏡、構圖和節奏。原片的畫面、音樂和人臉都不會用，讀完分鏡就刪掉。請只用你有權使用的影片。": {
+"en": "It learns only how the video was shot: where it cuts, camera work, framing and pace. The original pictures, music and faces are never used, and the file is deleted once the shot list is read. Use only videos you have the right to use.",
+"ja": "学ぶのは「撮り方」だけです。カットの位置、カメラワーク、構図、テンポ。元の映像、音楽、顔は使わず、カットを読み終えたら削除します。使う権利のある動画だけを使ってください。",
+"ko": "\"찍는 방식\"만 배웁니다. 컷 위치, 카메라 워크, 구도, 속도감입니다. 원본 화면, 음악, 얼굴은 쓰지 않으며 샷을 읽은 뒤 삭제합니다. 사용할 권리가 있는 영상만 쓰세요."
+},
+"開一個新的仿拍": {
+"en": "Start a new remake",
+"ja": "新しく始める",
+"ko": "새로 시작"
+},
+"在 {0} 上做": {
+"en": "Runs on {0}",
+"ja": "{0}で実行",
+"ko": "{0}에서 실행"
+},
+"我的仿拍": {
+"en": "My remakes",
+"ja": "自分のプロジェクト",
+"ko": "내 프로젝트"
+},
+"{0}／{1} 個": {
+"en": "{0} of {1}",
+"ja": "{0}／{1}個",
+"ko": "{0}／{1}개"
+},
+"還沒有仿拍。左邊選一段影片按「開始」，讀完分鏡後會請你填主題。": {
+"en": "Nothing here yet. Choose a video on the left and click \"Start\". After the shots are read, you will be asked for your topic.",
+"ja": "まだありません。左で動画を選んで「開始」を押してください。カットを読み終えると題材を聞きます。",
+"ko": "아직 없습니다. 왼쪽에서 영상을 고르고 \"시작\"을 누르세요. 샷을 다 읽으면 주제를 물어봅니다."
+},
+"停下來了": {
+"en": "Stopped",
+"ja": "止まりました",
+"ko": "멈췄습니다"
+},
+"等你接著做": {
+"en": "Waiting for you to continue",
+"ja": "続きを待っています",
+"ko": "이어서 진행하기를 기다리는 중"
+},
+"第 {0}／{1} 步": {
+"en": "Step {0} of {1}",
+"ja": "{0}／{1}ステップ",
+"ko": "{0}／{1}단계"
+},
+"現在沒有看得懂圖片的模型在執行，沒辦法讀分鏡。": {
+"en": "No running model can read images, so the shots cannot be read.",
+"ja": "画像がわかるモデルが動いていないので、カットを読めません。",
+"ko": "이미지를 볼 수 있는 모델이 실행 중이 아니어서 샷을 읽을 수 없습니다."
+},
+"去啟動一顆": {
+"en": "Start one",
+"ja": "1つ起動する",
+"ko": "하나 실행하기"
+},
+"請管理員啟動一顆標「看圖」的模型。": {
+"en": "Ask an administrator to start a model marked \"Vision\".",
+"ja": "「画像認識」と付いたモデルを管理者に起動してもらってください。",
+"ko": "\"비전\" 표시가 있는 모델을 실행해 달라고 관리자에게 요청하세요."
+},
+"https://…/影片.mp4": {
+"en": "https://…/video.mp4",
+"ja": "https://…/video.mp4",
+"ko": "https://…/video.mp4"
+},
+"MP4、MOV、WebM，最大{0} MB，只看前{1}分鐘": {
+"en": "MP4, MOV or WebM, up to {0} MB; only the first {1} minutes are read",
+"ja": "MP4、MOV、WebM、最大{0} MB。最初の{1}分だけを見ます",
+"ko": "MP4, MOV, WebM, 최대 {0} MB. 처음 {1}분만 봅니다"
+},
+"影片檔的網址": {
+"en": "Video file address",
+"ja": "動画ファイルのURL",
+"ko": "동영상 파일 주소"
+},
+"要直接指到影片檔。影音網站的網頁不支援：那些網站多半不准下載，請改用你有權使用的檔案": {
+"en": "It must point directly to a video file. Pages on video sites are not supported: most of them do not allow downloading, so use a file you have the right to use",
+"ja": "動画ファイルを直接指すURLにしてください。動画サイトのページには対応していません。多くのサイトはダウンロードを認めていないので、使う権利のあるファイルを使ってください",
+"ko": "동영상 파일을 직접 가리켜야 합니다. 동영상 사이트 페이지는 지원하지 않습니다. 대부분 다운로드를 허용하지 않으므로 사용할 권리가 있는 파일을 쓰세요"
+},
+"影片最大{0} MB，請先剪短或壓小": {
+"en": "Videos can be up to {0} MB. Trim or compress it first",
+"ja": "動画は最大{0} MBです。先に短くするか圧縮してください",
+"ko": "동영상은 최대 {0} MB입니다. 먼저 자르거나 압축하세요"
+},
+"當參考影片": {
+"en": "Use as reference video",
+"ja": "参考動画にする",
+"ko": "참고 영상으로 사용"
+},
+"上傳檔案": {
+"en": "Upload a file",
+"ja": "ファイルをアップロード",
+"ko": "파일 업로드"
+},
+"貼網址": {
+"en": "Paste an address",
+"ja": "URLを貼る",
+"ko": "주소 붙여넣기"
+},
+"例：夏季新品短片": {
+"en": "Example: Summer launch clip",
+"ja": "例：夏の新商品ムービー",
+"ko": "예: 여름 신제품 영상"
+},
+"我有權使用這段影片（自己拍的、買來的，或對方同意）": {
+"en": "I have the right to use this video (I shot it, bought it, or have permission)",
+"ja": "この動画を使う権利があります（自分で撮った、購入した、許可を得た）",
+"ko": "이 영상을 사용할 권리가 있습니다(직접 촬영, 구매, 또는 동의를 받음)"
+},
+"看分鏡的模型": {
+"en": "Model that reads the shots",
+"ja": "カットを見るモデル",
+"ko": "샷을 보는 모델"
+},
+"要看得懂圖片；越大顆寫得越準": {
+"en": "It must understand images; larger models describe more accurately",
+"ja": "画像がわかるモデルが必要です。大きいほど正確に書けます",
+"ko": "이미지를 이해해야 합니다. 클수록 정확하게 씁니다"
+},
+"名稱（選填）": {
+"en": "Name (optional)",
+"ja": "名前（任意）",
+"ko": "이름(선택)"
+},
+"上傳中 {0}%": {
+"en": "Uploading {0}%",
+"ja": "アップロード中 {0}%",
+"ko": "업로드 중 {0}%"
+},
+"上傳中": {
+"en": "Uploading",
+"ja": "アップロード中",
+"ko": "업로드 중"
+},
+"仿拍": {
+"en": "Remake",
+"ja": "まねて撮る",
+"ko": "따라 찍기"
+},
+"刪除這個仿拍？": {
+"en": "Delete this remake?",
+"ja": "このプロジェクトを削除しますか？",
+"ko": "이 프로젝트를 삭제할까요?"
+},
+"分鏡表和每個鏡頭的圖、影片會一起刪掉，救不回來；已經接好的成品會留在作品裡。": {
+"en": "The shot list and the images and clips of every shot are deleted and cannot be recovered. A finished video stays in your works.",
+"ja": "カット表と各カットの画像・動画をまとめて削除し、元に戻せません。つなぎ終えた完成品は作品に残ります。",
+"ko": "샷 목록과 각 샷의 이미지·동영상이 함께 삭제되며 복구할 수 없습니다. 이미 이어 붙인 완성본은 작품에 남습니다."
+},
+"暫停中…": {
+"en": "Pausing…",
+"ja": "一時停止中…",
+"ko": "일시 중지 중…"
+},
+"暫停了，做到一半的都有存下來。": {
+"en": "Paused. Everything done so far is saved.",
+"ja": "一時停止しました。途中まで作ったものは保存してあります。",
+"ko": "일시 중지했습니다. 지금까지 만든 것은 모두 저장되어 있습니다."
+},
+"接著做": {
+"en": "Continue",
+"ja": "続ける",
+"ko": "이어서 하기"
+},
+"成品": {
+"en": "Finished video",
+"ja": "完成品",
+"ko": "완성본"
+},
+"接好的影片，也存在作品牆": {
+"en": "The joined video, also saved in your works",
+"ja": "つなぎ終えた動画。作品にも保存しています",
+"ko": "이어 붙인 영상이며 작품에도 저장됩니다"
+},
+"成品已經從作品牆刪掉了；按下面的「產影片並接起來」會重新接一次。": {
+"en": "The finished video was deleted from your works. Click \"Make the clips and join them\" below to join it again.",
+"ja": "完成品は作品から削除されています。下の「動画を作ってつなぐ」を押すともう一度つなぎます。",
+"ko": "완성본이 작품에서 삭제되었습니다. 아래 \"동영상을 만들어 이어 붙이기\"를 누르면 다시 이어 붙입니다."
+},
+"下載MP4": {
+"en": "Download MP4",
+"ja": "MP4をダウンロード",
+"ko": "MP4 다운로드"
+},
+"你要拍什麼": {
+"en": "What do you want to shoot?",
+"ja": "何を撮りますか",
+"ko": "무엇을 찍을까요"
+},
+"參考影片切成{0}個鏡頭，共{1}秒；照這個節奏拍你的主題": {
+"en": "The reference video has {0} shots, {1} seconds in total. Your topic will follow this pace",
+"ja": "参考動画は{0}カット、全部で{1}秒です。このテンポであなたの題材を撮ります",
+"ko": "참고 영상은 {0}개 샷, 총 {1}초입니다. 이 속도감으로 내 주제를 찍습니다"
+},
+"例：介紹我們的手沖咖啡豆，從產地的清晨開始，到一杯咖啡端上桌": {
+"en": "Example: Introduce our pour-over coffee beans, from dawn at the farm to a cup on the table",
+"ja": "例：自慢のドリップコーヒー豆を紹介。産地の夜明けから、一杯のコーヒーがテーブルに届くまで",
+"ko": "예: 우리 핸드드립 원두 소개. 산지의 새벽부터 커피 한 잔이 테이블에 오르기까지"
+},
+"例：溫暖的底片色調；主角是穿米色圍裙的年輕店長": {
+"en": "Example: Warm film tones; the lead is a young shop manager in a beige apron",
+"ja": "例：温かいフィルム調。主役はベージュのエプロンを着た若い店長",
+"ko": "예: 따뜻한 필름 색감. 주인공은 베이지색 앞치마를 입은 젊은 점장"
+},
+"英文（多數畫圖、影片模型看英文效果較好）": {
+"en": "English (most image and video models work better with it)",
+"ja": "英語（多くの画像・動画モデルは英語のほうがよく効きます）",
+"ko": "영어(대부분의 이미지·동영상 모델은 영어가 더 잘 됩니다)"
+},
+"中文": {
+"en": "Chinese",
+"ja": "中国語",
+"ko": "중국어"
+},
+"我自己寫": {
+"en": "I will write it myself",
+"ja": "自分で書く",
+"ko": "직접 쓰기"
+},
+"寫分鏡表": {
+"en": "Write the shot list",
+"ja": "カット表を書く",
+"ko": "샷 목록 쓰기"
+},
+"下一步：自己填分鏡表": {
+"en": "Next: fill in the shot list yourself",
+"ja": "次へ：カット表を自分で書く",
+"ko": "다음: 샷 목록 직접 쓰기"
+},
+"畫風與主角（選填）": {
+"en": "Style and lead character (optional)",
+"ja": "画風と主役（任意）",
+"ko": "화풍과 주인공(선택)"
+},
+"每個鏡頭的主角與場景會照這裡寫，前後才一致": {
+"en": "The lead and setting of every shot follow this, so they stay consistent",
+"ja": "各カットの主役と場面はここに合わせるので、前後がそろいます",
+"ko": "모든 샷의 주인공과 장면이 이 내용을 따라 앞뒤가 맞습니다"
+},
+"分鏡用什麼語言寫": {
+"en": "Language of the shot list",
+"ja": "カット表の言語",
+"ko": "샷 목록 언어"
+},
+"由誰寫": {
+"en": "Written by",
+"ja": "書く人",
+"ko": "작성자"
+},
+"主題": {
+"en": "Topic",
+"ja": "題材",
+"ko": "주제"
+},
+"分鏡表": {
+"en": "Shot list",
+"ja": "カット表",
+"ko": "샷 목록"
+},
+"點左邊的鏡頭，右邊改那一鏡的畫面與動作": {
+"en": "Click a shot on the left, then edit its picture and motion on the right",
+"ja": "左のカットをクリックし、右でその画と動きを直します",
+"ko": "왼쪽 샷을 누르고 오른쪽에서 화면과 움직임을 수정합니다"
+},
+"有改過還沒存": {
+"en": "Unsaved changes",
+"ja": "まだ保存していません",
+"ko": "저장하지 않은 변경 있음"
+},
+"第 {0} 鏡": {
+"en": "Shot {0}",
+"ja": "カット{0}",
+"ko": "샷 {0}"
+},
+"不拍": {
+"en": "Skipped",
+"ja": "撮らない",
+"ko": "찍지 않음"
+},
+"沒產出": {
+"en": "Not produced",
+"ja": "できていません",
+"ko": "생성 안 됨"
+},
+"影片好了": {
+"en": "Clip ready",
+"ja": "動画できあがり",
+"ko": "동영상 완료"
+},
+"圖好了": {
+"en": "Image ready",
+"ja": "画像できあがり",
+"ko": "이미지 완료"
+},
+"還沒產": {
+"en": "Not made yet",
+"ja": "まだ",
+"ko": "아직 안 만듦"
+},
+"讀好了": {
+"en": "Read",
+"ja": "読み終わり",
+"ko": "읽기 완료"
+},
+"還沒讀": {
+"en": "Not read yet",
+"ja": "未読",
+"ko": "아직 안 읽음"
+},
+"這一鏡還沒產出": {
+"en": "This shot has not been made yet",
+"ja": "このカットはまだできていません",
+"ko": "이 샷은 아직 만들지 않았습니다"
+},
+"參考影片這一鏡的拍法": {
+"en": "How this shot was filmed in the reference",
+"ja": "参考動画でのこのカットの撮り方",
+"ko": "참고 영상에서 이 샷의 촬영 방식"
+},
+"還沒讀到這一鏡": {
+"en": "This shot has not been read yet",
+"ja": "このカットはまだ読んでいません",
+"ko": "이 샷은 아직 읽지 않았습니다"
+},
+"主角、場景、構圖與光線；改了這裡，這一鏡的圖和影片會重做": {
+"en": "Lead, setting, framing and light. If you change this, the image and clip of this shot are made again",
+"ja": "主役、場面、構図、光。ここを変えると、このカットの画像と動画を作り直します",
+"ko": "주인공, 장면, 구도, 조명. 여기를 바꾸면 이 샷의 이미지와 동영상을 다시 만듭니다"
+},
+"怎麼動": {
+"en": "Motion",
+"ja": "動き",
+"ko": "움직임"
+},
+"主角的動作與鏡頭怎麼移；只改這裡，圖會留著": {
+"en": "What the lead does and how the camera moves. If you change only this, the image is kept",
+"ja": "主役の動作とカメラの動き。ここだけ変えるなら画像は残ります",
+"ko": "주인공의 동작과 카메라 움직임. 여기만 바꾸면 이미지는 유지됩니다"
+},
+"這一鏡不拍": {
+"en": "Skip this shot",
+"ja": "このカットは撮らない",
+"ko": "이 샷은 찍지 않음"
+},
+"重做這張圖": {
+"en": "Redo this image",
+"ja": "この画像を作り直す",
+"ko": "이 이미지 다시 만들기"
+},
+"連同這一鏡的影片一起重做": {
+"en": "Redo this shot's clip as well",
+"ja": "このカットの動画も一緒に作り直します",
+"ko": "이 샷의 동영상도 함께 다시 만듭니다"
+},
+"只重做影片": {
+"en": "Redo only the clip",
+"ja": "動画だけ作り直す",
+"ko": "동영상만 다시 만들기"
+},
+"圖留著，換一個種子再產一次": {
+"en": "Keep the image and generate again with another seed",
+"ja": "画像は残し、シードを変えてもう一度作ります",
+"ko": "이미지는 두고 다른 시드로 다시 만듭니다"
+},
+"讀取模型中…": {
+"en": "Loading models…",
+"ja": "モデルを読み込み中…",
+"ko": "모델 불러오는 중…"
+},
+"只存檔": {
+"en": "Save only",
+"ja": "保存だけ",
+"ko": "저장만"
+},
+"先產首格圖看看": {
+"en": "Make the first frames first",
+"ja": "先に最初の1枚を作って見る",
+"ko": "첫 장면 이미지 먼저 만들기"
+},
+"產影片並接起來": {
+"en": "Make the clips and join them",
+"ja": "動画を作ってつなぐ",
+"ko": "동영상을 만들어 이어 붙이기"
+},
+"這台還沒有畫圖模型，也沒有能照圖片產影片的模型。": {
+"en": "This machine has no image model and no model that turns an image into video.",
+"ja": "このマシンには画像モデルも、画像から動画を作れるモデルもありません。",
+"ko": "이 기기에는 이미지 모델도, 이미지로 동영상을 만드는 모델도 없습니다."
+},
+"這台還沒有能用文字畫圖的模型，首格圖產不出來。": {
+"en": "This machine has no text-to-image model, so the first frames cannot be made.",
+"ja": "このマシンには文章から画像を作れるモデルがないので、最初の1枚を作れません。",
+"ko": "이 기기에는 글로 이미지를 만드는 모델이 없어 첫 장면 이미지를 만들 수 없습니다."
+},
+"這台還沒有能照圖片產影片的模型（標「圖生影片」的）。": {
+"en": "This machine has no model that turns an image into video (marked \"Image to video\").",
+"ja": "このマシンには画像から動画を作れるモデル（「画像から動画」と付いたもの）がありません。",
+"ko": "이 기기에는 이미지로 동영상을 만드는 모델(\"이미지→동영상\" 표시)이 없습니다."
+},
+"去下載模型": {
+"en": "Download a model",
+"ja": "モデルをダウンロード",
+"ko": "모델 내려받기"
+},
+"請管理員下載。": {
+"en": "Ask an administrator to download one.",
+"ja": "管理者にダウンロードしてもらってください。",
+"ko": "관리자에게 내려받아 달라고 하세요."
+},
+"首格圖用哪顆": {
+"en": "Model for first frames",
+"ja": "最初の1枚に使うモデル",
+"ko": "첫 장면 이미지 모델"
+},
+"影片用哪顆": {
+"en": "Model for clips",
+"ja": "動画に使うモデル",
+"ko": "동영상 모델"
+},
+"影片尺寸": {
+"en": "Video size",
+"ja": "動画サイズ",
+"ko": "동영상 크기"
+},
+"模型沒有回應：{0}；確認它還在執行，再按「接著做」": {
+"en": "The model did not respond: {0}; check that it is still running, then click \"Continue\"",
+"ja": "モデルの応答がありません：{0}。まだ動いているか確認して「続ける」を押してください",
+"ko": "모델이 응답하지 않습니다: {0}. 아직 실행 중인지 확인하고 \"이어서 하기\"를 누르세요"
+},
+"模型沒有回應": {
+"en": "The model did not respond",
+"ja": "モデルの応答がありません",
+"ko": "모델이 응답하지 않습니다"
+},
+"確認它還在執行，再按「接著做」": {
+"en": "check that it is still running, then click \"Continue\"",
+"ja": "まだ動いているか確認して「続ける」を押してください",
+"ko": "아직 실행 중인지 확인하고 \"이어서 하기\"를 누르세요"
+},
+"這個網址是網頁，不是影片檔。影音網站的網頁不支援；請貼直接指到 MP4、MOV、WebM 的網址，或下載你有權使用的檔案再上傳": {
+"en": "This address is a web page, not a video file. Pages on video sites are not supported; paste an address that points directly to an MP4, MOV or WebM file, or download a file you have the right to use and upload it",
+"ja": "このURLはウェブページで、動画ファイルではありません。動画サイトのページには対応していません。MP4、MOV、WebMを直接指すURLを貼るか、使う権利のあるファイルをダウンロードしてアップロードしてください",
+"ko": "이 주소는 웹 페이지이며 동영상 파일이 아닙니다. 동영상 사이트 페이지는 지원하지 않습니다. MP4, MOV, WebM을 직접 가리키는 주소를 붙여넣거나, 사용할 권리가 있는 파일을 내려받아 업로드하세요"
+},
+"下載不到這支影片：{0}": {
+"en": "Could not download this video: {0}",
+"ja": "この動画をダウンロードできません：{0}",
+"ko": "이 동영상을 내려받지 못했습니다: {0}"
+},
+"下載不到這支影片": {
+"en": "Could not download this video",
+"ja": "この動画をダウンロードできません",
+"ko": "이 동영상을 내려받지 못했습니다"
+},
+"那台回的檔案資訊不對": {
+"en": "That machine returned invalid file information",
+"ja": "そのマシンが返したファイル情報が正しくありません",
+"ko": "그 기기가 보낸 파일 정보가 올바르지 않습니다"
+},
+"那台送來的長度不對": {
+"en": "That machine sent the wrong length",
+"ja": "そのマシンが送ったデータの長さが正しくありません",
+"ko": "그 기기가 보낸 데이터 길이가 올바르지 않습니다"
+},
+"選的模型沒有在執行，請重新整理再選": {
+"en": "The chosen model is not running. Reload and choose again",
+"ja": "選んだモデルは動いていません。再読み込みして選び直してください",
+"ko": "선택한 모델이 실행 중이 아닙니다. 새로 고친 뒤 다시 선택하세요"
+},
+"沒有這個仿拍專案": {
+"en": "No such remake project",
+"ja": "そのプロジェクトはありません",
+"ko": "해당 프로젝트가 없습니다"
+},
+"你已經不能使用這台機器": {
+"en": "You can no longer use this machine",
+"ja": "このマシンはもう使えません",
+"ko": "이 기기를 더 이상 사용할 수 없습니다"
+},
+"這個網址要用 {0}": {
+"en": "Use {0} for this address",
+"ja": "このURLでは{0}を使ってください",
+"ko": "이 주소에는 {0}을(를) 사용해야 합니다"
+},
+"管理者還沒開放程式{0}（在{1}頁打開）": {
+"en": "The administrator has not opened {0} to programs (turn it on in the {1} page)",
+"ja": "管理者がまだプログラムに{0}を開放していません（{1}ページでオンにします）",
+"ko": "관리자가 아직 프로그램에 {0} 기능을 개방하지 않았습니다({1} 페이지에서 켬)"
+},
+"請求內容太大（上限 {0} MB）": {
+"en": "The request is too large (limit {0} MB)",
+"ja": "リクエストが大きすぎます（上限 {0} MB）",
+"ko": "요청이 너무 큽니다(최대 {0} MB)"
+},
+"這支影片已經結束了": {
+"en": "This video job has already ended",
+"ja": "この動画の仕事はもう終わっています",
+"ko": "이 동영상 작업은 이미 끝났습니다"
+},
+"要先連上ComfyUI才能挑欄位：": {
+"en": "Connect to ComfyUI first to choose fields:",
+"ja": "項目を選ぶには先にComfyUIへ接続してください：",
+"ko": "항목을 고르려면 먼저 ComfyUI에 연결하세요:"
+},
+"影片送不到那台機器": {
+"en": "Could not send the video to that machine",
+"ja": "動画をそのマシンへ送れませんでした",
+"ko": "동영상을 그 기기로 보내지 못했습니다"
+},
+"拿不到那台的檔案：{0}": {
+"en": "Could not get the file from that machine: {0}",
+"ja": "そのマシンからファイルを取れません：{0}",
+"ko": "그 기기에서 파일을 가져오지 못했습니다: {0}"
+},
+"拿不到那台的檔案": {
+"en": "Could not get the file from that machine",
+"ja": "そのマシンからファイルを取れません",
+"ko": "그 기기에서 파일을 가져오지 못했습니다"
+},
+"要選一顆看得懂圖片的模型來看分鏡": {
+"en": "Choose a model that understands images to read the shots",
+"ja": "カットを見るために、画像がわかるモデルを選んでください",
+"ko": "샷을 볼 수 있도록 이미지를 이해하는 모델을 선택하세요"
+},
+"這把金鑰不能用畫圖與影片；請在 API 串接頁把金鑰的「可以用畫圖與影片」打開": {
+"en": "This key cannot use images and video. Turn on \"Can use images and video\" for it on the API integration page",
+"ja": "このキーでは画像と動画を使えません。API 連携ページでキーの「画像と動画を使える」をオンにしてください",
+"ko": "이 키로는 이미지와 동영상을 사용할 수 없습니다. API 연동 페이지에서 키의 \"이미지와 동영상 사용 가능\"을 켜세요"
+},
+"本文要是 JSON 物件": {
+"en": "The body must be a JSON object",
+"ja": "本文はJSONオブジェクトにしてください",
+"ko": "본문은 JSON 객체여야 합니다"
+},
+"這支影片沒有產出": {
+"en": "This video was not produced",
+"ja": "この動画はできていません",
+"ko": "이 동영상은 생성되지 않았습니다"
+},
+"這支影片還沒產好": {
+"en": "This video is not ready yet",
+"ja": "この動画はまだできていません",
+"ko": "이 동영상은 아직 완성되지 않았습니다"
+},
+"等了 {0} 分鐘還沒產好，已取消；請減少張數或步數": {
+"en": "Not finished after {0} minutes, so it was cancelled. Use fewer images or steps",
+"ja": "{0}分待ってもできなかったので取り消しました。枚数かステップ数を減らしてください",
+"ko": "{0}분이 지나도 끝나지 않아 취소했습니다. 장수나 스텝 수를 줄이세요"
+},
+"要指定畫圖或影片，以及開或關": {
+"en": "Say whether it is images or video, and on or off",
+"ja": "画像か動画か、オンかオフかを指定してください",
+"ko": "이미지인지 동영상인지, 켤지 끌지 지정하세요"
+},
+"沒有說要顯示哪些欄位": {
+"en": "The fields to show were not given",
+"ja": "表示する項目が指定されていません",
+"ko": "표시할 항목이 지정되지 않았습니다"
+},
+"沒有產出": {
+"en": "Nothing was produced",
+"ja": "何もできませんでした",
+"ko": "생성된 것이 없습니다"
+},
+"圖產好了，但從那台拿不回來": {
+"en": "The images were made but could not be fetched from that machine",
+"ja": "画像はできましたが、そのマシンから取れませんでした",
+"ko": "이미지는 만들어졌지만 그 기기에서 가져오지 못했습니다"
+},
+"最多挑 {0} 個欄位": {
+"en": "Choose up to {0} fields",
+"ja": "項目は最大{0}個まで",
+"ko": "항목은 최대 {0}개까지"
+},
+"有欄位不在這個工作流裡，請重新打開再挑一次": {
+"en": "Some fields are not in this workflow. Open it again and choose again",
+"ja": "このワークフローにない項目があります。開き直して選んでください",
+"ko": "이 워크플로에 없는 항목이 있습니다. 다시 열어 선택하세요"
+},
+"欄位名稱最多 40 個字，不能有 < > 或控制字元": {
+"en": "Field names can be up to 40 characters, without < > or control characters",
+"ja": "項目名は最大40文字、< > と制御文字は使えません",
+"ko": "항목 이름은 최대 40자이며 < > 와 제어 문자는 쓸 수 없습니다"
+},
+"「{0}」只能選列出來的選項": {
+"en": "\"{0}\" only accepts one of the listed options",
+"ja": "「{0}」は一覧にある選択肢だけを選べます",
+"ko": "\"{0}\"은(는) 목록에 있는 선택지만 고를 수 있습니다"
+},
+"「{0}」只能是開或關": {
+"en": "\"{0}\" can only be on or off",
+"ja": "「{0}」はオンかオフだけです",
+"ko": "\"{0}\"은(는) 켜기 또는 끄기만 가능합니다"
+},
+"「{0}」最多 {1} 字、只能一行，不能指到上一層資料夾": {
+"en": "\"{0}\" can be up to {1} characters on one line and cannot point to a parent folder",
+"ja": "「{0}」は最大{1}文字、1行だけで、上のフォルダーは指せません",
+"ko": "\"{0}\"은(는) 최대 {1}자, 한 줄만 가능하며 상위 폴더를 가리킬 수 없습니다"
+},
+"multipart 的格式不對：沒有 boundary": {
+"en": "The multipart format is wrong: no boundary",
+"ja": "multipartの形式が正しくありません：boundaryがありません",
+"ko": "multipart 형식이 잘못되었습니다: boundary가 없습니다"
+},
+"圖片只收 PNG、JPEG、WebP": {
+"en": "Images must be PNG, JPEG or WebP",
+"ja": "画像はPNG、JPEG、WebPだけです",
+"ko": "이미지는 PNG, JPEG, WebP만 지원합니다"
+},
+"圖片要直接放在請求裡（data URL、base64，或用 multipart 上傳），不收網址": {
+"en": "Put the image in the request itself (data URL, base64 or multipart upload). Image addresses are not accepted",
+"ja": "画像はリクエストに直接入れてください（data URL、base64、multipart）。URLは受け付けません",
+"ko": "이미지는 요청에 직접 넣어야 합니다(data URL, base64 또는 multipart). 주소는 받지 않습니다"
+},
+"size 的格式是 寬x高，兩邊都要是 16 的倍數，例如 1024x1024": {
+"en": "size must be WIDTHxHEIGHT, both multiples of 16, for example 1024x1024",
+"ja": "sizeは「幅x高さ」で、どちらも16の倍数にしてください。例：1024x1024",
+"ko": "size 형식은 너비x높이이며 둘 다 16의 배수여야 합니다. 예: 1024x1024"
+},
+"prompt 要填，最多 {0} 字": {
+"en": "prompt is required, up to {0} characters",
+"ja": "promptは必須です。最大{0}文字",
+"ko": "prompt는 필수이며 최대 {0}자입니다"
+},
+"negative_prompt 最多 1000 字": {
+"en": "negative_prompt can be up to 1000 characters",
+"ja": "negative_promptは最大1000文字です",
+"ko": "negative_prompt는 최대 1000자입니다"
+},
+"response_format 只支援 b64_json：圖片直接放在回應裡，這台不另外開放圖片網址": {
+"en": "response_format supports only b64_json: images come back in the response, and no separate image address is opened",
+"ja": "response_formatはb64_jsonだけです。画像は応答に直接入り、画像URLは別に公開しません",
+"ko": "response_format은 b64_json만 지원합니다. 이미지는 응답에 직접 담기며 별도의 이미지 주소는 열지 않습니다"
+},
+"圖片不支援 stream": {
+"en": "Images do not support stream",
+"ja": "画像はstreamに対応していません",
+"ko": "이미지는 stream을 지원하지 않습니다"
+},
+"不支援 mask：請直接在 prompt 寫要改哪裡": {
+"en": "mask is not supported: say what to change in the prompt",
+"ja": "maskには対応していません。変えたい場所をpromptに書いてください",
+"ko": "mask는 지원하지 않습니다. 바꿀 부분을 prompt에 쓰세요"
+},
+"input_reference 只收一張圖片": {
+"en": "input_reference takes one image only",
+"ja": "input_referenceは画像1枚だけです",
+"ko": "input_reference는 이미지 한 장만 받습니다"
+},
+"要帶 model": {
+"en": "model is required",
+"ja": "modelが必要です",
+"ko": "model이 필요합니다"
+},
+"沒有叫 {0} 的畫圖或影片模型；可用的請看 /v1/models": {
+"en": "There is no image or video model named {0}. See /v1/models for what is available",
+"ja": "{0}という画像・動画モデルはありません。使えるものは /v1/models で確認してください",
+"ko": "{0}(이)라는 이미지·동영상 모델이 없습니다. 사용 가능한 모델은 /v1/models에서 확인하세요"
+},
+"{0} 是{1}模型，不能用在這裡": {
+"en": "{0} is for {1}, so it cannot be used here",
+"ja": "{0}は{1}用のモデルなので、ここでは使えません",
+"ko": "{0}은(는) {1} 모델이라 여기서 사용할 수 없습니다"
+},
+"超出檔案的範圍": {
+"en": "Outside the file's range",
+"ja": "ファイルの範囲を超えています",
+"ko": "파일 범위를 벗어났습니다"
+},
+"multipart 的格式不對": {
+"en": "The multipart format is wrong",
+"ja": "multipartの形式が正しくありません",
+"ko": "multipart 형식이 잘못되었습니다"
+},
+"圖片不是有效的 base64": {
+"en": "The image is not valid base64",
+"ja": "画像が正しいbase64ではありません",
+"ko": "이미지가 올바른 base64가 아닙니다"
+},
+"{0} 只能改圖，請用 /v1/images/edits 並附上圖片": {
+"en": "{0} can only edit images. Use /v1/images/edits and attach an image",
+"ja": "{0}は画像の編集専用です。/v1/images/edits を使い、画像を付けてください",
+"ko": "{0}은(는) 이미지 편집만 가능합니다. /v1/images/edits를 사용하고 이미지를 첨부하세요"
+},
+"{0} 一次要附 1～{1} 張圖片": {
+"en": "{0} needs 1–{1} images at a time",
+"ja": "{0}には一度に1～{1}枚の画像が必要です",
+"ko": "{0}에는 한 번에 1～{1}장의 이미지가 필요합니다"
+},
+"{0} 一次只能附一張圖片": {
+"en": "{0} takes one image at a time",
+"ja": "{0}に付けられる画像は一度に1枚です",
+"ko": "{0}에는 한 번에 이미지 한 장만 첨부할 수 있습니다"
+},
+"{0} 要附一張圖片（input_reference）": {
+"en": "{0} needs one image (input_reference)",
+"ja": "{0}には画像が1枚必要です（input_reference）",
+"ko": "{0}에는 이미지 한 장이 필요합니다(input_reference)"
+},
+"等太久都輪不到，請稍後再試": {
+"en": "Waited too long for a turn. Try again later",
+"ja": "長く待っても順番が来ませんでした。あとでもう一度お試しください",
+"ko": "너무 오래 기다려도 차례가 오지 않았습니다. 나중에 다시 시도하세요"
+},
+"這件在那台機器上被刪掉了": {
+"en": "This job was deleted on that machine",
+"ja": "この仕事はそのマシンで削除されました",
+"ko": "이 작업은 그 기기에서 삭제되었습니다"
+},
+"沒有這支影片": {
+"en": "No such video",
+"ja": "その動画はありません",
+"ko": "해당 동영상이 없습니다"
+},
+"{0} 太長": {
+"en": "{0} is too long",
+"ja": "{0}が長すぎます",
+"ko": "{0}이(가) 너무 깁니다"
+},
+"產到一半連不上那台機器": {
+"en": "Lost the connection to that machine while generating",
+"ja": "作成中にそのマシンへつながらなくなりました",
+"ko": "생성 중 그 기기와 연결이 끊겼습니다"
+},
+"這把金鑰排隊中的工作已達上限（{0} 件），等前面的產完再送": {
+"en": "This key has reached its queue limit ({0} jobs). Send more after the earlier ones finish",
+"ja": "このキーの順番待ちは上限（{0}件）です。前のものが終わってから送ってください",
+"ko": "이 키의 대기 작업이 한도({0}건)에 도달했습니다. 앞의 작업이 끝난 뒤 보내세요"
+},
+"排隊的工作太多，請稍後再試": {
+"en": "Too many jobs in the queue. Try again later",
+"ja": "順番待ちが多すぎます。あとでもう一度お試しください",
+"ko": "대기 작업이 너무 많습니다. 나중에 다시 시도하세요"
+},
+"對外畫圖影片 {0} 出錯：{1}": {
+"en": "External image/video job {0} failed: {1}",
+"ja": "外部からの画像・動画 {0} でエラー：{1}",
+"ko": "외부 이미지·동영상 {0} 오류: {1}"
+},
+"主控台處理這件時出錯，請再送一次": {
+"en": "The console hit an error on this job. Send it again",
+"ja": "コンソールでこの仕事の処理中にエラーが起きました。もう一度送ってください",
+"ko": "콘솔에서 이 작업을 처리하다 오류가 났습니다. 다시 보내세요"
+},
+"產太久，已中止": {
+"en": "Took too long and was stopped",
+"ja": "時間がかかりすぎたので止めました",
+"ko": "너무 오래 걸려 중지했습니다"
+},
+"繁體中文": {
+"en": "Traditional Chinese",
+"ja": "繁体字中国語",
+"ko": "번체 중국어"
+},
+"英文": {
+"en": "English",
+"ja": "英語",
+"ko": "영어"
+},
+"下載參考影片": {
+"en": "Downloading the reference video",
+"ja": "参考動画をダウンロード",
+"ko": "참고 영상 내려받기"
+},
+"產第 {0}／{1} 鏡的首格圖": {
+"en": "Making the first frame of shot {0} of {1}",
+"ja": "カット{0}／{1}の最初の1枚を作成",
+"ko": "샷 {0}／{1} 첫 장면 이미지 생성"
+},
+"你有另一個仿拍還在做，等它做完或先暫停": {
+"en": "Another remake of yours is still running. Wait for it or pause it first",
+"ja": "別のプロジェクトがまだ動いています。終わるまで待つか、先に一時停止してください",
+"ko": "다른 프로젝트가 아직 진행 중입니다. 끝날 때까지 기다리거나 먼저 일시 중지하세요"
+},
+"主控台處理時出錯，請按「接著做」再試一次": {
+"en": "The console hit an error. Click \"Continue\" to try again",
+"ja": "コンソールでエラーが起きました。「続ける」を押してもう一度試してください",
+"ko": "콘솔에서 오류가 났습니다. \"이어서 하기\"를 눌러 다시 시도하세요"
+},
+"切鏡頭": {
+"en": "Splitting shots",
+"ja": "カットに分割",
+"ko": "샷 나누기"
+},
+"切鏡頭失敗": {
+"en": "Could not split the shots",
+"ja": "カットに分割できませんでした",
+"ko": "샷을 나누지 못했습니다"
+},
+"看第 {0}／{1} 鏡怎麼拍": {
+"en": "Reading how shot {0} of {1} was filmed",
+"ja": "カット{0}／{1}の撮り方を見ています",
+"ko": "샷 {0}／{1}의 촬영 방식 보기"
+},
+"取不到畫面": {
+"en": "Could not get the picture",
+"ja": "画面を取り出せません",
+"ko": "화면을 가져오지 못했습니다"
+},
+"寫第 {0}～{1} 鏡的分鏡": {
+"en": "Writing shots {0}–{1}",
+"ja": "カット{0}～{1}を書いています",
+"ko": "샷 {0}～{1} 쓰는 중"
+},
+"產第 {0}／{1} 鏡的影片": {
+"en": "Making the clip of shot {0} of {1}",
+"ja": "カット{0}／{1}の動画を作成",
+"ko": "샷 {0}／{1} 동영상 생성"
+},
+"第 {0} 鏡沒有產出；看那一鏡寫的原因，改過再重做": {
+"en": "Shot {0} was not produced. Read the reason on that shot, change it and redo it",
+"ja": "カット{0}ができませんでした。そのカットの理由を見て、直してから作り直してください",
+"ko": "샷 {0}이(가) 생성되지 않았습니다. 그 샷의 이유를 보고 고친 뒤 다시 만드세요"
+},
+"把每一鏡接起來": {
+"en": "Joining the shots",
+"ja": "カットをつないでいます",
+"ko": "샷 이어 붙이기"
+},
+"接片失敗": {
+"en": "Could not join the clips",
+"ja": "つなげませんでした",
+"ko": "이어 붙이지 못했습니다"
+},
+"接片失敗：{0}": {
+"en": "Could not join the clips: {0}",
+"ja": "つなげませんでした：{0}",
+"ko": "이어 붙이지 못했습니다: {0}"
+},
+"要先確認你有權使用這支參考影片": {
+"en": "First confirm that you have the right to use this reference video",
+"ja": "先に、この参考動画を使う権利があることを確認してください",
+"ko": "먼저 이 참고 영상을 사용할 권리가 있는지 확인하세요"
+},
+"選一支影片上傳，或貼一個影片檔的網址": {
+"en": "Upload a video, or paste the address of a video file",
+"ja": "動画をアップロードするか、動画ファイルのURLを貼ってください",
+"ko": "동영상을 업로드하거나 동영상 파일 주소를 붙여넣으세요"
+},
+"網址要是 https:// 開頭、直接指到影片檔（MP4、MOV、WebM）": {
+"en": "The address must start with https:// and point directly to a video file (MP4, MOV or WebM)",
+"ja": "URLは https:// で始まり、動画ファイル（MP4、MOV、WebM）を直接指すものにしてください",
+"ko": "주소는 https:// 로 시작하고 동영상 파일(MP4, MOV, WebM)을 직접 가리켜야 합니다"
+},
+"仿拍專案最多 {0} 個，先刪掉不要的": {
+"en": "You can keep up to {0} remake projects. Delete ones you do not need",
+"ja": "プロジェクトは最大{0}個です。不要なものを先に削除してください",
+"ko": "프로젝트는 최대 {0}개입니다. 필요 없는 것을 먼저 삭제하세요"
+},
+"還在處理，等這一步做完": {
+"en": "Still working. Wait for this step to finish",
+"ja": "まだ処理中です。このステップが終わるまで待ってください",
+"ko": "아직 처리 중입니다. 이 단계가 끝날 때까지 기다리세요"
+},
+"寫下你要拍什麼，最多 {0} 字": {
+"en": "Write what you want to shoot, up to {0} characters",
+"ja": "撮りたいものを書いてください。最大{0}文字",
+"ko": "찍고 싶은 내용을 쓰세요. 최대 {0}자"
+},
+"提示詞語言只能選中文或英文": {
+"en": "The prompt language can only be Chinese or English",
+"ja": "プロンプトの言語は中国語か英語だけです",
+"ko": "프롬프트 언어는 중국어 또는 영어만 가능합니다"
+},
+"產生中不能改，先按暫停": {
+"en": "You cannot edit while generating. Pause first",
+"ja": "作成中は変更できません。先に一時停止してください",
+"ko": "생성 중에는 수정할 수 없습니다. 먼저 일시 중지하세요"
+},
+"還沒有分鏡表": {
+"en": "There is no shot list yet",
+"ja": "カット表がまだありません",
+"ko": "아직 샷 목록이 없습니다"
+},
+"分鏡的數量不對，請重新整理": {
+"en": "The number of shots does not match. Reload the page",
+"ja": "カットの数が合いません。再読み込みしてください",
+"ko": "샷 개수가 맞지 않습니다. 새로 고치세요"
+},
+"至少要留一個鏡頭": {
+"en": "Keep at least one shot",
+"ja": "カットを1つ以上残してください",
+"ko": "샷을 하나 이상 남겨야 합니다"
+},
+"選一顆能用文字畫圖的模型來產首格圖": {
+"en": "Choose a text-to-image model for the first frames",
+"ja": "最初の1枚を作るため、文章から画像を作れるモデルを選んでください",
+"ko": "첫 장면 이미지를 만들 글→이미지 모델을 선택하세요"
+},
+"選一顆能照圖片產影片的模型": {
+"en": "Choose a model that turns an image into video",
+"ja": "画像から動画を作れるモデルを選んでください",
+"ko": "이미지로 동영상을 만드는 모델을 선택하세요"
+},
+"影片的寬與高要在 64～2048 之間，而且是 16 的倍數": {
+"en": "Video width and height must be 64–2048 and multiples of 16",
+"ja": "動画の幅と高さは64～2048で、16の倍数にしてください",
+"ko": "동영상의 너비와 높이는 64～2048 사이이며 16의 배수여야 합니다"
+},
+"已經在產生了": {
+"en": "Already generating",
+"ja": "もう作成中です",
+"ko": "이미 생성 중입니다"
+},
+"先存好分鏡表與要用的模型": {
+"en": "Save the shot list and the models first",
+"ja": "先にカット表と使うモデルを保存してください",
+"ko": "먼저 샷 목록과 사용할 모델을 저장하세요"
+},
+"要產首格圖，還是產影片": {
+"en": "Choose first frames or clips",
+"ja": "最初の1枚か、動画かを選んでください",
+"ko": "첫 장면 이미지인지 동영상인지 선택하세요"
+},
+"第 {0} 鏡還沒寫畫面": {
+"en": "Shot {0} has no picture description yet",
+"ja": "カット{0}の画がまだ書かれていません",
+"ko": "샷 {0}의 화면이 아직 작성되지 않았습니다"
+},
+"產生中不能重做，先按暫停": {
+"en": "You cannot redo while generating. Pause first",
+"ja": "作成中は作り直せません。先に一時停止してください",
+"ko": "생성 중에는 다시 만들 수 없습니다. 먼저 일시 중지하세요"
+},
+"沒有這個鏡頭": {
+"en": "No such shot",
+"ja": "そのカットはありません",
+"ko": "해당 샷이 없습니다"
+},
+"沒有在跑": {
+"en": "Not running",
+"ja": "動いていません",
+"ko": "실행 중이 아닙니다"
+},
+"已經在跑了": {
+"en": "Already running",
+"ja": "もう動いています",
+"ko": "이미 실행 중입니다"
+},
+"沒有要接著做的": {
+"en": "Nothing to continue",
+"ja": "続けるものがありません",
+"ko": "이어서 할 것이 없습니다"
+},
+"太多人同時在做仿拍，請稍後再試": {
+"en": "Too many remakes are running. Try again later",
+"ja": "同時に作業している人が多すぎます。あとでもう一度お試しください",
+"ko": "동시에 작업 중인 사람이 너무 많습니다. 나중에 다시 시도하세요"
+},
+"仿拍 {0} 出錯：{1}": {
+"en": "Remake {0} failed: {1}",
+"ja": "プロジェクト {0} でエラー：{1}",
+"ko": "프로젝트 {0} 오류: {1}"
+},
+"看圖的模型沒有照格式回；換一顆大一點、看得懂圖的模型再試": {
+"en": "The vision model did not answer in the right format. Try a larger model that understands images",
+"ja": "画像を見るモデルが決まった形式で答えませんでした。画像がわかる、もう少し大きいモデルで試してください",
+"ko": "이미지를 보는 모델이 형식에 맞게 답하지 않았습니다. 이미지를 이해하는 더 큰 모델로 다시 시도하세요"
+},
+"畫風與主角": {
+"en": "Style and lead character",
+"ja": "画風と主役",
+"ko": "화풍과 주인공"
+},
+"前面的鏡頭": {
+"en": "Earlier shots",
+"ja": "前のカット",
+"ko": "앞의 샷"
+},
+"鏡頭": {
+"en": "Shot",
+"ja": "カット",
+"ko": "샷"
+},
+"寫分鏡的模型沒有照格式回；換一顆大一點的模型再試，或選「我自己寫」": {
+"en": "The writing model did not answer in the right format. Try a larger model, or choose \"I will write it myself\"",
+"ja": "カットを書くモデルが決まった形式で答えませんでした。もう少し大きいモデルで試すか、「自分で書く」を選んでください",
+"ko": "샷을 쓰는 모델이 형식에 맞게 답하지 않았습니다. 더 큰 모델로 다시 시도하거나 \"직접 쓰기\"를 선택하세요"
+},
+"首格圖產不出來：{0}": {
+"en": "Could not make the first frame: {0}",
+"ja": "最初の1枚を作れません：{0}",
+"ko": "첫 장면 이미지를 만들지 못했습니다: {0}"
+},
+"首格圖產不出來": {
+"en": "Could not make the first frame",
+"ja": "最初の1枚を作れません",
+"ko": "첫 장면 이미지를 만들지 못했습니다"
+},
+"影片尺寸要是數字": {
+"en": "The video size must be numbers",
+"ja": "動画サイズは数字にしてください",
+"ko": "동영상 크기는 숫자여야 합니다"
+},
+"首格圖被刪掉了，重做這一鏡": {
+"en": "The first frame was deleted. Redo this shot",
+"ja": "最初の1枚が削除されています。このカットを作り直してください",
+"ko": "첫 장면 이미지가 삭제되었습니다. 이 샷을 다시 만드세요"
+},
+"影片產不出來：{0}": {
+"en": "Could not make the clip: {0}",
+"ja": "動画を作れません：{0}",
+"ko": "동영상을 만들지 못했습니다: {0}"
+},
+"影片產不出來": {
+"en": "Could not make the clip",
+"ja": "動画を作れません",
+"ko": "동영상을 만들지 못했습니다"
+},
+"第幾鏡": {
+"en": "Shot number",
+"ja": "何カット目か",
+"ko": "몇 번째 샷"
+},
+"讀不到首格圖": {
+"en": "Could not read the first frame",
+"ja": "最初の1枚を読めません",
+"ko": "첫 장면 이미지를 읽지 못했습니다"
+},
+"這個鏡頭長 {0} 秒。": {
+"en": "This shot is {0} seconds long.",
+"ja": "このカットは{0}秒です。",
+"ko": "이 샷은 {0}초입니다."
+},
+"詞表": {
+"en": "Vocabulary",
+"ja": "語彙ファイル",
+"ko": "어휘 파일"
+},
+"元件的種類不對或重複": {
+"en": "A part type is wrong or repeated",
+"ja": "部品の種類が正しくないか、重複しています",
+"ko": "구성 요소 종류가 잘못되었거나 중복됩니다"
+},
+"要選一個主體檔（完整模型或擴散模型，只能一個）": {
+"en": "Choose one main file (a full model or a diffusion model, only one)",
+"ja": "本体ファイルを1つ選んでください（完全モデルか拡散モデル、どちらか1つ）",
+"ko": "본체 파일을 하나 선택하세요(전체 모델 또는 확산 모델 중 하나만)"
+},
+"自己加的模型": {
+"en": "A model you added",
+"ja": "自分で追加したモデル",
+"ko": "직접 추가한 모델"
+},
+"步數排程的名稱只能有小寫英數與連字號": {
+"en": "The step schedule name can only use lowercase letters, digits and hyphens",
+"ja": "ステップスケジュール名は小文字の英数字とハイフンだけです",
+"ko": "스텝 스케줄 이름에는 영문 소문자, 숫자, 하이픈만 쓸 수 있습니다"
+},
+"可選的步數要是 1～150 的整數，最多 6 個": {
+"en": "Selectable steps must be whole numbers from 1 to 150, up to 6 of them",
+"ja": "選べるステップ数は1～150の整数で、最大6個です",
+"ko": "선택할 수 있는 스텝 수는 1～150의 정수이며 최대 6개입니다"
+},
+"{0}的檔名只收 {1}": {
+"en": "{0} accepts only {1} files",
+"ja": "{0}に使えるファイルは{1}だけです",
+"ko": "{0}에는 {1} 파일만 쓸 수 있습니다"
+},
+"文字編碼器放系統記憶體，其餘放進顯示卡（開頭慢幾秒）": {
+"en": "The text encoder stays in system memory and the rest goes on the GPU (starts a few seconds slower)",
+"ja": "テキストエンコーダーはシステムメモリ、残りはGPUに置きます（始まりが数秒遅くなります）",
+"ko": "텍스트 인코더는 시스템 메모리에, 나머지는 그래픽카드에 둡니다(시작이 몇 초 느려짐)"
+},
+"這顆的步數只能選 ": {
+"en": "This model only allows these step counts:",
+"ja": "このモデルで選べるステップ数：",
+"ko": "이 모델에서 선택할 수 있는 스텝 수:"
+},
+"「可以用畫圖與影片」只能是開或關": {
+"en": "\"Can use images and video\" can only be on or off",
+"ja": "「画像と動画を使える」はオンかオフだけです",
+"ko": "\"이미지와 동영상 사용 가능\"은 켜기 또는 끄기만 가능합니다"
+},
+"這台還沒裝影片工具（FFmpeg），請管理者在影片頁按「安裝影片工具」": {
+"en": "The video tool (FFmpeg) is not installed on this machine. Ask an administrator to click \"Install video tool\" on the video page",
+"ja": "このマシンには動画ツール（FFmpeg）がありません。管理者に動画ページで「動画ツールをインストール」を押してもらってください",
+"ko": "이 기기에 동영상 도구(FFmpeg)가 없습니다. 관리자에게 동영상 페이지에서 \"동영상 도구 설치\"를 눌러 달라고 하세요"
+},
+"接片中": {
+"en": "Joining",
+"ja": "つないでいます",
+"ko": "이어 붙이는 중"
+},
+"這台沒有獨立顯示卡，不能選權重要放哪裡；請把「權重放哪裡」改回自動": {
+"en": "This machine has no discrete GPU, so the weight location cannot be chosen. Set \"Where to keep the weights\" back to Auto",
+"ja": "このマシンには専用GPUがないため、重みの置き場所は選べません。「重みの置き場所」を自動に戻してください",
+"ko": "이 기기에는 외장 그래픽카드가 없어 가중치 위치를 고를 수 없습니다. \"가중치 위치\"를 자동으로 되돌리세요"
+},
+"準備參考素材中": {
+"en": "Preparing reference files",
+"ja": "参考素材を準備中",
+"ko": "참고 자료 준비 중"
+},
+"這顆模型不收參考影片與聲音；請改選標「影片聲音參考」的模型": {
+"en": "This model does not take reference videos or audio. Choose one marked \"Video and audio reference\"",
+"ja": "このモデルは参考動画・音声に対応していません。「動画・音声参考」と付いたモデルを選んでください",
+"ko": "이 모델은 참고 동영상과 음성을 받지 않습니다. \"동영상·음성 참고\" 표시가 있는 모델을 선택하세요"
+},
+"參考素材讀不出來：{0}": {
+"en": "Could not read the reference file: {0}",
+"ja": "参考素材を読めません：{0}",
+"ko": "참고 자료를 읽지 못했습니다: {0}"
+},
+"參考素材讀不出來": {
+"en": "Could not read the reference file",
+"ja": "参考素材を読めません",
+"ko": "참고 자료를 읽지 못했습니다"
+},
+"「權重放哪裡」的選項不對": {
+"en": "The option for \"Where to keep the weights\" is not valid",
+"ja": "「重みの置き場所」の選択肢が正しくありません",
+"ko": "\"가중치 위치\" 선택지가 올바르지 않습니다"
+},
+"參考圖、影片、聲音加起來最多 {0} 個": {
+"en": "Reference images, videos and audio can total up to {0}",
+"ja": "参考画像、動画、音声は合わせて最大{0}個です",
+"ko": "참고 이미지, 동영상, 음성은 모두 합쳐 최대 {0}개입니다"
+},
+"參考聲音要搭配至少一張參考圖或一段參考影片": {
+"en": "Reference audio needs at least one reference image or video",
+"ja": "参考音声には、参考画像か参考動画が1つ以上必要です",
+"ko": "참고 음성에는 참고 이미지나 참고 동영상이 하나 이상 필요합니다"
+},
+"這台的處理器沒有對應的影片工具，請自行安裝 FFmpeg 並加進系統路徑": {
+"en": "There is no video tool for this machine's processor. Install FFmpeg yourself and add it to the system path",
+"ja": "このマシンのプロセッサー向けの動画ツールがありません。FFmpegを自分でインストールし、システムのパスに追加してください",
+"ko": "이 기기의 프로세서에 맞는 동영상 도구가 없습니다. FFmpeg를 직접 설치하고 시스템 경로에 추가하세요"
+},
+"參考{0}最多 {1} 段": {
+"en": "Up to {1} reference {0} clips",
+"ja": "参考{0}は最大{1}本です",
+"ko": "참고 {0}은(는) 최대 {1}개입니다"
+},
+"參考影片過期了，請重新上傳": {
+"en": "The reference video has expired. Upload it again",
+"ja": "参考動画の期限が切れました。もう一度アップロードしてください",
+"ko": "참고 영상이 만료되었습니다. 다시 업로드하세요"
+},
+"這個檔讀不出影片內容，請換一個檔": {
+"en": "No video could be read from this file. Choose another one",
+"ja": "このファイルから動画を読めません。別のファイルを選んでください",
+"ko": "이 파일에서 동영상을 읽을 수 없습니다. 다른 파일을 선택하세요"
+},
+"參考影片最長 {0} 分鐘，這支有 {1} 分鐘；請先剪出要學的那一段": {
+"en": "Reference videos can be up to {0} minutes long; this one is {1} minutes. Cut out the part you want to learn from first",
+"ja": "参考動画は最長{0}分です。この動画は{1}分あります。学びたい部分を先に切り出してください",
+"ko": "참고 영상은 최대 {0}분이며 이 영상은 {1}분입니다. 배우고 싶은 부분을 먼저 잘라 내세요"
+},
+"參考影片的尺寸太大，請先轉成 4K 以下": {
+"en": "The reference video is too large. Convert it to 4K or smaller first",
+"ja": "参考動画のサイズが大きすぎます。先に4K以下に変換してください",
+"ko": "참고 영상의 해상도가 너무 큽니다. 먼저 4K 이하로 변환하세요"
+},
+"切鏡頭失敗：{0}": {
+"en": "Could not split the shots: {0}",
+"ja": "カットに分割できませんでした：{0}",
+"ko": "샷을 나누지 못했습니다: {0}"
+},
+"時間點不對": {
+"en": "The time is not valid",
+"ja": "時刻が正しくありません",
+"ko": "시점이 올바르지 않습니다"
+},
+"片名": {
+"en": "Title",
+"ja": "タイトル",
+"ko": "제목"
+},
+"一次接 1～{0} 段": {
+"en": "Join 1–{0} clips at a time",
+"ja": "一度につなげるのは1～{0}本です",
+"ko": "한 번에 1～{0}개를 이어 붙일 수 있습니다"
+},
+"接片的尺寸或格率不對": {
+"en": "The size or frame rate for joining is not valid",
+"ja": "つなぐサイズかフレームレートが正しくありません",
+"ko": "이어 붙일 크기나 프레임 속도가 올바르지 않습니다"
+},
+"檔名不合法（只收 {0}）：{1}": {
+"en": "The file name is not valid (only {0}): {1}",
+"ja": "ファイル名が正しくありません（{0}だけ）：{1}",
+"ko": "파일 이름이 올바르지 않습니다({0}만 가능): {1}"
+},
+"卡 {0} 放不下全部權重，文字編碼器改放系統記憶體，讀提示詞時才搬進顯示卡（開頭慢幾秒）": {
+"en": "GPU {0} cannot hold all the weights. The text encoder stays in system memory and moves to the GPU only while reading the prompt (starts a few seconds slower)",
+"ja": "GPU {0}に重みが全部入りません。テキストエンコーダーはシステムメモリに置き、プロンプトを読むときだけGPUに移します（始まりが数秒遅くなります）",
+"ko": "그래픽카드 {0}에 가중치가 모두 들어가지 않습니다. 텍스트 인코더는 시스템 메모리에 두고 프롬프트를 읽을 때만 그래픽카드로 옮깁니다(시작이 몇 초 느려짐)"
+},
+"把「權重放哪裡」改成自動，": {
+"en": "Set \"Where to keep the weights\" to Auto,",
+"ja": "「重みの置き場所」を自動にして、",
+"ko": "\"가중치 위치\"를 자동으로 바꾸고,"
+},
+"一次可以產 1～{0} 張": {
+"en": "You can make 1–{0} images at a time",
+"ja": "一度に作れるのは1～{0}枚です",
+"ko": "한 번에 1～{0}장을 만들 수 있습니다"
+},
+"放進作品資料夾的檔案": {
+"en": "File placed in the works folder",
+"ja": "作品フォルダーに入れたファイル",
+"ko": "작품 폴더에 넣은 파일"
+},
+"磁碟剩不到 1 GiB，請先清出空間": {
+"en": "Less than 1 GiB of disk space is left. Free some space first",
+"ja": "ディスクの空きが1 GiB未満です。先に空きを作ってください",
+"ko": "디스크 공간이 1 GiB도 남지 않았습니다. 먼저 공간을 비우세요"
+},
+"處理太久，已中止": {
+"en": "Took too long and was stopped",
+"ja": "処理に時間がかかりすぎたので止めました",
+"ko": "처리가 너무 오래 걸려 중지했습니다"
+},
+"參考{0}過期了，請重新選檔": {
+"en": "The reference {0} has expired. Choose the file again",
+"ja": "参考{0}の期限が切れました。ファイルを選び直してください",
+"ko": "참고 {0}이(가) 만료되었습니다. 파일을 다시 선택하세요"
+},
+"第 {0} 段的影片不見了，請重做那一鏡": {
+"en": "The video of clip {0} is missing. Redo that shot",
+"ja": "{0}本目の動画が見つかりません。そのカットを作り直してください",
+"ko": "{0}번째 동영상이 없습니다. 그 샷을 다시 만드세요"
+},
+"上傳的種類只有：": {
+"en": "Only these can be uploaded:",
+"ja": "アップロードできる種類：",
+"ko": "업로드할 수 있는 종류:"
+},
+"{0}最大{1} MB": {
+"en": "{0} can be up to {1} MB",
+"ja": "{0}は最大{1} MBです",
+"ko": "{0}은(는) 최대 {1} MB입니다"
+},
+"這台沒有 {0}，可能被刪掉了；請重新整理再選一次": {
+"en": "{0} is not on this machine. It may have been deleted; reload and choose again",
+"ja": "このマシンに{0}はありません。削除された可能性があります。再読み込みして選び直してください",
+"ko": "이 기기에 {0}이(가) 없습니다. 삭제되었을 수 있으니 새로 고친 뒤 다시 선택하세요"
+},
+"{0} 的檔頭不是 GGUF 也不是 safetensors，引擎讀不了": {
+"en": "{0} is neither GGUF nor safetensors, so the engine cannot read it",
+"ja": "{0}はGGUFでもsafetensorsでもないため、エンジンで読めません",
+"ko": "{0}은(는) GGUF도 safetensors도 아니어서 엔진이 읽을 수 없습니다"
+},
+"參考{0}「{1}」讀不出內容，請換一個檔": {
+"en": "Could not read the reference {0} \"{1}\". Choose another file",
+"ja": "参考{0}「{1}」の中身を読めません。別のファイルを選んでください",
+"ko": "참고 {0} \"{1}\"의 내용을 읽을 수 없습니다. 다른 파일을 선택하세요"
+},
+"取不到第 {0} 秒的畫面：{1}": {
+"en": "Could not get the picture at {0} seconds: {1}",
+"ja": "{0}秒の画面を取り出せません：{1}",
+"ko": "{0}초의 화면을 가져오지 못했습니다: {1}"
+},
+"尺寸與格率要是數字": {
+"en": "Size and frame rate must be numbers",
+"ja": "サイズとフレームレートは数字にしてください",
+"ko": "크기와 프레임 속도는 숫자여야 합니다"
+},
+"轉不成 MP4：{0}": {
+"en": "Could not convert to MP4: {0}",
+"ja": "MP4に変換できません：{0}",
+"ko": "MP4로 변환하지 못했습니다: {0}"
+},
+"轉不成 MP4": {
+"en": "Could not convert to MP4",
+"ja": "MP4に変換できません",
+"ko": "MP4로 변환하지 못했습니다"
+},
+"參考影片只收MP4、MOV、WebM、AVI": {
+"en": "Reference videos must be MP4, MOV, WebM or AVI",
+"ja": "参考動画はMP4、MOV、WebM、AVIだけです",
+"ko": "참고 영상은 MP4, MOV, WebM, AVI만 지원합니다"
+},
+"那裡沒有畫面": {
+"en": "There is no picture there",
+"ja": "そこには画面がありません",
+"ko": "그 지점에는 화면이 없습니다"
+},
+"一個檔最大": {
+"en": "Each file can be up to",
+"ja": "1ファイル最大",
+"ko": "파일당 최대"
+},
+"步（快速": {
+"en": "steps (fast",
+"ja": "ステップ（高速",
+"ko": "스텝(빠름"
+},
+"參考圖（1～9張": {
+"en": "Reference images (1–9",
+"ja": "参考画像（1～9枚",
+"ko": "참고 이미지(1～9장"
+},
+"/videos/<工作編號> -H \"Authorization: Bearer": {
+"en": "/videos/<job-id> -H \"Authorization: Bearer",
+"ja": "/videos/<ジョブID> -H \"Authorization: Bearer",
+"ko": "/videos/<작업번호> -H \"Authorization: Bearer"
+},
+"/videos/<工作編號>/content -H \"Authorization: Bearer": {
+"en": "/videos/<job-id>/content -H \"Authorization: Bearer",
+"ja": "/videos/<ジョブID>/content -H \"Authorization: Bearer",
+"ko": "/videos/<작업번호>/content -H \"Authorization: Bearer"
+},
+"/videos/<工作編號>/cancel -H \"Authorization: Bearer": {
+"en": "/videos/<job-id>/cancel -H \"Authorization: Bearer",
+"ja": "/videos/<ジョブID>/cancel -H \"Authorization: Bearer",
+"ko": "/videos/<작업번호>/cancel -H \"Authorization: Bearer"
+},
+"個，最多": {
+"en": "checked, up to",
+"ja": "個チェック済み、最大",
+"ko": "개 선택, 최대"
+},
+"這個工作流要先選": {
+"en": "This workflow needs",
+"ja": "このワークフローは先に画像を",
+"ko": "이 워크플로는 먼저 이미지"
+},
+"張圖：在畫布上點選，按住Shift可以多選": {
+"en": "images first: click them on the canvas, hold Shift to select several",
+"ja": "枚選びます。キャンバスでクリックし、Shiftを押しながらで複数選べます",
+"ko": "장을 골라야 합니다. 캔버스에서 누르고, Shift를 누른 채로 여러 장을 고를 수 있습니다"
+},
+"選取的": {
+"en": "The",
+"ja": "選んだ",
+"ko": "선택한"
+},
+"張照順序放進工作流的圖片欄位": {
+"en": "selected images go into the workflow's image fields in order",
+"ja": "枚を順番にワークフローの画像項目に入れます",
+"ko": "장을 순서대로 워크플로의 이미지 항목에 넣습니다"
+},
+"正在安裝影片工具…": {
+"en": "Installing the video tool…",
+"ja": "動画ツールをインストール中…",
+"ko": "동영상 도구 설치 중…"
+},
+"影片工具沒裝成功": {
+"en": "The video tool was not installed",
+"ja": "動画ツールをインストールできませんでした",
+"ko": "동영상 도구를 설치하지 못했습니다"
+},
+"這台還沒裝影片工具（FFmpeg）。切鏡頭、把鏡頭接起來、下載MP4都要它，約": {
+"en": "The video tool (FFmpeg) is not installed on this machine. It is needed to split shots, join them and download MP4, about",
+"ja": "このマシンには動画ツール（FFmpeg）がまだありません。カットの分割、つなぎ、MP4のダウンロードに必要です。約",
+"ko": "이 기기에 동영상 도구(FFmpeg)가 없습니다. 샷 나누기, 이어 붙이기, MP4 다운로드에 필요합니다. 약"
+},
+"MP4、MOV、WebM，最大": {
+"en": "MP4, MOV or WebM, up to",
+"ja": "MP4、MOV、WebM、最大",
+"ko": "MP4, MOV, WebM, 최대"
+},
+"MB，只看前": {
+"en": "MB; only the first",
+"ja": "MB。最初の",
+"ko": "MB. 처음"
+},
+"影片最大": {
+"en": "Videos can be up to",
+"ja": "動画は最大",
+"ko": "동영상은 최대"
+},
+"MB，請先剪短或壓小": {
+"en": "MB. Trim or compress it first",
+"ja": "MBです。先に短くするか圧縮してください",
+"ko": "MB입니다. 먼저 자르거나 압축하세요"
+},
+"參考影片切成": {
+"en": "The reference video has",
+"ja": "参考動画は",
+"ko": "참고 영상은"
+},
+"個鏡頭，共": {
+"en": "shots",
+"ja": "カット、全部で",
+"ko": "개 샷, 총"
+},
+"秒；照這個節奏拍你的主題": {
+"en": "seconds in total. Your topic will follow this pace",
+"ja": "秒です。このテンポであなたの題材を撮ります",
+"ko": "초입니다. 이 속도감으로 내 주제를 찍습니다"
+},
+"模型沒有回應：": {
+"en": "The model did not respond",
+"ja": "モデルの応答がありません",
+"ko": "모델이 응답하지 않습니다"
+},
+"；確認它還在執行，再按「接著做」": {
+"en": "check that it is still running, then click \"Continue",
+"ja": "まだ動いているか確認して「続ける」を押してください",
+"ko": "아직 실행 중인지 확인하고 \"이어서 하기\"를 누르세요"
+},
+"這個網址要用": {
+"en": "Use",
+"ja": "このURLでは",
+"ko": "이 주소에는"
+},
+"管理者還沒開放程式": {
+"en": "The administrator has not opened",
+"ja": "管理者がまだプログラムに",
+"ko": "관리자가 아직 프로그램에"
+},
+"頁打開": {
+"en": "page",
+"ja": "ページでオンにします",
+"ko": "페이지에서 켬"
+},
+"請求內容太大（上限": {
+"en": "The request is too large (limit",
+"ja": "リクエストが大きすぎます（上限",
+"ko": "요청이 너무 큽니다(최대"
+},
+"下載不到這支影片：": {
+"en": "Could not download this video",
+"ja": "この動画をダウンロードできません",
+"ko": "이 동영상을 내려받지 못했습니다"
+},
+"這個網址要用 ": {
+"en": "Use",
+"ja": "このURLでは",
+"ko": "이 주소에는"
+},
+"頁打開）": {
+"en": "page",
+"ja": "ページでオンにします",
+"ko": "페이지에서 켬"
+},
+"請求內容太大（上限 ": {
+"en": "The request is too large (limit",
+"ja": "リクエストが大きすぎます（上限",
+"ko": "요청이 너무 큽니다(최대"
+},
+"分鐘還沒產好，已取消；請減少張數或步數": {
+"en": "minutes, so it was cancelled. Use fewer images or steps",
+"ja": "分待ってもできなかったので取り消しました。枚数かステップ数を減らしてください",
+"ko": "분이 지나도 끝나지 않아 취소했습니다. 장수나 스텝 수를 줄이세요"
+},
+"拿不到那台的檔案：": {
+"en": "Could not get the file from that machine",
+"ja": "そのマシンからファイルを取れません",
+"ko": "그 기기에서 파일을 가져오지 못했습니다"
+},
+" 分鐘還沒產好，已取消；請減少張數或步數": {
+"en": "minutes, so it was cancelled. Use fewer images or steps",
+"ja": "分待ってもできなかったので取り消しました。枚数かステップ数を減らしてください",
+"ko": "분이 지나도 끝나지 않아 취소했습니다. 장수나 스텝 수를 줄이세요"
+},
+"最多挑": {
+"en": "Choose up to",
+"ja": "項目は最大",
+"ko": "항목은 최대"
+},
+"個欄位": {
+"en": "fields",
+"ja": "個まで",
+"ko": "개까지"
+},
+"最多挑 ": {
+"en": "Choose up to",
+"ja": "項目は最大",
+"ko": "항목은 최대"
+},
+" 個欄位": {
+"en": "fields",
+"ja": "個まで",
+"ko": "개까지"
+},
+"」只能選列出來的選項": {
+"en": "only accepts one of the listed options",
+"ja": "は一覧にある選択肢だけを選べます",
+"ko": "은(는) 목록에 있는 선택지만 고를 수 있습니다"
+},
+"」只能是開或關": {
+"en": "can only be on or off",
+"ja": "はオンかオフだけです",
+"ko": "은(는) 켜기 또는 끄기만 가능합니다"
+},
+"」最多": {
+"en": "can be up to",
+"ja": "は最大",
+"ko": "은(는) 최대"
+},
+"字、只能一行，不能指到上一層資料夾": {
+"en": "characters on one line and cannot point to a parent folder",
+"ja": "文字、1行だけで、上のフォルダーは指せません",
+"ko": "자, 한 줄만 가능하며 상위 폴더를 가리킬 수 없습니다"
+},
+"」最多 ": {
+"en": "can be up to",
+"ja": "は最大",
+"ko": "은(는) 최대"
+},
+" 字、只能一行，不能指到上一層資料夾": {
+"en": "characters on one line and cannot point to a parent folder",
+"ja": "文字、1行だけで、上のフォルダーは指せません",
+"ko": "자, 한 줄만 가능하며 상위 폴더를 가리킬 수 없습니다"
+},
+"prompt 要填，最多": {
+"en": "prompt is required, up to",
+"ja": "promptは必須です。最大",
+"ko": "prompt는 필수이며 최대"
+},
+"的畫圖或影片模型；可用的請看 /v1/models": {
+"en": "See /v1/models for what is available",
+"ja": "という画像・動画モデルはありません。使えるものは /v1/models で確認してください",
+"ko": "이)라는 이미지·동영상 모델이 없습니다. 사용 가능한 모델은 /v1/models에서 확인하세요"
+},
+"模型，不能用在這裡": {
+"en": "so it cannot be used here",
+"ja": "用のモデルなので、ここでは使えません",
+"ko": "모델이라 여기서 사용할 수 없습니다"
+},
+"prompt 要填，最多 ": {
+"en": "prompt is required, up to",
+"ja": "promptは必須です。最大",
+"ko": "prompt는 필수이며 최대"
+},
+"只能改圖，請用 /v1/images/edits 並附上圖片": {
+"en": "can only edit images. Use /v1/images/edits and attach an image",
+"ja": "は画像の編集専用です。/v1/images/edits を使い、画像を付けてください",
+"ko": "은(는) 이미지 편집만 가능합니다. /v1/images/edits를 사용하고 이미지를 첨부하세요"
+},
+"一次要附 1～": {
+"en": "needs 1–",
+"ja": "には一度に1～",
+"ko": "에는 한 번에 1～"
+},
+"張圖片": {
+"en": "images at a time",
+"ja": "枚の画像が必要です",
+"ko": "장의 이미지가 필요합니다"
+},
+"一次只能附一張圖片": {
+"en": "takes one image at a time",
+"ja": "に付けられる画像は一度に1枚です",
+"ko": "에는 한 번에 이미지 한 장만 첨부할 수 있습니다"
+},
+"要附一張圖片（input_reference": {
+"en": "needs one image (input_reference",
+"ja": "には画像が1枚必要です（input_reference",
+"ko": "에는 이미지 한 장이 필요합니다(input_reference"
+},
+" 的畫圖或影片模型；可用的請看 /v1/models": {
+"en": "See /v1/models for what is available",
+"ja": "という画像・動画モデルはありません。使えるものは /v1/models で確認してください",
+"ko": "이)라는 이미지·동영상 모델이 없습니다. 사용 가능한 모델은 /v1/models에서 확인하세요"
+},
+" 只能改圖，請用 /v1/images/edits 並附上圖片": {
+"en": "can only edit images. Use /v1/images/edits and attach an image",
+"ja": "は画像の編集専用です。/v1/images/edits を使い、画像を付けてください",
+"ko": "은(는) 이미지 편집만 가능합니다. /v1/images/edits를 사용하고 이미지를 첨부하세요"
+},
+" 一次要附 1～": {
+"en": "needs 1–",
+"ja": "には一度に1～",
+"ko": "에는 한 번에 1～"
+},
+" 張圖片": {
+"en": "images at a time",
+"ja": "枚の画像が必要です",
+"ko": "장의 이미지가 필요합니다"
+},
+" 一次只能附一張圖片": {
+"en": "takes one image at a time",
+"ja": "に付けられる画像は一度に1枚です",
+"ko": "에는 한 번에 이미지 한 장만 첨부할 수 있습니다"
+},
+" 要附一張圖片（input_reference）": {
+"en": "needs one image (input_reference",
+"ja": "には画像が1枚必要です（input_reference",
+"ko": "에는 이미지 한 장이 필요합니다(input_reference"
+},
+"這把金鑰排隊中的工作已達上限": {
+"en": "This key has reached its queue limit",
+"ja": "このキーの順番待ちは上限",
+"ko": "이 키의 대기 작업이 한도"
+},
+"件），等前面的產完再送": {
+"en": "jobs). Send more after the earlier ones finish",
+"ja": "件）です。前のものが終わってから送ってください",
+"ko": "건)에 도달했습니다. 앞의 작업이 끝난 뒤 보내세요"
+},
+"這把金鑰排隊中的工作已達上限（": {
+"en": "This key has reached its queue limit",
+"ja": "このキーの順番待ちは上限",
+"ko": "이 키의 대기 작업이 한도"
+},
+" 件），等前面的產完再送": {
+"en": "jobs). Send more after the earlier ones finish",
+"ja": "件）です。前のものが終わってから送ってください",
+"ko": "건)에 도달했습니다. 앞의 작업이 끝난 뒤 보내세요"
+},
+"對外畫圖影片": {
+"en": "External image/video job",
+"ja": "外部からの画像・動画",
+"ko": "외부 이미지·동영상"
+},
+"對外畫圖影片 ": {
+"en": "External image/video job",
+"ja": "外部からの画像・動画",
+"ko": "외부 이미지·동영상"
+},
+" 出錯：": {
+"en": "failed",
+"ja": "でエラー",
+"ko": "오류"
+},
+"鏡怎麼拍": {
+"en": "was filmed",
+"ja": "の撮り方を見ています",
+"ko": "의 촬영 방식 보기"
+},
+"鏡沒有產出；看那一鏡寫的原因，改過再重做": {
+"en": "was not produced. Read the reason on that shot, change it and redo it",
+"ja": "ができませんでした。そのカットの理由を見て、直してから作り直してください",
+"ko": "이(가) 생성되지 않았습니다. 그 샷의 이유를 보고 고친 뒤 다시 만드세요"
+},
+"仿拍專案最多": {
+"en": "You can keep up to",
+"ja": "プロジェクトは最大",
+"ko": "프로젝트는 최대"
+},
+"個，先刪掉不要的": {
+"en": "remake projects. Delete ones you do not need",
+"ja": "個です。不要なものを先に削除してください",
+"ko": "개입니다. 필요 없는 것을 먼저 삭제하세요"
+},
+"寫下你要拍什麼，最多": {
+"en": "Write what you want to shoot, up to",
+"ja": "撮りたいものを書いてください。最大",
+"ko": "찍고 싶은 내용을 쓰세요. 최대"
+},
+"鏡還沒寫畫面": {
+"en": "has no picture description yet",
+"ja": "の画がまだ書かれていません",
+"ko": "의 화면이 아직 작성되지 않았습니다"
+},
+" 鏡怎麼拍": {
+"en": "was filmed",
+"ja": "の撮り方を見ています",
+"ko": "의 촬영 방식 보기"
+},
+" 鏡沒有產出；看那一鏡寫的原因，改過再重做": {
+"en": "was not produced. Read the reason on that shot, change it and redo it",
+"ja": "ができませんでした。そのカットの理由を見て、直してから作り直してください",
+"ko": "이(가) 생성되지 않았습니다. 그 샷의 이유를 보고 고친 뒤 다시 만드세요"
+},
+"接片失敗：": {
+"en": "Could not join the clips",
+"ja": "つなげませんでした",
+"ko": "이어 붙이지 못했습니다"
+},
+"仿拍專案最多 ": {
+"en": "You can keep up to",
+"ja": "プロジェクトは最大",
+"ko": "프로젝트는 최대"
+},
+" 個，先刪掉不要的": {
+"en": "remake projects. Delete ones you do not need",
+"ja": "個です。不要なものを先に削除してください",
+"ko": "개입니다. 필요 없는 것을 먼저 삭제하세요"
+},
+"寫下你要拍什麼，最多 ": {
+"en": "Write what you want to shoot, up to",
+"ja": "撮りたいものを書いてください。最大",
+"ko": "찍고 싶은 내용을 쓰세요. 최대"
+},
+" 鏡還沒寫畫面": {
+"en": "has no picture description yet",
+"ja": "の画がまだ書かれていません",
+"ko": "의 화면이 아직 작성되지 않았습니다"
+},
+"仿拍 ": {
+"en": "Remake",
+"ja": "まねて撮る",
+"ko": "따라 찍기"
+},
+"首格圖產不出來：": {
+"en": "Could not make the first frame",
+"ja": "最初の1枚を作れません",
+"ko": "첫 장면 이미지를 만들지 못했습니다"
+},
+"影片產不出來：": {
+"en": "Could not make the clip",
+"ja": "動画を作れません",
+"ko": "동영상을 만들지 못했습니다"
+},
+"這個鏡頭長": {
+"en": "This shot is",
+"ja": "このカットは",
+"ko": "이 샷은"
+},
+"這個鏡頭長 ": {
+"en": "This shot is",
+"ja": "このカットは",
+"ko": "이 샷은"
+},
+"的檔名只收": {
+"en": "accepts only",
+"ja": "に使えるファイルは",
+"ko": "에는"
+},
+"的檔名只收 ": {
+"en": "accepts only",
+"ja": "に使えるファイルは",
+"ko": "에는"
+},
+"參考圖、影片、聲音加起來最多": {
+"en": "Reference images, videos and audio can total up to",
+"ja": "参考画像、動画、音声は合わせて最大",
+"ko": "참고 이미지, 동영상, 음성은 모두 합쳐 최대"
+},
+"參考影片最長": {
+"en": "Reference videos can be up to",
+"ja": "参考動画は最長",
+"ko": "참고 영상은 최대"
+},
+"分鐘，這支有": {
+"en": "minutes long; this one is",
+"ja": "分です。この動画は",
+"ko": "분이며 이 영상은"
+},
+"分鐘；請先剪出要學的那一段": {
+"en": "minutes. Cut out the part you want to learn from first",
+"ja": "分あります。学びたい部分を先に切り出してください",
+"ko": "분입니다. 배우고 싶은 부분을 먼저 잘라 내세요"
+},
+"一次接 1～": {
+"en": "Join 1–",
+"ja": "一度につなげるのは1～",
+"ko": "한 번에 1～"
+},
+"檔名不合法（只收": {
+"en": "The file name is not valid (only",
+"ja": "ファイル名が正しくありません",
+"ko": "파일 이름이 올바르지 않습니다"
+},
+"放不下全部權重，文字編碼器改放系統記憶體，讀提示詞時才搬進顯示卡（開頭慢幾秒": {
+"en": "cannot hold all the weights. The text encoder stays in system memory and moves to the GPU only while reading the prompt (starts a few seconds slower",
+"ja": "に重みが全部入りません。テキストエンコーダーはシステムメモリに置き、プロンプトを読むときだけGPUに移します（始まりが数秒遅くなります",
+"ko": "에 가중치가 모두 들어가지 않습니다. 텍스트 인코더는 시스템 메모리에 두고 프롬프트를 읽을 때만 그래픽카드로 옮깁니다(시작이 몇 초 느려짐"
+},
+"參考素材讀不出來：": {
+"en": "Could not read the reference file",
+"ja": "参考素材を読めません",
+"ko": "참고 자료를 읽지 못했습니다"
+},
+"參考圖、影片、聲音加起來最多 ": {
+"en": "Reference images, videos and audio can total up to",
+"ja": "参考画像、動画、音声は合わせて最大",
+"ko": "참고 이미지, 동영상, 음성은 모두 합쳐 최대"
+},
+"一次可以產 1～": {
+"en": "You can make 1–",
+"ja": "一度に作れるのは1～",
+"ko": "한 번에 1～"
+},
+"過期了，請重新選檔": {
+"en": "has expired. Choose the file again",
+"ja": "の期限が切れました。ファイルを選び直してください",
+"ko": "이(가) 만료되었습니다. 파일을 다시 선택하세요"
+},
+"參考影片最長 ": {
+"en": "Reference videos can be up to",
+"ja": "参考動画は最長",
+"ko": "참고 영상은 최대"
+},
+" 分鐘，這支有 ": {
+"en": "minutes long; this one is",
+"ja": "分です。この動画は",
+"ko": "분이며 이 영상은"
+},
+" 分鐘；請先剪出要學的那一段": {
+"en": "minutes. Cut out the part you want to learn from first",
+"ja": "分あります。学びたい部分を先に切り出してください",
+"ko": "분입니다. 배우고 싶은 부분을 먼저 잘라 내세요"
+},
+"切鏡頭失敗：": {
+"en": "Could not split the shots",
+"ja": "カットに分割できませんでした",
+"ko": "샷을 나누지 못했습니다"
+},
+"段的影片不見了，請重做那一鏡": {
+"en": "is missing. Redo that shot",
+"ja": "本目の動画が見つかりません。そのカットを作り直してください",
+"ko": "번째 동영상이 없습니다. 그 샷을 다시 만드세요"
+},
+"檔名不合法（只收 ": {
+"en": "The file name is not valid (only",
+"ja": "ファイル名が正しくありません",
+"ko": "파일 이름이 올바르지 않습니다"
+},
+"可能被刪掉了；請重新整理再選一次": {
+"en": "is not on this machine. It may have been deleted; reload and choose again",
+"ja": "はありません。削除された可能性があります。再読み込みして選び直してください",
+"ko": "이(가) 없습니다. 삭제되었을 수 있으니 새로 고친 뒤 다시 선택하세요"
+},
+"的檔頭不是 GGUF 也不是 safetensors，引擎讀不了": {
+"en": "is neither GGUF nor safetensors, so the engine cannot read it",
+"ja": "はGGUFでもsafetensorsでもないため、エンジンで読めません",
+"ko": "은(는) GGUF도 safetensors도 아니어서 엔진이 읽을 수 없습니다"
+},
+" 放不下全部權重，文字編碼器改放系統記憶體，讀提示詞時才搬進顯示卡（開頭慢幾秒）": {
+"en": "cannot hold all the weights. The text encoder stays in system memory and moves to the GPU only while reading the prompt (starts a few seconds slower",
+"ja": "に重みが全部入りません。テキストエンコーダーはシステムメモリに置き、プロンプトを読むときだけGPUに移します（始まりが数秒遅くなります",
+"ko": "에 가중치가 모두 들어가지 않습니다. 텍스트 인코더는 시스템 메모리에 두고 프롬프트를 읽을 때만 그래픽카드로 옮깁니다(시작이 몇 초 느려짐"
+},
+"」讀不出內容，請換一個檔": {
+"en": "Choose another file",
+"ja": "の中身を読めません。別のファイルを選んでください",
+"ko": "의 내용을 읽을 수 없습니다. 다른 파일을 선택하세요"
+},
+"秒的畫面": {
+"en": "seconds",
+"ja": "秒の画面を取り出せません",
+"ko": "초의 화면을 가져오지 못했습니다"
+},
+" 段的影片不見了，請重做那一鏡": {
+"en": "is missing. Redo that shot",
+"ja": "本目の動画が見つかりません。そのカットを作り直してください",
+"ko": "번째 동영상이 없습니다. 그 샷을 다시 만드세요"
+},
+"，可能被刪掉了；請重新整理再選一次": {
+"en": "is not on this machine. It may have been deleted; reload and choose again",
+"ja": "はありません。削除された可能性があります。再読み込みして選び直してください",
+"ko": "이(가) 없습니다. 삭제되었을 수 있으니 새로 고친 뒤 다시 선택하세요"
+},
+" 的檔頭不是 GGUF 也不是 safetensors，引擎讀不了": {
+"en": "is neither GGUF nor safetensors, so the engine cannot read it",
+"ja": "はGGUFでもsafetensorsでもないため、エンジンで読めません",
+"ko": "은(는) GGUF도 safetensors도 아니어서 엔진이 읽을 수 없습니다"
+},
+" 秒的畫面：": {
+"en": "seconds",
+"ja": "秒の画面を取り出せません",
+"ko": "초의 화면을 가져오지 못했습니다"
+},
+"轉不成 MP4：": {
+"en": "Could not convert to MP4",
+"ja": "MP4に変換できません",
+"ko": "MP4로 변환하지 못했습니다"
+},
+"影片聲音參考": {
+"en": "Video and audio reference",
+"ja": "動画・音声参考",
+"ko": "동영상·음성 참고"
+},
+"記憶體夠": {
+"en": "Enough memory",
+"ja": "メモリは足ります",
+"ko": "메모리 충분"
+},
+"{0}：這次約要 {1} GiB{2}，產的時候最少還剩 {3} GiB，系統要留 {4} GiB{5}": {
+"en": "{0}: this needs about {1} GiB{2}, leaving at least {3} GiB while generating; the system keeps {4} GiB{5}",
+"ja": "{0}：今回は約{1} GiB必要{2}。作成中も最低{3} GiB残り、システムには{4} GiBを残します{5}",
+"ko": "{0}: 이번에 약 {1} GiB 필요{2}. 생성 중에도 최소 {3} GiB가 남고 시스템에 {4} GiB를 남깁니다{5}"
+},
+"這次約要": {
+"en": "This needs about",
+"ja": "今回の必要量は約",
+"ko": "이번 필요량 약"
+},
+"產的時候最少還剩": {
+"en": "left at least while generating",
+"ja": "作成中の最低残量",
+"ko": "생성 중 최소 잔여"
+},
+"GiB，系統要留": {
+"en": "GiB; the system keeps",
+"ja": "GiB、システムに残すのは",
+"ko": "GiB, 시스템에 남길 양"
+},
+"引導": {
+"en": "Guidance",
+"ja": "ガイダンス",
+"ko": "가이던스"
+},
+"」要填的欄位": {
+"en": "\": fields to fill in",
+"ja": "」で入力する項目",
+"ko": "\" 입력 항목"
+},
+"太長": {
+"en": "is too long",
+"ja": "が長すぎます",
+"ko": "이(가) 너무 깁니다"
+},
+" 太長": {
+"en": "is too long",
+"ja": "が長すぎます",
+"ko": "이(가) 너무 깁니다"
+},
+"產第": {
+"en": "Making shot",
+"ja": "作成中のカット",
+"ko": "생성 중인 샷"
+},
+"鏡的首格圖": {
+"en": "first frame",
+"ja": "最初の1枚",
+"ko": "첫 장면 이미지"
+},
+"看第": {
+"en": "Reading shot",
+"ja": "見ているカット",
+"ko": "보는 샷"
+},
+"寫第": {
+"en": "Writing shots",
+"ja": "書いているカット",
+"ko": "쓰는 샷"
+},
+"鏡的分鏡": {
+"en": "in the shot list",
+"ja": "のカット表",
+"ko": "샷 목록"
+},
+"產第 ": {
+"en": "Making shot",
+"ja": "作成中のカット",
+"ko": "생성 중인 샷"
+},
+" 鏡的首格圖": {
+"en": "first frame",
+"ja": "最初の1枚",
+"ko": "첫 장면 이미지"
+},
+"鏡的影片": {
+"en": "clip",
+"ja": "の動画",
+"ko": "동영상"
+},
+"看第 ": {
+"en": "Reading shot",
+"ja": "見ているカット",
+"ko": "보는 샷"
+},
+"寫第 ": {
+"en": "Writing shots",
+"ja": "書いているカット",
+"ko": "쓰는 샷"
+},
+" 鏡的分鏡": {
+"en": "in the shot list",
+"ja": "のカット表",
+"ko": "샷 목록"
+},
+" 鏡的影片": {
+"en": "clip",
+"ja": "の動画",
+"ko": "동영상"
+},
+"請管理員到「模型 › 推理引擎」按「更新畫圖引擎」": {
+"en": "Ask an administrator to click \"Update image engine\" in \"Models › Inference engines\"",
+"ja": "管理者に「モデル › 推論エンジン」で「画像エンジンを更新」を押してもらってください",
+"ko": "관리자에게 \"모델 › 추론 엔진\"에서 \"이미지 엔진 업데이트\"를 눌러 달라고 하세요"
+},
+"；請管理員到「模型 › 推理引擎」按「更新畫圖引擎」": {
+"en": "Ask an administrator to click \"Update image engine\" in \"Models › Inference engines\"",
+"ja": "管理者に「モデル › 推論エンジン」で「画像エンジンを更新」を押してもらってください",
+"ko": "관리자에게 \"모델 › 추론 엔진\"에서 \"이미지 엔진 업데이트\"를 눌러 달라고 하세요"
+},
+"這台沒有": {
+"en": "Not on this machine:",
+"ja": "このマシンにありません：",
+"ko": "이 기기에 없음:"
+},
+"超過 GPU 能用的上限：產這一件要約 {0} GiB，這台 GPU 最多只能用 {1} GiB": {
+"en": "Over the GPU limit: this needs about {0} GiB, and the GPU here can use at most {1} GiB",
+"ja": "GPUで使える上限を超えます：これには約{0} GiB必要ですが、このマシンのGPUは最大{1} GiBまでです",
+"ko": "그래픽카드 한도를 넘습니다: 이 작업에는 약 {0} GiB가 필요하지만 이 기기의 GPU는 최대 {1} GiB까지 쓸 수 있습니다"
+},
+"取不到第": {
+"en": "Could not get the picture at",
+"ja": "画面を取り出せません：",
+"ko": "화면을 가져오지 못한 시점:"
+},
+"這台沒有 ": {
+"en": "Not on this machine:",
+"ja": "このマシンにありません：",
+"ko": "이 기기에 없음:"
+},
+"取不到第 ": {
+"en": "Could not get the picture at",
+"ja": "画面を取り出せません：",
+"ko": "화면을 가져오지 못한 시점:"
+},
+"快速": {
+"en": "Fast",
+"ja": "高速",
+"ko": "빠름"
+},
+"不可商用": {
+"en": "Non-commercial only",
+"ja": "商用不可",
+"ko": "상업적 사용 불가"
 }
 }
