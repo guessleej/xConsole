@@ -100,6 +100,9 @@ jobs:
         run: python console/test_sdremote.py
       - name: 畫圖模型清單與ComfyUI格式GGUF的檔頭改寫（每個平台的檔案讀寫）
         run: python console/test_cn_image_models.py
+      - name: 語音（每個平台的安裝檔、路徑、取消、聲音檔讀取）
+        shell: bash
+        run: python agent/test_voice.py && python console/test_voice.py
       - name: 安裝腳本產得出來、語法正確（Linux／macOS 的 bash 與 Windows 的 PowerShell）
         shell: bash
         run: |
