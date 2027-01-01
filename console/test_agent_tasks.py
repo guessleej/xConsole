@@ -348,17 +348,17 @@ def main():
         wait(tid, ("waiting_approval",))
         req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True})
         for _ in range(50):
-            if A.AGENT_PROCS:
+            if A.AGENT_TREES:
                 break
             time.sleep(0.1)
         t0 = time.time()
         st, out = req("POST", f"/api/agent/tasks/{tid}/stop", {})
         check("指令跑到一半按停止：立刻回 stopped", st == 200 and out["state"] == "stopped" and time.time() - t0 < 3, out)
         for _ in range(80):
-            if not A.AGENT_PROCS:
+            if not A.AGENT_TREES:
                 break
             time.sleep(0.1)
-        check("  執行中的指令被砍掉", not A.AGENT_PROCS)
+        check("  執行中的指令被砍掉", not A.AGENT_TREES)
         SCRIPT[:] = [say("", call("finish", summary="好"))]
         st, t2 = req("POST", "/api/agent/tasks", {"node": "n1", "folder": "網頁", "model": model, "prompt": "下一件"})
         check("  馬上可以交代下一件事（不被舊任務卡住）", st == 200, t2)
