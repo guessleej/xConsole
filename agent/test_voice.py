@@ -183,7 +183,10 @@ def main():
         py = A._voice_python(root)
         os.makedirs(os.path.dirname(py), exist_ok=True)
         if not os.path.exists(py):
-            os.symlink(sys.executable, py) if os.name != "nt" else None
+            os.symlink(sys.executable, py)
+    if os.name == "nt":                     # Windows建連結要權限，python.exe單獨複製也跑不起來：直接用跑測試的這一支
+        A._voice_python = lambda r: sys.executable
+        fake_env = lambda j, env_dir, req_path, log: steps.append(open(req_path, "rb").read())      # noqa: E731
     A._voice_env = fake_env
     body = {"parts": ["tts-zh"], "req_b64": base64.b64encode(REQ).decode()}
     check("還沒準備時說得出沒準備", st()["env"] is False and st()["supported"], st())

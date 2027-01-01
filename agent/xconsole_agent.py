@@ -16032,6 +16032,7 @@ def _voice_drop_inputs(j):
 
 
 def _voice_run(j):
+    """做一件；結果先放在end，清理與大小都好了才一次寫回，畫面看到「完成」時檔案已經就緒。"""
     root, d = voice_root(), _voice_dir(j["id"])
     try:
         verdict = voice_admit(j["task"], {**j["prm"]}) if not j["_cancel"] else {"allow": True}
@@ -16044,21 +16045,21 @@ def _voice_run(j):
             rc, killed = _voice_once(j, root, False)
         out = os.path.join(d, "out")
         if killed:
-            j.update(state="cancelled" if killed == "已取消" else "failed", error=killed)
+            end = {"state": "cancelled" if killed == "已取消" else "failed", "error": killed}
         elif rc or not os.path.isfile(os.path.join(out, "result.json")):
             tail = [x for x in tail_lines(os.path.join(d, "run.log"), 12) if x.strip() and not x.startswith("@@XC ")]
-            j.update(state="failed", error=j.get("_error") or ("沒做成：" + (tail[-1][-240:] if tail else f"結束碼{rc}，沒有任何輸出")))
+            end = {"state": "failed", "error": j.get("_error") or ("沒做成：" + (tail[-1][-240:] if tail else f"結束碼{rc}，沒有任何輸出"))}
         else:
-            j.update(state="done", pct=100.0, files=[f for f in j["files"] if os.path.isfile(os.path.join(out, f))])
             os.remove(os.path.join(d, "run.log"))
             if j["input"]:
                 _voice_drop_inputs(j)
+            end = {"state": "done", "pct": 100.0, "files": [f for f in j["files"] if os.path.isfile(os.path.join(out, f))]}
     except Exception as ex:  # noqa: BLE001
-        j.update(state="failed", error=(explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400])
+        end = {"state": "failed", "error": (explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400]}
     shutil.rmtree(os.path.join(d, "work"), ignore_errors=True)
     for k in ("_error", "text", "at", "of"):
         j.pop(k, None)
-    j.update(ended=int(time.time()), eta=None, bytes=_voice_size(d))
+    j.update(**end, ended=int(time.time()), eta=None, bytes=_voice_size(d))
     if j.get("_gone"):
         shutil.rmtree(d, ignore_errors=True)
     _voice_save()
