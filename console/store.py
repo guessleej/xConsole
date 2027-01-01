@@ -16,7 +16,7 @@ import time
 SENSITIVE = ("password", "passwd", "pw", "secret", "token", "key", "pfx", "p12", "pem", "files",
              "cookie", "authorization", "csr_key", "key_enc", "private")
 # body只收enc:v1:密文的表：定時任務、推送管道、MCP服務設定、遠端畫圖服務的產出紀錄（提示詞是使用者內容）
-SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs", "media_jobs", "remakes")
+SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs", "media_jobs", "remakes", "agent_roles", "agent_teams")
 
 
 def redact(obj, depth=0):
@@ -108,6 +108,10 @@ class Store:
         CREATE TABLE IF NOT EXISTS media_jobs(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS remakes(
+          id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS agent_roles(
+          id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS agent_teams(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS mcp_servers(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
@@ -646,6 +650,8 @@ class Store:
             self.db.execute("DELETE FROM schedules WHERE user=?", (username,))
             self.db.execute("DELETE FROM push_channels WHERE user=?", (username,))
             self.db.execute("DELETE FROM user_prefs WHERE user=?", (username,))
+            self.db.execute("DELETE FROM agent_roles WHERE user=?", (username,))
+            self.db.execute("DELETE FROM agent_teams WHERE user=?", (username,))
             for (kb,) in self.db.execute("SELECT id FROM kb_bases WHERE owner=?", (username,)).fetchall():
                 self._kb_drop(kb)
         return n > 0
@@ -771,7 +777,7 @@ class Store:
             return self.db.execute("DELETE FROM agent_tasks WHERE id=? AND user=?", (tid, user)).rowcount > 0
 
     # ---- 定時任務、推送管道、MCP服務：body是呼叫端tls.seal加密過的enc:v1: 密文（提示詞、結果、令牌、Webhook網址、
-    # MCP的環境變數與標頭），這裡只存不解。MCP服務是整台共用的設定，user存空字串
+    # MCP的環境變數與標頭），這裡只存不解。整台共用的（MCP服務、管理員共用的角色與團隊）user存空字串
     def sealed_put(self, table, rid, user, body):
         if table not in SEALED_TABLES:
             raise ValueError(table)

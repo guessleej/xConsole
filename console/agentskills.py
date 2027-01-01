@@ -1,4 +1,5 @@
-"""Agent技能（SKILL.md格式的技能包）：管理員從GitHub、上傳的zip或主控台上的資料夾匯入，存在主控台，所有人的Agent都能用。
+"""Agent技能（SKILL.md格式的技能包），存在主控台。共用的由管理員管（內建、自己寫、從GitHub、zip或主控台上的資料夾匯入），
+所有人的Agent都能用；一般使用者可以裝內建的、自己寫，只有自己看得到、用得到。
 
 技能是文字指示，不是程式：系統提示只列名稱與說明，模型用use_skill讀全文、read_skill_file讀技能裡的其他檔。
 技能裡的腳本不會在主控台執行；要跑得先寫進工作資料夾，再經run_command的核准與危險指令硬底線。
@@ -26,6 +27,8 @@ IMPORT_SKILLS = 60            # 一次匯入最多幾個技能
 SCAN_ENTRIES = 20000          # zip的項目數或資料夾走訪的檔數上限：只看名字也要有底
 RATIO_MAX = 200               # 解壓後比壓縮前大這麼多倍以上，當成壓縮炸彈
 INSTALLED_MAX = 200
+PERSONAL_MAX = 40             # 每個人自己的技能
+WRITE_MAX = 40000             # 網頁上自己寫的技能，內文字數
 PROMPT_SKILLS = 60            # 系統提示最多列幾個技能
 DESC_MAX = 300
 DOC_MAX = 60000               # use_skill回SKILL.md的字數上限
@@ -265,21 +268,23 @@ class Skills:
             json.dump(rows, fh, ensure_ascii=False, indent=1)
         os.replace(tmp, self._index_path())
 
-    def items(self, only_enabled=False):
+    def items(self, only_enabled=False, user=""):
+        """共用的，加上這個人自己的。自己的排前面：同名時用自己的那一份。"""
         with self.lock:
             rows = self._load()
-        return [dict(r) for r in rows if r.get("enabled") or not only_enabled]
+        rows = [dict(r) for r in rows if (r.get("enabled") or not only_enabled) and r.get("owner", "") in ("", user)]
+        return sorted(rows, key=lambda r: not r.get("owner"))
 
-    def get(self, key, only_enabled=True):
-        """用名稱或id找技能。"""
+    def get(self, key, only_enabled=True, user=""):
+        """用名稱或id找技能；別人的個人技能等於不存在。"""
         k = str(key or "").strip()
-        for r in self.items(only_enabled):
+        for r in self.items(only_enabled, user):
             if r["id"] == k or r["name"] == k or r["name"].lower() == k.lower():
                 return r
         return None
 
-    def install(self, entries, roots, source, by):
-        """把讀好的檔案裝成技能。同名的技能整個換新（保留啟用狀態）。回裝好的清單。"""
+    def install(self, entries, roots, source, by, owner=""):
+        """把讀好的檔案裝成技能。同一個擁有者的同名技能整個換新（保留啟用狀態）。owner空的＝共用。回裝好的清單。"""
         made = []
         for r in roots:
             pre = r + "/" if r else ""
@@ -300,8 +305,9 @@ class Skills:
         out = []
         with self.lock:
             rows = self._load()
-            if len({r["name"] for r in rows} | {m["name"] for m in made}) > INSTALLED_MAX:
-                raise SkillError(f"技能最多裝{INSTALLED_MAX}個，請先刪掉用不到的")
+            top = PERSONAL_MAX if owner else INSTALLED_MAX
+            if len({r["name"] for r in rows if r.get("owner", "") == owner} | {m["name"] for m in made}) > top:
+                raise SkillError(f"技能最多裝{top}個，請先刪掉用不到的")
             for m in made:
                 sid = secrets.token_hex(6)
                 dst = os.path.join(self.root, sid)
@@ -312,11 +318,11 @@ class Skills:
                     fd = os.open(full, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
                     with os.fdopen(fd, "wb") as fh:
                         fh.write(body)
-                old = next((r for r in rows if r["name"] == m["name"]), None)
+                old = next((r for r in rows if r["name"] == m["name"] and r.get("owner", "") == owner), None)
                 row = {"id": sid, "name": m["name"], "description": m["description"], "doc": m["doc"],
                        "enabled": old["enabled"] if old else True, "files": len(m["files"]),
                        "bytes": sum(len(v) for v in m["files"].values()), "source": source,
-                       "installed": old["installed"] if old else int(time.time()), "updated": int(time.time()), "by": by}
+                       "installed": old["installed"] if old else int(time.time()), "updated": int(time.time()), "by": by, "owner": owner}
                 if old:
                     rows.remove(old)
                     shutil.rmtree(os.path.join(self.root, old["id"]), ignore_errors=True)
@@ -344,6 +350,25 @@ class Skills:
         entries, roots = zip_entries(data, sub, strip_top=True)
         hint = sub.rsplit("/", 1)[-1] if sub else urllib.parse.urlsplit(shown).path.split("/")[2]
         return self.install(entries, roots, {"kind": "github", "url": shown, "input": str(url).strip()[:500], "name_hint": hint}, by)
+
+    def write(self, name, description, content, by, owner="", source=None):
+        """把名稱、說明、內文組成SKILL.md裝起來：內建技能包與網頁上自己寫的都走這裡。"""
+        name, desc = (re.sub(r"\s+", " ", str(v or "")).strip() for v in (name, description))
+        body = str(content or "").replace("\r\n", "\n").strip()
+        if not NAME_RX.fullmatch(name):
+            raise SkillError("技能名稱只收中英文、數字、底線、句點與連字號，不能有空格，最多64字")
+        if not desc or len(desc) > DESC_MAX:
+            raise SkillError(f"要寫一句「什麼時候用」，最多{DESC_MAX}字：Agent靠這句話決定要不要拿出來用")
+        if not body or len(body) > WRITE_MAX:
+            raise SkillError(f"技能內容不能空白，最多{WRITE_MAX}字")
+        doc = f"---\nname: {name}\ndescription: {desc}\n---\n\n{body}\n"
+        return self.install({"SKILL.md": doc.encode()}, [""], source or {"kind": "written"}, by, owner)[0]
+
+    def drop_user(self, user):
+        """刪帳號時連他自己的技能一起刪；共用的不動。"""
+        for r in self.items(user=user):
+            if user and r.get("owner") == user:
+                self.delete(r["id"])
 
     def set_enabled(self, sid, on):
         with self.lock:
@@ -382,9 +407,9 @@ class Skills:
                 out.append(os.path.relpath(os.path.join(dp, f), base).replace(os.sep, "/"))
         return sorted(out)
 
-    def use(self, name, only_enabled=True):
+    def use(self, name, only_enabled=True, user=""):
         """use_skill：SKILL.md全文與檔案清單。找不到回None。"""
-        r = self.get(name, only_enabled)
+        r = self.get(name, only_enabled, user)
         if not r:
             return None
         try:
@@ -396,9 +421,9 @@ class Skills:
         return {"name": r["name"], "description": r["description"], "content": text[:DOC_MAX], "truncated": cut,
                 "files": [f for f in self._files(r["id"]) if f != r["doc"]]}
 
-    def read(self, name, path, only_enabled=True):
+    def read(self, name, path, only_enabled=True, user=""):
         """read_skill_file：回 (技能, 文字或None＝二進位, 錯誤)。路徑只能在技能資料夾裡。"""
-        r = self.get(name, only_enabled)
+        r = self.get(name, only_enabled, user)
         if not r:
             return None, None, f"沒有啟用中的技能「{name}」"
         rel = _clean_rel(path)
@@ -415,9 +440,9 @@ class Skills:
             return r, None, f"{rel}是二進位檔，讀不了內容"
         return r, text, None
 
-    def prompt(self, scripts=True):
+    def prompt(self, scripts=True, user=""):
         """系統提示裡的技能清單：只有名稱與說明。沒有啟用的技能回空字串。scripts＝這個任務能不能執行指令。"""
-        on = self.items(only_enabled=True)[:PROMPT_SKILLS]
+        on = self.items(only_enabled=True, user=user)[:PROMPT_SKILLS]
         if not on:
             return ""
         lines = [f"- {r['name']}：{(r['description'] or '（沒有說明）')[:DESC_MAX]}" for r in on]
@@ -429,5 +454,6 @@ class Skills:
     def public(self, r):
         src = r.get("source") or {}
         out = {k: r.get(k) for k in ("id", "name", "description", "enabled", "files", "bytes", "installed", "updated", "by")}
-        out["source"] = {k: src.get(k) for k in ("kind", "url", "path", "name") if src.get(k)}
+        out["mine"] = bool(r.get("owner"))
+        out["source"] = {k: src.get(k) for k in ("kind", "url", "path", "name", "pack") if src.get(k)}
         return out
