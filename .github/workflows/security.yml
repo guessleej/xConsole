@@ -124,6 +124,12 @@ jobs:
         run: cd console && python test_gallery.py
       - name: 補齊功能差距（Intel、SSD、引擎續傳與匯入、參考圖與多張）
         run: cd agent && python test_gaps.py
+      - name: Agent背景指令（上限、輸出、逾時、程式樹整棵收掉、代理重開時清掉殘留）
+        run: cd agent && python test_agent_bg.py
+      - name: Agent背景瀏覽器（內網擋下、送出與下載先問、密碼欄不填、檔案只讀工作資料夾；有瀏覽器的機器會真的開一次）
+        run: cd agent && python test_agent_browser.py
+      - name: 操作電腦的輸入（高解析度座標換算、使用者一動就讓開、用名稱開程式）
+        run: cd agent && python test_desktop_input.py
       - name: 對話附件抽文字（獨立行程、壓縮炸彈、逾時）
         run: cd console && python test_extract.py
       - name: 對話紀錄（加密落地、別人的看不到、搜尋、附圖 blob、取樣參數只送支援的）
@@ -162,6 +168,12 @@ jobs:
         run: cd console && python test_agent_rest.py
       - name: Agent技能、專案記憶、權限模式、搜尋檔案與聯網（zip跳脫與炸彈、GitHub擋內網、僅限查看、跳不出工作資料夾）
         run: cd console && python test_agent_skills.py
+      - name: 專家角色、團隊、範本與技能包的內容與權限
+        run: cd console && python test_agent_library.py
+      - name: 專家團隊（工具隔離、出處與共識由程式核對、定稿、次數與時間上限、隨時停）
+        run: cd console && python test_agent_team.py
+      - name: Agent工作（重複呼叫略過、背景指令、背景瀏覽器核准、看圖檢查成果、匯出遮蔽機密）
+        run: cd console && python test_agent_work.py
       - name: 每天會碰到的對齊項目（新版通知與跳過版本、載入中最後一行記錄、思考開關預設、畫面守衛）
         run: cd console && python test_daily_parity.py
       - name: 執行頁效能選項與崩潰處理（KV精度跟著准入、Flash Attention與推測解碼參數、兼容模式分級、引擎與顯示卡配不配、下載剩餘時間）

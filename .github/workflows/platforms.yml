@@ -94,6 +94,12 @@ jobs:
         run: python console/test_cmdfloor.py
       - name: Intel 顯示卡、SSD 判斷、引擎續傳與手動匯入、畫圖參考圖與多張
         run: python agent/test_gaps.py
+      - name: Agent背景指令（每個平台的程式樹都整棵收掉）
+        run: python agent/test_agent_bg.py
+      - name: Agent背景瀏覽器（用這個平台內建或已裝的瀏覽器真的開一次）
+        run: python agent/test_agent_browser.py
+      - name: 操作電腦的輸入（座標換算、讓開使用者、用名稱開程式）
+        run: python agent/test_desktop_input.py
       - name: 執行頁效能選項與崩潰處理（KV精度跟著准入、啟動參數、兼容模式分級、引擎與顯示卡配不配、下載剩餘時間）
         run: python agent/test_run_perf.py
       - name: 對話附件抽文字（PDF、Word、Excel、PowerPoint、純文字）
