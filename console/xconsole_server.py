@@ -2902,6 +2902,15 @@ WantedBy=default.target
 """
 
 
+def probe_agent(addr, port, name, ctx, token, timeout=10):
+    """加入前試連那台的代理：連核對過的位址，憑證照name驗。不用主機名稱連，免得核對完到連線之間解析結果被換掉。"""
+    with socket.create_connection((addr, port), timeout) as raw, ctx.wrap_socket(raw, server_hostname=name) as sock:
+        conn = http.client.HTTPConnection(addr, port, timeout=timeout)
+        conn.sock = sock
+        conn.request("GET", "/state", headers={"Authorization": f"Bearer {token}"})
+        return conn.getresponse().status
+
+
 def valid_host(h):
     """機器位址：IP，或主機名稱（不含埠）。"""
     try:
@@ -3317,13 +3326,14 @@ def _join_node(handler, body):
             hosts.append(str(a))
     if ip in ("127.0.0.1", "::1"):
         hosts.insert(0, "127.0.0.1")         # 主控台自己這台
+    tries = [(h, h) for h in hosts]
     if valid_host(hostname) and hostname != "node":
         try:
             resolved = {i[4][0] for i in socket.getaddrinfo(hostname, port, proto=socket.IPPROTO_TCP)}
         except OSError:
             resolved = set()
         if resolved and resolved <= set(hosts):
-            hosts.append(hostname)           # 重新加入時 IP 可能換了：舊憑證的 SAN 還有主機名稱
+            tries.append((next(h for h in hosts if h in resolved), hostname))      # 重新加入時 IP 可能換了：舊憑證的 SAN 還有主機名稱
     tmp = os.path.join(CERTS.p.trust, f".join-{secrets.token_hex(6)}.pem")
     with open(tmp, "wb") as fh:
         fh.write(pem)
@@ -3332,22 +3342,21 @@ def _join_node(handler, body):
     try:
         # 跟日後 call_node 同一套驗證（含主機名稱）：這裡連得上，之後就連得上
         ctx = tls.client_context(tmp)
-        for h in hosts:
-            url = f"https://{'[' + h + ']' if ':' in h else h}:{port}/state"
-            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        for addr, name in tries:
             try:
-                with agent_open(req, ctx, 10) as resp:
-                    if resp.status == 200:
-                        good = h
-                        break
+                code = probe_agent(addr, port, name, ctx, token)
+                if code == 200:
+                    good = name
+                    break
+                why = f"HTTP {code}"
             except Exception as exc:  # noqa: BLE001
                 why = str(exc)[:160]           # 只寫進操作紀錄，不回給請求方（不讓人拿加入端點分辨埠的狀態）
         link = "pull"
         if not good:
             os.remove(tmp)
-            STORE.audit("", ip, "node.join_probe", "", False, {"hosts": hosts, "port": port, "why": why})
+            STORE.audit("", ip, "node.join_probe", "", False, {"hosts": [n for _, n in tries], "port": port, "why": why})
             if not body.get("push"):
-                return fail(f"主控台連不到這台的代理（試過 {', '.join(f'{h}:{port}' for h in hosts)}）。"
+                return fail(f"主控台連不到這台的代理（試過 {', '.join(f'{n}:{port}' for _, n in tries)}）。"
                             f"請確認防火牆讓主控台連得到這台的 {port} 埠，而且送來的權杖與憑證是這台代理的。", j)
             # 工作站：防火牆擋連入、IP 會換。改由這台用長輪詢連回主控台，權杖由它第一次連回時證明
             link, good = "push", ip

@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -101,6 +102,49 @@ def unit():
     check("過期超過 7 天的紀錄自動清掉", c2.get("code-2") is None and c2.get("code-3") is not None)
     pub = J.public(c2.get("code-3"))
     check("給網頁的欄位不含憑證公鑰與雜湊", "pin" not in pub and "fp" not in pub and len(pub["id"]) == 12)
+
+
+def probe():
+    """試連要加入的那台：連核對過的位址、憑證照名稱驗，不再解析一次主機名稱。"""
+    os.environ["HOME"] = os.path.join(W, "probe")
+    os.makedirs(os.environ["HOME"])
+    import tls
+    import xconsole_server as X
+    crt, key = tls.generate_self_signed(["lab-pc.test"])[:2]
+    pair = os.path.join(W, "probe.pem")
+    with open(pair, "wb") as fh:
+        fh.write(crt + key)
+    got = []
+
+    class Agent(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            got.append((self.path, self.headers.get("Authorization")))
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Agent)
+    sctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    sctx.load_cert_chain(pair)
+    srv.socket = sctx.wrap_socket(srv.socket, server_side=True)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port, trust = srv.server_address[1], os.path.join(W, "trust.pem")
+    with open(trust, "wb") as fh:
+        fh.write(crt)
+    ctx = tls.client_context(trust)
+    # lab-pc.test解析不到，連得上就代表沒有再查一次
+    check("試連用核對過的位址，不再解析主機名稱", X.probe_agent("127.0.0.1", port, "lab-pc.test", ctx, "tok") == 200)
+    check("  權杖只放標頭", got == [("/state", "Bearer tok")], got)
+    try:
+        X.probe_agent("127.0.0.1", port, "other.test", ctx, "tok")
+        bad = False
+    except ssl.SSLCertVerificationError:
+        bad = True
+    check("  憑證沒有這個名稱就不送權杖", bad and len(got) == 1, got)
+    srv.shutdown()
 
 
 def free_port():
@@ -267,6 +311,7 @@ def e2e():
 
 def main():
     unit()
+    probe()
     e2e()
     print("全部通過" if OK else "有失敗")
     return 0 if OK else 1
