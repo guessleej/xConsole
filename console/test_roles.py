@@ -166,7 +166,10 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
                   r"GET /api/sdremote/jobs/[0-9a]{12}(/output/0|/init)?", r"POST /api/sdremote/jobs/[0-9a]{12}/(cancel|delete)",
                   r"(GET|POST) /api/node/a/signal",
                   r"GET /api/kb/[0-9a]{12}(/doc/[0-9a]{12})?", r"POST /api/kb/[0-9a]{12}/(delete|add|rebuild|doc/[0-9a]{12}/delete)",
-                  r"GET /api/node/a/lipsync/status", r"POST /api/node/a/lipsync/(upload|upload/preview|reuse|admit|generate)"]
+                  r"GET /api/node/a/lipsync/status", r"POST /api/node/a/lipsync/(upload|upload/preview|reuse|admit|generate)",
+                  # 語音：內容只有本人（代理再擋一次）；安裝與移除元件（setup、delete）不在這裡
+                  r"GET /api/node/a/voice/(status|jobs|refs)", r"GET /api/node/a/voice/jobs/a{8}(/file/a|/export/(srt|vtt|txt))?",
+                  r"POST /api/node/a/voice/(upload|start|retry|cancel|remove|edit|to-lipsync|ref/add|ref/delete)"]
 
 
 EXPECT_VIEWER_RX = [r"GET /api/(groups|catalog|signals)", r"GET /api/groups/a{8}/(history|plan)",

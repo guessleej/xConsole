@@ -11236,6 +11236,14 @@
 "pattern": false
 },
 {
+"zh": "做語音",
+"pattern": false
+},
+{
+"zh": "錄音轉文字、文字念成語音、複製聲音",
+"pattern": false
+},
+{
 "zh": "生成影片",
 "pattern": false
 },
@@ -18928,6 +18936,10 @@
 "pattern": false
 },
 {
+"zh": "選錄音或影片",
+"pattern": false
+},
+{
 "zh": "選聲音檔",
 "pattern": false
 },
@@ -18969,6 +18981,10 @@
 },
 {
 "zh": "已經是乾淨人聲（說話錄音）",
+"pattern": false
+},
+{
+"zh": "用做好的語音",
 "pattern": false
 },
 {
@@ -19177,6 +19193,898 @@
 },
 {
 "zh": "已刪掉",
+"pattern": false
+},
+{
+"zh": "語音轉文字",
+"pattern": false
+},
+{
+"zh": "文字轉語音",
+"pattern": false
+},
+{
+"zh": "複製聲音",
+"pattern": false
+},
+{
+"zh": "分離與去雜音",
+"pattern": false
+},
+{
+"zh": "去雜音",
+"pattern": false
+},
+{
+"zh": "渾厚",
+"pattern": false
+},
+{
+"zh": "低沉",
+"pattern": false
+},
+{
+"zh": "中等",
+"pattern": false
+},
+{
+"zh": "明亮",
+"pattern": false
+},
+{
+"zh": "高亢",
+"pattern": false
+},
+{
+"zh": "美國口音",
+"pattern": false
+},
+{
+"zh": "英國口音",
+"pattern": false
+},
+{
+"zh": "自動判斷",
+"pattern": false
+},
+{
+"zh": "中文",
+"pattern": false
+},
+{
+"zh": "英文",
+"pattern": false
+},
+{
+"zh": "日文",
+"pattern": false
+},
+{
+"zh": "韓文",
+"pattern": false
+},
+{
+"zh": "粵語",
+"pattern": false
+},
+{
+"zh": "越南文",
+"pattern": false
+},
+{
+"zh": "泰文",
+"pattern": false
+},
+{
+"zh": "印尼文",
+"pattern": false
+},
+{
+"zh": "法文",
+"pattern": false
+},
+{
+"zh": "德文",
+"pattern": false
+},
+{
+"zh": "西班牙文",
+"pattern": false
+},
+{
+"zh": "義大利文",
+"pattern": false
+},
+{
+"zh": "葡萄牙文",
+"pattern": false
+},
+{
+"zh": "分辨說話的人",
+"pattern": false
+},
+{
+"zh": "轉成文字",
+"pattern": false
+},
+{
+"zh": "念出來",
+"pattern": false
+},
+{
+"zh": "聽參考聲音",
+"pattern": false
+},
+{
+"zh": "分離中",
+"pattern": false
+},
+{
+"zh": "整理檔案",
+"pattern": false
+},
+{
+"zh": "沒做成",
+"pattern": false
+},
+{
+"zh": "下載安裝工具",
+"pattern": false
+},
+{
+"zh": "建立執行環境",
+"pattern": false
+},
+{
+"zh": "安裝套件",
+"pattern": false
+},
+{
+"zh": "確認套件能用",
+"pattern": false
+},
+{
+"zh": "下載元件",
+"pattern": false
+},
+{
+"zh": "解開檔案",
+"pattern": false
+},
+{
+"zh": "MP3（檔案小）",
+"pattern": false
+},
+{
+"zh": "WAV（原音質）",
+"pattern": false
+},
+{
+"zh": "人聲 MP3",
+"pattern": false
+},
+{
+"zh": "人聲 WAV",
+"pattern": false
+},
+{
+"zh": "伴奏 MP3",
+"pattern": false
+},
+{
+"zh": "伴奏 WAV",
+"pattern": false
+},
+{
+"zh": "您好，這是試聽，聽聽看這個聲音喜不喜歡。",
+"pattern": false
+},
+{
+"zh": "こんにちは。この声の試し聞きです。",
+"pattern": false
+},
+{
+"zh": "去更新",
+"pattern": false
+},
+{
+"zh": "這台不支援語音功能",
+"pattern": false
+},
+{
+"zh": "可以在右上角換一台機器再試。",
+"pattern": false
+},
+{
+"zh": "裝好了，可以開始用",
+"pattern": false
+},
+{
+"zh": "把錄音或影片變成逐字稿與字幕，還能分辨是誰在說話。全部在這台電腦上做，錄音不會傳到外面。",
+"pattern": false
+},
+{
+"zh": "打字就能念成語音，也會附上字幕檔。全部在這台電腦上做。",
+"pattern": false
+},
+{
+"zh": "錄幾秒鐘，就能用同一個人的聲音念出你打的字。只能用自己的聲音，或已經取得同意的聲音。",
+"pattern": false
+},
+{
+"zh": "把歌曲的人聲跟伴奏分開，或去掉錄音裡的冷氣聲、風聲。",
+"pattern": false
+},
+{
+"zh": "第一次用，先安裝元件",
+"pattern": false
+},
+{
+"zh": "這台還沒安裝這項功能，請管理員到這一頁按「安裝」。",
+"pattern": false
+},
+{
+"zh": "這台建議",
+"pattern": false
+},
+{
+"zh": "要下載約 {0}，存放位置剩 {1} GiB。中途斷線或取消，再按一次會接著下載。",
+"pattern": true
+},
+{
+"zh": "要下載約",
+"pattern": false
+},
+{
+"zh": "GiB。中途斷線或取消，再按一次會接著下載",
+"pattern": false
+},
+{
+"zh": "至少選一項",
+"pattern": false
+},
+{
+"zh": "安裝元件",
+"pattern": false
+},
+{
+"zh": "管理員正在安裝語音元件，裝好就能用。",
+"pattern": false
+},
+{
+"zh": "上次安裝沒有完成，請管理員再裝一次。",
+"pattern": false
+},
+{
+"zh": "安裝失敗：{0}",
+"pattern": true
+},
+{
+"zh": "安裝失敗",
+"pattern": false
+},
+{
+"zh": "已取消；再按一次「安裝」會接著下載",
+"pattern": false
+},
+{
+"zh": "已下載 {0}／{1}",
+"pattern": true
+},
+{
+"zh": "要先安裝「{0}」（{1}）。",
+"pattern": true
+},
+{
+"zh": "要先安裝「",
+"pattern": false
+},
+{
+"zh": "這台還沒安裝「{0}」，請管理員到這一頁安裝。",
+"pattern": true
+},
+{
+"zh": "這台還沒安裝「",
+"pattern": false
+},
+{
+"zh": "」，請管理員到這一頁安裝",
+"pattern": false
+},
+{
+"zh": "檔案還在上傳，等一下再按",
+"pattern": false
+},
+{
+"zh": "先選一個錄音或影片",
+"pattern": false
+},
+{
+"zh": "改選別的檔案",
+"pattern": false
+},
+{
+"zh": "接著用：",
+"pattern": false
+},
+{
+"zh": "用麥克風錄",
+"pattern": false
+},
+{
+"zh": "這個瀏覽器不能錄音（要用https開啟這個網頁）。請改用手機或電腦的錄音程式錄好再上傳。",
+"pattern": false
+},
+{
+"zh": "這台電腦找不到麥克風，請改用上傳。",
+"pattern": false
+},
+{
+"zh": "瀏覽器沒有允許使用麥克風。請在網址列左邊的圖示打開麥克風權限，或改用上傳。",
+"pattern": false
+},
+{
+"zh": "停止錄音 {0}",
+"pattern": true
+},
+{
+"zh": "停止錄音",
+"pattern": false
+},
+{
+"zh": "錄音.m4a",
+"pattern": false
+},
+{
+"zh": "錄音.ogg",
+"pattern": false
+},
+{
+"zh": "錄音.webm",
+"pattern": false
+},
+{
+"zh": "要轉的聲音",
+"pattern": false
+},
+{
+"zh": "錄音、會議、上課、影片都可以；長檔會自動分段",
+"pattern": false
+},
+{
+"zh": "當要轉成文字的聲音",
+"pattern": false
+},
+{
+"zh": "自動選最準的",
+"pattern": false
+},
+{
+"zh": "分辨說話的人（最多8位）",
+"pattern": false
+},
+{
+"zh": "例：云碩科技、王小明、CNC",
+"pattern": false
+},
+{
+"zh": "辨識模型",
+"pattern": false
+},
+{
+"zh": "說的是什麼語言",
+"pattern": false
+},
+{
+"zh": "開始轉成文字",
+"pattern": false
+},
+{
+"zh": "要分辨說話的人，先按上面的「安裝」；不需要的話把勾拿掉",
+"pattern": false
+},
+{
+"zh": "MP3、WAV、M4A、FLAC，或直接用影片檔；也可以把檔案拖到這頁",
+"pattern": false
+},
+{
+"zh": "常出現的人名與專有名詞（可不填）",
+"pattern": false
+},
+{
+"zh": "寫在這裡的字比較不會聽錯",
+"pattern": false
+},
+{
+"zh": "更多聲音",
+"pattern": false
+},
+{
+"zh": "女聲",
+"pattern": false
+},
+{
+"zh": "男聲",
+"pattern": false
+},
+{
+"zh": "更多聲音（{0}種）",
+"pattern": true
+},
+{
+"zh": "其他女聲{0}",
+"pattern": true
+},
+{
+"zh": "其他女聲",
+"pattern": false
+},
+{
+"zh": "其他男聲{0}",
+"pattern": true
+},
+{
+"zh": "其他男聲",
+"pattern": false
+},
+{
+"zh": "語速",
+"pattern": false
+},
+{
+"zh": "{0}倍",
+"pattern": true
+},
+{
+"zh": "倍",
+"pattern": false
+},
+{
+"zh": "把要念的文字打在這裡或貼上，中文裡夾英文也可以；長文會自動分段接起來",
+"pattern": false
+},
+{
+"zh": "{0}／{1} 字",
+"pattern": true
+},
+{
+"zh": "{0} 超過 15 MB",
+"pattern": true
+},
+{
+"zh": "超過 15 MB",
+"pattern": false
+},
+{
+"zh": "文件太長，只帶入前 {0} 字",
+"pattern": true
+},
+{
+"zh": "文件太長，只帶入前",
+"pattern": false
+},
+{
+"zh": "從文件帶入文字",
+"pattern": false
+},
+{
+"zh": "把文件裡的文字帶進來",
+"pattern": false
+},
+{
+"zh": "要念的文字",
+"pattern": false
+},
+{
+"zh": "選一個聲音，念成MP3與WAV，同時附上字幕",
+"pattern": false
+},
+{
+"zh": "產生語音",
+"pattern": false
+},
+{
+"zh": "先安裝這個語言的聲音",
+"pattern": false
+},
+{
+"zh": "先輸入要念的文字",
+"pattern": false
+},
+{
+"zh": "試聽第一句",
+"pattern": false
+},
+{
+"zh": "語言",
+"pattern": false
+},
+{
+"zh": "用誰的聲音念什麼",
+"pattern": false
+},
+{
+"zh": "先存一段參考聲音，之後打字就能用這個聲音念",
+"pattern": false
+},
+{
+"zh": "這是我本人的聲音，或已經取得本人同意（會留下紀錄）",
+"pattern": false
+},
+{
+"zh": "這個聲音的名稱，例：我的聲音",
+"pattern": false
+},
+{
+"zh": "平穩",
+"pattern": false
+},
+{
+"zh": "有情緒",
+"pattern": false
+},
+{
+"zh": "要先勾選「這是我本人的聲音，或已經取得本人同意」",
+"pattern": false
+},
+{
+"zh": "存成參考聲音",
+"pattern": false
+},
+{
+"zh": "存好了，直接打字就能用這個聲音念",
+"pattern": false
+},
+{
+"zh": "新增聲音",
+"pattern": false
+},
+{
+"zh": "刪除這個聲音",
+"pattern": false
+},
+{
+"zh": "刪除這個參考聲音？",
+"pattern": false
+},
+{
+"zh": "錄音檔會一起刪掉；之前做好的語音還在。",
+"pattern": false
+},
+{
+"zh": "錄10到20秒，一個人說話、周圍安靜，用平常講話的語氣。念出來的口氣會跟這段錄音一樣。",
+"pattern": false
+},
+{
+"zh": "用這個聲音念",
+"pattern": false
+},
+{
+"zh": "先新增一個參考聲音",
+"pattern": false
+},
+{
+"zh": "口氣",
+"pattern": false
+},
+{
+"zh": "要處理的聲音",
+"pattern": false
+},
+{
+"zh": "當要處理的聲音",
+"pattern": false
+},
+{
+"zh": "保留自然",
+"pattern": false
+},
+{
+"zh": "盡量去乾淨",
+"pattern": false
+},
+{
+"zh": "去雜音的程度",
+"pattern": false
+},
+{
+"zh": "「盡量去乾淨」安靜的地方幾乎沒有聲音，但說話聲會稍微薄一點",
+"pattern": false
+},
+{
+"zh": "歌曲、有背景音樂的影片：分成「人聲」與「伴奏」兩個檔。",
+"pattern": false
+},
+{
+"zh": "會議、電話、戶外錄音：去掉冷氣、風聲、電流聲。",
+"pattern": false
+},
+{
+"zh": "分出人聲與伴奏",
+"pattern": false
+},
+{
+"zh": "去掉雜音",
+"pattern": false
+},
+{
+"zh": "開始處理",
+"pattern": false
+},
+{
+"zh": "先按上面的「安裝」",
+"pattern": false
+},
+{
+"zh": "左邊填好按下去，進度與結果會出現在這裡。",
+"pattern": false
+},
+{
+"zh": "AI合成",
+"pattern": false
+},
+{
+"zh": "再做一次",
+"pattern": false
+},
+{
+"zh": "排隊中，前面還有 {0} 件",
+"pattern": true
+},
+{
+"zh": "排隊中，前面還有",
+"pattern": false
+},
+{
+"zh": "馬上開始",
+"pattern": false
+},
+{
+"zh": "停下來之前轉好的部分：",
+"pattern": false
+},
+{
+"zh": "字幕 SRT",
+"pattern": false
+},
+{
+"zh": "字幕 VTT",
+"pattern": false
+},
+{
+"zh": "這是AI合成的聲音，檔名與檔案資訊都有註明。對外使用時請告訴聽的人。",
+"pattern": false
+},
+{
+"zh": "拿去做對口型影片",
+"pattern": false
+},
+{
+"zh": "這台不支援對口型影片：{0}",
+"pattern": true
+},
+{
+"zh": "伴奏",
+"pattern": false
+},
+{
+"zh": "去掉雜音之後",
+"pattern": false
+},
+{
+"zh": "從這裡開始播",
+"pattern": false
+},
+{
+"zh": "沒有聽到說話的聲音。確認檔案裡有人聲，或換一個語言再試。",
+"pattern": false
+},
+{
+"zh": "存檔中…",
+"pattern": false
+},
+{
+"zh": "已存",
+"pattern": false
+},
+{
+"zh": "沒存成功：{0}",
+"pattern": true
+},
+{
+"zh": "沒存成功",
+"pattern": false
+},
+{
+"zh": "還沒存",
+"pattern": false
+},
+{
+"zh": "說話者{0}",
+"pattern": true
+},
+{
+"zh": "說話者",
+"pattern": false
+},
+{
+"zh": "這一句的文字",
+"pattern": false
+},
+{
+"zh": "換一位說話的人",
+"pattern": false
+},
+{
+"zh": "說話的人（可以改成名字）",
+"pattern": false
+},
+{
+"zh": "說話的人的名字",
+"pattern": false
+},
+{
+"zh": "下載時寫上說話的人",
+"pattern": false
+},
+{
+"zh": "純文字",
+"pattern": false
+},
+{
+"zh": "讀不到逐字稿，請重新整理再試",
+"pattern": false
+},
+{
+"zh": "整理成會議紀錄",
+"pattern": false
+},
+{
+"zh": "直接點文字就能改，會自動存。",
+"pattern": false
+},
+{
+"zh": "{0}-逐字稿.txt",
+"pattern": true
+},
+{
+"zh": "-逐字稿.txt",
+"pattern": false
+},
+{
+"zh": "請把附件的逐字稿整理成會議紀錄，包含：會議主題、出席的人、討論重點、決議事項、待辦事項（負責人與期限）。逐字稿沒有提到的就寫「未提及」，不要自己補。",
+"pattern": false
+},
+{
+"zh": "做過的",
+"pattern": false
+},
+{
+"zh": "每個人保留最近 {0} 件，更舊的會自動刪掉；要留的請下載",
+"pattern": true
+},
+{
+"zh": "每個人保留最近",
+"pattern": false
+},
+{
+"zh": "件，更舊的會自動刪掉；要留的請下載",
+"pattern": false
+},
+{
+"zh": "這一項還沒做過。",
+"pattern": false
+},
+{
+"zh": "打開",
+"pattern": false
+},
+{
+"zh": "刪除這一件？",
+"pattern": false
+},
+{
+"zh": "錄音、逐字稿與做好的聲音檔會一起刪掉，刪了就找不回來。",
+"pattern": false
+},
+{
+"zh": "其他人的工作（{0}件）",
+"pattern": true
+},
+{
+"zh": "其他人的工作",
+"pattern": false
+},
+{
+"zh": "只列最近8件。標題與內容只有本人看得到；占空間或卡住時可以在這裡取消、刪除。",
+"pattern": false
+},
+{
+"zh": "用到的元件與授權",
+"pattern": false
+},
+{
+"zh": "<thead><tr><th>用途</th><th>元件</th><th>來源</th><th>授權</th><th>大小</th><th></th></tr></thead>",
+"pattern": false
+},
+{
+"zh": "移除「{0}」？",
+"pattern": true
+},
+{
+"zh": "移除「",
+"pattern": false
+},
+{
+"zh": "會刪掉這個元件的檔案，空出空間；做過的成品不受影響，之後要用再安裝。",
+"pattern": false
+},
+{
+"zh": "執行時另外用到開源的語音套件（sherpa-onnx、faster-whisper、ONNX Runtime等），安裝時從官方套件庫下載並核對檔案。",
+"pattern": false
+},
+{
+"zh": "還沒有連得上的機器，念不出來",
+"pattern": false
+},
+{
+"zh": "這則沒有可以念的文字",
+"pattern": false
+},
+{
+"zh": "沒有念成功，請再試一次",
+"pattern": false
+},
+{
+"zh": "排隊中…（按一下取消）",
+"pattern": false
+},
+{
+"zh": "準備聲音 {0}%（按一下取消）",
+"pattern": true
+},
+{
+"zh": "準備聲音",
+"pattern": false
+},
+{
+"zh": "%（按一下取消",
+"pattern": false
+},
+{
+"zh": "聲音準備好了，再按一次「念出來」就會播放",
+"pattern": false
+},
+{
+"zh": "這段聲音已經刪掉了，再按一次會重新準備",
+"pattern": false
+},
+{
+"zh": "這台還沒安裝念文字的元件，請管理員到「創作 › 做語音」安裝。",
+"pattern": false
+},
+{
+"zh": "要先安裝念文字的元件",
+"pattern": false
+},
+{
+"zh": "到「做語音」的「文字轉語音」按一次安裝，裝好之後每一則回答都能念出來。",
+"pattern": false
+},
+{
+"zh": "去安裝",
+"pattern": false
+},
+{
+"zh": "選一段做好的語音",
+"pattern": false
+},
+{
+"zh": "去做語音",
+"pattern": false
+},
+{
+"zh": "還沒有做好的語音。先打字念成語音，或用複製的聲音念，再回來選。",
 "pattern": false
 },
 {
@@ -19469,10 +20377,6 @@
 },
 {
 "zh": "英文（多數畫圖、影片模型看英文效果較好）",
-"pattern": false
-},
-{
-"zh": "中文",
 "pattern": false
 },
 {
@@ -28376,10 +29280,6 @@
 "pattern": false
 },
 {
-"zh": "英文",
-"pattern": false
-},
-{
 "zh": "下載參考影片",
 "pattern": false
 },
@@ -33020,6 +33920,70 @@
 "pattern": false
 },
 {
+"zh": "這是我本人的聲音，或已取得本人同意",
+"pattern": false
+},
+{
+"zh": "這台的代理是舊版，還沒有語音功能；請管理者到「設定 › 版本與更新」更新代理",
+"pattern": false
+},
+{
+"zh": "AI合成語音-",
+"pattern": false
+},
+{
+"zh": "-人聲",
+"pattern": false
+},
+{
+"zh": "-伴奏",
+"pattern": false
+},
+{
+"zh": "-去雜音",
+"pattern": false
+},
+{
+"zh": "逐字稿",
+"pattern": false
+},
+{
+"zh": "語音",
+"pattern": false
+},
+{
+"zh": "AI合成語音（AI-generated speech）",
+"pattern": false
+},
+{
+"zh": "以下是繁體中文的內容，有標點符號。",
+"pattern": false
+},
+{
+"zh": "㐀",
+"pattern": false
+},
+{
+"zh": "鿿",
+"pattern": false
+},
+{
+"zh": "豈",
+"pattern": false
+},
+{
+"zh": "﫿",
+"pattern": false
+},
+{
+"zh": "臺",
+"pattern": false
+},
+{
+"zh": "轉文字的模型載入失敗",
+"pattern": false
+},
+{
 "zh": "぀-ヿ㐀-䶿一-鿿가-힯豈-﫿",
 "pattern": false
 },
@@ -33573,6 +34537,42 @@
 },
 {
 "zh": "聲音太短：至少要3.3秒",
+"pattern": false
+},
+{
+"zh": "記憶體不夠，做到一半停了：先停掉一個模型，或改用比較小的辨識模型",
+"pattern": false
+},
+{
+"zh": "這個檔案打不開：可能沒存完整，或是不支援的格式。先轉成MP3或WAV再試",
+"pattern": false
+},
+{
+"zh": "這個影片裡沒有聲音",
+"pattern": false
+},
+{
+"zh": "錄音太長：轉文字最長6小時、去雜音3小時、分離1小時。請先剪成幾段",
+"pattern": false
+},
+{
+"zh": "聽不到有人說話。確認檔案裡真的有人聲；背景聲很大時，先做「去雜音」或「分離人聲」再轉",
+"pattern": false
+},
+{
+"zh": "裡面沒有念得出來的字",
+"pattern": false
+},
+{
+"zh": "參考錄音幾乎沒有聲音，請靠近麥克風重錄",
+"pattern": false
+},
+{
+"zh": "參考錄音太短：說話的部分至少要3秒，建議8到15秒",
+"pattern": false
+},
+{
+"zh": "這台的顯示核心處理失敗，已改用處理器繼續（慢一些，結果一樣）",
 "pattern": false
 },
 {
@@ -34193,6 +35193,78 @@
 },
 {
 "zh": "從歌曲分離出人聲",
+"pattern": false
+},
+{
+"zh": "xVITA繁中語音辨識（快速版）",
+"pattern": false
+},
+{
+"zh": "語音轉文字，台灣口音與用詞最準，速度也快",
+"pattern": false
+},
+{
+"zh": "云碩科技（以OpenAI Whisper微調）",
+"pattern": false
+},
+{
+"zh": "xVITA繁中語音辨識（完整版）",
+"pattern": false
+},
+{
+"zh": "語音轉文字，口音重或雜音多的錄音用；比快速版慢好幾倍",
+"pattern": false
+},
+{
+"zh": "語音轉文字，記憶體8 GB左右的電腦用",
+"pattern": false
+},
+{
+"zh": "OpenAI（SYSTRAN轉檔）",
+"pattern": false
+},
+{
+"zh": "語音轉文字，舊電腦用；檔案最小，錯字多一些",
+"pattern": false
+},
+{
+"zh": "分辨說話的人，最多8位",
+"pattern": false
+},
+{
+"zh": "念中文與英文，一百種聲音",
+"pattern": false
+},
+{
+"zh": "念日文與韓文（也能念英文），十種聲音",
+"pattern": false
+},
+{
+"zh": "OpenRAIL-M（可商用；不得冒充他人，要標明是機器產生的）",
+"pattern": false
+},
+{
+"zh": "用幾秒的錄音當參考，念出你打的字",
+"pattern": false
+},
+{
+"zh": "HTDemucs（人聲）",
+"pattern": false
+},
+{
+"zh": "把人聲跟伴奏分開",
+"pattern": false
+},
+{
+"zh": "Meta（StemSplit轉檔）",
+"pattern": false
+},
+{
+"zh": "去掉冷氣、風聲、電流聲這類雜音",
+"pattern": false
+},
+{
+"zh": "再試",
 "pattern": false
 },
 {
@@ -35409,6 +36481,50 @@
 },
 {
 "zh": "只產前幾秒至少要4秒",
+"pattern": false
+},
+{
+"zh": "這台的處理器架構沒有對應的執行環境（要x86_64或ARM 64位元）",
+"pattern": false
+},
+{
+"zh": "請先停掉一個模型",
+"pattern": false
+},
+{
+"zh": "記憶體不夠：這件工作要約{0} GiB，現在只剩{1} GiB，做的時候會剩{2} GiB（低於{3} GiB底線），可能把整台拖慢到不能用。{4}",
+"pattern": true
+},
+{
+"zh": "記憶體不夠：這件工作要約",
+"pattern": false
+},
+{
+"zh": "GiB，現在只剩",
+"pattern": false
+},
+{
+"zh": "GiB，做的時候會剩",
+"pattern": false
+},
+{
+"zh": "GiB（低於",
+"pattern": false
+},
+{
+"zh": "GiB底線），可能把整台拖慢到不能用",
+"pattern": false
+},
+{
+"zh": "沒有這種工作",
+"pattern": false
+},
+{
+"zh": "執行環境",
+"pattern": false
+},
+{
+"zh": "我的聲音",
 "pattern": false
 },
 {
@@ -37696,15 +38812,7 @@
 "pattern": false
 },
 {
-"zh": "GiB，現在只剩",
-"pattern": false
-},
-{
 "zh": "GiB，產的時候會剩",
-"pattern": false
-},
-{
-"zh": "GiB（低於",
 "pattern": false
 },
 {
@@ -37745,6 +38853,130 @@
 },
 {
 "zh": "主控台帶來的執行端檔案核對不過，請更新主控台",
+"pattern": false
+},
+{
+"zh": "這台是macOS {0}，語音功能要的套件從macOS {1}開始支援；請先更新macOS，或改用另一台電腦做語音",
+"pattern": true
+},
+{
+"zh": "這台是macOS",
+"pattern": false
+},
+{
+"zh": "語音功能要的套件從macOS",
+"pattern": false
+},
+{
+"zh": "開始支援；請先更新macOS，或改用另一台電腦做語音",
+"pattern": false
+},
+{
+"zh": "套件裝好了但載入失敗：",
+"pattern": false
+},
+{
+"zh": "要準備的項目不對",
+"pattern": false
+},
+{
+"zh": "主控台跟這台代理的版本不一樣，語音功能的套件清單對不起來。請到「這台的設定」更新代理再試一次",
+"pattern": false
+},
+{
+"zh": "磁碟空間不夠：要約{0} GiB再留2 GiB，這裡只剩{1} GiB（{2}）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，語音的資料夾會跟著換過去",
+"pattern": true
+},
+{
+"zh": "磁碟空間不夠：要約",
+"pattern": false
+},
+{
+"zh": "GiB再留2 GiB，這裡只剩",
+"pattern": false
+},
+{
+"zh": "請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，語音的資料夾會跟著換過去",
+"pattern": false
+},
+{
+"zh": "沒有這個項目",
+"pattern": false
+},
+{
+"zh": "，或改用比較小的辨識模型",
+"pattern": false
+},
+{
+"zh": " GiB，現在只剩",
+"pattern": false
+},
+{
+"zh": " GiB，做的時候會剩",
+"pattern": false
+},
+{
+"zh": " GiB（低於",
+"pattern": false
+},
+{
+"zh": " GiB底線），可能把整台拖慢到不能用。",
+"pattern": false
+},
+{
+"zh": "沒有這個辨識模型",
+"pattern": false
+},
+{
+"zh": "不支援這個語言",
+"pattern": false
+},
+{
+"zh": "專有名詞",
+"pattern": false
+},
+{
+"zh": "還沒準備好：要先安裝{0}。請管理者在語音頁按「安裝」",
+"pattern": true
+},
+{
+"zh": "還沒準備好：要先安裝",
+"pattern": false
+},
+{
+"zh": "請管理者在語音頁按「安裝」",
+"pattern": false
+},
+{
+"zh": "這件不能重做：原本的檔案已經不在了，請重新選檔",
+"pattern": false
+},
+{
+"zh": "參考聲音已經刪掉了，請重新選一個",
+"pattern": false
+},
+{
+"zh": "沒做成：",
+"pattern": false
+},
+{
+"zh": "沒有這份內容",
+"pattern": false
+},
+{
+"zh": "格式只有SRT、VTT與純文字",
+"pattern": false
+},
+{
+"zh": "要先勾選「這是我本人的聲音，或已取得本人同意」",
+"pattern": false
+},
+{
+"zh": "要先錄一段或選一個錄音檔",
+"pattern": false
+},
+{
+"zh": "參考錄音幾秒就夠，檔案最大50 MB",
 "pattern": false
 },
 {
@@ -39496,15 +40728,19 @@
 "pattern": true
 },
 {
-"zh": " GiB，現在只剩",
+"zh": "錄音或影片最大{0} GB，更大的請先剪短，或只留聲音存成MP3",
+"pattern": true
+},
+{
+"zh": "錄音或影片最大",
+"pattern": false
+},
+{
+"zh": "GB，更大的請先剪短，或只留聲音存成MP3",
 "pattern": false
 },
 {
 "zh": " GiB，產的時候會剩",
-"pattern": false
-},
-{
-"zh": " GiB（低於",
 "pattern": false
 },
 {
@@ -39553,6 +40789,94 @@
 },
 {
 "zh": "正在準備對口型的環境，等它完成",
+"pattern": false
+},
+{
+"zh": "這台是macOS ",
+"pattern": false
+},
+{
+"zh": "，語音功能要的套件從macOS ",
+"pattern": false
+},
+{
+"zh": " GiB再留2 GiB，這裡只剩",
+"pattern": false
+},
+{
+"zh": "）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，語音的資料夾會跟著換過去",
+"pattern": false
+},
+{
+"zh": "正在準備，等它完成或取消",
+"pattern": false
+},
+{
+"zh": "有工作正在用它，等做完或取消再刪",
+"pattern": false
+},
+{
+"zh": "語速要在0.5～2倍之間",
+"pattern": false
+},
+{
+"zh": "。請管理者在語音頁按「安裝」",
+"pattern": false
+},
+{
+"zh": "你已經有{0}件在做或排隊，等做完幾件再送",
+"pattern": true
+},
+{
+"zh": "你已經有",
+"pattern": false
+},
+{
+"zh": "件在做或排隊，等做完幾件再送",
+"pattern": false
+},
+{
+"zh": "沒有這個參考聲音，請重新選一個",
+"pattern": false
+},
+{
+"zh": "做的時候系統記憶體只剩{0} GiB，已中止，避免整台被拖慢到不能用。請先停掉一個模型再重做",
+"pattern": true
+},
+{
+"zh": "做的時候系統記憶體只剩",
+"pattern": false
+},
+{
+"zh": "GiB，已中止，避免整台被拖慢到不能用。請先停掉一個模型再重做",
+"pattern": false
+},
+{
+"zh": "內容格式不對，沒有存；請重新整理頁面再改一次",
+"pattern": false
+},
+{
+"zh": "讀取的位置不對",
+"pattern": false
+},
+{
+"zh": "檔案不見了",
+"pattern": false
+},
+{
+"zh": "每人最多存{0}個參考聲音，先刪掉不用的",
+"pattern": true
+},
+{
+"zh": "每人最多存",
+"pattern": false
+},
+{
+"zh": "個參考聲音，先刪掉不用的",
+"pattern": false
+},
+{
+"zh": "沒有這個聲音",
 "pattern": false
 },
 {
@@ -40616,6 +41940,22 @@
 "pattern": false
 },
 {
+"zh": " GB，更大的請先剪短，或只留聲音存成MP3",
+"pattern": false
+},
+{
+"zh": "這台的磁碟快滿了，放不下這個檔案（只剩{0} GiB）。請先清出空間",
+"pattern": true
+},
+{
+"zh": "這台的磁碟快滿了，放不下這個檔案（只剩",
+"pattern": false
+},
+{
+"zh": "GiB）。請先清出空間",
+"pattern": false
+},
+{
 "zh": "這個上傳對不上（可能過期或順序錯了），請重新選檔",
 "pattern": false
 },
@@ -40681,6 +42021,30 @@
 },
 {
 "zh": "素材檔名不對",
+"pattern": false
+},
+{
+"zh": "語速要是數字",
+"pattern": false
+},
+{
+"zh": "這個聲音只會念日文、韓文與英文",
+"pattern": false
+},
+{
+"zh": "情緒強度要在0.2～1之間",
+"pattern": false
+},
+{
+"zh": "強度只有「保留自然」與「盡量去乾淨」",
+"pattern": false
+},
+{
+"zh": " GiB，已中止，避免整台被拖慢到不能用。請先停掉一個模型再重做",
+"pattern": false
+},
+{
+"zh": "名字",
 "pattern": false
 },
 {
@@ -41140,6 +42504,10 @@
 "pattern": false
 },
 {
+"zh": " GiB）。請先清出空間",
+"pattern": false
+},
+{
 "zh": " GiB底線）；改用省記憶體版（Q4）",
 "pattern": false
 },
@@ -41169,6 +42537,26 @@
 },
 {
 "zh": "沒有任何輸出",
+"pattern": false
+},
+{
+"zh": "情緒強度要是數字",
+"pattern": false
+},
+{
+"zh": "代理重新啟動過，這件沒做完",
+"pattern": false
+},
+{
+"zh": "要先選一個錄音或影片",
+"pattern": false
+},
+{
+"zh": "檔案搬不過去：{0}",
+"pattern": true
+},
+{
+"zh": "檔案搬不過去",
 "pattern": false
 },
 {
@@ -41374,6 +42762,18 @@
 {
 "zh": "，沒有任何輸出",
 "pattern": false
+},
+{
+"zh": "找不到那個檔案，可能已經刪掉了",
+"pattern": false
+},
+{
+"zh": "檔案搬不過去：",
+"pattern": false
+},
+{
+"zh": "結束碼{0}，沒有任何輸出",
+"pattern": true
 },
 {
 "zh": "模型服務回 {0}",

@@ -47049,6 +47049,1721 @@
 "ja": "メモリに余裕はできましたが、このモデルを自動で起動し直せませんでした。「起動」を押してもう一度お試しください",
 "ko": "메모리는 충분해졌지만 이 모델을 자동으로 다시 시작하지 못했습니다. '시작'을 눌러 다시 시도하세요"
 },
+"做語音": {
+"en": "Voice",
+"ja": "音声を作る",
+"ko": "음성 만들기"
+},
+"錄音轉文字、文字念成語音、複製聲音": {
+"en": "Speech to text, text to speech, voice cloning",
+"ja": "録音の文字起こし、文章の読み上げ、声の複製",
+"ko": "녹음 받아쓰기, 글 읽어 주기, 목소리 복제"
+},
+"選錄音或影片": {
+"en": "Choose audio or video",
+"ja": "録音・動画を選ぶ",
+"ko": "녹음 또는 동영상 선택"
+},
+"用做好的語音": {
+"en": "Use a voice you made",
+"ja": "作った音声を使う",
+"ko": "만들어 둔 음성 사용"
+},
+"語音轉文字": {
+"en": "Speech to text",
+"ja": "文字起こし",
+"ko": "음성을 글로"
+},
+"文字轉語音": {
+"en": "Text to speech",
+"ja": "読み上げ",
+"ko": "글을 음성으로"
+},
+"複製聲音": {
+"en": "Clone a voice",
+"ja": "声の複製",
+"ko": "목소리 복제"
+},
+"分離與去雜音": {
+"en": "Separate & denoise",
+"ja": "分離とノイズ除去",
+"ko": "분리 및 잡음 제거"
+},
+"去雜音": {
+"en": "Noise removal",
+"ja": "ノイズ除去",
+"ko": "잡음 제거"
+},
+"渾厚": {
+"en": "deep",
+"ja": "重厚",
+"ko": "묵직함"
+},
+"低沉": {
+"en": "low",
+"ja": "低め",
+"ko": "낮음"
+},
+"中等": {
+"en": "medium",
+"ja": "中間",
+"ko": "중간"
+},
+"明亮": {
+"en": "bright",
+"ja": "明るい",
+"ko": "밝음"
+},
+"高亢": {
+"en": "high",
+"ja": "高め",
+"ko": "높음"
+},
+"美國口音": {
+"en": "American accent",
+"ja": "アメリカ英語",
+"ko": "미국식 억양"
+},
+"英國口音": {
+"en": "British accent",
+"ja": "イギリス英語",
+"ko": "영국식 억양"
+},
+"自動判斷": {
+"en": "Detect automatically",
+"ja": "自動判定",
+"ko": "자동 감지"
+},
+"中文": {
+"en": "Chinese",
+"ja": "中国語",
+"ko": "중국어"
+},
+"英文": {
+"en": "English",
+"ja": "英語",
+"ko": "영어"
+},
+"日文": {
+"en": "Japanese",
+"ja": "日本語",
+"ko": "일본어"
+},
+"韓文": {
+"en": "Korean",
+"ja": "韓国語",
+"ko": "한국어"
+},
+"粵語": {
+"en": "Cantonese",
+"ja": "広東語",
+"ko": "광둥어"
+},
+"越南文": {
+"en": "Vietnamese",
+"ja": "ベトナム語",
+"ko": "베트남어"
+},
+"泰文": {
+"en": "Thai",
+"ja": "タイ語",
+"ko": "태국어"
+},
+"印尼文": {
+"en": "Indonesian",
+"ja": "インドネシア語",
+"ko": "인도네시아어"
+},
+"法文": {
+"en": "French",
+"ja": "フランス語",
+"ko": "프랑스어"
+},
+"德文": {
+"en": "German",
+"ja": "ドイツ語",
+"ko": "독일어"
+},
+"西班牙文": {
+"en": "Spanish",
+"ja": "スペイン語",
+"ko": "스페인어"
+},
+"義大利文": {
+"en": "Italian",
+"ja": "イタリア語",
+"ko": "이탈리아어"
+},
+"葡萄牙文": {
+"en": "Portuguese",
+"ja": "ポルトガル語",
+"ko": "포르투갈어"
+},
+"分辨說話的人": {
+"en": "Tell speakers apart",
+"ja": "話者を区別",
+"ko": "말하는 사람 구분"
+},
+"轉成文字": {
+"en": "Transcribing",
+"ja": "文字起こし中",
+"ko": "글로 옮기는 중"
+},
+"念出來": {
+"en": "Read aloud",
+"ja": "読み上げる",
+"ko": "소리 내어 읽기"
+},
+"聽參考聲音": {
+"en": "Listening to the reference voice",
+"ja": "参照音声を確認中",
+"ko": "참고 목소리 듣는 중"
+},
+"分離中": {
+"en": "Separating",
+"ja": "分離中",
+"ko": "분리 중"
+},
+"整理檔案": {
+"en": "Preparing files",
+"ja": "ファイルを整理中",
+"ko": "파일 정리 중"
+},
+"沒做成": {
+"en": "Failed",
+"ja": "失敗",
+"ko": "실패"
+},
+"下載安裝工具": {
+"en": "Downloading the installer",
+"ja": "インストールツールをダウンロード中",
+"ko": "설치 도구 다운로드 중"
+},
+"建立執行環境": {
+"en": "Setting up the runtime",
+"ja": "実行環境を作成中",
+"ko": "실행 환경 만드는 중"
+},
+"安裝套件": {
+"en": "Installing packages",
+"ja": "パッケージをインストール中",
+"ko": "패키지 설치 중"
+},
+"確認套件能用": {
+"en": "Checking that the packages work",
+"ja": "パッケージの動作を確認中",
+"ko": "패키지 동작 확인 중"
+},
+"下載元件": {
+"en": "Downloading components",
+"ja": "コンポーネントをダウンロード中",
+"ko": "구성 요소 다운로드 중"
+},
+"解開檔案": {
+"en": "Unpacking files",
+"ja": "ファイルを展開中",
+"ko": "파일 압축 푸는 중"
+},
+"MP3（檔案小）": {
+"en": "MP3 (small file)",
+"ja": "MP3（小さいサイズ）",
+"ko": "MP3(작은 파일)"
+},
+"WAV（原音質）": {
+"en": "WAV (full quality)",
+"ja": "WAV（元の音質）",
+"ko": "WAV(원음질)"
+},
+"人聲 MP3": {
+"en": "Vocals MP3",
+"ja": "ボーカル MP3",
+"ko": "보컬 MP3"
+},
+"人聲 WAV": {
+"en": "Vocals WAV",
+"ja": "ボーカル WAV",
+"ko": "보컬 WAV"
+},
+"伴奏 MP3": {
+"en": "Backing MP3",
+"ja": "伴奏 MP3",
+"ko": "반주 MP3"
+},
+"伴奏 WAV": {
+"en": "Backing WAV",
+"ja": "伴奏 WAV",
+"ko": "반주 WAV"
+},
+"您好，這是試聽，聽聽看這個聲音喜不喜歡。": {
+"en": "Hello, this is a sample. See if you like this voice.",
+"ja": "こんにちは。この声の試し聞きです。",
+"ko": "안녕하세요. 이 목소리를 미리 들어 보세요."
+},
+"去更新": {
+"en": "Go to update",
+"ja": "更新へ",
+"ko": "업데이트하러 가기"
+},
+"這台不支援語音功能": {
+"en": "This machine doesn't support voice features",
+"ja": "このマシンは音声機能に対応していません",
+"ko": "이 기기는 음성 기능을 지원하지 않습니다"
+},
+"可以在右上角換一台機器再試。": {
+"en": "Pick another machine at the top right and try again.",
+"ja": "右上で別のマシンに切り替えて試してください。",
+"ko": "오른쪽 위에서 다른 기기로 바꿔 다시 시도하세요."
+},
+"裝好了，可以開始用": {
+"en": "Installed and ready to use",
+"ja": "インストールが終わりました。すぐに使えます",
+"ko": "설치가 끝났습니다. 바로 쓸 수 있습니다"
+},
+"把錄音或影片變成逐字稿與字幕，還能分辨是誰在說話。全部在這台電腦上做，錄音不會傳到外面。": {
+"en": "Turn a recording or video into a transcript and subtitles, and see who said what. Everything runs on this computer; recordings never leave it.",
+"ja": "録音や動画を文字と字幕にして、誰が話したかも区別します。すべてこのコンピューターで処理し、録音は外に送られません。",
+"ko": "녹음이나 동영상을 글과 자막으로 바꾸고 누가 말했는지도 구분합니다. 모두 이 컴퓨터에서 처리하며 녹음은 밖으로 나가지 않습니다."
+},
+"打字就能念成語音，也會附上字幕檔。全部在這台電腦上做。": {
+"en": "Type some text and have it read aloud, with a subtitle file included. Everything runs on this computer.",
+"ja": "文字を入力するだけで読み上げ音声になり、字幕も付きます。すべてこのコンピューターで処理します。",
+"ko": "글을 입력하면 음성으로 읽어 주고 자막 파일도 함께 만듭니다. 모두 이 컴퓨터에서 처리합니다."
+},
+"錄幾秒鐘，就能用同一個人的聲音念出你打的字。只能用自己的聲音，或已經取得同意的聲音。": {
+"en": "Record a few seconds and have the same voice read whatever you type. Only use your own voice, or one you have consent for.",
+"ja": "数秒録音するだけで、同じ人の声で入力した文章を読み上げます。自分の声か、同意を得た声だけを使ってください。",
+"ko": "몇 초만 녹음하면 같은 사람의 목소리로 입력한 글을 읽어 줍니다. 본인 목소리이거나 동의를 받은 목소리만 사용하세요."
+},
+"把歌曲的人聲跟伴奏分開，或去掉錄音裡的冷氣聲、風聲。": {
+"en": "Split a song into vocals and backing, or remove air-conditioner and wind noise from a recording.",
+"ja": "曲のボーカルと伴奏を分けたり、録音に入ったエアコンや風の音を消したりします。",
+"ko": "노래의 보컬과 반주를 나누거나 녹음에 섞인 에어컨 소리, 바람 소리를 없앱니다."
+},
+"第一次用，先安裝元件": {
+"en": "First time here? Install the components",
+"ja": "初めて使うときは、まずコンポーネントをインストール",
+"ko": "처음이라면 먼저 구성 요소를 설치하세요"
+},
+"這台還沒安裝這項功能，請管理員到這一頁按「安裝」。": {
+"en": "This feature isn't installed on this machine yet. Ask an admin to press \"Install\" on this page.",
+"ja": "このマシンにはまだこの機能が入っていません。管理者にこのページで「インストール」を押してもらってください。",
+"ko": "이 기기에는 아직 이 기능이 설치되지 않았습니다. 관리자에게 이 페이지에서 \"설치\"를 눌러 달라고 하세요."
+},
+"這台建議": {
+"en": "Recommended for this machine",
+"ja": "このマシンのおすすめ",
+"ko": "이 기기에 권장"
+},
+"要下載約 {0}，存放位置剩 {1} GiB。中途斷線或取消，再按一次會接著下載。": {
+"en": "About {0} to download; {1} GiB free at the storage location. If it stops or you cancel, press again to pick up where it left off.",
+"ja": "約 {0} をダウンロードします。保存先の空きは {1} GiB です。途中で切れたりキャンセルしたりしても、もう一度押せば続きから始まります。",
+"ko": "약 {0}을(를) 다운로드하며 저장 위치에 {1} GiB가 남아 있습니다. 중간에 끊기거나 취소해도 다시 누르면 이어서 받습니다."
+},
+"要下載約": {
+"en": "Download size about",
+"ja": "ダウンロード容量 約",
+"ko": "다운로드 크기 약"
+},
+"GiB。中途斷線或取消，再按一次會接著下載": {
+"en": "GiB. If it stops or you cancel, press again to pick up where it left off",
+"ja": "GiB。途中で切れたりキャンセルしたりしても、もう一度押せば続きから始まります",
+"ko": "GiB. 중간에 끊기거나 취소해도 다시 누르면 이어서 받습니다"
+},
+"至少選一項": {
+"en": "Pick at least one",
+"ja": "1つ以上選んでください",
+"ko": "하나 이상 선택하세요"
+},
+"安裝元件": {
+"en": "Install components",
+"ja": "コンポーネントをインストール",
+"ko": "구성 요소 설치"
+},
+"管理員正在安裝語音元件，裝好就能用。": {
+"en": "An admin is installing the voice components. You can use this once they're ready.",
+"ja": "管理者が音声コンポーネントをインストールしています。終われば使えます。",
+"ko": "관리자가 음성 구성 요소를 설치하고 있습니다. 끝나면 사용할 수 있습니다."
+},
+"上次安裝沒有完成，請管理員再裝一次。": {
+"en": "The last installation didn't finish. Ask an admin to run it again.",
+"ja": "前回のインストールが完了していません。管理者にもう一度実行してもらってください。",
+"ko": "지난번 설치가 끝나지 않았습니다. 관리자에게 다시 설치해 달라고 하세요."
+},
+"已取消；再按一次「安裝」會接著下載": {
+"en": "Cancelled. Press \"Install\" again to resume the download",
+"ja": "キャンセルしました。もう一度「インストール」を押すと続きからダウンロードします",
+"ko": "취소했습니다. \"설치\"를 다시 누르면 이어서 다운로드합니다"
+},
+"已下載 {0}／{1}": {
+"en": "Downloaded {0} of {1}",
+"ja": "ダウンロード済み {0}／{1}",
+"ko": "다운로드 {0}/{1}"
+},
+"要先安裝「{0}」（{1}）。": {
+"en": "Install \"{0}\" first ({1}).",
+"ja": "先に「{0}」（{1}）をインストールしてください。",
+"ko": "먼저 \"{0}\"({1})을(를) 설치하세요."
+},
+"要先安裝「": {
+"en": "Install first: \"",
+"ja": "先にインストールが必要：「",
+"ko": "먼저 설치 필요: \""
+},
+"這台還沒安裝「{0}」，請管理員到這一頁安裝。": {
+"en": "\"{0}\" isn't installed on this machine yet. Ask an admin to install it on this page.",
+"ja": "このマシンにはまだ「{0}」が入っていません。管理者にこのページでインストールしてもらってください。",
+"ko": "이 기기에는 아직 \"{0}\"이(가) 설치되지 않았습니다. 관리자에게 이 페이지에서 설치해 달라고 하세요."
+},
+"這台還沒安裝「": {
+"en": "Not installed on this machine yet: \"",
+"ja": "このマシンに未インストール：「",
+"ko": "이 기기에 아직 설치되지 않음: \""
+},
+"」，請管理員到這一頁安裝": {
+"en": "\". Ask an admin to install it on this page",
+"ja": "」。管理者にこのページでインストールしてもらってください",
+"ko": "\". 관리자에게 이 페이지에서 설치해 달라고 하세요"
+},
+"檔案還在上傳，等一下再按": {
+"en": "The file is still uploading. Press again in a moment",
+"ja": "アップロード中です。少し待ってから押してください",
+"ko": "파일을 올리는 중입니다. 잠시 후 다시 누르세요"
+},
+"先選一個錄音或影片": {
+"en": "Choose a recording or video first",
+"ja": "先に録音か動画を選んでください",
+"ko": "먼저 녹음이나 동영상을 선택하세요"
+},
+"改選別的檔案": {
+"en": "Choose a different file",
+"ja": "別のファイルを選ぶ",
+"ko": "다른 파일 선택"
+},
+"接著用：": {
+"en": "Using: ",
+"ja": "続けて使用：",
+"ko": "이어서 사용: "
+},
+"用麥克風錄": {
+"en": "Record with microphone",
+"ja": "マイクで録音",
+"ko": "마이크로 녹음"
+},
+"這個瀏覽器不能錄音（要用https開啟這個網頁）。請改用手機或電腦的錄音程式錄好再上傳。": {
+"en": "This browser can't record (the page must be opened over https). Record with your phone or computer's recorder and upload the file instead.",
+"ja": "このブラウザーでは録音できません（https で開く必要があります）。スマートフォンやパソコンの録音アプリで録ってからアップロードしてください。",
+"ko": "이 브라우저에서는 녹음할 수 없습니다(https로 열어야 합니다). 휴대전화나 컴퓨터의 녹음 앱으로 녹음한 뒤 올려 주세요."
+},
+"這台電腦找不到麥克風，請改用上傳。": {
+"en": "No microphone found on this computer. Please upload a file instead.",
+"ja": "このコンピューターにマイクが見つかりません。アップロードを使ってください。",
+"ko": "이 컴퓨터에서 마이크를 찾을 수 없습니다. 파일을 올려 주세요."
+},
+"瀏覽器沒有允許使用麥克風。請在網址列左邊的圖示打開麥克風權限，或改用上傳。": {
+"en": "The browser hasn't been allowed to use the microphone. Turn it on from the icon left of the address bar, or upload a file instead.",
+"ja": "ブラウザーでマイクの使用が許可されていません。アドレスバー左のアイコンから許可するか、アップロードを使ってください。",
+"ko": "브라우저에서 마이크 사용이 허용되지 않았습니다. 주소창 왼쪽 아이콘에서 허용하거나 파일을 올려 주세요."
+},
+"停止錄音 {0}": {
+"en": "Stop recording {0}",
+"ja": "録音を停止 {0}",
+"ko": "녹음 중지 {0}"
+},
+"停止錄音": {
+"en": "Stop recording",
+"ja": "録音を停止",
+"ko": "녹음 중지"
+},
+"錄音.m4a": {
+"en": "Recording.m4a",
+"ja": "録音.m4a",
+"ko": "녹음.m4a"
+},
+"錄音.ogg": {
+"en": "Recording.ogg",
+"ja": "録音.ogg",
+"ko": "녹음.ogg"
+},
+"錄音.webm": {
+"en": "Recording.webm",
+"ja": "録音.webm",
+"ko": "녹음.webm"
+},
+"要轉的聲音": {
+"en": "Audio to transcribe",
+"ja": "文字起こしする音声",
+"ko": "글로 옮길 음성"
+},
+"錄音、會議、上課、影片都可以；長檔會自動分段": {
+"en": "Recordings, meetings, lessons and videos all work; long files are split automatically",
+"ja": "録音、会議、授業、動画に対応。長いファイルは自動で分割します",
+"ko": "녹음, 회의, 수업, 동영상 모두 가능하며 긴 파일은 자동으로 나눕니다"
+},
+"當要轉成文字的聲音": {
+"en": "Use as the audio to transcribe",
+"ja": "文字起こしする音声にする",
+"ko": "글로 옮길 음성으로 사용"
+},
+"自動選最準的": {
+"en": "Pick the most accurate automatically",
+"ja": "いちばん正確なものを自動選択",
+"ko": "가장 정확한 것을 자동 선택"
+},
+"分辨說話的人（最多8位）": {
+"en": "Tell speakers apart (up to 8)",
+"ja": "話者を区別（最大8人）",
+"ko": "말하는 사람 구분(최대 8명)"
+},
+"例：云碩科技、王小明、CNC": {
+"en": "e.g. xCloudinfo, John Smith, CNC",
+"ja": "例：xCloudinfo、山田太郎、CNC",
+"ko": "예: xCloudinfo, 홍길동, CNC"
+},
+"辨識模型": {
+"en": "Recognition model",
+"ja": "認識モデル",
+"ko": "인식 모델"
+},
+"說的是什麼語言": {
+"en": "Spoken language",
+"ja": "話している言語",
+"ko": "말하는 언어"
+},
+"開始轉成文字": {
+"en": "Start transcribing",
+"ja": "文字起こしを開始",
+"ko": "글로 옮기기 시작"
+},
+"要分辨說話的人，先按上面的「安裝」；不需要的話把勾拿掉": {
+"en": "To tell speakers apart, press \"Install\" above first. If you don't need it, clear the checkbox",
+"ja": "話者を区別するには、先に上の「インストール」を押してください。不要ならチェックを外してください",
+"ko": "말하는 사람을 구분하려면 먼저 위의 \"설치\"를 누르세요. 필요 없으면 체크를 해제하세요"
+},
+"MP3、WAV、M4A、FLAC，或直接用影片檔；也可以把檔案拖到這頁": {
+"en": "MP3, WAV, M4A, FLAC, or a video file. You can also drag a file onto this page",
+"ja": "MP3、WAV、M4A、FLAC、または動画ファイル。このページにドラッグしてもかまいません",
+"ko": "MP3, WAV, M4A, FLAC 또는 동영상 파일. 이 페이지로 끌어다 놓아도 됩니다"
+},
+"常出現的人名與專有名詞（可不填）": {
+"en": "Names and special terms that come up often (optional)",
+"ja": "よく出る人名や専門用語（任意）",
+"ko": "자주 나오는 이름과 용어(선택)"
+},
+"寫在這裡的字比較不會聽錯": {
+"en": "Words listed here are less likely to be misheard",
+"ja": "ここに書いた言葉は聞き間違いが減ります",
+"ko": "여기에 적은 말은 잘못 들을 가능성이 줄어듭니다"
+},
+"更多聲音": {
+"en": "More voices",
+"ja": "ほかの声",
+"ko": "다른 목소리"
+},
+"女聲": {
+"en": "Female",
+"ja": "女性",
+"ko": "여성"
+},
+"男聲": {
+"en": "Male",
+"ja": "男性",
+"ko": "남성"
+},
+"更多聲音（{0}種）": {
+"en": "More voices ({0})",
+"ja": "ほかの声（{0}種類）",
+"ko": "다른 목소리({0}개)"
+},
+"其他女聲{0}": {
+"en": "Other female {0}",
+"ja": "その他の女性{0}",
+"ko": "기타 여성 {0}"
+},
+"其他女聲": {
+"en": "Other female",
+"ja": "その他の女性",
+"ko": "기타 여성"
+},
+"其他男聲{0}": {
+"en": "Other male {0}",
+"ja": "その他の男性{0}",
+"ko": "기타 남성 {0}"
+},
+"其他男聲": {
+"en": "Other male",
+"ja": "その他の男性",
+"ko": "기타 남성"
+},
+"語速": {
+"en": "Speed",
+"ja": "話す速さ",
+"ko": "말하기 속도"
+},
+"{0}倍": {
+"en": "{0}x",
+"ja": "{0}倍",
+"ko": "{0}배"
+},
+"倍": {
+"en": "x",
+"ja": "倍",
+"ko": "배"
+},
+"把要念的文字打在這裡或貼上，中文裡夾英文也可以；長文會自動分段接起來": {
+"en": "Type or paste the text to read. English inside Chinese is fine; long text is split and joined automatically",
+"ja": "読み上げる文章を入力するか貼り付けてください。中国語に英語が混ざっていても大丈夫です。長い文章は自動で分けてつなぎます",
+"ko": "읽을 글을 입력하거나 붙여 넣으세요. 중국어에 영어가 섞여도 됩니다. 긴 글은 자동으로 나누어 이어 붙입니다"
+},
+"{0}／{1} 字": {
+"en": "{0} / {1} characters",
+"ja": "{0}／{1} 文字",
+"ko": "{0}/{1}자"
+},
+"文件太長，只帶入前 {0} 字": {
+"en": "The document is too long; only the first {0} characters were loaded",
+"ja": "文書が長すぎるため、先頭の {0} 文字だけ読み込みました",
+"ko": "문서가 너무 길어 앞의 {0}자만 가져왔습니다"
+},
+"文件太長，只帶入前": {
+"en": "The document is too long; only loaded the first",
+"ja": "文書が長すぎるため、読み込んだのは先頭の",
+"ko": "문서가 너무 길어 가져온 앞부분:"
+},
+"從文件帶入文字": {
+"en": "Load text from a document",
+"ja": "文書から読み込む",
+"ko": "문서에서 글 가져오기"
+},
+"把文件裡的文字帶進來": {
+"en": "Bring in the text from a document",
+"ja": "文書の文章を取り込む",
+"ko": "문서의 글을 가져옵니다"
+},
+"要念的文字": {
+"en": "Text to read",
+"ja": "読み上げる文章",
+"ko": "읽을 글"
+},
+"選一個聲音，念成MP3與WAV，同時附上字幕": {
+"en": "Pick a voice; you get MP3, WAV and subtitles",
+"ja": "声を選ぶと、MP3・WAV と字幕ができます",
+"ko": "목소리를 고르면 MP3, WAV와 자막이 만들어집니다"
+},
+"產生語音": {
+"en": "Generate speech",
+"ja": "音声を作成",
+"ko": "음성 만들기"
+},
+"先安裝這個語言的聲音": {
+"en": "Install voices for this language first",
+"ja": "先にこの言語の声をインストールしてください",
+"ko": "먼저 이 언어의 목소리를 설치하세요"
+},
+"先輸入要念的文字": {
+"en": "Enter the text to read first",
+"ja": "先に読み上げる文章を入力してください",
+"ko": "먼저 읽을 글을 입력하세요"
+},
+"試聽第一句": {
+"en": "Preview the first sentence",
+"ja": "最初の一文を試聴",
+"ko": "첫 문장 미리 듣기"
+},
+"語言": {
+"en": "Language",
+"ja": "言語",
+"ko": "언어"
+},
+"用誰的聲音念什麼": {
+"en": "Whose voice, and what to say",
+"ja": "誰の声で何を読むか",
+"ko": "누구 목소리로 무엇을 읽을지"
+},
+"先存一段參考聲音，之後打字就能用這個聲音念": {
+"en": "Save a reference voice once, then just type to use it",
+"ja": "参照音声を一度保存すれば、あとは入力するだけでその声を使えます",
+"ko": "참고 목소리를 한 번 저장하면 그다음부터는 글만 입력하면 됩니다"
+},
+"這是我本人的聲音，或已經取得本人同意（會留下紀錄）": {
+"en": "This is my own voice, or I have the person's consent (this is logged)",
+"ja": "これは本人の声です。または本人の同意を得ています（記録に残ります）",
+"ko": "본인의 목소리이거나 당사자의 동의를 받았습니다(기록으로 남습니다)"
+},
+"這個聲音的名稱，例：我的聲音": {
+"en": "Name for this voice, e.g. My voice",
+"ja": "この声の名前　例：私の声",
+"ko": "이 목소리의 이름, 예: 내 목소리"
+},
+"平穩": {
+"en": "Calm",
+"ja": "落ち着いた",
+"ko": "차분하게"
+},
+"有情緒": {
+"en": "Expressive",
+"ja": "感情豊か",
+"ko": "감정을 담아"
+},
+"要先勾選「這是我本人的聲音，或已經取得本人同意」": {
+"en": "Tick \"This is my own voice, or I have the person's consent\" first",
+"ja": "先に「これは本人の声です。または本人の同意を得ています」にチェックを入れてください",
+"ko": "먼저 \"본인의 목소리이거나 당사자의 동의를 받았습니다\"에 체크하세요"
+},
+"存成參考聲音": {
+"en": "Save as reference voice",
+"ja": "参照音声として保存",
+"ko": "참고 목소리로 저장"
+},
+"存好了，直接打字就能用這個聲音念": {
+"en": "Saved. Just type to use this voice",
+"ja": "保存しました。入力するだけでこの声で読み上げます",
+"ko": "저장했습니다. 글을 입력하면 이 목소리로 읽습니다"
+},
+"新增聲音": {
+"en": "Add a voice",
+"ja": "声を追加",
+"ko": "목소리 추가"
+},
+"刪除這個聲音": {
+"en": "Delete this voice",
+"ja": "この声を削除",
+"ko": "이 목소리 삭제"
+},
+"刪除這個參考聲音？": {
+"en": "Delete this reference voice?",
+"ja": "この参照音声を削除しますか？",
+"ko": "이 참고 목소리를 삭제할까요?"
+},
+"錄音檔會一起刪掉；之前做好的語音還在。": {
+"en": "The recording is deleted too; speech you already made stays.",
+"ja": "録音ファイルも削除されます。これまでに作った音声は残ります。",
+"ko": "녹음 파일도 함께 삭제됩니다. 이미 만든 음성은 남습니다."
+},
+"錄10到20秒，一個人說話、周圍安靜，用平常講話的語氣。念出來的口氣會跟這段錄音一樣。": {
+"en": "Record 10 to 20 seconds: one person, a quiet place, your normal speaking tone. The result will sound like this recording.",
+"ja": "10〜20秒、1人で、静かな場所で、ふだんの話し方で録音してください。読み上げの調子はこの録音と同じになります。",
+"ko": "10~20초 동안 한 사람이 조용한 곳에서 평소 말투로 녹음하세요. 읽는 말투가 이 녹음과 비슷해집니다."
+},
+"用這個聲音念": {
+"en": "Read in this voice",
+"ja": "この声で読み上げる",
+"ko": "이 목소리로 읽기"
+},
+"先新增一個參考聲音": {
+"en": "Add a reference voice first",
+"ja": "先に参照音声を追加してください",
+"ko": "먼저 참고 목소리를 추가하세요"
+},
+"口氣": {
+"en": "Tone",
+"ja": "話し方",
+"ko": "말투"
+},
+"參考聲音": {
+"en": "Reference audio",
+"ja": "参考音声",
+"ko": "참고 음성"
+},
+"要處理的聲音": {
+"en": "Audio to process",
+"ja": "処理する音声",
+"ko": "처리할 음성"
+},
+"當要處理的聲音": {
+"en": "Use as the audio to process",
+"ja": "処理する音声にする",
+"ko": "처리할 음성으로 사용"
+},
+"保留自然": {
+"en": "Keep it natural",
+"ja": "自然さを残す",
+"ko": "자연스럽게"
+},
+"盡量去乾淨": {
+"en": "As clean as possible",
+"ja": "できるだけきれいに",
+"ko": "최대한 깨끗하게"
+},
+"去雜音的程度": {
+"en": "Strength",
+"ja": "ノイズ除去の強さ",
+"ko": "잡음 제거 강도"
+},
+"「盡量去乾淨」安靜的地方幾乎沒有聲音，但說話聲會稍微薄一點": {
+"en": "\"As clean as possible\" makes quiet parts nearly silent, but voices sound slightly thinner",
+"ja": "「できるだけきれいに」は静かな部分がほぼ無音になりますが、声が少し細くなります",
+"ko": "\"최대한 깨끗하게\"는 조용한 부분이 거의 무음이 되지만 목소리가 조금 얇아집니다"
+},
+"歌曲、有背景音樂的影片：分成「人聲」與「伴奏」兩個檔。": {
+"en": "Songs and videos with music: split into \"vocals\" and \"backing\" files.",
+"ja": "曲や BGM 入りの動画：「ボーカル」と「伴奏」の2つのファイルに分けます。",
+"ko": "노래나 배경 음악이 있는 동영상: \"보컬\"과 \"반주\" 두 파일로 나눕니다."
+},
+"會議、電話、戶外錄音：去掉冷氣、風聲、電流聲。": {
+"en": "Meetings, calls, outdoor recordings: removes air-conditioner, wind and electrical noise.",
+"ja": "会議、電話、屋外の録音：エアコン、風、電気的な雑音を消します。",
+"ko": "회의, 통화, 야외 녹음: 에어컨, 바람, 전기 잡음을 없앱니다."
+},
+"分出人聲與伴奏": {
+"en": "Split vocals and backing",
+"ja": "ボーカルと伴奏を分ける",
+"ko": "보컬과 반주 나누기"
+},
+"去掉雜音": {
+"en": "Remove noise",
+"ja": "ノイズを消す",
+"ko": "잡음 없애기"
+},
+"開始處理": {
+"en": "Start",
+"ja": "処理を開始",
+"ko": "처리 시작"
+},
+"先按上面的「安裝」": {
+"en": "Press \"Install\" above first",
+"ja": "先に上の「インストール」を押してください",
+"ko": "먼저 위의 \"설치\"를 누르세요"
+},
+"左邊填好按下去，進度與結果會出現在這裡。": {
+"en": "Fill in the left side and press the button. Progress and results show up here.",
+"ja": "左側を入力してボタンを押すと、進捗と結果がここに表示されます。",
+"ko": "왼쪽을 채우고 버튼을 누르면 진행 상황과 결과가 여기에 표시됩니다."
+},
+"AI合成": {
+"en": "AI-generated",
+"ja": "AI合成",
+"ko": "AI 합성"
+},
+"再做一次": {
+"en": "Do it again",
+"ja": "もう一度作る",
+"ko": "다시 만들기"
+},
+"排隊中，前面還有 {0} 件": {
+"en": "Queued, {0} ahead",
+"ja": "順番待ち（前に {0} 件）",
+"ko": "대기 중, 앞에 {0}건"
+},
+"排隊中，前面還有": {
+"en": "Queued; jobs ahead:",
+"ja": "順番待ち。前の件数：",
+"ko": "대기 중, 앞의 작업:"
+},
+"馬上開始": {
+"en": "Starting now",
+"ja": "まもなく開始",
+"ko": "곧 시작"
+},
+"停下來之前轉好的部分：": {
+"en": "Transcribed before it stopped:",
+"ja": "止まるまでに文字になった部分：",
+"ko": "멈추기 전까지 옮긴 부분:"
+},
+"字幕 SRT": {
+"en": "Subtitles SRT",
+"ja": "字幕 SRT",
+"ko": "자막 SRT"
+},
+"字幕 VTT": {
+"en": "Subtitles VTT",
+"ja": "字幕 VTT",
+"ko": "자막 VTT"
+},
+"這是AI合成的聲音，檔名與檔案資訊都有註明。對外使用時請告訴聽的人。": {
+"en": "This is an AI-generated voice; the file name and file details say so. Tell your audience when you use it publicly.",
+"ja": "これは AI が合成した音声です。ファイル名とファイル情報に明記しています。外部で使うときは聞く人に伝えてください。",
+"ko": "AI가 합성한 음성이며 파일 이름과 파일 정보에 표시되어 있습니다. 외부에서 사용할 때는 듣는 사람에게 알려 주세요."
+},
+"拿去做對口型影片": {
+"en": "Use in a lip-sync video",
+"ja": "リップシンク動画に使う",
+"ko": "립싱크 영상에 사용"
+},
+"這台不支援對口型影片：{0}": {
+"en": "This machine can't make lip-sync videos: {0}",
+"ja": "このマシンはリップシンク動画に対応していません：{0}",
+"ko": "이 기기는 립싱크 영상을 지원하지 않습니다: {0}"
+},
+"伴奏": {
+"en": "Backing",
+"ja": "伴奏",
+"ko": "반주"
+},
+"去掉雜音之後": {
+"en": "After noise removal",
+"ja": "ノイズ除去後",
+"ko": "잡음 제거 후"
+},
+"從這裡開始播": {
+"en": "Play from here",
+"ja": "ここから再生",
+"ko": "여기부터 재생"
+},
+"沒有聽到說話的聲音。確認檔案裡有人聲，或換一個語言再試。": {
+"en": "No speech was heard. Check that the file contains voices, or try another language.",
+"ja": "話し声が聞き取れませんでした。ファイルに声が入っているか確認するか、別の言語で試してください。",
+"ko": "말소리가 들리지 않습니다. 파일에 목소리가 있는지 확인하거나 다른 언어로 시도하세요."
+},
+"存檔中…": {
+"en": "Saving…",
+"ja": "保存中…",
+"ko": "저장 중…"
+},
+"已存": {
+"en": "Saved",
+"ja": "保存しました",
+"ko": "저장됨"
+},
+"沒存成功：{0}": {
+"en": "Couldn't save: {0}",
+"ja": "保存できませんでした：{0}",
+"ko": "저장하지 못했습니다: {0}"
+},
+"沒存成功": {
+"en": "Couldn't save",
+"ja": "保存できませんでした",
+"ko": "저장하지 못했습니다"
+},
+"還沒存": {
+"en": "Not saved yet",
+"ja": "まだ保存していません",
+"ko": "아직 저장 안 됨"
+},
+"說話者{0}": {
+"en": "Speaker {0}",
+"ja": "話者{0}",
+"ko": "화자 {0}"
+},
+"說話者": {
+"en": "Speaker",
+"ja": "話者",
+"ko": "화자"
+},
+"這一句的文字": {
+"en": "Text of this line",
+"ja": "この行の文章",
+"ko": "이 줄의 글"
+},
+"換一位說話的人": {
+"en": "Switch to another speaker",
+"ja": "話者を変更",
+"ko": "다른 화자로 바꾸기"
+},
+"說話的人（可以改成名字）": {
+"en": "Speakers (you can rename them)",
+"ja": "話者（名前に変更できます）",
+"ko": "화자(이름으로 바꿀 수 있습니다)"
+},
+"說話的人的名字": {
+"en": "Speaker name",
+"ja": "話者の名前",
+"ko": "화자 이름"
+},
+"下載時寫上說話的人": {
+"en": "Include speaker names in downloads",
+"ja": "ダウンロードに話者名を入れる",
+"ko": "다운로드에 화자 이름 넣기"
+},
+"純文字": {
+"en": "Plain text",
+"ja": "テキスト",
+"ko": "일반 텍스트"
+},
+"讀不到逐字稿，請重新整理再試": {
+"en": "Couldn't load the transcript. Refresh the page and try again",
+"ja": "文字起こしを読み込めません。ページを更新して試してください",
+"ko": "받아쓴 글을 불러올 수 없습니다. 새로 고친 뒤 다시 시도하세요"
+},
+"整理成會議紀錄": {
+"en": "Turn into meeting minutes",
+"ja": "議事録にまとめる",
+"ko": "회의록으로 정리"
+},
+"直接點文字就能改，會自動存。": {
+"en": "Click the text to edit it; changes save automatically.",
+"ja": "文章をクリックすると直せます。自動で保存されます。",
+"ko": "글을 클릭하면 고칠 수 있고 자동으로 저장됩니다."
+},
+"{0}-逐字稿.txt": {
+"en": "{0}-transcript.txt",
+"ja": "{0}-文字起こし.txt",
+"ko": "{0}-받아쓰기.txt"
+},
+"-逐字稿.txt": {
+"en": "-transcript.txt",
+"ja": "-文字起こし.txt",
+"ko": "-받아쓰기.txt"
+},
+"請把附件的逐字稿整理成會議紀錄，包含：會議主題、出席的人、討論重點、決議事項、待辦事項（負責人與期限）。逐字稿沒有提到的就寫「未提及」，不要自己補。": {
+"en": "Turn the attached transcript into meeting minutes covering: topic, attendees, key discussion points, decisions, and action items (owner and due date). If the transcript doesn't mention something, write \"Not mentioned\" and don't fill it in yourself.",
+"ja": "添付の文字起こしを議事録にまとめてください。項目：会議のテーマ、出席者、議論の要点、決定事項、やること（担当者と期限）。文字起こしにないことは「記載なし」と書き、自分で補わないでください。",
+"ko": "첨부한 받아쓰기를 회의록으로 정리해 주세요. 항목: 회의 주제, 참석자, 논의 요점, 결정 사항, 할 일(담당자와 기한). 받아쓰기에 없는 내용은 \"언급 없음\"으로 적고 임의로 채우지 마세요."
+},
+"做過的": {
+"en": "Your history",
+"ja": "これまでの作業",
+"ko": "이전 작업"
+},
+"每個人保留最近 {0} 件，更舊的會自動刪掉；要留的請下載": {
+"en": "The latest {0} jobs per person are kept; older ones are deleted automatically, so download what you need",
+"ja": "1人につき最新 {0} 件を保存します。古いものは自動で消えるので、必要なものはダウンロードしてください",
+"ko": "한 사람당 최근 {0}건을 보관합니다. 오래된 것은 자동으로 삭제되니 필요한 것은 다운로드하세요"
+},
+"每個人保留最近": {
+"en": "Jobs kept per person:",
+"ja": "1人あたりの保存件数：最新",
+"ko": "한 사람당 보관:"
+},
+"件，更舊的會自動刪掉；要留的請下載": {
+"en": "; older ones are deleted automatically, so download what you need",
+"ja": "件。古いものは自動で消えるので、必要なものはダウンロードしてください",
+"ko": "건, 오래된 것은 자동으로 삭제되니 필요한 것은 다운로드하세요"
+},
+"這一項還沒做過。": {
+"en": "Nothing here yet.",
+"ja": "まだありません。",
+"ko": "아직 없습니다."
+},
+"打開": {
+"en": "Open",
+"ja": "開く",
+"ko": "열기"
+},
+"刪除這一件？": {
+"en": "Delete this one?",
+"ja": "この作業を削除しますか？",
+"ko": "이 작업을 삭제할까요?"
+},
+"錄音、逐字稿與做好的聲音檔會一起刪掉，刪了就找不回來。": {
+"en": "The recording, transcript and generated audio are all deleted and can't be recovered.",
+"ja": "録音、文字起こし、作った音声がすべて削除され、元に戻せません。",
+"ko": "녹음, 받아쓴 글, 만든 음성이 모두 삭제되며 되돌릴 수 없습니다."
+},
+"其他人的工作（{0}件）": {
+"en": "Other people's jobs ({0})",
+"ja": "ほかの人の作業（{0}件）",
+"ko": "다른 사람의 작업({0}건)"
+},
+"其他人的工作": {
+"en": "Other people's jobs",
+"ja": "ほかの人の作業",
+"ko": "다른 사람의 작업"
+},
+"只列最近8件。標題與內容只有本人看得到；占空間或卡住時可以在這裡取消、刪除。": {
+"en": "Shows the latest 8 only. Titles and contents are visible only to their owners; cancel or delete here if a job is stuck or using too much space.",
+"ja": "最新8件だけ表示します。題名と内容は本人だけが見られます。容量を取っている、止まっているときはここでキャンセルや削除ができます。",
+"ko": "최근 8건만 표시합니다. 제목과 내용은 본인만 볼 수 있습니다. 공간을 차지하거나 멈춘 작업은 여기서 취소하거나 삭제할 수 있습니다."
+},
+"用到的元件與授權": {
+"en": "Components and licenses",
+"ja": "使用コンポーネントとライセンス",
+"ko": "사용한 구성 요소와 라이선스"
+},
+"<thead><tr><th>用途</th><th>元件</th><th>來源</th><th>授權</th><th>大小</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Purpose</th><th>Component</th><th>Source</th><th>License</th><th>Size</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>用途</th><th>コンポーネント</th><th>提供元</th><th>ライセンス</th><th>サイズ</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>용도</th><th>구성 요소</th><th>출처</th><th>라이선스</th><th>크기</th><th></th></tr></thead>"
+},
+"移除「{0}」？": {
+"en": "Remove \"{0}\"?",
+"ja": "「{0}」を削除しますか？",
+"ko": "\"{0}\"을(를) 제거할까요?"
+},
+"移除「": {
+"en": "Remove \"",
+"ja": "削除：「",
+"ko": "제거: \""
+},
+"會刪掉這個元件的檔案，空出空間；做過的成品不受影響，之後要用再安裝。": {
+"en": "This deletes the component's files to free up space. Things you already made aren't affected; install it again when you need it.",
+"ja": "このコンポーネントのファイルを削除して空きを作ります。作ったものには影響しません。必要になったらまたインストールしてください。",
+"ko": "이 구성 요소의 파일을 삭제해 공간을 비웁니다. 이미 만든 것에는 영향이 없으며 필요할 때 다시 설치하면 됩니다."
+},
+"執行時另外用到開源的語音套件（sherpa-onnx、faster-whisper、ONNX Runtime等），安裝時從官方套件庫下載並核對檔案。": {
+"en": "Open-source speech packages (sherpa-onnx, faster-whisper, ONNX Runtime and others) are also used at run time. They are downloaded from the official package index and verified during installation.",
+"ja": "実行時にはオープンソースの音声パッケージ（sherpa-onnx、faster-whisper、ONNX Runtime など）も使います。インストール時に公式リポジトリからダウンロードし、ファイルを検証します。",
+"ko": "실행할 때 오픈 소스 음성 패키지(sherpa-onnx, faster-whisper, ONNX Runtime 등)도 사용합니다. 설치할 때 공식 저장소에서 다운로드하고 파일을 검증합니다."
+},
+"還沒有連得上的機器，念不出來": {
+"en": "No machine is reachable, so it can't be read aloud",
+"ja": "接続できるマシンがないため、読み上げられません",
+"ko": "연결할 수 있는 기기가 없어 읽을 수 없습니다"
+},
+"這則沒有可以念的文字": {
+"en": "There's nothing to read in this message",
+"ja": "このメッセージには読み上げる文章がありません",
+"ko": "이 메시지에는 읽을 글이 없습니다"
+},
+"沒有念成功，請再試一次": {
+"en": "Reading aloud failed. Please try again",
+"ja": "読み上げに失敗しました。もう一度試してください",
+"ko": "읽기에 실패했습니다. 다시 시도하세요"
+},
+"排隊中…（按一下取消）": {
+"en": "Queued… (press to cancel)",
+"ja": "順番待ち…（押すとキャンセル）",
+"ko": "대기 중…(누르면 취소)"
+},
+"準備聲音 {0}%（按一下取消）": {
+"en": "Preparing audio {0}% (press to cancel)",
+"ja": "音声を準備中 {0}%（押すとキャンセル）",
+"ko": "음성 준비 중 {0}%(누르면 취소)"
+},
+"準備聲音": {
+"en": "Preparing audio",
+"ja": "音声を準備中",
+"ko": "음성 준비 중"
+},
+"%（按一下取消": {
+"en": "% (press to cancel",
+"ja": "%（押すとキャンセル",
+"ko": "%(누르면 취소"
+},
+"聲音準備好了，再按一次「念出來」就會播放": {
+"en": "The audio is ready. Press \"Read aloud\" again to play it",
+"ja": "音声の準備ができました。もう一度「読み上げる」を押すと再生します",
+"ko": "음성이 준비되었습니다. \"소리 내어 읽기\"를 다시 누르면 재생합니다"
+},
+"這段聲音已經刪掉了，再按一次會重新準備": {
+"en": "This audio was deleted. Press again to prepare it once more",
+"ja": "この音声は削除されています。もう一度押すと作り直します",
+"ko": "이 음성은 삭제되었습니다. 다시 누르면 새로 준비합니다"
+},
+"這台還沒安裝念文字的元件，請管理員到「創作 › 做語音」安裝。": {
+"en": "The reading component isn't installed on this machine. Ask an admin to install it in \"Create › Voice\".",
+"ja": "このマシンには読み上げ用のコンポーネントが入っていません。管理者に「制作 › 音声を作る」でインストールしてもらってください。",
+"ko": "이 기기에는 읽기용 구성 요소가 설치되지 않았습니다. 관리자에게 \"창작 › 음성 만들기\"에서 설치해 달라고 하세요."
+},
+"要先安裝念文字的元件": {
+"en": "Install the reading component first",
+"ja": "先に読み上げ用コンポーネントのインストールが必要です",
+"ko": "먼저 읽기용 구성 요소를 설치해야 합니다"
+},
+"到「做語音」的「文字轉語音」按一次安裝，裝好之後每一則回答都能念出來。": {
+"en": "Press Install once under \"Text to speech\" on the \"Voice\" page. After that, every reply can be read aloud.",
+"ja": "「音声を作る」の「読み上げ」で一度インストールすれば、どの回答も読み上げられます。",
+"ko": "\"음성 만들기\"의 \"글을 음성으로\"에서 한 번 설치하면 모든 답변을 읽어 줄 수 있습니다."
+},
+"去安裝": {
+"en": "Go to install",
+"ja": "インストールへ",
+"ko": "설치하러 가기"
+},
+"選一段做好的語音": {
+"en": "Choose a voice clip you made",
+"ja": "作った音声を選ぶ",
+"ko": "만들어 둔 음성 선택"
+},
+"去做語音": {
+"en": "Go to Voice",
+"ja": "音声を作りに行く",
+"ko": "음성 만들러 가기"
+},
+"還沒有做好的語音。先打字念成語音，或用複製的聲音念，再回來選。": {
+"en": "No voice clips yet. Turn text into speech or use a cloned voice, then come back and choose it.",
+"ja": "まだ音声がありません。文章を読み上げるか、複製した声で読ませてから、戻って選んでください。",
+"ko": "아직 음성이 없습니다. 글을 음성으로 만들거나 복제한 목소리로 읽게 한 뒤 돌아와 선택하세요."
+},
+"這是我本人的聲音，或已取得本人同意": {
+"en": "This is my own voice, or I have the person's consent",
+"ja": "これは本人の声です。または本人の同意を得ています",
+"ko": "본인의 목소리이거나 당사자의 동의를 받았습니다"
+},
+"這台的代理是舊版，還沒有語音功能；請管理者到「設定 › 版本與更新」更新代理": {
+"en": "This machine's agent is an older version without voice features. Ask an admin to update it under Settings › Version & updates",
+"ja": "このマシンのエージェントは旧版で、音声機能がありません。管理者に「設定 › バージョンと更新」で更新してもらってください",
+"ko": "이 기기의 에이전트는 이전 버전이라 음성 기능이 없습니다. 관리자에게 \"설정 › 버전 및 업데이트\"에서 업데이트해 달라고 하세요"
+},
+"AI合成語音-": {
+"en": "AI-generated speech-",
+"ja": "AI合成音声-",
+"ko": "AI 합성 음성-"
+},
+"-人聲": {
+"en": "-vocals",
+"ja": "-ボーカル",
+"ko": "-보컬"
+},
+"-伴奏": {
+"en": "-backing",
+"ja": "-伴奏",
+"ko": "-반주"
+},
+"-去雜音": {
+"en": "-denoised",
+"ja": "-ノイズ除去",
+"ko": "-잡음 제거"
+},
+"逐字稿": {
+"en": "Transcript",
+"ja": "文字起こし",
+"ko": "받아쓰기"
+},
+"語音": {
+"en": "Voice",
+"ja": "音声",
+"ko": "음성"
+},
+"AI合成語音（AI-generated speech）": {
+"en": "AI-generated speech",
+"ja": "AI合成音声（AI-generated speech）",
+"ko": "AI 합성 음성(AI-generated speech)"
+},
+"轉文字的模型載入失敗": {
+"en": "The transcription model failed to load",
+"ja": "文字起こしモデルを読み込めませんでした",
+"ko": "받아쓰기 모델을 불러오지 못했습니다"
+},
+"記憶體不夠，做到一半停了：先停掉一個模型，或改用比較小的辨識模型": {
+"en": "Ran out of memory partway. Stop a model first, or use a smaller recognition model",
+"ja": "メモリ不足で途中で止まりました。先にモデルを1つ停止するか、小さい認識モデルを使ってください",
+"ko": "메모리가 부족해 중간에 멈췄습니다. 먼저 모델 하나를 중지하거나 더 작은 인식 모델을 사용하세요"
+},
+"這個檔案打不開：可能沒存完整，或是不支援的格式。先轉成MP3或WAV再試": {
+"en": "This file can't be opened. It may be incomplete or in an unsupported format. Convert it to MP3 or WAV and try again",
+"ja": "このファイルは開けません。保存が不完全か、対応していない形式です。MP3 か WAV に変換して試してください",
+"ko": "이 파일을 열 수 없습니다. 저장이 덜 되었거나 지원하지 않는 형식일 수 있습니다. MP3나 WAV로 바꿔 다시 시도하세요"
+},
+"這個影片裡沒有聲音": {
+"en": "This video has no sound",
+"ja": "この動画には音声がありません",
+"ko": "이 동영상에는 소리가 없습니다"
+},
+"錄音太長：轉文字最長6小時、去雜音3小時、分離1小時。請先剪成幾段": {
+"en": "The recording is too long: up to 6 hours for transcription, 3 hours for noise removal, 1 hour for separation. Cut it into parts first",
+"ja": "録音が長すぎます。上限は文字起こし6時間、ノイズ除去3時間、分離1時間です。先に分割してください",
+"ko": "녹음이 너무 깁니다. 받아쓰기 6시간, 잡음 제거 3시간, 분리 1시간까지 가능합니다. 먼저 여러 개로 나눠 주세요"
+},
+"聽不到有人說話。確認檔案裡真的有人聲；背景聲很大時，先做「去雜音」或「分離人聲」再轉": {
+"en": "No one could be heard. Check that the file really contains voices; if the background is loud, run \"Noise removal\" or \"Split vocals\" first",
+"ja": "話し声が聞き取れません。声が入っているか確認してください。背景音が大きいときは、先に「ノイズ除去」か「ボーカル分離」をしてください",
+"ko": "말소리가 들리지 않습니다. 파일에 정말 목소리가 있는지 확인하세요. 배경 소리가 크면 먼저 \"잡음 제거\"나 \"보컬 분리\"를 하세요"
+},
+"裡面沒有念得出來的字": {
+"en": "There's nothing readable in the text",
+"ja": "読み上げられる文字がありません",
+"ko": "읽을 수 있는 글자가 없습니다"
+},
+"參考錄音幾乎沒有聲音，請靠近麥克風重錄": {
+"en": "The reference recording is almost silent. Record again closer to the microphone",
+"ja": "参照音声がほとんど無音です。マイクに近づいて録り直してください",
+"ko": "참고 녹음에 소리가 거의 없습니다. 마이크에 가까이 대고 다시 녹음하세요"
+},
+"參考錄音太短：說話的部分至少要3秒，建議8到15秒": {
+"en": "The reference recording is too short: at least 3 seconds of speech, 8 to 15 seconds recommended",
+"ja": "参照音声が短すぎます。話している部分が3秒以上必要で、8〜15秒がおすすめです",
+"ko": "참고 녹음이 너무 짧습니다. 말하는 부분이 3초 이상이어야 하며 8~15초를 권장합니다"
+},
+"這台的顯示核心處理失敗，已改用處理器繼續（慢一些，結果一樣）": {
+"en": "This machine's graphics core failed, so the processor took over (slower, same result)",
+"ja": "このマシンの GPU での処理に失敗したため、CPU で続けました（少し遅いですが結果は同じです）",
+"ko": "이 기기의 그래픽 코어 처리에 실패해 프로세서로 계속했습니다(조금 느리지만 결과는 같습니다)"
+},
+"xVITA繁中語音辨識（快速版）": {
+"en": "xVITA Traditional Chinese speech recognition (fast)",
+"ja": "xVITA 繁体字中国語音声認識（高速版）",
+"ko": "xVITA 번체 중국어 음성 인식(빠른 버전)"
+},
+"語音轉文字，台灣口音與用詞最準，速度也快": {
+"en": "Speech to text; best with Taiwanese accents and wording, and fast",
+"ja": "文字起こし。台湾の発音と言葉づかいに最も強く、速い",
+"ko": "음성을 글로. 대만 억양과 표현에 가장 정확하고 빠릅니다"
+},
+"云碩科技（以OpenAI Whisper微調）": {
+"en": "xCloudinfo (fine-tuned from OpenAI Whisper)",
+"ja": "xCloudinfo（OpenAI Whisper をもとに調整）",
+"ko": "xCloudinfo(OpenAI Whisper 기반 미세 조정)"
+},
+"xVITA繁中語音辨識（完整版）": {
+"en": "xVITA Traditional Chinese speech recognition (full)",
+"ja": "xVITA 繁体字中国語音声認識（完全版）",
+"ko": "xVITA 번체 중국어 음성 인식(전체 버전)"
+},
+"語音轉文字，口音重或雜音多的錄音用；比快速版慢好幾倍": {
+"en": "Speech to text for strong accents or noisy recordings; several times slower than the fast version",
+"ja": "文字起こし。なまりや雑音が多い録音向け。高速版より数倍遅い",
+"ko": "음성을 글로. 억양이 강하거나 잡음이 많은 녹음용이며 빠른 버전보다 몇 배 느립니다"
+},
+"語音轉文字，記憶體8 GB左右的電腦用": {
+"en": "Speech to text for computers with about 8 GB of memory",
+"ja": "文字起こし。メモリ 8 GB 程度のパソコン向け",
+"ko": "음성을 글로. 메모리 8 GB 정도의 컴퓨터용"
+},
+"OpenAI（SYSTRAN轉檔）": {
+"en": "OpenAI (converted by SYSTRAN)",
+"ja": "OpenAI（SYSTRAN が変換）",
+"ko": "OpenAI(SYSTRAN 변환)"
+},
+"語音轉文字，舊電腦用；檔案最小，錯字多一些": {
+"en": "Speech to text for older computers; smallest download, a few more mistakes",
+"ja": "文字起こし。古いパソコン向け。サイズは最小ですが誤字はやや多め",
+"ko": "음성을 글로. 오래된 컴퓨터용이며 파일이 가장 작고 오타가 조금 더 많습니다"
+},
+"分辨說話的人，最多8位": {
+"en": "Tells speakers apart, up to 8",
+"ja": "話者を区別（最大8人）",
+"ko": "말하는 사람 구분, 최대 8명"
+},
+"念中文與英文，一百種聲音": {
+"en": "Reads Chinese and English in about a hundred voices",
+"ja": "中国語と英語の読み上げ、約100種類の声",
+"ko": "중국어와 영어 읽기, 약 100가지 목소리"
+},
+"念日文與韓文（也能念英文），十種聲音": {
+"en": "Reads Japanese and Korean (English too) in ten voices",
+"ja": "日本語と韓国語（英語も可）の読み上げ、10種類の声",
+"ko": "일본어와 한국어(영어도 가능) 읽기, 10가지 목소리"
+},
+"OpenRAIL-M（可商用；不得冒充他人，要標明是機器產生的）": {
+"en": "OpenRAIL-M (commercial use allowed; no impersonation, must be labelled as machine-generated)",
+"ja": "OpenRAIL-M（商用可。なりすまし禁止、機械生成の明示が必要）",
+"ko": "OpenRAIL-M(상업적 사용 가능, 타인 사칭 금지, 기계 생성임을 표시해야 함)"
+},
+"用幾秒的錄音當參考，念出你打的字": {
+"en": "Uses a few seconds of recording as reference to read your text",
+"ja": "数秒の録音を参考に、入力した文章を読み上げる",
+"ko": "몇 초의 녹음을 참고해 입력한 글을 읽습니다"
+},
+"HTDemucs（人聲）": {
+"en": "HTDemucs (vocals)",
+"ja": "HTDemucs（ボーカル）",
+"ko": "HTDemucs(보컬)"
+},
+"把人聲跟伴奏分開": {
+"en": "Splits vocals and backing",
+"ja": "ボーカルと伴奏を分ける",
+"ko": "보컬과 반주를 나눕니다"
+},
+"Meta（StemSplit轉檔）": {
+"en": "Meta (converted by StemSplit)",
+"ja": "Meta（StemSplit が変換）",
+"ko": "Meta(StemSplit 변환)"
+},
+"去掉冷氣、風聲、電流聲這類雜音": {
+"en": "Removes air-conditioner, wind and electrical noise",
+"ja": "エアコン、風、電気的な雑音を消す",
+"ko": "에어컨, 바람, 전기 잡음을 없앱니다"
+},
+"再試": {
+"en": ", then try again",
+"ja": "から試してください",
+"ko": "후 다시 시도하세요"
+},
+"這台的處理器架構沒有對應的執行環境（要x86_64或ARM 64位元）": {
+"en": "No runtime is available for this machine's processor (x86_64 or 64-bit ARM required)",
+"ja": "このマシンのプロセッサーに合う実行環境がありません（x86_64 か 64ビット ARM が必要）",
+"ko": "이 기기의 프로세서에 맞는 실행 환경이 없습니다(x86_64 또는 64비트 ARM 필요)"
+},
+"請先停掉一個模型": {
+"en": "Stop a model first",
+"ja": "先にモデルを1つ停止してください",
+"ko": "먼저 모델 하나를 중지하세요"
+},
+"記憶體不夠：這件工作要約{0} GiB，現在只剩{1} GiB，做的時候會剩{2} GiB（低於{3} GiB底線），可能把整台拖慢到不能用。{4}": {
+"en": "Not enough memory: this job needs about {0} GiB and only {1} GiB is free, which would leave {2} GiB (below the {3} GiB minimum) and could slow the whole machine to a halt. {4}",
+"ja": "メモリが足りません。この作業には約 {0} GiB 必要ですが、空きは {1} GiB です。実行中の残りは {2} GiB（下限 {3} GiB 未満）となり、マシン全体が使えないほど遅くなるおそれがあります。{4}",
+"ko": "메모리가 부족합니다. 이 작업에는 약 {0} GiB가 필요한데 지금 {1} GiB만 남아 있습니다. 작업 중에는 {2} GiB만 남아(최저 {3} GiB 미만) 기기 전체가 쓸 수 없을 만큼 느려질 수 있습니다. {4}"
+},
+"記憶體不夠：這件工作要約": {
+"en": "Not enough memory. This job needs about",
+"ja": "メモリが足りません。この作業に必要な量は約",
+"ko": "메모리가 부족합니다. 이 작업에 필요한 양은 약"
+},
+"GiB，做的時候會剩": {
+"en": "GiB; free memory while running would be",
+"ja": "GiB。実行中の残りは",
+"ko": "GiB, 작업 중 남는 양은"
+},
+"GiB底線），可能把整台拖慢到不能用": {
+"en": "GiB minimum) and could slow the whole machine to a halt",
+"ja": "GiB の下限）となり、マシン全体が使えないほど遅くなるおそれがあります",
+"ko": "GiB 최저선) 기기 전체가 쓸 수 없을 만큼 느려질 수 있습니다"
+},
+"沒有這種工作": {
+"en": "No such job type",
+"ja": "その種類の作業はありません",
+"ko": "그런 작업 유형이 없습니다"
+},
+"執行環境": {
+"en": "Runtime",
+"ja": "実行環境",
+"ko": "실행 환경"
+},
+"我的聲音": {
+"en": "My voice",
+"ja": "私の声",
+"ko": "내 목소리"
+},
+"上傳的種類只有人物畫面（media）、聲音（audio）與語音（voice）": {
+"en": "Uploads must be a portrait (media), audio (audio) or voice (voice)",
+"ja": "アップロードできるのは人物画像（media）、音声（audio）、ボイス（voice）だけです",
+"ko": "올릴 수 있는 종류는 인물 화면(media), 오디오(audio), 음성(voice)뿐입니다"
+},
+"這台是macOS {0}，語音功能要的套件從macOS {1}開始支援；請先更新macOS，或改用另一台電腦做語音": {
+"en": "This Mac runs macOS {0}; the voice features need macOS {1} or later. Update macOS, or use another computer for voice",
+"ja": "このマシンは macOS {0} です。音声機能には macOS {1} 以降が必要です。macOS を更新するか、別のコンピューターを使ってください",
+"ko": "이 기기는 macOS {0}입니다. 음성 기능은 macOS {1}부터 지원합니다. macOS를 업데이트하거나 다른 컴퓨터를 사용하세요"
+},
+"這台是macOS": {
+"en": "This machine runs macOS",
+"ja": "このマシンの macOS は",
+"ko": "이 기기의 macOS:"
+},
+"語音功能要的套件從macOS": {
+"en": "; the voice features need macOS",
+"ja": "音声機能に必要な macOS は",
+"ko": "음성 기능에 필요한 macOS:"
+},
+"開始支援；請先更新macOS，或改用另一台電腦做語音": {
+"en": "or later. Update macOS, or use another computer for voice",
+"ja": "以降です。macOS を更新するか、別のコンピューターを使ってください",
+"ko": "이상입니다. macOS를 업데이트하거나 다른 컴퓨터를 사용하세요"
+},
+"套件裝好了但載入失敗：": {
+"en": "The packages were installed but failed to load: ",
+"ja": "パッケージは入りましたが読み込めません：",
+"ko": "패키지를 설치했지만 불러오지 못했습니다: "
+},
+"要準備的項目不對": {
+"en": "The items to set up aren't valid",
+"ja": "準備する項目が正しくありません",
+"ko": "준비할 항목이 올바르지 않습니다"
+},
+"主控台跟這台代理的版本不一樣，語音功能的套件清單對不起來。請到「這台的設定」更新代理再試一次": {
+"en": "The console and this machine's agent are different versions, so the voice package list doesn't match. Update the agent in \"This machine's settings\" and try again",
+"ja": "コンソールとこのマシンのエージェントのバージョンが違うため、音声機能のパッケージ一覧が一致しません。「このマシンの設定」でエージェントを更新してから試してください",
+"ko": "콘솔과 이 기기의 에이전트 버전이 달라 음성 기능의 패키지 목록이 맞지 않습니다. \"이 기기 설정\"에서 에이전트를 업데이트한 뒤 다시 시도하세요"
+},
+"磁碟空間不夠：要約{0} GiB再留2 GiB，這裡只剩{1} GiB（{2}）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，語音的資料夾會跟著換過去": {
+"en": "Not enough disk space: needs about {0} GiB plus 2 GiB to spare, but only {1} GiB is free here ({2}). Free up space, or change the model storage location in \"This machine's settings\" to a larger disk and the voice folder moves with it",
+"ja": "ディスクの空きが足りません。約 {0} GiB と余裕 2 GiB が必要ですが、ここの空きは {1} GiB です（{2}）。空きを作るか、「このマシンの設定」でモデルの保存先を大きいディスクに変えてください。音声のフォルダーも一緒に変わります",
+"ko": "디스크 공간이 부족합니다. 약 {0} GiB에 여유 2 GiB가 필요한데 여기에는 {1} GiB만 남아 있습니다({2}). 공간을 비우거나 \"이 기기 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. 음성 폴더도 함께 바뀝니다"
+},
+"磁碟空間不夠：要約": {
+"en": "Not enough disk space. Needed: about",
+"ja": "ディスクの空きが足りません。必要量は約",
+"ko": "디스크 공간이 부족합니다. 필요한 양은 약"
+},
+"GiB再留2 GiB，這裡只剩": {
+"en": "GiB plus 2 GiB to spare; free here:",
+"ja": "GiB と余裕 2 GiB。ここの空きは",
+"ko": "GiB에 여유 2 GiB, 여기에 남은 양은"
+},
+"請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，語音的資料夾會跟著換過去": {
+"en": "Free up space, or change the model storage location in \"This machine's settings\" to a larger disk and the voice folder moves with it",
+"ja": "空きを作るか、「このマシンの設定」でモデルの保存先を大きいディスクに変えてください。音声のフォルダーも一緒に変わります",
+"ko": "공간을 비우거나 \"이 기기 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. 음성 폴더도 함께 바뀝니다"
+},
+"沒有這個項目": {
+"en": "No such item",
+"ja": "その項目はありません",
+"ko": "그런 항목이 없습니다"
+},
+"，或改用比較小的辨識模型": {
+"en": ", or use a smaller recognition model",
+"ja": "か、小さい認識モデルを使ってください",
+"ko": "또는 더 작은 인식 모델을 사용하세요"
+},
+" GiB，做的時候會剩": {
+"en": " GiB; free memory while running would be",
+"ja": " GiB。実行中の残りは",
+"ko": " GiB, 작업 중 남는 양은"
+},
+" GiB底線），可能把整台拖慢到不能用。": {
+"en": " GiB minimum) and could slow the whole machine to a halt.",
+"ja": " GiB の下限）となり、マシン全体が使えないほど遅くなるおそれがあります。",
+"ko": " GiB 최저선) 기기 전체가 쓸 수 없을 만큼 느려질 수 있습니다."
+},
+"沒有這個辨識模型": {
+"en": "No such recognition model",
+"ja": "その認識モデルはありません",
+"ko": "그런 인식 모델이 없습니다"
+},
+"不支援這個語言": {
+"en": "This language isn't supported",
+"ja": "この言語には対応していません",
+"ko": "지원하지 않는 언어입니다"
+},
+"專有名詞": {
+"en": "Special terms",
+"ja": "専門用語",
+"ko": "전문 용어"
+},
+"還沒準備好：要先安裝{0}。請管理者在語音頁按「安裝」": {
+"en": "Not ready yet: install {0} first. Ask an admin to press \"Install\" on the Voice page",
+"ja": "まだ準備ができていません。先に{0}のインストールが必要です。管理者に音声のページで「インストール」を押してもらってください",
+"ko": "아직 준비되지 않았습니다. 먼저 {0}을(를) 설치해야 합니다. 관리자에게 음성 페이지에서 \"설치\"를 눌러 달라고 하세요"
+},
+"還沒準備好：要先安裝": {
+"en": "Not ready yet. Install first:",
+"ja": "まだ準備ができていません。先に必要なもの：",
+"ko": "아직 준비되지 않았습니다. 먼저 설치할 것:"
+},
+"請管理者在語音頁按「安裝」": {
+"en": "Ask an admin to press \"Install\" on the Voice page",
+"ja": "管理者に音声のページで「インストール」を押してもらってください",
+"ko": "관리자에게 음성 페이지에서 \"설치\"를 눌러 달라고 하세요"
+},
+"這件不能重做：原本的檔案已經不在了，請重新選檔": {
+"en": "This can't be redone because the original file is gone. Choose the file again",
+"ja": "元のファイルがもうないため、やり直せません。ファイルを選び直してください",
+"ko": "원본 파일이 없어 다시 할 수 없습니다. 파일을 다시 선택하세요"
+},
+"參考聲音已經刪掉了，請重新選一個": {
+"en": "The reference voice was deleted. Choose another one",
+"ja": "参照音声は削除されています。別のものを選んでください",
+"ko": "참고 목소리가 삭제되었습니다. 다른 것을 선택하세요"
+},
+"沒做成：": {
+"en": "Failed: ",
+"ja": "失敗しました：",
+"ko": "실패: "
+},
+"沒有這份內容": {
+"en": "That content doesn't exist",
+"ja": "その内容はありません",
+"ko": "그런 내용이 없습니다"
+},
+"格式只有SRT、VTT與純文字": {
+"en": "Only SRT, VTT and plain text are available",
+"ja": "形式は SRT、VTT、テキストだけです",
+"ko": "형식은 SRT, VTT, 일반 텍스트만 가능합니다"
+},
+"要先勾選「這是我本人的聲音，或已取得本人同意」": {
+"en": "Tick \"This is my own voice, or I have the person's consent\" first",
+"ja": "先に「これは本人の声です。または本人の同意を得ています」にチェックを入れてください",
+"ko": "먼저 \"본인의 목소리이거나 당사자의 동의를 받았습니다\"에 체크하세요"
+},
+"要先錄一段或選一個錄音檔": {
+"en": "Record something or choose an audio file first",
+"ja": "先に録音するか、音声ファイルを選んでください",
+"ko": "먼저 녹음하거나 녹음 파일을 선택하세요"
+},
+"參考錄音幾秒就夠，檔案最大50 MB": {
+"en": "A few seconds is enough for the reference; files can be up to 50 MB",
+"ja": "参照音声は数秒で十分です。ファイルは最大 50 MB です",
+"ko": "참고 녹음은 몇 초면 충분하며 파일은 최대 50 MB입니다"
+},
+"這台是macOS ": {
+"en": "This machine runs macOS ",
+"ja": "このマシンの macOS は ",
+"ko": "이 기기의 macOS: "
+},
+"，語音功能要的套件從macOS ": {
+"en": "; the voice features need macOS ",
+"ja": "。音声機能に必要な macOS は ",
+"ko": ", 음성 기능에 필요한 macOS: "
+},
+" GiB再留2 GiB，這裡只剩": {
+"en": " GiB plus 2 GiB to spare; free here: ",
+"ja": " GiB と余裕 2 GiB。ここの空きは ",
+"ko": " GiB에 여유 2 GiB, 여기에 남은 양은 "
+},
+"）。請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，語音的資料夾會跟著換過去": {
+"en": "). Free up space, or change the model storage location in \"This machine's settings\" to a larger disk and the voice folder moves with it",
+"ja": "）。空きを作るか、「このマシンの設定」でモデルの保存先を大きいディスクに変えてください。音声のフォルダーも一緒に変わります",
+"ko": "). 공간을 비우거나 \"이 기기 설정\"에서 모델 저장 위치를 큰 디스크로 바꾸세요. 음성 폴더도 함께 바뀝니다"
+},
+"正在準備，等它完成或取消": {
+"en": "It's being set up; wait for it to finish or cancel it",
+"ja": "準備中です。終わるまで待つか、キャンセルしてください",
+"ko": "준비 중입니다. 끝날 때까지 기다리거나 취소하세요"
+},
+"有工作正在用它，等做完或取消再刪": {
+"en": "A job is using it. Delete it after the job finishes or is cancelled",
+"ja": "使用中の作業があります。終わるかキャンセルしてから削除してください",
+"ko": "사용 중인 작업이 있습니다. 끝나거나 취소한 뒤 삭제하세요"
+},
+"語速要在0.5～2倍之間": {
+"en": "Speed must be between 0.5x and 2x",
+"ja": "速さは0.5〜2倍の間にしてください",
+"ko": "속도는 0.5~2배 사이여야 합니다"
+},
+"。請管理者在語音頁按「安裝」": {
+"en": ". Ask an admin to press \"Install\" on the Voice page",
+"ja": "。管理者に音声のページで「インストール」を押してもらってください",
+"ko": ". 관리자에게 음성 페이지에서 \"설치\"를 눌러 달라고 하세요"
+},
+"你已經有{0}件在做或排隊，等做完幾件再送": {
+"en": "You already have {0} jobs running or queued. Send more once some finish",
+"ja": "実行中か順番待ちの作業が {0} 件あります。いくつか終わってから送ってください",
+"ko": "이미 {0}건이 진행 중이거나 대기 중입니다. 몇 건이 끝난 뒤 보내세요"
+},
+"你已經有": {
+"en": "Jobs you already have:",
+"ja": "現在の作業件数：",
+"ko": "현재 작업 수:"
+},
+"件在做或排隊，等做完幾件再送": {
+"en": "running or queued. Send more once some finish",
+"ja": "件が実行中か順番待ちです。いくつか終わってから送ってください",
+"ko": "건이 진행 중이거나 대기 중입니다. 몇 건이 끝난 뒤 보내세요"
+},
+"沒有這個參考聲音，請重新選一個": {
+"en": "That reference voice doesn't exist. Choose another one",
+"ja": "その参照音声はありません。選び直してください",
+"ko": "그런 참고 목소리가 없습니다. 다시 선택하세요"
+},
+"做的時候系統記憶體只剩{0} GiB，已中止，避免整台被拖慢到不能用。請先停掉一個模型再重做": {
+"en": "Only {0} GiB of system memory was left, so the job was stopped to keep the machine usable. Stop a model first, then try again",
+"ja": "実行中にシステムメモリの残りが {0} GiB になったため、マシンが使えなくなる前に中止しました。先にモデルを1つ停止してからやり直してください",
+"ko": "작업 중 시스템 메모리가 {0} GiB만 남아, 기기를 못 쓰게 되기 전에 중지했습니다. 먼저 모델 하나를 중지한 뒤 다시 하세요"
+},
+"做的時候系統記憶體只剩": {
+"en": "System memory left while running: only",
+"ja": "実行中のシステムメモリの残りは",
+"ko": "작업 중 남은 시스템 메모리:"
+},
+"GiB，已中止，避免整台被拖慢到不能用。請先停掉一個模型再重做": {
+"en": "GiB. Stopped to keep the machine usable. Stop a model first, then try again",
+"ja": "GiB だったため中止しました。先にモデルを1つ停止してからやり直してください",
+"ko": "GiB만 남아 중지했습니다. 먼저 모델 하나를 중지한 뒤 다시 하세요"
+},
+"內容格式不對，沒有存；請重新整理頁面再改一次": {
+"en": "The content wasn't in the right format and wasn't saved. Refresh the page and edit again",
+"ja": "内容の形式が正しくないため保存していません。ページを更新して直し直してください",
+"ko": "내용 형식이 맞지 않아 저장하지 않았습니다. 새로 고친 뒤 다시 고치세요"
+},
+"讀取的位置不對": {
+"en": "Invalid read position",
+"ja": "読み込み位置が正しくありません",
+"ko": "읽기 위치가 올바르지 않습니다"
+},
+"檔案不見了": {
+"en": "The file is gone",
+"ja": "ファイルがありません",
+"ko": "파일이 없어졌습니다"
+},
+"每人最多存{0}個參考聲音，先刪掉不用的": {
+"en": "Each person can keep up to {0} reference voices. Delete ones you don't use",
+"ja": "参照音声は1人 {0} 個までです。使わないものを削除してください",
+"ko": "한 사람당 참고 목소리는 {0}개까지입니다. 쓰지 않는 것을 삭제하세요"
+},
+"每人最多存": {
+"en": "Limit per person:",
+"ja": "1人あたりの上限：",
+"ko": "한 사람당 최대"
+},
+"個參考聲音，先刪掉不用的": {
+"en": "reference voices. Delete ones you don't use",
+"ja": "個の参照音声。使わないものを削除してください",
+"ko": "개의 참고 목소리, 쓰지 않는 것을 삭제하세요"
+},
+"沒有這個聲音": {
+"en": "No such voice",
+"ja": "その声はありません",
+"ko": "그런 목소리가 없습니다"
+},
+"這台的磁碟快滿了，放不下這個檔案（只剩{0} GiB）。請先清出空間": {
+"en": "This machine's disk is nearly full and can't hold this file (only {0} GiB left). Free up some space first",
+"ja": "このマシンのディスクがほぼいっぱいで、このファイルを保存できません（残り {0} GiB）。先に空きを作ってください",
+"ko": "이 기기의 디스크가 거의 차서 이 파일을 담을 수 없습니다({0} GiB만 남음). 먼저 공간을 비우세요"
+},
+"這台的磁碟快滿了，放不下這個檔案（只剩": {
+"en": "This machine's disk is nearly full and can't hold this file (left: ",
+"ja": "このマシンのディスクがほぼいっぱいで、このファイルを保存できません（残り",
+"ko": "이 기기의 디스크가 거의 차서 이 파일을 담을 수 없습니다(남은 양:"
+},
+"GiB）。請先清出空間": {
+"en": "GiB). Free up some space first",
+"ja": "GiB）。先に空きを作ってください",
+"ko": "GiB). 먼저 공간을 비우세요"
+},
+"語速要是數字": {
+"en": "Speed must be a number",
+"ja": "速さは数字で指定してください",
+"ko": "속도는 숫자여야 합니다"
+},
+"這個聲音只會念日文、韓文與英文": {
+"en": "This voice only reads Japanese, Korean and English",
+"ja": "この声が読めるのは日本語、韓国語、英語だけです",
+"ko": "이 목소리는 일본어, 한국어, 영어만 읽습니다"
+},
+"情緒強度要在0.2～1之間": {
+"en": "Expressiveness must be between 0.2 and 1",
+"ja": "感情の強さは0.2〜1の間にしてください",
+"ko": "감정 강도는 0.2~1 사이여야 합니다"
+},
+"強度只有「保留自然」與「盡量去乾淨」": {
+"en": "Strength is either \"Keep it natural\" or \"As clean as possible\"",
+"ja": "強さは「自然さを残す」か「できるだけきれいに」だけです",
+"ko": "강도는 \"자연스럽게\"와 \"최대한 깨끗하게\"뿐입니다"
+},
+" GiB，已中止，避免整台被拖慢到不能用。請先停掉一個模型再重做": {
+"en": " GiB. Stopped to keep the machine usable. Stop a model first, then try again",
+"ja": " GiB だったため中止しました。先にモデルを1つ停止してからやり直してください",
+"ko": " GiB만 남아 중지했습니다. 먼저 모델 하나를 중지한 뒤 다시 하세요"
+},
+"名字": {
+"en": "Name",
+"ja": "名前",
+"ko": "이름"
+},
+"錄音或影片最大{0} GB，更大的請先剪短，或只留聲音存成MP3": {
+"en": "Recordings and videos can be up to {0} GB. Cut larger ones first, or save just the audio as MP3",
+"ja": "録音や動画は最大 {0} GB です。大きいものは先に短くするか、音声だけを MP3 で保存してください",
+"ko": "녹음과 동영상은 최대 {0} GB입니다. 더 큰 것은 먼저 줄이거나 소리만 MP3로 저장하세요"
+},
+"錄音或影片最大": {
+"en": "Recordings and videos can be up to",
+"ja": "録音や動画の上限は",
+"ko": "녹음과 동영상의 최대 크기:"
+},
+"GB，更大的請先剪短，或只留聲音存成MP3": {
+"en": "GB. Cut larger ones first, or save just the audio as MP3",
+"ja": "GB です。大きいものは先に短くするか、音声だけを MP3 で保存してください",
+"ko": "GB, 더 큰 것은 먼저 줄이거나 소리만 MP3로 저장하세요"
+},
+" GiB）。請先清出空間": {
+"en": " GiB). Free up some space first",
+"ja": " GiB）。先に空きを作ってください",
+"ko": " GiB). 먼저 공간을 비우세요"
+},
+"情緒強度要是數字": {
+"en": "Expressiveness must be a number",
+"ja": "感情の強さは数字で指定してください",
+"ko": "감정 강도는 숫자여야 합니다"
+},
+"代理重新啟動過，這件沒做完": {
+"en": "The agent restarted before this job finished",
+"ja": "エージェントが再起動したため、この作業は完了していません",
+"ko": "에이전트가 다시 시작되어 이 작업을 마치지 못했습니다"
+},
+"要先選一個錄音或影片": {
+"en": "Choose a recording or video first",
+"ja": "先に録音か動画を選んでください",
+"ko": "먼저 녹음이나 동영상을 선택하세요"
+},
+"檔案搬不過去：{0}": {
+"en": "Couldn't move the file: {0}",
+"ja": "ファイルを移動できません：{0}",
+"ko": "파일을 옮길 수 없습니다: {0}"
+},
+"檔案搬不過去": {
+"en": "Couldn't move the file",
+"ja": "ファイルを移動できません",
+"ko": "파일을 옮길 수 없습니다"
+},
+" GB，更大的請先剪短，或只留聲音存成MP3": {
+"en": " GB. Cut larger ones first, or save just the audio as MP3",
+"ja": " GB です。大きいものは先に短くするか、音声だけを MP3 で保存してください",
+"ko": " GB, 더 큰 것은 먼저 줄이거나 소리만 MP3로 저장하세요"
+},
+"找不到那個檔案，可能已經刪掉了": {
+"en": "That file can't be found; it may have been deleted",
+"ja": "そのファイルは見つかりません。削除された可能性があります",
+"ko": "그 파일을 찾을 수 없습니다. 삭제되었을 수 있습니다"
+},
+"檔案搬不過去：": {
+"en": "Couldn't move the file: ",
+"ja": "ファイルを移動できません：",
+"ko": "파일을 옮길 수 없습니다: "
+},
+"結束碼{0}，沒有任何輸出": {
+"en": "Exit code {0}, with no output",
+"ja": "終了コード {0}、出力なし",
+"ko": "종료 코드 {0}, 출력 없음"
+},
 "用這台的檔組一顆": {
 "en": "Build one from files here",
 "ja": "このマシンのファイルで組む",
@@ -47198,11 +48913,6 @@
 "en": "{0} reference audio clips",
 "ja": "参考音声 {0}本",
 "ko": "참고 음성 {0}개"
-},
-"參考聲音": {
-"en": "Reference audio",
-"ja": "参考音声",
-"ko": "참고 음성"
 },
 "引導 {0}": {
 "en": "Guidance {0}",
@@ -47964,11 +49674,6 @@
 "ja": "英語（多くの画像・動画モデルは英語のほうがよく効きます）",
 "ko": "영어(대부분의 이미지·동영상 모델은 영어가 더 잘 됩니다)"
 },
-"中文": {
-"en": "Chinese",
-"ja": "中国語",
-"ko": "중국어"
-},
 "我自己寫": {
 "en": "I will write it myself",
 "ja": "自分で書く",
@@ -48508,11 +50213,6 @@
 "en": "Traditional Chinese",
 "ja": "繁体字中国語",
 "ko": "번체 중국어"
-},
-"英文": {
-"en": "English",
-"ja": "英語",
-"ko": "영어"
 },
 "下載參考影片": {
 "en": "Downloading the reference video",

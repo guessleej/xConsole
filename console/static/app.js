@@ -8657,6 +8657,7 @@ function render() {
   else if (v === "schedule") viewSchedule();
   else if (v === "image") viewCreate("image");
   else if (v === "video") viewCreate("video");
+  else if (v === "voice") viewVoice();
   else if (v === "settings") viewSettings();
   else if (v === "mykeys") viewMyKeys();
   else if (v === "account") viewMyAccount();
@@ -9961,7 +9962,7 @@ async function refresh() {
       render();
       return;
     }
-    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "schedule", "image", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
+    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "schedule", "image", "voice", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
       renderNav();
       S.live?.();                // 有登記局部更新的頁（執行頁的狀態列）只換那一塊
     } else quietRender();

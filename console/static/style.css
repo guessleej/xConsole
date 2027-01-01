@@ -789,7 +789,7 @@ td.break { min-width: 72px; overflow-wrap: anywhere; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .need-list { margin: 8px 0 10px; padding-left: 18px; line-height: 1.7; }
 .modal h4.pick-h + .form-row { margin-top: 4px; }
-.check-row { display: flex; margin: 12px 0 4px; }
+.check-row { display: flex; gap: 8px; margin: 12px 0 4px; }
 .check-row.disabled { opacity: .55; cursor: not-allowed; }
 pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size: 14px; white-space: pre-wrap; }
 
@@ -1838,6 +1838,82 @@ img.zoomable { cursor: zoom-in; }
 }
 .mon-tips:empty { display: none; }
 .rec-fit-line .chip { flex: none; }
+
+/* ---- 做語音（voice.js） */
+.vo-pick { display: grid; gap: 8px; margin: 4px 0 12px; }
+.vo-part { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--panel); cursor: pointer; }
+.vo-part input { margin-top: 4px; flex: none; }
+.vo-part-h, .vo-part-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.vo-need { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }
+.vo-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; overflow-wrap: anywhere; }
+.vo-voices { margin-bottom: 8px; gap: 6px; }
+.vo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); }
+.vo-voice { display: inline-flex; justify-content: center; gap: 5px; padding: 5px 6px; white-space: nowrap; }
+.vo-voice .muted { font-weight: 400; }
+.vo-ref { display: inline-flex; align-items: center; }
+.vo-x { border: 0; background: transparent; color: var(--ink-2); font-size: 18px; line-height: 1; padding: 6px 8px; cursor: pointer; }
+.vo-x:hover { color: var(--bad); }
+.vo-add { display: grid; gap: 10px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--panel); }
+.vo-add[hidden] { display: none; }
+.vo-add p { margin: 0; }
+.vo-add .btn { justify-self: start; }
+.vo-speed { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.vo-speed input { flex: 1; min-width: 0; accent-color: var(--brand); }
+.vo-speed b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vo-go { margin-top: 14px; }
+textarea.vo-text, .vo-row textarea { font: inherit; }
+textarea.vo-text { min-height: 150px; max-height: 300px; }
+.vo-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.vo-head .chip { flex: none; }
+.vo-title { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vo-audio { display: block; width: 100%; height: 42px; margin: 4px 0 10px; }
+:root[data-theme="dark"] .vo-audio { color-scheme: dark; }
+.vo-file + .vo-file { margin-top: 18px; }
+/* 逐句清單自己捲，頁面不會跟著錄音變長；看不到的列先不排版，幾千句也不卡 */
+.vo-rows { position: relative; max-height: 400px; overflow-y: auto; margin-bottom: 12px; border-radius: var(--radius-sm); background: var(--panel); padding: 6px; }
+.vo-row { display: flex; align-items: flex-start; gap: 8px; padding: 4px 6px; border-radius: 8px; content-visibility: auto; contain-intrinsic-size: auto 36px; }
+.vo-row > span { padding: 4px 0; line-height: 1.6; overflow-wrap: anywhere; }
+.vo-row.on { background: var(--card); box-shadow: 0 1px 4px rgba(22, 32, 42, .14); }
+.vo-row textarea { font-size: 15px; flex: 1; min-width: 0; min-height: 0; padding: 4px 8px; border: 0; background: transparent; line-height: 1.6; resize: none; field-sizing: content; }
+.vo-row textarea:focus { background: var(--card); }
+.vo-t { flex: none; min-width: 52px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; padding: 6px 2px; cursor: pointer; }
+.vo-t:hover { color: var(--brand); }
+[data-c="1"] { --c: #2563eb; }
+[data-c="2"] { --c: #059669; }
+[data-c="3"] { --c: #7c3aed; }
+[data-c="4"] { --c: #d97706; }
+[data-c="5"] { --c: #0891b2; }
+[data-c="6"] { --c: #db2777; }
+.vo-who, .vo-names input { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--ink); }
+.vo-who { flex: none; max-width: 120px; margin-top: 3px; padding: 2px 10px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; cursor: pointer; }
+.vo-names { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px; }
+.vo-names input { border: 0; width: 130px; padding: 4px 12px; border-radius: 999px; }
+.vo-meta { display: flex; gap: 12px; margin-top: 6px; }
+.vo-jobs { display: grid; gap: 4px; margin-bottom: 10px; }
+.vo-scroll { max-height: 50vh; overflow-y: auto; }
+.vo-job { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px auto; align-items: center; gap: 12px; padding: 6px 4px; }
+.vo-scroll .vo-job { grid-template-columns: minmax(0, 1fr) auto auto; }
+.vo-job > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vo-job .chip { justify-self: start; }
+.vo-job .row-acts { display: flex; gap: 6px; justify-content: flex-end; }
+.vo-job .muted span + span::before { content: "・"; }
+.vo-job-t { border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; padding: 4px 0; cursor: pointer; }
+.vo-job-t:hover { color: var(--brand); }
+.vo-more > summary { cursor: pointer; font-weight: 700; }
+.vo-more[open] > summary { margin-bottom: 10px; }
+.vo-more .chip { margin-right: 6px; }
+.vo-table { max-height: 340px; overflow: auto; }
+.vo-job .chip, .vo-more .chip { white-space: nowrap; }
+@media (max-width: 760px) {
+  .vo-tabs { flex-wrap: nowrap; }
+  .vo-tabs button { padding: 4px 7px; font-size: 14px; }
+  .vo-job { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 0; }
+  .vo-job > :first-child { grid-column: 1 / -1; }
+  .vo-job .row-acts { grid-column: 1 / -1; }
+  .vo-row { flex-wrap: wrap; }
+  .vo-row textarea { flex-basis: 100%; }
+}
 
 /* ---- 數學式：獨立一行的公式太長就在自己裡面左右捲，不撐破版面 */
 .math-i { white-space: nowrap; }

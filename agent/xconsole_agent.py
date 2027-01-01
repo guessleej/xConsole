@@ -14867,7 +14867,8 @@ LIP_PIP_NODEPS = ["demucs==4.0.1", "openunmix==1.3.0"]
 LIP_SAGE = "sageattention==1.0.6"
 LIP_TRITON_WIN = "triton-windows==3.8.0.post29"      # 要跟PyTorch 2.14在Linux用的triton 3.8同一版
 LIP_RUNNER_MARK = "xconsole-lipsync-runner"
-LIP_UP_MAX = {"media": 300 << 20, "audio": 200 << 20, "refvideo": 200 << 20, "refaudio": 50 << 20, "remake": 300 << 20}
+LIP_UP_MAX = {"media": 300 << 20, "audio": 200 << 20, "refvideo": 200 << 20, "refaudio": 50 << 20, "remake": 300 << 20,
+              "voice": 2 << 30}
 LIP_UP_NAMES = {"media": "人物畫面", "audio": "聲音", "refvideo": "參考影片", "refaudio": "參考聲音", "remake": "參考影片"}
 LIP_UP_CHUNK = 8 << 20
 LIP_UP_TTL = 24 * 3600
@@ -15177,7 +15178,7 @@ def _lip_extract_tar(archive, dest, only=None):
     """解壓：只收一般檔與資料夾，路徑要留在dest裡（擋絕對路徑、..、連結）。only＝只取這個成員。"""
     import tarfile
     base = os.path.realpath(dest)
-    with tarfile.open(archive, "r:gz") as tf:
+    with tarfile.open(archive, "r:*") as tf:
         for mem in tf.getmembers():
             if only and mem.name != only:
                 continue
@@ -15222,6 +15223,29 @@ def _lip_plat():
     return f"{OS}-{arch}" if arch else None
 
 
+def _lip_get_uv(job, env_dir, table):
+    """把uv（裝Python與套件的工具）準備好，回執行檔位置。"""
+    uv = os.path.join(env_dir, "uv", "uv.exe" if OS == "windows" else "uv")
+    if not os.path.isfile(uv):
+        job["phase"] = "uv"
+        name, size, sha = table[_lip_plat()]
+        arc = os.path.join(env_dir, name)
+        _lip_fetch(job, LIP_UV_BASE + name, arc, size, sha, False)
+        os.makedirs(os.path.dirname(uv), mode=0o700, exist_ok=True)
+        if name.endswith(".zip"):
+            import zipfile
+            with zipfile.ZipFile(arc) as zf, zf.open("uv.exe") as src, open(uv, "wb") as fh:
+                shutil.copyfileobj(src, fh)
+        else:
+            inner = name[:-len(".tar.gz")]
+            _lip_extract_tar(arc, os.path.dirname(uv), only=inner + "/uv")
+            os.replace(os.path.join(os.path.dirname(uv), inner, "uv"), uv)
+            os.rmdir(os.path.join(os.path.dirname(uv), inner))
+        os.chmod(uv, 0o700)
+        os.remove(arc)
+    return uv
+
+
 def _lip_setup(job, root, variant, torch_pick):
     env_dir = os.path.join(root, "env")
     log = os.path.join(root, "setup.log")
@@ -15229,24 +15253,7 @@ def _lip_setup(job, root, variant, torch_pick):
         os.makedirs(env_dir, mode=0o700, exist_ok=True)
         with open(log, "w", encoding="utf-8"):
             pass
-        uv = os.path.join(env_dir, "uv", "uv.exe" if OS == "windows" else "uv")
-        if not os.path.isfile(uv):
-            job["phase"] = "uv"
-            name, size, sha = LIP_UV[_lip_plat()]
-            arc = os.path.join(env_dir, name)
-            _lip_fetch(job, LIP_UV_BASE + name, arc, size, sha, False)
-            os.makedirs(os.path.dirname(uv), mode=0o700, exist_ok=True)
-            if name.endswith(".zip"):
-                import zipfile
-                with zipfile.ZipFile(arc) as zf, zf.open("uv.exe") as src, open(uv, "wb") as fh:
-                    shutil.copyfileobj(src, fh)
-            else:
-                inner = name[:-len(".tar.gz")]
-                _lip_extract_tar(arc, os.path.dirname(uv), only=inner + "/uv")
-                os.replace(os.path.join(os.path.dirname(uv), inner, "uv"), uv)
-                os.rmdir(os.path.join(os.path.dirname(uv), inner))
-            os.chmod(uv, 0o700)
-            os.remove(arc)
+        uv = _lip_get_uv(job, env_dir, LIP_UV)
         code = _lip_code_dir(root)
         if not os.path.isfile(os.path.join(code, ".xc-ok")):
             job["phase"] = "code"
@@ -15391,7 +15398,8 @@ def lip_sniff(head, kind):
     """回 (副檔名, 種類)：kind＝media收圖片與影片、audio收聲音與有聲音的影片。認不得回 (None, None)。"""
     for ext, k, test in LIP_MAGIC:
         if test(head):
-            if k in {"media": ("image", "video"), "audio": ("audio", "video"), "refaudio": ("audio", "video")}.get(kind, ("video",)):
+            if k in {"media": ("image", "video"), "audio": ("audio", "video"), "refaudio": ("audio", "video"),
+                     "voice": ("audio", "video")}.get(kind, ("video",)):
                 return ext, k
             return None, None
     return None, None
@@ -15406,9 +15414,11 @@ def lip_upload(body):
         data = base64.b64decode(str(body.get("b64") or ""), validate=True)
     except (TypeError, ValueError):
         return 400, {"error": "分塊的位置、大小或內容不對"}
-    if not data or len(data) > LIP_UP_CHUNK or not 0 < total <= LIP_UP_MAX[kind] or offset < 0 or offset + len(data) > total:
-        return 413 if total > LIP_UP_MAX[kind] else 400, {
-            "error": f"{LIP_UP_NAMES[kind]}最大{LIP_UP_MAX[kind] >> 20} MB" if total > LIP_UP_MAX[kind] else "分塊的位置或大小不對"}
+    if total > LIP_UP_MAX[kind]:
+        return 413, {"error": f"{LIP_UP_NAMES[kind]}最大{LIP_UP_MAX[kind] >> 20} MB" if kind != "voice"
+                     else f"錄音或影片最大{LIP_UP_MAX[kind] >> 30} GB，更大的請先剪短，或只留聲音存成MP3"}
+    if not data or len(data) > LIP_UP_CHUNK or total <= 0 or offset < 0 or offset + len(data) > total:
+        return 400, {"error": "分塊的位置或大小不對"}
     by = str(body.get("by") or "")[:64]
     name = re.sub(r"[\x00-\x1f\x7f/\\]", "", str(body.get("name") or ""))[:120]
     with _LIP_UP_LOCK:
@@ -15420,7 +15430,10 @@ def lip_upload(body):
                              else "參考影片只收MP4、MOV、WebM、AVI" if kind in ("refvideo", "remake")
                              else "聲音只收MP3、WAV、FLAC、M4A、OGG，或有聲音的影片"}
             _lip_up_prune(rows)
-            mine = sorted((u for u, x in rows.items() if x["by"] == by), key=lambda u: rows[u]["at"])
+            os.makedirs(LIP_UP_DIR, mode=0o700, exist_ok=True)
+            if kind == "voice" and disk_free(LIP_UP_DIR)[0] * GIB < total * 2 + 2 * GIB:       # 處理時要放得下解開的聲音
+                return 409, {"error": f"這台的磁碟快滿了，放不下這個檔案（只剩{disk_free(LIP_UP_DIR)[0]:.1f} GiB）。請先清出空間"}
+            mine = sorted((u for u, x in rows.items() if x["by"] == by and x["kind"] == kind), key=lambda u: rows[u]["at"])
             for old in mine[:max(0, len(mine) - LIP_UP_PER_USER + 1)]:      # 每人最多留幾份，舊的先刪
                 rows[old]["at"] = 0
             _lip_up_prune(rows)
@@ -15574,8 +15587,8 @@ def lip_admit(body, reg=None, hw_pools=None):
             "memory_model": mm, "need_gib": round(dit + reserve, 1)}
 
 
-def _lip_install_runner(root, b64, sha):
-    """執行端由主控台從自己的安裝帶過來（不是從瀏覽器）：核對雜湊、檔頭標記、能編譯，才寫進對口型資料夾。"""
+def _lip_install_runner(root, b64, sha, name="lipsync_runner.py", mark=LIP_RUNNER_MARK):
+    """執行端由主控台從自己的安裝帶過來（不是從瀏覽器）：核對雜湊、檔頭標記、能編譯，才寫進那個功能的資料夾。"""
     try:
         data = base64.b64decode(str(b64 or ""), validate=True)
     except (TypeError, ValueError):
@@ -15584,13 +15597,13 @@ def _lip_install_runner(root, b64, sha):
         return None
     text = data.decode("utf-8", "replace")
     lines = text.split("\n", 2)
-    if len(lines) < 3 or LIP_RUNNER_MARK not in lines[1]:
+    if len(lines) < 3 or mark not in lines[1]:
         return None
     try:
-        compile(text, "lipsync_runner.py", "exec")
+        compile(text, name, "exec")
     except SyntaxError:
         return None
-    path = _lip_path(root, "runner/lipsync_runner.py")
+    path = _lip_path(root, f"runner/{name}")
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -15812,6 +15825,993 @@ def lip_generate(body):
     p = pools(reg, hardware())
     threading.Thread(target=_lip_run, args=(j, argv, env, p["memory_model"], p["floors"], work), daemon=True).start()
     return 200, {"ok": True, "id": jid, "admit": verdict}
+
+
+# ---------------------------------------------------------------- 語音：轉文字、念文字、複製聲音、分離與去雜音
+# 跟對口型同一種做法：獨立的Python環境、套件與模型固定版本並核對雜湊、執行端（voice_runner.py）由主控台帶過來。
+# 不同的是全部用處理器就能跑，Windows、Mac、Linux都能用；Apple晶片轉文字另外走顯示核心（快三倍以上）。
+# 套件清單是主控台的voice_requirements.json（含每個輪檔的雜湊），同樣由主控台帶來，雜湊對得上才安裝。
+
+VOICE_REQ_SHA = "8681167e358cac0f25a03e972245d9c7cee08eb7ef8fb2c35a8a0d1f995eacb4"
+VOICE_UV = {**LIP_UV,
+            "darwin-aarch64": ("uv-aarch64-apple-darwin.tar.gz", 14775736, "9e859ab62a9ad9a37ad8f33bb6982fd1529f1d6cd166355b77eb30fec703a5e5"),
+            "darwin-x86_64": ("uv-x86_64-apple-darwin.tar.gz", 17690728, "3d03adbdd9f943190a6cc21042396d084f5389a2f2fdeea947616ed8f39d90f5"),
+            "windows-aarch64": ("uv-aarch64-pc-windows-msvc.zip", 15906291, "c01879cbb34ff21add63abe9a3ff44ce164eebf630b559b9a0fc3776604a86b9")}
+VOICE_RUNNER_MARK = "xconsole-voice-runner"
+VOICE_ENV_GIB = 1.2                # 裝好約0.4 GiB，安裝過程的暫存另外要一倍多
+VOICE_DIR = os.path.join(STATE_DIR, "voice")
+_SHERPA = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
+_TW_TURBO = ("xCloudinfo/Whisper-Large-v3-Turbo-xVITA-zhTW", "a5804e440c8156f0800ded87106067a97a5c59bb")
+_TW_LARGE = ("xCloudinfo/Whisper-Large-v3-xVITA-zhTW", "3cb02c7a66366b194593ae74e384cc75db4993d0")
+_FW_SMALL = ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120")
+_FW_BASE = ("Systran/faster-whisper-base", "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66")
+_CHATTER = ("Masterx/chatterbox-multilingual-v3-ONNX", "19b94afe41de738624b2f3afc75b4cd56221fbeb")
+# files：(存放位置, 來源, 檔內路徑, 大小, 雜湊)；位置是 @ 的是壓縮檔，解開後刪掉。ram_gib是實測的尖峰再加一點
+VOICE_PARTS = {
+    "asr-turbo": {
+        "title": "xVITA繁中語音辨識（快速版）", "use": "語音轉文字，台灣口音與用詞最準，速度也快", "by": "云碩科技（以OpenAI Whisper微調）",
+        "country": "台灣", "license": "MIT", "ram_gib": 2.8, "files": [
+            ("config.json", _TW_TURBO, "ct2/config.json", 2263, "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e"),
+            ("model.bin", _TW_TURBO, "ct2/model.bin", 1617884929, "c7e117c186ae54b0abd6b6c8fd38526e46bb169557bce88ef9d61d6091a86404"),
+            ("preprocessor_config.json", _TW_TURBO, "ct2/preprocessor_config.json", 316,
+             "02051956d42fbab481cba9b17d28c2019c5e15cefde01699a0253e75a130d648"),
+            ("tokenizer.json", _TW_TURBO, "ct2/tokenizer.json", 3931381, "095f6f9eb0da3443d7170331cac661a24f792f8030ed0c683252a786b43dd914"),
+            ("vocabulary.json", _TW_TURBO, "ct2/vocabulary.json", 1068114, "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1")]},
+    "asr-large": {
+        "title": "xVITA繁中語音辨識（完整版）", "use": "語音轉文字，口音重或雜音多的錄音用；比快速版慢好幾倍", "by": "云碩科技（以OpenAI Whisper微調）",
+        "country": "台灣", "license": "Apache-2.0", "ram_gib": 5.0, "files": [
+            ("config.json", _TW_LARGE, "ct2/config.json", 2394, "git:75336feae814999bae6ccccdecf177639ffc6f9d"),
+            ("model.bin", _TW_LARGE, "ct2/model.bin", 3087284237, "8bcd8e98dc699a890e81a66d4c0213b15c11549149238cbd938f96ed545ef84d"),
+            ("preprocessor_config.json", _TW_LARGE, "ct2/preprocessor_config.json", 316, "git:d5b0c6354f769b87e4d7d27f1607a545782cb6cd"),
+            ("tokenizer.json", _TW_LARGE, "ct2/tokenizer.json", 3931381, "git:967430f1e7430d9ab29bbb2aed37710ecc10ab08"),
+            ("vocabulary.json", _TW_LARGE, "ct2/vocabulary.json", 1068114, "git:0adcd01e7c237205d593b707e66dd5d7bc785d2d")]},
+    "asr-small": {
+        "title": "Whisper Small", "use": "語音轉文字，記憶體8 GB左右的電腦用", "by": "OpenAI（SYSTRAN轉檔）",
+        "country": "美國", "license": "MIT", "ram_gib": 1.3, "files": [
+            ("config.json", _FW_SMALL, "config.json", 2370, "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"),
+            ("model.bin", _FW_SMALL, "model.bin", 483546902, "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"),
+            ("tokenizer.json", _FW_SMALL, "tokenizer.json", 2203239, "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"),
+            ("vocabulary.txt", _FW_SMALL, "vocabulary.txt", 459861, "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913")]},
+    "asr-base": {
+        "title": "Whisper Base", "use": "語音轉文字，舊電腦用；檔案最小，錯字多一些", "by": "OpenAI（SYSTRAN轉檔）",
+        "country": "美國", "license": "MIT", "ram_gib": 0.8, "files": [
+            ("config.json", _FW_BASE, "config.json", 2309, "git:867cf1a0fece1394e01d55e287ba2f09a577c046"),
+            ("model.bin", _FW_BASE, "model.bin", 145217532, "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"),
+            ("tokenizer.json", _FW_BASE, "tokenizer.json", 2203239, "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"),
+            ("vocabulary.txt", _FW_BASE, "vocabulary.txt", 459861, "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913")]},
+    "diar": {
+        "title": "Nemotron 3 Diarization", "use": "分辨說話的人，最多8位", "by": "NVIDIA", "country": "美國", "license": "OpenMDW-1.1", "ram_gib": 0.9,
+        "files": [("@", _SHERPA + "speaker-segmentation-models/sherpa-onnx-nemotron-3-diarization-int8-2026-12-21.tar.bz2", "", 67813246,
+                   "cbc655c4bead88b20d4b229b84db6084631a1699170d3c8c5ea38bfa3e5ccf53")]},
+    "tts-zh": {
+        "title": "Kokoro 82M v1.1", "use": "念中文與英文，一百種聲音", "by": "hexgrad", "country": "美國", "license": "Apache-2.0", "ram_gib": 1.1,
+        "files": [("@", _SHERPA + "tts-models/kokoro-multi-lang-v1_1.tar.bz2", "", 364828737,
+                   "6875844c082121da6e448dcb1e7f22f579042589e48611907a7d4913e88bed62")]},
+    "tts-jk": {
+        "title": "Supertonic 3", "use": "念日文與韓文（也能念英文），十種聲音", "by": "Supertone", "country": "韓國",
+        "license": "OpenRAIL-M（可商用；不得冒充他人，要標明是機器產生的）", "ram_gib": 0.7,
+        "files": [("@", _SHERPA + "tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "", 128774318,
+                   "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427")]},
+    "clone": {
+        "title": "Chatterbox Multilingual V3", "use": "用幾秒的錄音當參考，念出你打的字", "by": "Resemble AI", "country": "美國", "license": "MIT",
+        "ram_gib": 2.9, "files": [
+            ("tokenizer.json", _CHATTER, "tokenizer.json", 72765, "8763bb615f5e0ad49fbb53b65d371e37961f64bb0a55b96c0205f4a59ba5be13"),
+            ("Cangjie5_TC.json", ("onnx-community/chatterbox-multilingual-ONNX", "452d3f434aa592098f1eedac9099f33642ab2da5"), "Cangjie5_TC.json", 1920163,
+             "7073fd9de919443ae88e0bd2449917a65fe54898a4413ed1edcc4b67f28bce8c"),
+            ("onnx/speech_encoder.onnx", _CHATTER, "onnx/speech_encoder.onnx", 1204600,
+             "012a9583c0a9560afa11307b585f1e799fca0e1701bdae53fa34766da78f8eae"),
+            ("onnx/speech_encoder.onnx_data", _CHATTER, "onnx/speech_encoder.onnx_data", 591274880,
+             "f1f663a1a03aa885f8f0fcaa730dd8dfbce8caad514093b13c9682a4a2842990"),
+            ("onnx/embed_tokens.onnx", _CHATTER, "onnx/embed_tokens.onnx", 17616,
+             "c8dd692ee8dfc9099baf39c8074e9bcc0a760e8c25ae1cac4a8c62c7cf4536bc"),
+            ("onnx/embed_tokens.onnx_data", _CHATTER, "onnx/embed_tokens.onnx_data", 68808704,
+             "d263116bec8ae582953c99bdffa9ecd53914d1ae2732da8455e361ed5baa2a9a"),
+            ("onnx/language_model_q4.onnx", _CHATTER, "onnx/language_model_q4.onnx", 228633,
+             "91846c24706116f87b39aac5b13aa1a67243b6f973bc433327d143b8eff9fde6"),
+            ("onnx/language_model_q4.onnx_data", _CHATTER, "onnx/language_model_q4.onnx_data", 353621248,
+             "621a963492f871ccc841592c6ca117bf88dbea4c0c25d61be4391197c8b878b0"),
+            ("onnx/conditional_decoder.onnx", _CHATTER, "onnx/conditional_decoder.onnx", 6371670,
+             "f494d8fed14f269e969a58ccbd627cdfb5eb889d0816c7fde09621fdcb160128"),
+            ("onnx/conditional_decoder.onnx_data", _CHATTER, "onnx/conditional_decoder.onnx_data", 533970816,
+             "f41f149c1a30c273133739e873294e28dbc3c4ae6376b0a501e9cd21de286835")]},
+    "separate": {
+        "title": "HTDemucs（人聲）", "use": "把人聲跟伴奏分開", "by": "Meta（StemSplit轉檔）", "country": "美國", "license": "MIT", "ram_gib": 2.7,
+        "files": [("vocals.onnx", ("StemSplitio/htdemucs-ft-vocals-onnx", "2ef0d757d3e226d0da85fb8c71514f464fcabdd0"),
+                   "htdemucs_ft_vocals_fp16weights.onnx", 165612636, "0cbe651f535415c9d26a7bb614f7d322dd5a080fa0298f2e50f478030a994dce")]},
+    "denoise": {
+        "title": "DPDFNet", "use": "去掉冷氣、風聲、電流聲這類雜音", "by": "Ceva", "country": "以色列", "license": "Apache-2.0", "ram_gib": 0.5,
+        "files": [("dpdfnet2_48khz_hr.onnx", _SHERPA + "speech-enhancement-models/dpdfnet2_48khz_hr.onnx", "", 10596848,
+                   "0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928")]},
+}
+VOICE_ASR_ORDER = ("asr-turbo", "asr-large", "asr-small", "asr-base")
+VOICE_LANE = {"asr": "long", "separate": "long", "denoise": "long", "tts": "say", "clone": "say"}
+VOICE_MAX_SECS = {"asr": 6 * 3600, "separate": 3600, "denoise": 3 * 3600}
+VOICE_TEXT_MAX = 20000
+VOICE_CLONE_TEXT_MAX = 5000
+VOICE_QUEUE_MAX = 5
+VOICE_KEEP = 50
+VOICE_REFS_MAX = 20
+VOICE_FILE_CHUNK = 4 << 20
+VOICE_ASR_LANGS = ("", "zh", "en", "ja", "ko", "yue", "vi", "th", "id", "fr", "de", "es")
+VOICE_JK_LANGS = ("ja", "ko", "en")
+VOICE_CLONE_LANGS = ("zh", "en", "ja", "ko", "fr", "de", "es", "it", "pt")
+
+
+def _voice_catalog():
+    """可選的聲音。中文挑的是逐一念過再轉回文字、一個字都沒錯的，音高分散；其餘放「更多聲音」。"""
+    rows = []
+
+    def add(engine, sid, sex, tone, pick, langs):
+        rows.append({"id": f"{engine}:{sid}", "sex": sex, "tone": tone, "pick": pick, "langs": langs})
+    for sid, tone in ((3, "bright"), (22, "low"), (7, "mid"), (14, "bright"), (40, "high"), (52, "bright"), (51, "mid"), (54, "high")):
+        add("kokoro", sid, "f", tone, True, ["zh", "en"])
+    for sid, tone in ((60, "low"), (72, "deep"), (58, "low"), (69, "mid"), (59, "mid"), (94, "mid"), (76, "bright"), (99, "high")):
+        add("kokoro", sid, "m", tone, True, ["zh", "en"])
+    for sid, tone in ((0, "us"), (1, "us"), (2, "uk")):
+        add("kokoro", sid, "f", tone, True, ["en"])
+    # 念錯的字明顯比較多的（轉回文字的字錯率5%以上）不列
+    worse = {0, 1, 2, 26, 38, 45, 46, 71, 81, 92, 95, 97}
+    seen = {r["id"] for r in rows}
+    for sid in range(3, 103):
+        if sid not in worse and f"kokoro:{sid}" not in seen:
+            add("kokoro", sid, "f" if sid < 58 else "m", "", False, ["zh", "en"])
+    for sid, tone in ((0, "mid"), (1, "bright"), (2, "mid"), (3, "mid"), (4, "low")):
+        add("super", sid, "f", tone, True, ["ja", "ko", "en"])
+    for sid, tone in ((8, "mid"), (5, "bright"), (7, "low"), (9, "deep"), (6, "deep")):
+        add("super", sid, "m", tone, True, ["ja", "ko", "en"])
+    return rows
+
+
+VOICE_VOICES = _voice_catalog()
+_VOICE = {"setup": None, "jobs": None, "proc": {}}
+_VOICE_LOCK = threading.RLock()
+
+
+def voice_root(reg=None):
+    """跟文字模型同一層的voice資料夾，換存放區時跟著換。"""
+    g = gguf_root(reg).rstrip("/")
+    return os.path.join(os.path.dirname(g) or HOME, "voice")
+
+
+def _mac_major():
+    rc, out, _ = sh(["sw_vers", "-productVersion"], timeout=10)
+    m = re.match(r"(\d+)", out or "") if rc == 0 else None
+    return int(m.group(1)) if m else None
+
+
+def _voice_reasons():
+    """這台不能用語音的原因（空的就是可以）。"""
+    plat = _lip_plat()
+    if plat not in VOICE_UV:
+        return ["這台的處理器架構沒有對應的執行環境（要x86_64或ARM 64位元）"]
+    if OS == "darwin":
+        need, have = (14 if plat.endswith("aarch64") else 13), _mac_major()
+        if have and have < need:
+            return [f"這台是macOS {have}，語音功能要的套件從macOS {need}開始支援；請先更新macOS，或改用另一台電腦做語音"]
+    return []
+
+
+def _voice_python(root):
+    return os.path.join(root, "env", "venv", "Scripts", "python.exe") if OS == "windows" else os.path.join(root, "env", "venv", "bin", "python")
+
+
+def _voice_env_ok(root):
+    d = load_json(os.path.join(root, "env", "ready.json"), {})
+    return isinstance(d, dict) and d.get("req") == VOICE_REQ_SHA and os.path.isfile(_voice_python(root))
+
+
+def _voice_pin(part):
+    return hashlib.sha256(json.dumps([f[3:] for f in VOICE_PARTS[part]["files"]]).encode()).hexdigest()[:16]
+
+
+def _voice_part_ok(root, part):
+    try:
+        with open(os.path.join(root, "parts", part, ".xc-ok"), encoding="utf-8") as fh:
+            return fh.read().strip() == _voice_pin(part)
+    except OSError:
+        return False
+
+
+def _voice_part_bytes(part):
+    """(下載多少, 裝好占多少)：壓縮檔解開約是1.5倍。"""
+    files = VOICE_PARTS[part]["files"]
+    return sum(f[3] for f in files), sum(int(f[3] * 1.5) if f[0] == "@" else f[3] for f in files)
+
+
+def _voice_free(root):
+    near = root
+    while not os.path.isdir(near) and os.path.dirname(near) != near:
+        near = os.path.dirname(near)
+    try:
+        return disk_free(near)[0]
+    except OSError:
+        return None
+
+
+def _voice_mps(part):
+    return OS == "darwin" and platform_machine() == "arm64" and part in ("asr-turbo", "asr-large") and metal_ok()
+
+
+def voice_status():
+    root = voice_root()
+    reasons = _voice_reasons()
+    parts = {}
+    for k, p in VOICE_PARTS.items():
+        down, _ = _voice_part_bytes(k)
+        parts[k] = {**{f: p[f] for f in ("title", "use", "by", "country", "license", "ram_gib")}, "mb": round(down / 1e6),
+                    "ready": _voice_part_ok(root, k)}
+    with _VOICE_LOCK:
+        setup = {k: v for k, v in (_VOICE["setup"] or {}).items() if not k.startswith("_")} or None
+    env = _voice_env_ok(root)
+    asr = next((k for k in VOICE_ASR_ORDER if parts[k]["ready"]), None)
+    total = ram_pool()["total_gib"]
+    return 200, {"supported": not reasons, "reasons": reasons, "env": env, "env_gib": VOICE_ENV_GIB, "root": root, "disk_free_gib": _voice_free(root),
+                 "parts": parts, "setup": setup, "voices": VOICE_VOICES, "asr_auto": asr,
+                 "asr_suggest": "asr-turbo" if total >= 12 else "asr-small" if total >= 7 else "asr-base",
+                 "langs": {"asr": VOICE_ASR_LANGS, "jk": VOICE_JK_LANGS, "clone": VOICE_CLONE_LANGS},
+                 "limits": {"text": VOICE_TEXT_MAX, "clone_text": VOICE_CLONE_TEXT_MAX, "upload": LIP_UP_MAX["voice"], "keep": VOICE_KEEP},
+                 "ready": {"asr": env and bool(asr), "tts": env and (parts["tts-zh"]["ready"] or parts["tts-jk"]["ready"]),
+                           "clone": env and parts["clone"]["ready"], "separate": env and parts["separate"]["ready"],
+                           "denoise": env and parts["denoise"]["ready"]}}
+
+
+def _voice_env(job, env_dir, req_path, log):
+    """裝執行環境：uv→Python 3.12→套件（每個輪檔都核對雜湊、不在這台編譯）。"""
+    uv = _lip_get_uv(job, env_dir, VOICE_UV)
+    venv = os.path.join(env_dir, "venv")
+    uenv = {"UV_PYTHON_INSTALL_DIR": os.path.join(env_dir, "python"), "UV_CACHE_DIR": os.path.join(env_dir, "cache"),
+            "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed", "UV_HTTP_TIMEOUT": "300"}
+    job["phase"] = "venv"
+    shutil.rmtree(venv, ignore_errors=True)
+    _lip_run_step(job, [uv, "venv", "--python", LIP_PY, venv], uenv, log)
+    job["phase"] = "pip"
+    py = _voice_python(os.path.dirname(env_dir))
+    _lip_run_step(job, [uv, "pip", "install", "--python", py, "--require-hashes", "--only-binary", ":all:", "-r", req_path], uenv, log)
+    job["phase"] = "check"
+    rc, out, err = sh([py, "-I", "-c", "import av,ctranslate2,faster_whisper,janome,numpy,onnxruntime,opencc,sherpa_onnx;print('ok')"], timeout=300)
+    if rc or "ok" not in (out or ""):
+        raise RuntimeError("套件裝好了但載入失敗：" + ((err or out or "").strip()[-240:]))
+    shutil.rmtree(os.path.join(env_dir, "cache"), ignore_errors=True)
+
+
+def _voice_install_part(job, root, part):
+    final, tmp = _lip_path(root, f"parts/{part}"), _lip_path(root, f"parts/{part}.tmp")
+    os.makedirs(tmp, mode=0o700, exist_ok=True)
+    for rel, src, path, size, want in VOICE_PARTS[part]["files"]:
+        job["file"] = os.path.basename(path or src)
+        dest = _lip_path(tmp, "archive.part-done" if rel == "@" else rel)
+        if os.path.isfile(dest) and os.path.getsize(dest) == size and _lip_hash_ok(dest, want):
+            job["done_bytes"] += size
+        else:
+            _lip_fetch(job, _lip_url(src, path), dest, size, want, not isinstance(src, str))
+        if rel == "@":
+            job["phase"] = "unpack"
+            box = os.path.join(tmp, "unpack")
+            shutil.rmtree(box, ignore_errors=True)
+            os.makedirs(box, mode=0o700)
+            _lip_extract_tar(dest, box)
+            inner = os.listdir(box)
+            src_dir = os.path.join(box, inner[0]) if len(inner) == 1 and os.path.isdir(os.path.join(box, inner[0])) else box
+            for name in os.listdir(src_dir):
+                os.replace(os.path.join(src_dir, name), os.path.join(tmp, name))
+            shutil.rmtree(box, ignore_errors=True)
+            os.remove(dest)
+            job["phase"] = "models"
+    with open(os.path.join(tmp, ".xc-ok"), "w", encoding="utf-8") as fh:
+        fh.write(_voice_pin(part))
+    shutil.rmtree(final, ignore_errors=True)
+    os.replace(tmp, final)
+
+
+def _voice_setup(job, root, parts, req):
+    log = os.path.join(root, "setup.log")
+    env_dir = os.path.join(root, "env")
+    try:
+        os.makedirs(env_dir, mode=0o700, exist_ok=True)
+        with open(log, "w", encoding="utf-8"):
+            pass
+        if not _voice_env_ok(root):
+            req_path = os.path.join(env_dir, "requirements.txt")
+            with open(req_path, "wb") as fh:
+                fh.write(req)
+            _voice_env(job, env_dir, req_path, log)
+            save_json(os.path.join(env_dir, "ready.json"), {"req": VOICE_REQ_SHA, "at": int(time.time())})
+        job["phase"] = "models"
+        for part in parts:
+            job["part"] = part
+            if not _voice_part_ok(root, part):
+                _voice_install_part(job, root, part)
+            job["files_done"] += 1
+        job.update(state="done", phase="done", file=None, ended=int(time.time()))
+    except _LipCancel:
+        job.update(state="cancelled", error=None, ended=int(time.time()))
+    except Exception as ex:  # noqa: BLE001
+        job.update(state="failed", error=(explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400], ended=int(time.time()))
+
+
+def voice_setup(body):
+    """準備語音功能：執行環境加上選到的元件。可以取消，重按會接著下載。"""
+    reasons = _voice_reasons()
+    if reasons:
+        return 409, {"error": reasons[0]}
+    parts = body.get("parts")
+    if not isinstance(parts, list) or not parts or any(p not in VOICE_PARTS for p in parts):
+        return 400, {"error": "要準備的項目不對"}
+    try:
+        req = base64.b64decode(str(body.get("req_b64") or ""), validate=True)
+    except ValueError:
+        req = b""
+    if hashlib.sha256(req).hexdigest() != VOICE_REQ_SHA:
+        return 409, {"error": "主控台跟這台代理的版本不一樣，語音功能的套件清單對不起來。請到「這台的設定」更新代理再試一次"}
+    root = voice_root()
+    todo = [p for p in VOICE_PARTS if p in parts and not _voice_part_ok(root, p)]
+    down = sum(_voice_part_bytes(p)[0] for p in todo)
+    env_ok = _voice_env_ok(root)
+    # 壓縮檔解開時兩份並存，要多留一份的空間
+    need = sum(_voice_part_bytes(p)[1] for p in todo) + max([f[3] for p in todo for f in VOICE_PARTS[p]["files"] if f[0] == "@"], default=0) \
+        + (0 if env_ok else VOICE_ENV_GIB * GIB)
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    free = disk_free(root)[0] * GIB
+    if need + 2 * GIB > free:
+        return 409, {"error": f"磁碟空間不夠：要約{need / GIB:.1f} GiB再留2 GiB，這裡只剩{free / GIB:.1f} GiB（{root}）。"
+                              "請清出空間，或到「這台的設定」把模型存放區改到空間大的磁碟，語音的資料夾會跟著換過去"}
+    with _VOICE_LOCK:
+        if _VOICE["setup"] and _VOICE["setup"]["state"] == "running":
+            return 409, {"error": "已經在準備了"}
+        job = {"id": secrets.token_hex(4), "state": "running", "phase": "start", "parts": todo, "part": None, "started": int(time.time()),
+               "total_bytes": down + (0 if env_ok else VOICE_UV[_lip_plat()][1]), "done_bytes": 0, "speed": None, "eta": None,
+               "files": len(todo), "files_done": 0, "file": None, "error": None, "_cancel": False, "_speed": []}
+        _VOICE["setup"] = job
+    threading.Thread(target=_voice_setup, args=(job, root, todo, req), daemon=True).start()
+    return 200, {"ok": True, "id": job["id"]}
+
+
+def voice_setup_cancel():
+    with _VOICE_LOCK:
+        job = _VOICE["setup"]
+        if not job or job["state"] != "running":
+            return 409, {"error": "沒有在準備"}
+        job["_cancel"] = True
+    return 200, {"ok": True}
+
+
+def voice_delete(body):
+    """刪掉一個元件；part給env＝連執行環境一起移除。有人正在用就不刪。"""
+    part = str(body.get("part") or "")
+    if part not in VOICE_PARTS and part != "env":
+        return 400, {"error": "沒有這個項目"}
+    root = voice_root()
+    with _VOICE_LOCK:
+        if _VOICE["setup"] and _VOICE["setup"]["state"] == "running":
+            return 409, {"error": "正在準備，等它完成或取消"}
+        if any(j["state"] in ("running", "queued") and (part == "env" or part in j.get("parts", [])) for j in _voice_rows()):
+            return 409, {"error": "有工作正在用它，等做完或取消再刪"}
+        for d in ((f"parts/{part}", f"parts/{part}.tmp") if part != "env" else ("env", "parts")):
+            shutil.rmtree(_lip_path(root, d), ignore_errors=True)
+    return 200, {"ok": True}
+
+
+# ---- 准入與工作
+
+def voice_admit(task, prm):
+    """記憶體夠不夠：用實測的尖峰算做的時候最壞剩多少。另一條車道剛開始載入的那件也算進去。"""
+    parts = _voice_parts_of(task, prm)
+    need = sum(VOICE_PARTS[p]["ram_gib"] for p in parts)
+    with _VOICE_LOCK:
+        loading = sum(sum(VOICE_PARTS[p]["ram_gib"] for p in j["parts"]) for j in _voice_rows()
+                      if j["state"] == "running" and time.time() - (j.get("started") or 0) < 20)
+    p = pools(registry(), hardware())
+    free, floor = p["ram"]["free_gib"], p["floors"]["ram"]
+    worst = round(free - loading - need, 1)
+    out = {"allow": True, "reasons": [], "warnings": [], "need_gib": round(need, 1), "free_gib": free, "worst_gib": worst, "floor_gib": floor}
+    if worst >= floor:
+        return out
+    if SOFT_FLOOR and worst >= HARD_MIN_GIB:
+        out["warnings"].append(soft_note(worst, floor))
+        return out
+    tip = "請先停掉一個模型" + ("，或改用比較小的辨識模型" if task == "asr" else "") + "再試"
+    return {**out, "allow": False, "reasons": [f"記憶體不夠：這件工作要約{need:.1f} GiB，現在只剩{free:.1f} GiB，做的時候會剩{worst} GiB"
+                                               f"（低於{floor} GiB底線），可能把整台拖慢到不能用。{tip}"]}
+
+
+def _voice_parts_of(task, prm):
+    if task == "asr":
+        return [prm["model"]] + (["diar"] if prm.get("diarize") else [])
+    if task == "tts":
+        return ["tts-zh" if prm.get("engine") == "kokoro" else "tts-jk"]
+    return [task]
+
+
+def voice_check(task, body, root):
+    """表單欄位：回整理好的參數；不合法丟ValueError（訊息直接給畫面）。"""
+    if task not in VOICE_LANE:
+        raise ValueError("沒有這種工作")
+    prm = {}
+    if task == "asr":
+        m = str(body.get("model") or "auto")
+        if m == "auto":
+            m = next((k for k in VOICE_ASR_ORDER if _voice_part_ok(root, k)), "asr-turbo")
+        if m not in VOICE_ASR_ORDER:
+            raise ValueError("沒有這個辨識模型")
+        lang = str(body.get("language") or "")
+        if lang not in VOICE_ASR_LANGS:
+            raise ValueError("不支援這個語言")
+        prm = {"model": m, "language": lang, "diarize": bool(body.get("diarize")),
+               "hotwords": _clean_text(body.get("hotwords"), 500, "專有名詞", multiline=True)}
+    elif task in ("tts", "clone"):
+        lim = VOICE_TEXT_MAX if task == "tts" else VOICE_CLONE_TEXT_MAX
+        prm["text"] = _clean_text(body.get("text"), lim, "要念的文字", multiline=True)
+        if not prm["text"]:
+            raise ValueError("先輸入要念的文字")
+        try:
+            prm["speed"] = round(float(body.get("speed") or 1), 2)
+        except (TypeError, ValueError):
+            raise ValueError("語速要是數字") from None
+        if not 0.5 <= prm["speed"] <= 2:
+            raise ValueError("語速要在0.5～2倍之間")
+        lang = str(body.get("language") or "zh")
+        if task == "tts":
+            v = next((x for x in VOICE_VOICES if x["id"] == str(body.get("voice") or "")), None)
+            if not v:
+                raise ValueError("沒有這個聲音")
+            eng, sid = v["id"].split(":")
+            if eng == "super" and lang not in VOICE_JK_LANGS:
+                raise ValueError("這個聲音只會念日文、韓文與英文")
+            prm.update(voice=v["id"], engine="kokoro" if eng == "kokoro" else "supertonic", sid=int(sid), language=lang)
+        else:
+            if lang not in VOICE_CLONE_LANGS:
+                raise ValueError("不支援這個語言")
+            if body.get("consent") is not True:
+                raise ValueError("要先勾選「這是我本人的聲音，或已取得本人同意」")
+            try:
+                strength = round(float(body.get("strength") if body.get("strength") is not None else 0.5), 2)
+            except (TypeError, ValueError):
+                raise ValueError("情緒強度要是數字") from None
+            if not 0.2 <= strength <= 1:
+                raise ValueError("情緒強度要在0.2～1之間")
+            prm.update(language=lang, strength=strength, ref=str(body.get("ref") or ""))
+    elif task == "denoise":
+        prm["level"] = str(body.get("level") or "light")
+        if prm["level"] not in ("light", "strong"):
+            raise ValueError("強度只有「保留自然」與「盡量去乾淨」")
+    return prm
+
+
+def _voice_rows():
+    """工作清單（最新的在前）。代理重啟過的話，沒做完的標成中斷。呼叫端要先拿鎖或只讀。"""
+    with _VOICE_LOCK:
+        if _VOICE["jobs"] is None:
+            rows = load_json(os.path.join(VOICE_DIR, "jobs.json"), [])
+            for j in rows if isinstance(rows, list) else []:
+                if j.get("state") in ("running", "queued"):
+                    j.update(state="interrupted", error="代理重新啟動過，這件沒做完")
+            _VOICE["jobs"] = rows if isinstance(rows, list) else []
+        return _VOICE["jobs"]
+
+
+def _voice_save():
+    with _VOICE_LOCK:
+        os.makedirs(VOICE_DIR, mode=0o700, exist_ok=True)
+        save_json(os.path.join(VOICE_DIR, "jobs.json"), [{k: v for k, v in j.items() if not k.startswith("_")} for j in _voice_rows()])
+
+
+def _voice_dir(jid):
+    return _lip_path(VOICE_DIR, jid)
+
+
+def _voice_find(body, owner_only=True):
+    """自己的工作；owner_only=False時管理員也找得到（只給取消與刪除用，內容永遠只給本人）。"""
+    jid = str(body.get("id") or "")
+    if not re.fullmatch(r"[0-9a-f]{8}", jid):
+        return None
+    j = next((x for x in _voice_rows() if x["id"] == jid), None)
+    by = str(body.get("by") or "")[:64]
+    return j if j and (j["by"] == by or (not owner_only and body.get("admin") is True)) else None
+
+
+def _voice_size(d):
+    return sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(d) for f in fs)
+
+
+def _voice_trim():
+    """每人只留最近幾件；做到一半與排隊中的不動。"""
+    with _VOICE_LOCK:
+        seen, keep = {}, []
+        for j in _voice_rows():
+            seen[j["by"]] = seen.get(j["by"], 0) + 1
+            if seen[j["by"]] <= VOICE_KEEP or j["state"] in ("running", "queued"):
+                keep.append(j)
+            else:
+                shutil.rmtree(_voice_dir(j["id"]), ignore_errors=True)
+        _VOICE["jobs"] = keep
+    _voice_save()
+
+
+def voice_jobs(body):
+    by, admin = str(body.get("by") or "")[:64], body.get("admin") is True
+    out = []
+    with _VOICE_LOCK:
+        rows = _voice_rows()
+        for i, j in enumerate(rows):
+            if j["by"] != by and not admin:
+                continue
+            ahead = sum(1 for x in rows[i + 1:] if x["state"] in ("running", "queued") and VOICE_LANE[x["task"]] == VOICE_LANE[j["task"]]) \
+                if j["state"] in ("running", "queued") else 0
+            if j["by"] == by:
+                row = {k: v for k, v in j.items() if not k.startswith("_") and k not in ("prm", "input")}
+                row.update(mine=True, can_retry=j["state"] in ("failed", "cancelled", "interrupted") and _voice_can_retry(j))
+            else:
+                row = {k: j.get(k) for k in ("id", "task", "by", "state", "pct", "bytes", "created", "started", "ended")}
+            out.append({**row, "ahead": ahead})
+    return 200, {"jobs": out}
+
+
+def _voice_can_retry(j):
+    return j["task"] in ("tts", "clone") or bool(j.get("input") and os.path.isfile(os.path.join(_voice_dir(j["id"]), j["input"])))
+
+
+def _voice_runner(body, root):
+    return _lip_install_runner(root, body.get("runner_b64"), body.get("runner_sha256"), "voice_runner.py", VOICE_RUNNER_MARK)
+
+
+def _voice_not_ready(root, parts):
+    miss = [p for p in parts if not _voice_part_ok(root, p)]
+    if miss or not _voice_env_ok(root):
+        names = "、".join(VOICE_PARTS[p]["title"] for p in miss) or "執行環境"
+        return 409, {"error": f"還沒準備好：要先安裝{names}。請管理者在語音頁按「安裝」", "missing": miss}
+    return None
+
+
+def voice_start(body):
+    root, task = voice_root(), str(body.get("task") or "")
+    by = str(body.get("by") or "")[:64]
+    reasons = _voice_reasons()
+    if reasons:
+        return 409, {"error": reasons[0]}
+    try:
+        prm = voice_check(task, body, root)
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    parts = _voice_parts_of(task, prm)
+    bad = _voice_not_ready(root, parts)
+    if bad:
+        return bad
+    with _VOICE_LOCK:
+        if sum(j["by"] == by and j["state"] in ("running", "queued") for j in _voice_rows()) >= VOICE_QUEUE_MAX:
+            return 409, {"error": f"你已經有{VOICE_QUEUE_MAX}件在做或排隊，等做完幾件再送"}
+    src = title = None
+    if task == "clone":
+        ref = _voice_ref(prm["ref"], by)
+        if not ref:
+            return 404, {"error": "沒有這個參考聲音，請重新選一個"}
+    elif task in ("asr", "separate", "denoise"):
+        if body.get("from_job"):
+            j0 = _voice_find({"id": body["from_job"], "by": by})
+            name = str(body.get("from_file") or "")
+            if j0 and name == "input" and j0.get("input"):        # 同一個檔換個設定再做一次，不用重新上傳
+                src, title = os.path.join(_voice_dir(j0["id"]), j0["input"]), j0["title"]
+            elif j0 and name in (j0.get("files") or []):
+                src, title = os.path.join(_voice_dir(j0["id"]), "out", name), f"{j0['title']}・{name}"
+            else:
+                return 404, {"error": "找不到那個檔案，可能已經刪掉了"}
+            ext = src.rsplit(".", 1)[1]
+        else:
+            up = _lip_up_get(body.get("up"), by, False)
+            if not up or up["kind"] != "voice":
+                return 400, {"error": "要先選一個錄音或影片"}
+            ext, title = up["ext"], up["name"]
+    if not _voice_runner(body, root):
+        return 400, {"error": "主控台帶來的執行端檔案核對不過，請更新主控台"}
+    verdict = voice_admit(task, prm)
+    if not verdict["allow"]:
+        return 409, {"error": verdict["reasons"][0], "admit": verdict}
+    jid = secrets.token_hex(4)
+    d = _voice_dir(jid)
+    os.makedirs(d, mode=0o700)
+    j = {"id": jid, "task": task, "by": by, "title": title[:60] if title else re.split(r"(?<=[。！？!?])|\n", prm["text"])[0][:30], "state": "queued", "stage": None,
+         "pct": 0.0, "eta": None, "created": int(time.time()), "started": None, "ended": None, "parts": parts, "files": [], "bytes": 0,
+         "warnings": list(verdict["warnings"]), "error": None, "ai": task in ("tts", "clone"), "prm": prm, "input": None, "_cancel": False}
+    if task in ("asr", "separate", "denoise"):
+        j["input"] = f"in.{LIP_EXT[ext]}"          # 副檔名查固定表換成常數，檔名不受請求內容左右
+        dest = os.path.join(d, j["input"])
+        try:
+            if src:
+                shutil.copyfile(src, dest)
+            else:
+                with _LIP_UP_LOCK:
+                    rows = _lip_ups()
+                    os.replace(_lip_up_file(str(body["up"]), ext), dest)
+                    rows.pop(str(body["up"]), None)
+                    _lip_ups_save(rows)
+        except OSError as ex:
+            shutil.rmtree(d, ignore_errors=True)
+            return 500, {"error": f"檔案搬不過去：{explain_oserror(ex)}"[:300]}
+    with _VOICE_LOCK:
+        _voice_rows().insert(0, j)
+    _voice_trim()
+    _voice_pump()
+    return 200, {"ok": True, "id": jid, "warnings": j["warnings"]}
+
+
+def voice_retry(body):
+    j = _voice_find(body)
+    if not j or j["state"] not in ("failed", "cancelled", "interrupted") or not _voice_can_retry(j):
+        return 404, {"error": "這件不能重做：原本的檔案已經不在了，請重新選檔"}
+    root = voice_root()
+    bad = _voice_not_ready(root, j["parts"])
+    if bad:
+        return bad
+    if not _voice_runner(body, root):
+        return 400, {"error": "主控台帶來的執行端檔案核對不過，請更新主控台"}
+    with _VOICE_LOCK:
+        j.update(state="queued", stage=None, pct=0.0, eta=None, error=None, warnings=[], ended=None, started=None, _cancel=False)
+        _VOICE["jobs"].remove(j)
+        _VOICE["jobs"].insert(0, j)
+    _voice_save()
+    _voice_pump()
+    return 200, {"ok": True, "id": j["id"]}
+
+
+def _voice_pump():
+    """每條車道一次做一件：轉文字、分離、去雜音一條；念文字、複製聲音一條，短的不必等長的。"""
+    with _VOICE_LOCK:
+        for lane in ("long", "say"):
+            mine = [j for j in _voice_rows() if VOICE_LANE[j["task"]] == lane]
+            if any(j["state"] == "running" for j in mine):
+                continue
+            j = next((x for x in reversed(mine) if x["state"] == "queued"), None)
+            if j:
+                j.update(state="running", started=int(time.time()), stage="load", _cancel=False)
+                threading.Thread(target=_voice_run, args=(j,), daemon=True).start()
+
+
+VOICE_ERRORS = {"oom": "記憶體不夠，做到一半停了：先停掉一個模型，或改用比較小的辨識模型",
+                "bad_media": "這個檔案打不開：可能沒存完整，或是不支援的格式。先轉成MP3或WAV再試",
+                "no_audio": "這個影片裡沒有聲音",
+                "too_long": "錄音太長：轉文字最長6小時、去雜音3小時、分離1小時。請先剪成幾段",
+                "no_speech": "聽不到有人說話。確認檔案裡真的有人聲；背景聲很大時，先做「去雜音」或「分離人聲」再轉",
+                "no_text": "裡面沒有念得出來的字",
+                "ref_silent": "參考錄音幾乎沒有聲音，請靠近麥克風重錄",
+                "ref_short": "參考錄音太短：說話的部分至少要3秒，建議8到15秒"}
+VOICE_WARNINGS = {"mps_off": "這台的顯示核心處理失敗，已改用處理器繼續（慢一些，結果一樣）"}
+
+
+def _voice_argv(j, root, mps):
+    d, prm = _voice_dir(j["id"]), j["prm"]
+    cfg = {"task": j["task"], "work": os.path.join(d, "work"), "out": os.path.join(d, "out"), "max_secs": VOICE_MAX_SECS.get(j["task"], 0),
+           "threads": max(1, min(8, (os.cpu_count() or 2) // 2)), **{k: v for k, v in prm.items() if k not in ("model", "ref")}}
+    where = [_lip_path(root, f"parts/{p}") for p in j["parts"]]
+    if j["task"] == "asr":
+        cfg.update(parts={"asr": where[0], **({"diar": where[1]} if prm["diarize"] else {})}, mps=mps, language=prm["language"] or None,
+                   zh_hint=prm["model"] in ("asr-small", "asr-base"))
+    else:
+        cfg["parts"] = {j["task"]: where[0]}
+    if j["task"] == "clone":
+        r = _voice_ref(prm["ref"], j["by"])
+        if not r:
+            raise RuntimeError("參考聲音已經刪掉了，請重新選一個")
+        cfg.update(input=_lip_path(VOICE_DIR, f"refs/{prm['ref']}.{r['ext']}"), ext=r["ext"])
+    elif j["input"]:
+        cfg.update(input=os.path.join(d, j["input"]), ext=j["input"].rsplit(".", 1)[1])
+    os.makedirs(cfg["work"], mode=0o700, exist_ok=True)
+    shutil.rmtree(cfg["out"], ignore_errors=True)
+    os.makedirs(cfg["out"], mode=0o700)
+    save_json(os.path.join(d, "job.json"), cfg)
+    argv = [_voice_python(root), "-I", "-u", _lip_path(root, "runner/voice_runner.py"), os.path.join(d, "job.json")]
+    return (["nice", "-n", "5"] if OS != "windows" and shutil.which("nice") else []) + argv
+
+
+def _voice_event(j, ev):
+    for k in ("stage", "pct", "eta", "at", "of", "secs", "rows", "speakers", "language", "text"):
+        if ev.get(k) is not None:
+            j[k] = ev[k]
+    if ev.get("files"):
+        j["files"] = [str(f) for f in ev["files"]]
+    if ev.get("warn"):
+        j["warnings"].append(VOICE_WARNINGS.get(ev["warn"], str(ev["warn"])[:200]))
+    if ev.get("error"):
+        j["_error"] = VOICE_ERRORS.get(ev["error"]) or ("沒做成：" + str(ev.get("detail") or ev["error"])[-300:])
+
+
+def _voice_once(j, root, mps):
+    """跑一次執行端。回 (結束碼, 被中止的原因或None)。"""
+    log = os.path.join(_voice_dir(j["id"]), "run.log")
+    floor = HARD_MIN_GIB if SOFT_FLOOR else pools(registry(), hardware())["floors"]["ram"]
+    with open(log, "w", encoding="utf-8") as fh:
+        kw = {"creationflags": 0x08000000 | 0x00000200 | 0x00004000} if OS == "windows" else {"start_new_session": True}     # 最後一個是低於一般的優先權
+        proc = subprocess.Popen(own_scope(_voice_argv(j, root, mps)), stdout=fh, stderr=subprocess.STDOUT,
+                                env={**os.environ, "HF_HUB_OFFLINE": "1", "PYTHONUTF8": "1"}, **kw)
+        pos, killed = 0, None
+        while True:
+            alive = proc.poll() is None
+            with open(log, "rb") as rf:
+                rf.seek(pos)
+                chunk = rf.read()
+            cut = chunk.rfind(b"\n") + 1
+            pos += cut
+            for line in chunk[:cut].decode("utf-8", "replace").splitlines():
+                if line.startswith("@@XC "):
+                    try:
+                        _voice_event(j, json.loads(line[5:]))
+                    except (ValueError, TypeError, AttributeError):
+                        pass
+            if not alive:
+                return proc.returncode, killed
+            left = ram_pool()["free_gib"]
+            if j["_cancel"]:
+                killed = killed or "已取消"
+            elif left < floor and not killed:
+                killed = f"做的時候系統記憶體只剩{left:.1f} GiB，已中止，避免整台被拖慢到不能用。請先停掉一個模型再重做"
+            if killed:
+                kill_tree(proc.pid)
+            time.sleep(0.5)
+
+
+def _voice_drop_inputs(j):
+    """上傳的原檔只留這個人最近做好的那一件，想換設定再做一次不必重新上傳；更早的刪掉，不占空間。"""
+    with _VOICE_LOCK:
+        for x in _voice_rows():
+            if x is not j and x["by"] == j["by"] and x["state"] == "done" and x.get("input"):
+                try:
+                    os.remove(os.path.join(_voice_dir(x["id"]), x["input"]))
+                except FileNotFoundError:
+                    pass
+                x.update(input=None, bytes=_voice_size(_voice_dir(x["id"])))
+
+
+def _voice_run(j):
+    """做一件；結果先放在end，清理與大小都好了才一次寫回，畫面看到「完成」時檔案已經就緒。"""
+    root, d = voice_root(), _voice_dir(j["id"])
+    try:
+        verdict = voice_admit(j["task"], {**j["prm"]}) if not j["_cancel"] else {"allow": True}
+        if not verdict["allow"]:
+            raise RuntimeError(verdict["reasons"][0])
+        mps = j["task"] == "asr" and _voice_mps(j["prm"]["model"])
+        rc, killed = _voice_once(j, root, mps)
+        if mps and rc and not killed and not j.get("_error"):        # 顯示核心那條路整個當掉，不是檔案的問題
+            j["warnings"].append(VOICE_WARNINGS["mps_off"])
+            rc, killed = _voice_once(j, root, False)
+        out = os.path.join(d, "out")
+        if killed:
+            end = {"state": "cancelled" if killed == "已取消" else "failed", "error": killed}
+        elif rc or not os.path.isfile(os.path.join(out, "result.json")):
+            tail = [x for x in tail_lines(os.path.join(d, "run.log"), 12) if x.strip() and not x.startswith("@@XC ")]
+            end = {"state": "failed", "error": j.get("_error") or ("沒做成：" + (tail[-1][-240:] if tail else f"結束碼{rc}，沒有任何輸出"))}
+        else:
+            os.remove(os.path.join(d, "run.log"))
+            if j["input"]:
+                _voice_drop_inputs(j)
+            end = {"state": "done", "pct": 100.0, "files": [f for f in j["files"] if os.path.isfile(os.path.join(out, f))]}
+    except Exception as ex:  # noqa: BLE001
+        end = {"state": "failed", "error": (explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400]}
+    shutil.rmtree(os.path.join(d, "work"), ignore_errors=True)
+    for k in ("_error", "text", "at", "of"):
+        j.pop(k, None)
+    j.update(**end, ended=int(time.time()), eta=None, bytes=_voice_size(d))
+    if j.get("_gone"):
+        shutil.rmtree(d, ignore_errors=True)
+    _voice_save()
+    _voice_pump()
+
+
+def voice_cancel(body):
+    j = _voice_find(body, owner_only=False)
+    if not j:
+        return 404, {"error": "沒有這件"}
+    with _VOICE_LOCK:
+        if j["state"] == "queued":
+            j.update(state="cancelled", error="已取消", ended=int(time.time()))
+        elif j["state"] == "running":
+            j["_cancel"] = True
+        else:
+            return 409, {"error": "這件已經結束了"}
+    _voice_save()
+    return 200, {"ok": True}
+
+
+def voice_remove(body):
+    j = _voice_find(body, owner_only=False)
+    if not j:
+        return 404, {"error": "沒有這件"}
+    with _VOICE_LOCK:
+        if j["state"] == "running":
+            j.update(_cancel=True, _gone=True)       # 執行端收掉之後才刪資料夾
+        else:
+            shutil.rmtree(_voice_dir(j["id"]), ignore_errors=True)
+        _VOICE["jobs"].remove(j)
+    _voice_save()
+    return 200, {"ok": True}
+
+
+# ---- 結果：只給本人
+
+def _voice_doc(j):
+    d = load_json(os.path.join(_voice_dir(j["id"]), "out", "result.json"), None)
+    return d if isinstance(d, dict) and isinstance(d.get("rows"), list) else None
+
+
+def voice_result(body):
+    j = _voice_find(body)
+    d = j and _voice_doc(j)
+    if not d:
+        return 404, {"error": "沒有這份內容"}
+    return 200, {"id": j["id"], "task": j["task"], "title": j["title"], "rows": d["rows"], "speakers": d.get("speakers") or {},
+                 "language": d.get("language"), "secs": d.get("secs"), "partial": bool(d.get("partial")), "files": j["files"]}
+
+
+def voice_edit(body):
+    """存回改過的字與說話的人的名字。"""
+    j = _voice_find(body)
+    d = j and _voice_doc(j)
+    if not d or j["state"] == "running":
+        return 404, {"error": "沒有這份內容"}
+    try:
+        if not isinstance(body.get("rows"), list) or len(body["rows"]) > 50000:
+            raise ValueError
+        rows = []
+        for r in body["rows"]:
+            s, e, t = float(r["start"]), float(r["end"]), str(r["text"])
+            if not (0 <= s <= e <= 86400) or len(t) > 2000 or re.search(r"[\x00-\x08\x0b-\x1f\x7f]", t):
+                raise ValueError
+            row = {"start": round(s, 2), "end": round(e, 2), "text": t.strip()}
+            if r.get("speaker") is not None:
+                row["speaker"] = int(r["speaker"])
+                if not 1 <= row["speaker"] <= 99:
+                    raise ValueError
+            rows.append(row)
+        names = body.get("speakers")
+        names = d.get("speakers") or {} if names is None else {str(int(k)): _clean_text(v, 40, "名字") or f"說話者{int(k)}" for k, v in names.items()}
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return 400, {"error": "內容格式不對，沒有存；請重新整理頁面再改一次"}
+    save_json(os.path.join(_voice_dir(j["id"]), "out", "result.json"), {**d, "rows": rows, "speakers": names, "edited": int(time.time())})
+    return 200, {"ok": True}
+
+
+def voice_subtitle(doc, fmt, names=True):
+    """逐字稿→SRT、VTT或純文字。空白列不輸出；字幕裡的空行會把一條切成兩條，先拿掉。"""
+    who = doc.get("speakers") or {}
+
+    def stamp(t, dot):
+        ms = round(t * 1000)
+        return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d}{dot}{ms % 1000:03d}"
+    rows = [(r, "\n".join(x.strip() for x in r["text"].splitlines() if x.strip())) for r in doc["rows"]]
+    rows = [(r, t, who.get(str(r.get("speaker"))) if names else None) for r, t in rows if t]
+    if fmt == "txt":
+        out, last = [], object()
+        for _r, t, n in rows:
+            if n and n == last:
+                out[-1] += t
+            else:
+                out.append(f"{n}：{t}" if n else t)
+            last = n
+        return "\n".join(out) + "\n"
+    if fmt == "vtt":
+        def safe(s):
+            return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return "WEBVTT\n\n" + "\n".join(f"{stamp(r['start'], '.')} --> {stamp(r['end'], '.')}\n{safe((n + '：' if n else '') + t)}\n" for r, t, n in rows)
+    return "\n".join(f"{i}\n{stamp(r['start'], ',')} --> {stamp(r['end'], ',')}\n{(n + '：' if n else '') + t}\n" for i, (r, t, n) in enumerate(rows, 1))
+
+
+def voice_export(body):
+    j, fmt = _voice_find(body), str(body.get("format") or "")
+    d = j and _voice_doc(j)
+    if not d:
+        return 404, {"error": "沒有這份內容"}
+    if fmt not in ("srt", "vtt", "txt"):
+        return 400, {"error": "格式只有SRT、VTT與純文字"}
+    return 200, {"text": voice_subtitle(d, fmt, body.get("names") is not False), "title": j["title"]}
+
+
+def voice_file(body):
+    """成品分塊讀：主控台一塊一塊拿去串流給瀏覽器，不整個檔案放進記憶體。"""
+    j, name = _voice_find(body), str(body.get("name") or "")
+    if not j or name not in (j.get("files") or []):
+        return 404, {"error": "沒有這個檔案"}
+    path = os.path.join(_voice_dir(j["id"]), "out", name)
+    try:
+        offset, size = int(body.get("offset") or 0), os.path.getsize(path)
+        if not 0 <= offset <= size:
+            return 416, {"error": "讀取的位置不對", "size": size}
+        with open(path, "rb") as fh:
+            fh.seek(offset)
+            data = fh.read(VOICE_FILE_CHUNK)
+    except (OSError, TypeError, ValueError):
+        return 404, {"error": "檔案不見了"}
+    return 200, {"b64": base64.b64encode(data).decode(), "size": size, "mime": "audio/wav" if name.endswith(".wav") else "audio/mpeg",
+                 "title": j["title"], "ai": bool(j.get("ai"))}
+
+
+def voice_to_lipsync(body):
+    """把做好的聲音放進對口型的素材區，那一頁直接選用。"""
+    j = _voice_find(body)
+    files = (j or {}).get("files") or []
+    name = str(body.get("name") or next((f for f in files if f.endswith(".wav")), ""))
+    if not j or name not in files:
+        return 404, {"error": "沒有這個檔案"}
+    src = os.path.join(_voice_dir(j["id"]), "out", name)
+    if os.path.getsize(src) > LIP_UP_MAX["audio"]:
+        name = name.replace(".wav", ".mp3")
+        src = os.path.join(_voice_dir(j["id"]), "out", name)
+    up, ext = secrets.token_hex(8), LIP_EXT[name.rsplit(".", 1)[1]]
+    with _LIP_UP_LOCK:
+        rows = _lip_ups()
+        _lip_up_prune(rows)
+        shutil.copyfile(src, _lip_up_file(up, ext))
+        rows[up] = {"by": j["by"], "kind": "audio", "ext": ext, "media_kind": "audio",
+                    "name": f"{os.path.splitext(j['title'])[0][:40]}.{ext}" if j["task"] in ("separate", "denoise") else f"{j['title'][:40]}.{ext}", "size": os.path.getsize(src),
+                    "got": os.path.getsize(src), "done": True, "at": int(time.time())}
+        _lip_ups_save(rows)
+    return 200, {"ok": True, "up": up, "name": rows[up]["name"]}
+
+
+# ---- 聲音庫：每人自己的參考錄音
+
+def _voice_ref_rows():
+    d = load_json(os.path.join(VOICE_DIR, "refs", "refs.json"), {})
+    return d if isinstance(d, dict) else {}
+
+
+def _voice_ref(rid, by):
+    r = _voice_ref_rows().get(rid) if re.fullmatch(r"[0-9a-f]{12}", str(rid or "")) else None
+    return r if r and r["by"] == by else None
+
+
+def voice_refs(body):
+    by = str(body.get("by") or "")[:64]
+    return 200, {"refs": sorted(({"id": k, "name": r["name"], "at": r["at"]} for k, r in _voice_ref_rows().items() if r["by"] == by),
+                                key=lambda x: -x["at"])}
+
+
+def voice_ref_add(body):
+    by, up_id = str(body.get("by") or "")[:64], str(body.get("up") or "")
+    if body.get("consent") is not True:
+        return 400, {"error": "要先勾選「這是我本人的聲音，或已取得本人同意」"}
+    try:
+        name = _clean_text(body.get("name"), 40, "名稱") or "我的聲音"
+    except ValueError as ex:
+        return 400, {"error": str(ex)}
+    up = _lip_up_get(up_id, by, False)
+    if not up or up["kind"] != "voice":
+        return 400, {"error": "要先錄一段或選一個錄音檔"}
+    if up["size"] > 50 << 20:
+        return 413, {"error": "參考錄音幾秒就夠，檔案最大50 MB"}
+    with _VOICE_LOCK:
+        rows = _voice_ref_rows()
+        if sum(r["by"] == by for r in rows.values()) >= VOICE_REFS_MAX:
+            return 409, {"error": f"每人最多存{VOICE_REFS_MAX}個參考聲音，先刪掉不用的"}
+        rid = secrets.token_hex(6)
+        dest = _lip_path(VOICE_DIR, f"refs/{rid}.{up['ext']}")
+        os.makedirs(os.path.dirname(dest), mode=0o700, exist_ok=True)
+        with _LIP_UP_LOCK:
+            ups = _lip_ups()
+            os.replace(_lip_up_file(up_id, up["ext"]), dest)
+            ups.pop(up_id, None)
+            _lip_ups_save(ups)
+        digest = _sha256_file(dest)
+        rows[rid] = {"by": by, "name": name, "ext": up["ext"], "sha256": digest, "consent": True, "at": int(time.time())}
+        save_json(os.path.join(VOICE_DIR, "refs", "refs.json"), rows)
+    return 200, {"ok": True, "id": rid, "sha256": digest}
+
+
+def voice_ref_delete(body):
+    rid, by = str(body.get("id") or ""), str(body.get("by") or "")[:64]
+    with _VOICE_LOCK:
+        r = _voice_ref(rid, by)
+        if not r:
+            return 404, {"error": "沒有這個聲音"}
+        rows = _voice_ref_rows()
+        rows.pop(rid)
+        save_json(os.path.join(VOICE_DIR, "refs", "refs.json"), rows)
+        try:
+            os.remove(_lip_path(VOICE_DIR, f"refs/{rid}.{r['ext']}"))
+        except FileNotFoundError:
+            pass
+    return 200, {"ok": True}
+
+
+VOICE_POST = {"jobs": voice_jobs, "setup": voice_setup, "delete": voice_delete, "start": voice_start, "retry": voice_retry, "cancel": voice_cancel,
+              "remove": voice_remove, "result": voice_result, "edit": voice_edit, "export": voice_export, "file": voice_file,
+              "to-lipsync": voice_to_lipsync, "refs": voice_refs, "ref/add": voice_ref_add, "ref/delete": voice_ref_delete}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -16200,6 +17200,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, sd_lora_list())
         if path == "/lipsync/status":
             return self._send(*lip_status())
+        if path == "/voice/status":
+            return self._send(*voice_status())
         m = re.fullmatch(r"/apiinfo/([\w.-]+)(/brief)?", path)
         if m:
             code, out = api_info(m.group(1), brief=bool(m.group(2)))
@@ -16576,6 +17578,10 @@ class Handler(BaseHTTPRequestHandler):
             fn = {"setup": lip_setup, "variant": lip_set_variant, "delete": lip_delete_variant, "upload": lip_upload,
                   "reuse": lip_reuse, "generate": lip_generate}.get(act)
             return self._send(*(fn(body) if fn else lip_setup_cancel()))
+        if path == "/voice/setup/cancel":
+            return self._send(*voice_setup_cancel())
+        if path.startswith("/voice/") and path[7:] in VOICE_POST:
+            return self._send(*VOICE_POST[path[7:]](body))
         m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/(cancel|delete)", path)
         if m:
             return self._send(*(sd_cancel if m.group(2) == "cancel" else sd_job_delete)(m.group(1)))
@@ -18383,7 +19389,7 @@ DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admi
 DISABLED_OK = re.compile(r"/safety|/chats/clear/[0-9a-f]{24}|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/(update|rollback|app)|/machine"
                          r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs)|/comfy/scan"
                          r"|/library/download/[0-9a-f]{8}/(cancel|remove)|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
-                         r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/lipsync/(setup/cancel|delete)|/sd/upload/(status|cancel)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
+                         r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/lipsync/(setup/cancel|delete)|/voice/(setup/cancel|delete|cancel|remove|ref/delete)|/sd/upload/(status|cancel)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
 
 
 def safety_state():
