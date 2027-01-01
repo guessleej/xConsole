@@ -3633,6 +3633,9 @@ def model_caps(old, m):
     return sorted(caps | ({"看圖"} if m.get("vision") else set()) | ({"思考"} if m.get("think_control") or m.get("thinking") else set()))
 
 
+GGUF_STR_MAX = 16 << 20        # 檔頭裡最長的字串是對話樣板，幾十KB；壞檔寫的長度會大到吃光記憶體
+
+
 def gguf_meta(path, tensors=False):
     """讀 GGUF 檔頭的 key-value（不讀權重）。tokenizer 那種幾十萬筆的陣列直接跳過。
     path 也可以是已開好的檔案物件（例：從 Hugging Face 用 Range 抓回來的前幾 MB）。
@@ -3648,6 +3651,8 @@ def gguf_meta(path, tensors=False):
 
             def rstr():
                 n, = struct.unpack("<Q", f.read(8))
+                if n > GGUF_STR_MAX:
+                    raise ValueError("檔頭壞了")
                 return f.read(n).decode("utf-8", "replace")
 
             def rval(t):
@@ -3688,7 +3693,7 @@ def gguf_meta(path, tensors=False):
                 out["_tensors"] = infos
                 out["_data_start"] = -(-f.tell() // align) * align
             return out
-    except (OSError, struct.error, ValueError):
+    except (OSError, struct.error, ValueError, KeyError, OverflowError):
         return None
 
 

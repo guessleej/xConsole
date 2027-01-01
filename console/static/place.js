@@ -133,7 +133,7 @@ function storeMoveCard({ n, lib }, many) {
     bar.set(t, st.done_bytes, st.total_bytes, `${gibOf(st.done_bytes)} / ${gibOf(st.total_bytes)}${st.speed ? "・" + fmtSpeed(st.speed) : ""}`);
   };
   again = movePoll(body, () => api(url), draw, (st) => ["copying", "waiting", "switching", "cleaning"].includes(st.phase), fill);
-  again();
+  setTimeout(again);                 // 等這張卡放上畫面才開始讀
   return c;
 }
 

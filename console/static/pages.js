@@ -177,7 +177,6 @@ function viewHome() {
 function hfSearchRow() {
   const c = el("section", "card"), row = el("div", "search-row");
   const q = textInput("", "找別的模型：輸入關鍵字（例：gemma 4），或貼Hugging Face網址");
-  q.type = "search";
   q.setAttribute("aria-label", "搜尋Hugging Face上的模型");
   const go1 = el("button", "btn sm", "搜尋");
   const run = () => { if (!q.value.trim()) { q.focus(); return; } S.hfQ = q.value.trim(); goPage("hf"); };

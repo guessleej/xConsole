@@ -15,6 +15,7 @@ import hashlib
 import io
 import json
 import os
+import random
 import struct
 import sys
 import tempfile
@@ -381,6 +382,19 @@ case("   FAT32：單檔超過 4 GB 先講原因與怎麼辦", "exFAT" in (A.fs_l
      and A.fs_limit_error(os.path.join(moved, "x"), 1 << 30) is None)
 A.fs_type = lambda p: "exfat"
 case("   exFAT 沒有這個限制", A.fs_limit_error(os.path.join(moved, "x"), 5 << 30) is None)
+
+bad = [b"GGUF" + struct.pack("<IQQQ", 3, 0, 1, n) + b"x" * 64 for n in (1 << 40, 1 << 63, (1 << 64) - 1)]
+bad += [b"GGUF" + struct.pack("<IQQQ", 3, 0, 1, 1) + b"k" + struct.pack("<I", 99), b"GGUF" + bytes(3)]
+rnd = random.Random(7)
+bad += [b"GGUF" + bytes(rnd.getrandbits(8) for _ in range(4096)) for _ in range(40)]
+boom = []
+for raw in bad:
+    try:
+        if A.gguf_meta(io.BytesIO(raw), tensors=True):
+            boom.append("讀出內容")
+    except Exception as ex:  # noqa: BLE001
+        boom.append(repr(ex))
+case("檔頭是亂碼的GGUF：當成讀不出來，不會吃光記憶體、也不會讓整個模型頁開不起來", not boom, boom[:3])
 
 print("全部通過" if OK else "有項目失敗")
 sys.exit(0 if OK else 1)

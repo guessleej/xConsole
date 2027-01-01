@@ -6179,7 +6179,7 @@ const SETTINGS_TABS = [
   ["overview", "設定總覽"],
   ["machines", "機器"], ["groups", "群組"], ["mirror", "內部鏡像"], ["engine", "推理引擎"], ["providers", "第三方 API"], ["mcp", "MCP服務"], ["tls", "HTTPS 與憑證"], ["report", "使用報告"],
   ["issues", "問題回報"],
-  ["logs", "記錄"], ["users", "使用者帳號"], ["account", "帳號與安全"], ["update", "版本與更新"], ["license", "金鑰與授權"], ["brand", "品牌與外觀"],
+  ["logs", "記錄"], ["users", "使用者帳號"], ["account", "帳號與安全"], ["update", "版本與更新"], ["data", "資料放在哪"], ["license", "金鑰與授權"], ["brand", "品牌與外觀"],
   ["modules", "企業版模組"],
 ];
 // 企業版模組的頁面：模組的前端檔呼叫XC.registerPage({key, label, render(wrap)}) 加在設定頁（只給管理員）
@@ -6206,7 +6206,7 @@ window.XC = Object.freeze({
 });
 // 桌面版（一般人單機用）：只留會用到的，照先後排；機群、使用報告、品牌是管理一群機器才用的。
 // HTTPS 與憑證只在打開區網存取（別台電腦要連進來）時才有意義
-const DESKTOP_TABS = ["account", "engine", "update", "license", "providers", "mcp", "logs"];
+const DESKTOP_TABS = ["account", "engine", "update", "data", "license", "providers", "mcp", "logs"];
 
 function settingsTabs() {
   if (!isAdmin()) return [["groups", "群組"], ["me", "我的帳號"]];
