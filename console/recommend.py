@@ -11,6 +11,7 @@ import json
 import math
 import os
 import re
+import secrets
 import threading
 import time
 
@@ -992,6 +993,33 @@ def sd_adopt_spec(entry, name):
     return {"id": sd_model_id("local/" + os.path.splitext(name)[0], ""), "title": f"{entry['title']}（匯入）"[:60],
             "kind": entry["kind"], "parts": parts, "defaults": entry.get("defaults") or {}, "desc": entry.get("desc") or "",
             "quant": sd_quant(name), "catalog": entry["repo"], "min_build": entry.get("min_build")}, None
+
+
+def sd_custom_spec(body, catalog):
+    """清單以外的模型：主體加上自己挑的文字編碼器、VAE，都是那台已經有的檔。
+    有「跟清單上哪一顆同類」就沿用那一顆的參數（步數、取樣、參考圖怎麼吃）；沒有就用使用者填的。回 (規格, 錯誤)。"""
+    title = str(body.get("title") or "").strip()
+    if not 1 <= len(title) <= 40 or re.search(r"[\x00-\x1f<>]", title):
+        return None, "名稱要 1～40 個字，不能有 < > 或控制字元"
+    base = next((e for e in catalog if e["repo"] == body.get("base")), None)
+    if body.get("base") and not base:
+        return None, "清單裡沒有這個家族，請重新整理"
+    kind = base["kind"] if base else body.get("kind")
+    if kind not in SD_KINDS:
+        return None, "種類只能是畫圖或影片"
+    parts = [p for p in body.get("parts") or [] if isinstance(p, dict) and p.get("have")] if isinstance(body.get("parts"), list) else []
+    roles = [p.get("role") for p in parts]
+    if any(r not in SD_ROLES for r in roles) or len(set(roles)) != len(roles) or not 1 <= len(parts) <= 8:
+        return None, "元件的種類不對或重複"
+    if len(set(roles) & set(SD_MAIN)) != 1:
+        return None, "要選一個主體檔（完整模型或擴散模型，只能一個）"
+    typed = body.get("defaults") if isinstance(body.get("defaults"), dict) else {}
+    defaults, err = check_sd_defaults({**((base or {}).get("defaults") or {}), **{k: v for k, v in typed.items() if v not in (None, "")}}, kind)
+    if err:
+        return None, err
+    return {"id": "custom-" + secrets.token_hex(4), "title": title, "kind": kind, "defaults": defaults, "custom": True,
+            "parts": [{"role": p["role"], "have": str(p["have"])[:300]} for p in parts], "desc": "自己加的模型",
+            "quant": "", "catalog": base["repo"] if base else None, "min_build": (base or {}).get("min_build")}, None
 
 
 def sd_engine_old(min_build, build):

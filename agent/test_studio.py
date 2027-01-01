@@ -302,6 +302,8 @@ st, h, b = get(f"/sd/jobs/{jb['id']}/file/0")
 check("整個檔：內容與型別對，標明可以分段", (st, b == body, h.get("Accept-Ranges"), h.get("Content-Type")) == (200, True, "bytes", "image/png"), (st, h))
 st, h, b = get(f"/sd/jobs/{jb['id']}/file/0", "bytes=8-15")
 check("  分段：206、只回那一段", (st, b, h.get("Content-Range")) == (206, body[8:16], f"bytes 8-15/{len(body)}"), (st, h))
+check("  主控台的拿法：先問大小，再指定哪一段", json.loads(get(f"/sd/jobs/{jb['id']}/file/0?info=1")[2])["size"] == len(body)
+      and get(f"/sd/jobs/{jb['id']}/file/0?r=8-15")[2] == body[8:16])
 check("  超出檔尾：416", get(f"/sd/jobs/{jb['id']}/file/0", "bytes=99999-")[0] == 416)
 check("  沒有這一張、沒有這件：404", get(f"/sd/jobs/{jb['id']}/file/3")[0] == 404 and get("/sd/jobs/ffffffff/file/0")[0] == 404)
 if TOKEN:

@@ -16,7 +16,7 @@ import time
 SENSITIVE = ("password", "passwd", "pw", "secret", "token", "key", "pfx", "p12", "pem", "files",
              "cookie", "authorization", "csr_key", "key_enc", "private")
 # body只收enc:v1:密文的表：定時任務、推送管道、MCP服務設定、遠端畫圖服務的產出紀錄（提示詞是使用者內容）
-SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs")
+SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs", "media_jobs", "remakes")
 
 
 def redact(obj, depth=0):
@@ -97,6 +97,10 @@ class Store:
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS sd_remote_jobs(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS media_jobs(
+          id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS remakes(
+          id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS mcp_servers(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS safety_cmds(
@@ -124,6 +128,9 @@ class Store:
         for col, typ in (("fav", "INTEGER DEFAULT 0"), ("labels", "TEXT")):
             if col not in have:
                 self.db.execute(f"ALTER TABLE chats ADD COLUMN {col} {typ}")
+        # 舊版的金鑰沒有「可以用畫圖與影片」：補欄位，預設不行
+        if "media" not in {r[1] for r in self.db.execute("PRAGMA table_info(api_keys)")}:
+            self.db.execute("ALTER TABLE api_keys ADD COLUMN media INTEGER DEFAULT 0")
         # 舊版的帳號表沒有群組範圍：補欄位，空的＝不限群組（升級後每個人看到的跟以前一樣）
         if "scope" not in {r[1] for r in self.db.execute("PRAGMA table_info(users)")}:
             self.db.execute("ALTER TABLE users ADD COLUMN scope TEXT")
@@ -788,7 +795,7 @@ class Store:
 
     # ---- 加密入口的金鑰：只存 SHA-256 與前 8 個字元（明文只在產生當下回一次，這裡碰不到）
     KEY_COLS = ("id", "name", "owner", "prefix", "hash", "slots", "max_inflight", "created", "created_by",
-                "expires", "revoked", "revoked_by", "last_used", "last_ip", "source")
+                "expires", "revoked", "revoked_by", "last_used", "last_ip", "source", "media")
 
     def _key_row(self, r):
         d = dict(zip(self.KEY_COLS, r))
@@ -821,7 +828,7 @@ class Store:
         return [self._key_row(r) for r in rows]
 
     def key_update(self, kid, fields):
-        cols = [k for k in ("name", "slots", "max_inflight", "expires") if k in fields]
+        cols = [k for k in ("name", "slots", "max_inflight", "expires", "media") if k in fields]
         if not cols:
             return self.key_get(kid) is not None
         vals = [json.dumps(fields[k]) if k == "slots" and fields[k] != "*" else fields[k] for k in cols]

@@ -14254,11 +14254,11 @@ class Handler(BaseHTTPRequestHandler):
                 pass
         return None
 
-    def _ranged(self, path, mime):
+    def _ranged(self, path, mime, want):
         """送一個檔，支援 Range：瀏覽器拖影片進度條時只要那一段。"""
         size = os.path.getsize(path)
-        start, end = http_range(self.headers.get("Range"), size) or (0, size - 1)
-        partial = bool(self.headers.get("Range")) and (start, end) != (0, size - 1)
+        start, end = http_range(want, size) or (0, size - 1)
+        partial = (start, end) != (0, size - 1)
         if start > end:
             self.send_response(416)
             self.send_header("Content-Range", f"bytes */{size}")
@@ -14465,7 +14465,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/file/(1?\d)(/mp4)?", path)
         if m:
             code, f = sd_file(m.group(1), int(m.group(2)), mp4=bool(m.group(3)))
-            return self._ranged(f["path"], f["mime"]) if code == 200 else self._send(code, f)
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            if code != 200:
+                return self._send(code, f)
+            if "info" in q:                      # 主控台先問大小，再一段一段拿（主動連回的機器一次回應有大小上限，也不轉標頭）
+                return self._send(200, {"size": os.path.getsize(f["path"]), "mime": f["mime"], "name": f["name"]})
+            return self._ranged(f["path"], f["mime"], "bytes=" + q["r"][0] if q.get("r") else self.headers.get("Range"))
         m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/thumb/(1?\d)", path)
         if m:
             return self._send(*sd_thumb(m.group(1), int(m.group(2))))

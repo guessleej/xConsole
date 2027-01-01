@@ -210,7 +210,7 @@ check("  產好就先縮好（作品牆第一次打開不必等）", 'if j["stat
       and "sd_thumb(j[\"id\"], i)" in src[src.index("def _gen_run"):src.index("def tail_text")])
 check("主控台：縮圖路由一般使用者也能用、只看得到自己的",
       any(m == "GET" and re.fullmatch(rx, "/api/node/n1/sd/jobs/aaaa0001/thumb/0") for m, rx in X.USER_ROUTES)
-      and "/thumb/[0-3]" in ssrc[ssrc.index('sd/jobs(/[0-9a-f]{8}(?:/output'):][:120])
+      and "/thumb/1?" in ssrc[ssrc.index('sd/jobs(/[0-9a-f]{8}(?:/output'):][:120])
 
 # ================================================================ 2～5. 畫面邏輯（node實跑）
 APP = open(os.path.join(HERE, "static", "app.js"), encoding="utf-8").read()

@@ -85,6 +85,11 @@ def check_fields(body, partial=False):
         if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= EXPIRE_DAYS_MAX:
             return None, f"有效天數要是 0（不到期）～{EXPIRE_DAYS_MAX}"
         out["expires"] = time.time() + v * 86400 if v else None
+    if not partial or "media" in body:
+        v = body.get("media", False)
+        if not isinstance(v, bool):
+            return None, "「可以用畫圖與影片」只能是開或關"
+        out["media"] = int(v)
     return out, None
 
 
@@ -107,6 +112,7 @@ def public(row, usage=None):
     out = {k: row.get(k) for k in ("id", "name", "owner", "prefix", "slots", "max_inflight", "created", "created_by",
                                    "expires", "revoked", "revoked_by", "last_used", "last_ip", "source")}
     out["state"] = state(row)
+    out["media"] = bool(row.get("media"))
     if usage is not None:
         out["usage"] = usage
     return out
