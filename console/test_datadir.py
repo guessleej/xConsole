@@ -110,6 +110,7 @@ D._save(pj, {"n": 0})
 def watch():
     while not stop.is_set():
         seen.append("n" in D._load(pj))
+        time.sleep(0.001)
 
 
 ts = [threading.Thread(target=watch) for _ in range(2)]

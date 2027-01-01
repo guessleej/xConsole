@@ -21,6 +21,7 @@ POINTER, MOVE, MARK = "data-dir.json", "data-move.json", ".xconsole-data"
 PART = ".xc-part"
 SPARE = 2 << 30
 ACTIVE = ("copying",)
+FILES = threading.Lock()
 SYSTEM = ("/bin", "/sbin", "/usr", "/etc", "/dev", "/proc", "/sys", "/boot", "/run", "/lib", "/System", "/Library", "/Applications", "/private/etc")
 
 
@@ -29,10 +30,11 @@ class Stop(Exception):
 
 
 def patient(do, *args):
-    """Windows：檔案正被別人開著（另一個執行緒在讀、防毒在掃）的那一瞬間，開檔與換檔都會被拒，等一下再試。"""
+    """Windows：檔案正被開著時換不掉、正在換時也開不了。自己的執行緒排隊；被別的程式（例如防毒）占著就等一下再試。"""
     for left in range(19, -1, -1):
         try:
-            return do(*args)
+            with FILES:
+                return do(*args)
         except PermissionError:
             if os.name != "nt" or not left:
                 raise
