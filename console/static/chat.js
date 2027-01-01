@@ -100,7 +100,7 @@ function slotVision(s) {
 function chatTargets2(want) {
   const out = [];
   (S.fleet?.nodes || []).filter((n) => n.online).forEach((n) => (n.state.slots || [])
-    .filter((s) => isApiSlot(s) && s.busy && ((s.caps || []).includes("文字") || s.kind === "llama" || s.kind === "strata"))
+    .filter((s) => isApiSlot(s) && s.busy && ((s.caps || []).includes("文字") || isLlm(s)))
     .forEach((s) => out.push({ key: `slot:${n.id}:${s.id}`, group: "本機模型", label: `${s.model || s.unit}（${n.name}）`, n, s,
       vision: slotVision(s), local: true, url: `/api/node/${n.id}/chat/${s.id}`,
       think: (s.caps || []).includes("思考"), thinkDefault: s.config?.thinking !== "off",
@@ -1052,7 +1052,7 @@ async function viewChat() {
   const ln = curNode();
   if (canOperate() && ln?.online) {
     api(`/api/node/${ln.id}/library`).then((lib) => {
-      const idle = (lib.gguf || []).concat(lib.strata || []).filter((m) => !m.in_use);
+      const idle = (lib.gguf || []).concat(lib.strata || [], lib.basalt || []).filter((m) => !m.in_use);
       if (!idle.length || !sel.isConnected) return;
       const g = el("optgroup");
       g.label = `${ln.name}已下載・選了就載入`;
@@ -1234,7 +1234,10 @@ async function viewChat() {
     const cfg = s0.config || {};
     const d = el("div");
     let fix = null;
-    if (s0.kind === "strata") {
+    if (s0.kind === "basalt") {
+      d.appendChild(el("p", null, `「${s0.model}」現在沒有開看圖，所以看不了圖。`));
+      d.appendChild(el("p", "small muted", "到「執行模型」把「看圖」打開再重新載入；顯示記憶體不夠時把上下文調短一點。這顆本來就不會看圖的話，請換一顆標了「看圖」的模型。"));
+    } else if (s0.kind === "strata") {
       d.appendChild(el("p", null, `「${s0.model}」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖。`));
       d.appendChild(el("p", "small muted", "管理員可以在「模型庫」的存放區按「再裝一顆」，選同一個大小、看圖改成「用顯示卡算」或「用 CPU 算」，接到這個欄位重裝（模型已經下載過，不會重抓）；或在上面換一顆標了「看圖」的模型。"));
     } else if (cfg.mmproj && (cfg.safe_level || 0) >= 4) {

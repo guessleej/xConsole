@@ -2262,6 +2262,7 @@ def catalog(slot_id=None):
                  current=bool(slot and slot.get("kind") == "llama" and os.path.abspath(cur.get("_native") or "") == os.path.abspath(m["path"])))
     out.update(gguf=ggufs, gguf_problems=problems, gguf_root=root,
                llama_server=llama_server_exe(reg), engine=(slot or {}).get("kind"),
+               basalt=basalt_library(reg, {}), basalt_engine=basalt_installed(reg),
                can_llama=bool(slot) and slot.get("kind") in (None, *GEN_KINDS))
     return out
 
@@ -2700,6 +2701,11 @@ def slot_progress(slot_id):
     text = _load_log(rec)
     out = load_progress(rec, pid, rb, rss, text, ready=_port_ready(rec.get("port")) if pid else False, now=now)
     out["last_line"] = last_log_line(text)
+    if slot.get("kind") == "basalt" and out["stage"] == "read":
+        # Basalt 自己說載到幾成；它用直接讀取的方式載權重，從行程讀取量看會失準
+        h = _http_json(f"http://127.0.0.1:{int(rec.get('port') or 0)}/health", key=_api_parts(slot)[2], timeout=3)[1]
+        if isinstance(h, dict) and isinstance(h.get("percent"), (int, float)):
+            out["pct"] = float(h["percent"])
     with _LOAD_LOCK:
         if slot_id in _LOAD and _LOAD[slot_id]["state"] == "loading":
             _LOAD[slot_id]["stage"] = out["stage"]
@@ -6664,6 +6670,8 @@ def full_state():
                    "building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "llama",
                    "sd_cli": bool(sd_cli_exe(reg)),
                    "sd_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "sd",
+                   "basalt": (basalt_installed(reg) or {}).get("tag"),
+                   "basalt_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "basalt",
                    "warn": engine_warnings(reg), "auto_restart": auto_restart_on(reg)},
         "slots": slots,
         "profiles": reg["profiles"],
@@ -8898,7 +8906,7 @@ def basalt_config(path):
     return {"max_context": int(raw.get("ctx") or 32768), "kv": kv, "kv_grow": False, "parallel": int(raw.get("parallel") or 1),
             "expert_cache": None, "resident_budget_gib": 0.0, "fit_max_tokens": True, "port": raw.get("port"), "model_name": raw.get("alias"),
             "exe": None, "kv_bytes_per_cell": m["kv_bpt"][kv], "_native": raw.get("model"), "_pack": None, "engine": "basalt",
-            "thinking": raw.get("reasoning") or "auto", "vision": bool(raw.get("vision"))}
+            "thinking": raw.get("reasoning") or "auto", "vision": bool(raw.get("vision")), "lan": raw.get("host") != "127.0.0.1"}
 
 
 def basalt_native(raw):

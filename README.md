@@ -188,6 +188,7 @@ Windows那台不必先裝Python：主控台備妥「Windows工作站執行環境
 | 不能連外時 | 三個系統都一樣：在別台下載官方安裝包，從「安裝推理引擎」視窗手動匯入（核對 sha256） | | |
 | 分辨 SSD 與機械硬碟 | `/sys/block/*/queue/rotational` | `diskutil info` 的 SolidState | `Get-PhysicalDisk` 的 MediaType |
 | Strata 引擎 | 有（AI 395） | 沒有 | 沒有 |
+| Basalt 引擎 | RTX 50系列、DGX Spark；RTX 40系列用社群版（實驗性質） | 沒有 | RTX 50系列、RTX Spark筆電 |
 | 記憶體架構 | 三種都有 | 統一記憶體（GPU 上限照 Metal，預設 2/3～3/4） | AI 395＝切兩塊；獨立顯示卡＝獨立顯存 |
 | 登記既有服務成欄位 | 可以 | 不行（只有 xConsole 自己建的） | 不行 |
 
@@ -242,8 +243,9 @@ bash deploy_standalone.sh 20      # 代理＋主控台都裝在 .20，它只管�
 
 ### 換模型的方法（任何模型都照這四步）
 
-xConsole 管兩種引擎：**Strata 只跑 Qwen3.8-Flash-Next 這一家**（原版、Coder、Swift、Unsloth 各量化），
-**其他模型（Gemma、gpt-oss、Llama…）一律走 llama.cpp**。兩種在畫面上是同一個「換模型」，使用者不用知道差別。
+xConsole 管三種引擎：**Strata 只跑 Qwen3.8-Flash-Next 這一家**（原版、Coder、Swift、Unsloth 各量化），
+**Basalt 只跑 `.basalt` 檔**（新一代 NVIDIA 顯示卡上最快，見下方），**其他模型（Gemma、gpt-oss、Llama…）一律走 llama.cpp**。
+在畫面上是同一個「換模型」；「執行模型」最上面一列切換引擎，只列這台跑得起來的模型，並記住上次用的引擎與模型。
 
 | 步驟 | 做法 |
 |---|---|
@@ -266,6 +268,12 @@ llama-server 自動挑家目錄下版本最新、有 GPU 後端的那支（`mach
 `<model_root>/packs/<名稱>/`（含 tokenizer）、`<model_root>/models/<名稱>/*.gguf` 與 `strata-<名稱>.json`，三樣齊了才列入清單。
 換 Strata 模型換的是**一整份設定**，不是 `--pack`／`--native` 兩個路徑：以 `strata-<名稱>.json` 為底，
 只覆寫跟機器有關的 `exe`、`lib_dirs`、`port`、`parallel`、`host`，以及跟著欄位走的 `api_key`、`max_tokens`。
+
+**Basalt 引擎**在「推理引擎」按「Basalt」安裝：先檢查顯示卡世代、驅動與系統版本，不能用就說原因與替代做法；能用就下載固定版本的程式、
+NVIDIA cuBLAS 與 Python 環境（每個檔都核對 SHA-256），再跑引擎自己的 `doctor`，沒過不算裝好。程式與模型放在存放區旁邊的 `basalt/`。
+模型從同一個視窗下載，續傳與核對走跟 GGUF 同一條路。欄位設定是 `~/.xconsole/engines/<欄位>-basalt.json`（0600），每次啟動轉成引擎自己的格式；
+金鑰用 `--api-key-file` 給。權重加上下文放不進顯示卡時，MoE 模型把放不下的專家改放系統記憶體，其他模型會擋下來並說上下文要縮到多少。
+開放給區網一定有金鑰（引擎本身也這樣要求）。換不起來會整組換回原本的引擎與模型。
 
 安全上，換模型與刪除只接受掃描清單內的模型，下載只接受 Hugging Face 檔案清單內的檔名；Hugging Face 權杖只在下載期間放在記憶體，不寫任何紀錄。
 
