@@ -1013,10 +1013,29 @@ function libInstalledCard(ok, models, jobs) {
     S.justImportedAt = 0;
     requestAnimationFrame(() => tbody.querySelector("tr.hl")?.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
-  ok.forEach(({ n, lib }) => (lib.problems || []).forEach((x) => ic.appendChild(el("p", "note warn", `${n.name}　${x.name}：${x.missing}`))));
+  ok.forEach(({ n, lib }) => (lib.problems || []).forEach((x) => ic.appendChild(problemNote(n, x, render))));
   // 已結束的下載紀錄（失敗的原因）放在這裡看；進行中的在頁首另有一張即時更新的卡
   if (jobs.length && !jobs.some((x) => x.jobs.some(jobActive))) ic.appendChild(libJobsCard(jobs));
   return ic;
+}
+
+// 掃到但不能用的模型檔：說明原因；少的是Qwen4共用對照檔時給一鍵補上
+function problemNote(n, x, onDone) {
+  const box = el("div", "note warn");
+  box.appendChild(el("p", null, `${n.name}　${x.name}：${x.missing}`));
+  if (x.code === "qwen4_table" && isAdmin()) {
+    const b = el("button", "btn sm", "補上對照檔");
+    b.title = `這台已經有同一份就直接共用，沒有才下載（${fmt(x.size_gib)} GiB）`;
+    b.onclick = async () => {
+      b.disabled = true;
+      let r;
+      try { r = await api(`/api/node/${n.id}/library/table`, { method: "POST", body: { model: x.name } }); } catch (ex) { toast(ex.message, "bad"); b.disabled = false; return; }
+      toast(r.reused ? "這台已經有同一份對照檔，補好了，可以啟動了" : `開始下載對照檔（${fmt(r.size_gib)} GiB），下載完就能啟動`, "ok");
+      onDone?.();
+    };
+    box.appendChild(b);
+  }
+  return box;
 }
 
 // 已安裝清單的結構欄：架構・層數・MoE幾個專家選幾個（或稠密）・單檔或分片・看圖／最長上下文
@@ -8616,7 +8635,16 @@ async function openMachineSettings(nid) {
     fGpuVendor = selectInput([["amd", "AMD"], ["intel", "Intel"], ["nvidia", "NVIDIA"], ["apple", "Apple"]], ovr?.vendor || "amd");
     fGpuVram = numInput(ovr?.vram_gib ?? "", "GiB");
     fGpuVram.min = "0.5";
-    const manualBoxes = [fieldBox("顯示卡名稱", fGpuName), fieldBox("廠牌", fGpuVendor, "決定裝哪一版推理引擎（AMD／Intel 走 Vulkan）"),
+    const seen = det.displays || [];
+    const fSeen = selectInput([["", "自己填"], ...seen.map((d, i) => [String(i), `${d.name}${d.vram_gib ? `（${fmt(d.vram_gib, 0)} GiB）` : ""}`])], "");
+    fSeen.onchange = (e) => {
+      const d = seen[Number(e.target.value)];
+      if (!e.target.value || !d) return;
+      fGpuName.value = d.name;
+      fGpuVendor.value = d.vendor || "amd";
+      if (d.vram_gib) fGpuVram.value = d.vram_gib;
+    };
+    const manualBoxes = [...(seen.length ? [fieldBox("這台看到的顯示卡", fSeen, "選一張，下面三格會自動填好")] : []), fieldBox("顯示卡名稱", fGpuName), fieldBox("廠牌", fGpuVendor, "決定裝哪一版推理引擎（AMD／Intel 走 Vulkan）"),
       fieldBox("顯存（GiB）", fGpuVram, "內顯填專用記憶體；Windows 的內顯另外會借用一半系統記憶體，不必加進來")];
     const syncGpu = () => manualBoxes.forEach((b) => { b.hidden = fGpuMode.value !== "manual"; });
     fGpuMode.onchange = syncGpu;
@@ -9280,6 +9308,7 @@ async function openStrataInstall(nid, onDone, opts = {}) {
   }
   if (job.state === "running") setTimeout(poll, 3000);
 }
+const ACCEL_LABEL = { auto: "自動挑選（建議）", cuda: "NVIDIA CUDA", vulkan: "Vulkan（NVIDIA、AMD、Intel都能用）", cpu: "只用CPU" };
 async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
   const n = S.fleet.nodes.find((x) => x.id === nid);
   const eng = ENGINE[kind];
@@ -9296,6 +9325,18 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
   const verb = dl ? "安裝" : "編譯";
   if (!dl) {
     body.appendChild(el("p", "small muted", `會下載 ${eng.name} 最新的正式版、在這台編譯 ${eng.exe}。加速方式：${{ cuda: "NVIDIA CUDA", hip: "AMD ROCm", vulkan: "Vulkan（Intel／AMD）", cpu: "只用 CPU" }[pre.backend] || pre.backend}。`));
+  }
+  if (opts.minBuild) body.appendChild(el("p", "note", `這顆模型需要b${opts.minBuild}以後的版本；驗證過的版本還不夠新時，會改抓官方最新版。`));
+  if ((b.accels || []).length) {
+    const acc = selectInput(b.accels.map((k) => [k, ACCEL_LABEL[k]]), b.accel);
+    acc.disabled = b.running;
+    acc.onchange = async (e) => {
+      acc.disabled = true;
+      try { await api(`/api/node/${nid}/engine/accel`, { method: "POST", body: { accel: e.target.value } }); } catch (ex) { toast(ex.message, "bad"); acc.disabled = false; acc.value = b.accel; return; }
+      ov.remove();
+      openEngineBuild(nid, kind, onDone, opts);
+    };
+    body.appendChild(fieldBox("加速方式", acc, "平常用自動就好。自動選的跑不起來，或是沒有輸出畫面的NVIDIA礦卡認不到時，再自己指定；選好之後按安裝，下次啟動模型就用它。"));
   }
   if (b.other) body.appendChild(el("p", "note warn", `這台正在安裝 ${ENGINE[b.other].name}，等它裝完才能裝這個（同時編兩個會把記憶體吃光）。`));
   pre.notes.forEach((t) => body.appendChild(el("p", "note", t)));
@@ -9348,7 +9389,7 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
   };
   const startLabel = dl ? "一鍵安裝（下載幾十到幾百 MB）" : "開始編譯（約 10～30 分鐘）";
   const startBtn = formButton(ov, startLabel, "primary", async () => {
-    try { await api(`/api/node/${nid}/${kind}/build`, { method: "POST", body: {} }); } catch (ex) { errNote(prog, ex.message); return; }
+    try { await api(`/api/node/${nid}/${kind}/build`, { method: "POST", body: opts.minBuild ? { min_build: opts.minBuild } : {} }); } catch (ex) { errNote(prog, ex.message); return; }
     toast(`開始${verb}，可以關掉這個視窗，之後再回來看進度`, "ok");
     poll();
   });
@@ -9371,7 +9412,7 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
     if (r.running) setTimeout(poll, 3000);
     else {
       if (S.minfo) delete S.minfo[nid];
-      onDone?.();
+      onDone?.(r.job);
     }
   }
   if (b.running) setTimeout(poll, 3000);
