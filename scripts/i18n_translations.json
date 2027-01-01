@@ -60108,5 +60108,10 @@
 "en": " GiB). If you go back to the old location, these files stay at the new one and do not come back",
 "ja": " GiB）。元の場所に戻しても、これらのファイルは新しい場所に残り、一緒には戻りません",
 "ko": " GiB). 이전 위치로 되돌려도 이 파일들은 새 위치에 남으며 함께 돌아오지 않습니다"
+},
+"請選這台接著的磁碟（至少10 GB、主控台的帳號寫得進去），或家目錄裡的資料夾": {
+"en": "Choose a disk connected to this machine (at least 10 GB and writable by the console account), or a folder inside the home directory",
+"ja": "このマシンに接続されているディスク（10 GB以上で、コンソールのアカウントが書き込めるもの）か、ホームフォルダー内のフォルダーを選んでください",
+"ko": "이 기기에 연결된 디스크(10 GB 이상이고 콘솔 계정이 쓸 수 있는 것) 또는 홈 폴더 안의 폴더를 선택하세요"
 }
 }

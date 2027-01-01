@@ -319,9 +319,16 @@ class Mover:
             return (None, "資料本來就在預設位置") if self.place == self.state else (self.state, None)
         if len(text) > 300 or any(ord(c) < 32 for c in text):
             return None, "資料夾的位置格式不對"
+        full = "請寫完整路徑，而且是磁碟裡的一個資料夾，例：/Volumes/Data/xConsole-data 或 D:\\xConsole-data"
+        if not os.path.isabs(os.path.expanduser(text)):
+            return None, full
         path = os.path.realpath(os.path.expanduser(text))
-        if not os.path.isabs(os.path.expanduser(text)) or os.path.dirname(path) == path or os.path.ismount(path):
-            return None, "請寫完整路徑，而且是磁碟裡的一個資料夾，例：/Volumes/Data/xConsole-data 或 D:\\xConsole-data"
+        home = os.path.realpath(os.path.expanduser("~"))
+        root = next((r for r in (home, *(os.path.realpath(os.path.dirname(d["path"])) for d in disks())) if _under(path, r)), None)
+        if root is None or not path.startswith(root):
+            return None, "請選這台接著的磁碟（至少10 GB、主控台的帳號寫得進去），或家目錄裡的資料夾"
+        if os.path.dirname(path) == path or os.path.ismount(path):
+            return None, full
         win = os.environ.get("SystemRoot")
         if any(_under(path, s) for s in (*SYSTEM, *([win] if os.name == "nt" and win else []))):
             return None, "不能放在系統資料夾裡"

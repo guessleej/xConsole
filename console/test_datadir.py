@@ -16,9 +16,10 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = os.path.realpath(tempfile.mkdtemp(prefix="xc-data-"))
-HOME, DISK = os.path.join(TMP, "home"), os.path.join(TMP, "disk")
-os.makedirs(HOME)
+HOME = os.path.join(TMP, "home")
+DISK = os.path.join(HOME, "disk")
 os.makedirs(DISK)
+os.environ.update(HOME=HOME, USERPROFILE=HOME)
 sys.path.insert(0, HERE)
 import datadir as D  # noqa: E402
 
@@ -57,6 +58,7 @@ if os.name != "nt":
     check("   擋下：系統資料夾", m.check("/etc/xconsole")[1])
 os.makedirs(os.path.join(DISK, "busy", "x"))
 check("   擋下：裡面已經有東西", "已經有東西" in (m.check(os.path.join(DISK, "busy"))[1] or ""))
+check("   擋下：不在接著的磁碟、也不在家目錄", "家目錄" in (m.check(TMP + "-other")[1] or "") and "家目錄" in (m.check(HOME + "-other")[1] or ""))
 check("   沒有搬過時不能切換、不能刪舊的", m.act("switch")[0] == 409 and m.act("clean")[0] == 409)
 code, _ = m.start(to)
 m.thread.join(20)
