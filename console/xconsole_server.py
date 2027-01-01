@@ -173,7 +173,7 @@ USER_ROUTES = [
 VIEWER_ROUTES = [
     ("GET", r"/api/(groups|catalog|signals)"),
     ("GET", r"/api/groups/[0-9a-f]{8}/(history|plan)"),
-    ("GET", r"/api/node/[\w.-]+/(state|counters|live|machine|library|recommend|llama/args|(llama|sd)/build(/progress)?|strata/install(/progress)?|basalt|desktop/status)"),
+    ("GET", r"/api/node/[\w.-]+/(state|counters|live|machine|library|recommend|llama/(args|plan)|engine/leftover|(llama|sd)/build(/progress)?|strata/install(/progress)?|basalt|desktop/status)"),
     ("GET", r"/api/node/[\w.-]+/(logs|catalog)/[\w.-]+"),
     ("GET", r"/api/node/[\w.-]+/slot/[\w.-]+/progress"),
 ]
@@ -181,7 +181,8 @@ VIEWER_ROUTES = [
 OPERATOR_ROUTES = [
     ("POST", r"/api/node/[\w.-]+/slot/[\w.-]+/(start|stop|restart|model|crash/dismiss)"),
     ("POST", r"/api/node/[\w.-]+/(all/(start|stop|restart)|admit/[\w.-]+|profile/[\w.-]+)"),
-    ("POST", r"/api/node/[\w.-]+/llama/(prefs|safe/reset)"),     # 執行頁：崩潰自動重啟、恢復一般模式
+    # 執行頁：崩潰自動重啟、恢復一般模式、重設啟動設定、結束沒有人用卻還占著記憶體的引擎
+    ("POST", r"/api/node/[\w.-]+/(llama/(prefs|safe/reset|params/reset)|engine/leftover/stop)"),
     ("POST", r"/api/node/[\w.-]+/slots/add"),         # 只限空欄位：這台還沒有欄位時，按「啟動模型」會先自動建一格
     ("POST", r"/api/groups/[0-9a-f]{8}/(update|rollback)"),
     ("POST", r"/api/groups/[0-9a-f]{8}/rejoin/[\w.-]{1,64}/(approve|reject)"),   # 那間教室的老師也能核准接回
@@ -2983,6 +2984,15 @@ WantedBy=default.target
 """
 
 
+def probe_agent(addr, port, name, ctx, token, timeout=10):
+    """加入前試連那台的代理：連核對過的位址，憑證照name驗。不用主機名稱連，免得核對完到連線之間解析結果被換掉。"""
+    with socket.create_connection((addr, port), timeout) as raw, ctx.wrap_socket(raw, server_hostname=name) as sock:
+        conn = http.client.HTTPConnection(addr, port, timeout=timeout)
+        conn.sock = sock
+        conn.request("GET", "/state", headers={"Authorization": f"Bearer {token}"})
+        return conn.getresponse().status
+
+
 def valid_host(h):
     """機器位址：IP，或主機名稱（不含埠）。"""
     try:
@@ -3398,13 +3408,14 @@ def _join_node(handler, body):
             hosts.append(str(a))
     if ip in ("127.0.0.1", "::1"):
         hosts.insert(0, "127.0.0.1")         # 主控台自己這台
+    tries = [(h, h) for h in hosts]
     if valid_host(hostname) and hostname != "node":
         try:
             resolved = {i[4][0] for i in socket.getaddrinfo(hostname, port, proto=socket.IPPROTO_TCP)}
         except OSError:
             resolved = set()
         if resolved and resolved <= set(hosts):
-            hosts.append(hostname)           # 重新加入時 IP 可能換了：舊憑證的 SAN 還有主機名稱
+            tries.append((next(h for h in hosts if h in resolved), hostname))      # 重新加入時 IP 可能換了：舊憑證的 SAN 還有主機名稱
     tmp = os.path.join(CERTS.p.trust, f".join-{secrets.token_hex(6)}.pem")
     with open(tmp, "wb") as fh:
         fh.write(pem)
@@ -3413,22 +3424,21 @@ def _join_node(handler, body):
     try:
         # 跟日後 call_node 同一套驗證（含主機名稱）：這裡連得上，之後就連得上
         ctx = tls.client_context(tmp)
-        for h in hosts:
-            url = f"https://{'[' + h + ']' if ':' in h else h}:{port}/state"
-            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        for addr, name in tries:
             try:
-                with agent_open(req, ctx, 10) as resp:
-                    if resp.status == 200:
-                        good = h
-                        break
+                code = probe_agent(addr, port, name, ctx, token)
+                if code == 200:
+                    good = name
+                    break
+                why = f"HTTP {code}"
             except Exception as exc:  # noqa: BLE001
                 why = str(exc)[:160]           # 只寫進操作紀錄，不回給請求方（不讓人拿加入端點分辨埠的狀態）
         link = "pull"
         if not good:
             os.remove(tmp)
-            STORE.audit("", ip, "node.join_probe", "", False, {"hosts": hosts, "port": port, "why": why})
+            STORE.audit("", ip, "node.join_probe", "", False, {"hosts": [n for _, n in tries], "port": port, "why": why})
             if not body.get("push"):
-                return fail(f"主控台連不到這台的代理（試過 {', '.join(f'{h}:{port}' for h in hosts)}）。"
+                return fail(f"主控台連不到這台的代理（試過 {', '.join(f'{n}:{port}' for _, n in tries)}）。"
                             f"請確認防火牆讓主控台連得到這台的 {port} 埠，而且送來的權杖與憑證是這台代理的。", j)
             # 工作站：防火牆擋連入、IP 會換。改由這台用長輪詢連回主控台，權杖由它第一次連回時證明
             link, good = "push", ip
@@ -3520,6 +3530,26 @@ def _join_node(handler, body):
 # ---------------------------------------------------------------- Hugging Face 量化清單附等級
 _HF_CACHE = {}                   # (機器, repo, match) → (時間, 代理 hf_profile 的回應)：讀遠端檔頭要抓十幾 MB，10 分鐘內不重抓
 _HF_CACHE_LOCK = threading.Lock()
+
+
+def run_plan(nid, qs):
+    """執行頁改了看圖、同時請求數或加速方式之後，這顆模型重算一次放不放得下（每種KV精度與上下文都算）。"""
+    one = {k: (v or [""])[0][:400] for k, v in qs.items()}
+    par = one.get("parallel") or "1"
+    if not (par.isdigit() and 1 <= int(par) <= 16):
+        return 400, {"error": "同時處理的請求數要是1～16的整數"}
+    code, lib = call_node(nid, "/library", timeout=90)
+    if code != 200:
+        return code, lib
+    m = next((x for x in lib.get("gguf") or [] if x["id"] == one.get("model")), None)
+    if not m:
+        return 404, {"error": "存放區裡沒有這顆"}
+    code, st = call_node(nid, "/state", timeout=30)
+    if code != 200 or not st.get("pools"):
+        return 502, {"error": "讀不到這台的記憶體狀態"}
+    m["perf"] = {**(m.get("perf") or {}), "spec": one.get("spec"), "vision": one.get("vision") != "false", "parallel": int(par)}
+    recommend.plan_installed(st, {"gguf": [m], "hdd": lib.get("hdd")})
+    return 200, {"plan_kv": m.get("plan_kv")}
 
 
 def hf_with_plans(node_id, body):
@@ -8137,12 +8167,14 @@ class Handler(BaseHTTPRequestHandler):
             self._audit("remake.delete", pid, code == 200)
         return self._json(code, out)
 
-    def _sd_job_mine(self, node_id, jid):
-        if self.is_admin:
-            return True
+    def _sd_job(self, node_id, jid):
+        """看得到的那一件在那台的編號（管理員看得到全部），沒有回None。編號取自那台的清單，不用網址送來的字。"""
         code, out = call_node(node_id, "/sd/jobs", timeout=60)
-        items = (out.get("jobs") if isinstance(out, dict) else None) or []
-        return code == 200 and any(j.get("id") == jid and j.get("by") == self.user for j in items if isinstance(j, dict))
+        items = (out.get("jobs") if isinstance(out, dict) else None) or [] if code == 200 else []
+        return next((j["id"] for j in items if isinstance(j, dict) and j.get("id") == jid and (self.is_admin or j.get("by") == self.user)), None)
+
+    def _sd_job_mine(self, node_id, jid):
+        return self.is_admin or bool(self._sd_job(node_id, jid))
 
     def _need_auth(self):
         if self.user:
@@ -9537,8 +9569,14 @@ class Handler(BaseHTTPRequestHandler):
             q = (qs.get("model") or [""])[0]
             # 執行頁現在選的上下文與效能選項：還沒啟動也看得到「按下啟動會用的」完整指令
             extra = "".join(f"&{k}=" + urllib.parse.quote((qs.get(k) or [""])[0][:12])
-                            for k in ("ctx", "fa", "kv", "spec") if (qs.get(k) or [""])[0])
+                            for k in ("ctx", "fa", "kv", "spec", "parallel", "vision", "mmap") if (qs.get(k) or [""])[0])
             return self._json(*call_node(m.group(1), "/llama/args?model=" + urllib.parse.quote(q[:400]) + extra, timeout=60))
+        m = re.fullmatch(r"/api/node/([\w.-]+)/llama/plan", path)
+        if m:
+            return self._json(*run_plan(m.group(1), parse_qs(urlparse(self.path).query)))
+        m = re.fullmatch(r"/api/node/([\w.-]+)/engine/leftover", path)
+        if m:
+            return self._json(*call_node(m.group(1), "/engine/leftover", timeout=30))
         m = re.fullmatch(r"/api/node/([\w.-]+)/(agent|library|comfy)/browse", path)
         if m:
             q = (parse_qs(urlparse(self.path).query).get("path") or [""])[0]
@@ -9754,11 +9792,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/(files|ffmpeg)", path)
         if m:
             return self._json(*call_node(m.group(1), f"/sd/{m.group(2)}", timeout=30))
-        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs/([0-9a-f]{8})/file/(1?\d(?:/mp4)?)", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs/([0-9a-f]{8})/file/(1?\d)(/mp4)?", path)
         if m:
-            if not self._sd_job_mine(m.group(1), m.group(2)):
+            jid = self._sd_job(m.group(1), m.group(2))
+            if not jid:
                 return self._json(404, {"error": "沒有這件產出"})
-            return self._node_file(m.group(1), f"/sd/jobs/{m.group(2)}/file/{m.group(3)}")
+            return self._node_file(m.group(1), f"/sd/jobs/{jid}/file/{int(m.group(3))}{'/mp4' if m.group(4) else ''}")
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs(/[0-9a-f]{8}(?:/output(?:/1?\d)?|/thumb/1?\d|/init|/end|/ref/[0-8])?)?", path)
         if m:
             if m.group(2) and not self._sd_job_mine(m.group(1), m.group(2)[1:9]):
@@ -10221,7 +10260,7 @@ class Handler(BaseHTTPRequestHandler):
                 code, out = exc.code, {"error": exc.msg}
             self._audit("comfy.bundle.use", nid, code == 200, {"message": out.get("error")} if code != 200 else {})
             return self._json(code, out)
-        m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel|basalt/(?:install|install/cancel|download|delete))", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel|strata/update|basalt/(?:install|install/cancel|download|delete))", path)
         if m:
             if m.group(2) == "slots/add" and not self.is_admin:
                 # 維運只能建空欄位（啟動模型時自動建的那一格），不能登記既有服務（那要填服務名稱、埠、記錄檔）
@@ -10232,7 +10271,7 @@ class Handler(BaseHTTPRequestHandler):
             act = {"machine": "machine.settings", "slots/add": "slot.add", "profiles/save": "profile.save",
                    "llama/build": "llama.build", "llama/build/cancel": "llama.build_cancel",
                    "sd/build": "sd.build", "sd/build/cancel": "sd.build_cancel",
-                   "strata/install": "strata.install", "strata/install/cancel": "strata.install_cancel",
+                   "strata/install": "strata.install", "strata/install/cancel": "strata.install_cancel", "strata/update": "strata.update",
                    "basalt/install": "basalt.install", "basalt/install/cancel": "basalt.install_cancel",
                    "basalt/download": "basalt.download", "basalt/delete": "basalt.delete"}.get(m.group(2)) or (
                 "profile.delete" if m.group(2).startswith("profiles/") else
@@ -10240,7 +10279,7 @@ class Handler(BaseHTTPRequestHandler):
             self._audit(act, f"{m.group(1)}/{m.group(2)}", code == 200,
                         {k: body.get(k) for k in ("memory_model", "ram_floor_gib", "vram_floor_gib", "bandwidth_gbs", "ram_bandwidth_gbs", "gguf_root",
                                                   "llama_server", "sd_cli", "strata_root", "agent_enabled", "type", "unit", "role", "tier", "port", "key", "name",
-                                                  "family", "model", "context", "vision", "slot") if k in body}
+                                                  "family", "model", "context", "vision", "slot", "path", "label", "min_build") if k in body}
                         | ({"message": out.get("error")} if code != 200 else {}))
             return self._json(code, out)
 
@@ -10622,7 +10661,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/slot/([\w.-]+)/model", path)
         if m:
             want = {k: body.get(k) for k in ("pack", "native", "engine", "model", "ctx", "gpus", "force", "allow_disk",
-                                             "thinking", "lan", "fa", "kv", "spec", "vision") if k in body}
+                                             "thinking", "lan", "fa", "kv", "spec", "vision", "mmap", "parallel") if k in body}
             # 載幾十 GB 的模型加上失敗時的還原，最久可能各要十幾分鐘
             code, out = call_node(m.group(1), f"/slot/{m.group(2)}/model", "POST", want, timeout=2000)
             self._audit("model.swap", f"{m.group(1)}/{m.group(2)}", code == 200,
@@ -10633,6 +10672,7 @@ class Handler(BaseHTTPRequestHandler):
                          "allow_disk": body.get("allow_disk") is True, "disk_mode": out.get("disk_mode"),
                          "thinking": body.get("thinking"), "lan": body.get("lan"),
                          "fa": body.get("fa"), "kv": body.get("kv"), "spec": body.get("spec"),
+                         "vision": body.get("vision"), "mmap": body.get("mmap"), "parallel": body.get("parallel"),
                          "auto_key": bool(out.get("api_key")),
                          "reverted": out.get("reverted"), "message": out.get("error")})
             if out.get("api_key"):
@@ -10653,6 +10693,22 @@ class Handler(BaseHTTPRequestHandler):
             code, out = call_node(m.group(1), f"/llama/{sub}", "POST", send, timeout=60)
             self._audit("llama.prefs" if sub == "prefs" else "llama.safe_reset", m.group(1), code == 200,
                         {**send, "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/llama/params/reset", path)
+        if m:
+            want = {"all": True} if body.get("all") is True else {"model": str(body.get("model") or "")[:400]}
+            code, out = call_node(m.group(1), "/llama/params/reset", "POST", want, timeout=60)
+            self._audit("llama.params_reset", m.group(1), code == 200, {**want, "count": out.get("count"), "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/engine/leftover/stop", path)
+        if m:
+            code, out = call_node(m.group(1), "/engine/leftover/stop", "POST", {"pid": body.get("pid")}, timeout=60)
+            self._audit("engine.leftover_stop", m.group(1), code == 200, {"pid": body.get("pid"), "message": out.get("error")})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/engine/accel", path)
+        if m:
+            code, out = call_node(m.group(1), "/engine/accel", "POST", {"accel": body.get("accel")}, timeout=60)
+            self._audit("engine.accel", m.group(1), code == 200, {"accel": body.get("accel"), "message": out.get("error")})
             return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/engine/cpu", path)
         if m:
@@ -10718,15 +10774,20 @@ class Handler(BaseHTTPRequestHandler):
                          "network": (out.get("network") or {}).get("ok"), "gateway": (out.get("gateway") or {}).get("ok")})
             return self._json(code, out)
         # ---- 模型庫：查 Hugging Face、下載、取消、刪除（權杖只轉給代理，不寫稽核）
-        m = re.fullmatch(r"/api/node/([\w.-]+)/library/(hf|hf/tree|download|delete|dirs|mmproj)", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/library/(hf|hf/tree|download|delete|dirs|mmproj|table)", path)
         if m:
             node_id, act = m.groups()
             if act == "mmproj":
-                # 替已下載的模型補看圖組件：repo由代理從資料夾名稱推，畫面不必知道
-                want = {"model": str(body.get("model") or ""), "token": body.get("token")}
+                # 替已下載的模型補看圖組件或MTP草稿檔：repo由代理從資料夾名稱推，畫面不必知道
+                want = {"model": str(body.get("model") or ""), "kind": str(body.get("kind") or "mmproj"), "token": body.get("token")}
                 code, out = call_node(node_id, "/library/mmproj", "POST", want, timeout=90)
                 self._audit("library.mmproj", f"{node_id}/{want['model']}", code == 200,
                             {"repo": out.get("repo"), "file": out.get("file"), "message": out.get("error")})
+                return self._json(code, out)
+            if act == "table":
+                want = {"model": str(body.get("model") or "")[:400]}
+                code, out = call_node(node_id, "/library/table", "POST", want, timeout=90)
+                self._audit("library.table", f"{node_id}/{want['model']}", code == 200, {"reused": out.get("reused"), "message": out.get("error")})
                 return self._json(code, out)
             if act == "dirs":
                 want = {k: str(body[k]) for k in ("add", "remove") if body.get(k)}

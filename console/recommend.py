@@ -27,7 +27,7 @@ Q4_GIB_PER_B = 0.57       # Q4_K_M 每十億參數約 0.57 GiB，用來換算「
 # 以前湊到常見尺寸（…70、120、235），算出 131B 卻寫 120B，機器上跑著 128B 的模型時標題自相矛盾
 USES = {"chat": "對話與知識", "code": "寫程式", "vision": "看圖與 OCR"}
 CN_ORIGIN = ("qwen", "deepseek", "glm", "chatglm", "kimi", "moonshot", "minimax", "hunyuan",
-             "internlm", "baichuan", "doubao", "ernie", "seed-oss")
+             "internlm", "baichuan", "doubao", "ernie", "seed-oss", "hy4", "ling-3.2")
 REPO_RX = re.compile(r"[A-Za-z0-9][\w.-]{0,95}/[A-Za-z0-9][\w.-]{0,95}")
 
 
@@ -191,7 +191,7 @@ def speed_params(cap):
     return EFFICIENCY, LAYER_MS, False
 
 
-RUN_CTX = (8192, 16384, 32768, 65536, 131072)     # 執行頁的上下文選項，跟 pages.js 的 RUN_CTX_OPTS 一致
+RUN_CTX = (8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576)     # 執行頁的上下文選項，跟 pages.js 的 RUN_CTX_OPTS 一致
 CTX_STEPS = (32768, 16384, 8192)    # 放不下先把上下文縮到 16K、8K，再考慮放硬碟
 
 
@@ -456,26 +456,29 @@ def plan_hf(state, info, hdd=None):
             "assumptions": _assumptions(cap)}
 
 
-def scaled_profile(m, key):
-    """照KV精度縮放每token的KV位元組（跟代理kv_scaled同一條）。"""
-    f = kv_factor(key)
+def scaled_profile(m, key, parallel=1):
+    """照KV精度與同時處理的請求數縮放每token的KV位元組（跟代理kv_scaled、llama_kv_gib同一條）。"""
+    f = kv_factor(key) * parallel
     return m if f == 1.0 else {**m, "kv_full_bpt": (m.get("kv_full_bpt") or 0) * f, "kv_swa_bpt": (m.get("kv_swa_bpt") or 0) * f}
 
 
 def plan_installed(state, lib):
     """已安裝的每顆GGUF附plan（結構取自代理讀本機檔頭的結果，不是猜的）。lib是代理 /library的回應，會直接改它。
-    plan與plan_by_ctx照這顆上次用的KV精度算；plan_kv另外把每種KV精度都算好，執行頁一換就看得到。"""
+    plan與plan_by_ctx照這顆上次用的啟動選項算；plan_kv另外把每種KV精度都算好，執行頁一換就看得到。"""
     cap = capacity(state)
     for m in lib.get("gguf") or []:
         if not m.get("size_gib"):
             continue
         stem = m["id"].rsplit("/", 1)[-1]
         q = {"stem": stem, "quant": m.get("quant"), "size_gib": m["size_gib"]}
-        mm = 0.0 if (m.get("safe_level") or 0) >= 4 else m.get("mmproj_gib") or 0.0
+        perf, safe = m.get("perf") or {}, m.get("safe_level") or 0
+        extra = 0.0 if safe >= 4 or perf.get("vision") is False else m.get("mmproj_gib") or 0.0
+        if perf.get("spec") == "mtp" and safe < 1:
+            extra += m.get("mtp_gib") or 0.0
         m["plan_kv"] = {}
         for key in KV_KEYS:
-            prof = scaled_profile(m, key)
-            p = plan_quant(cap, prof, q, mm, lib.get("hdd"), False)
+            prof = scaled_profile(m, key, int(perf.get("parallel") or 1))
+            p = plan_quant(cap, prof, q, extra, lib.get("hdd"), False)
             plan = {k: p[k] for k in PLAN_KEYS} | {"load_sec": m.get("load_sec"), "calibrated": p.get("calibrated"), "fit": p.get("fit"),
                                                   "tiered": p.get("tiered")}
             # 執行頁換上下文長度要馬上看到放不放得下：每個選項先算好，畫面切換時不必再問一次
@@ -483,13 +486,12 @@ def plan_installed(state, lib):
             for ctx in RUN_CTX:
                 if m.get("ctx_train") and ctx > m["ctx_train"]:
                     continue
-                pc = _plan_quant(cap, prof, q, mm, lib.get("hdd"), False, ctx)
+                pc = _plan_quant(cap, prof, q, extra, lib.get("hdd"), False, ctx)
                 by_ctx[str(ctx)] = {k: pc[k] for k in PLAN_KEYS} | {"tiered": pc.get("tiered")}
             if m.get("measured_tok_s"):
                 # 這顆在這台實際跑過：直接用實測值，不用估的
                 plan.update(tok_s=round(m["measured_tok_s"], 1), measured=True)
             m["plan_kv"][key] = {"plan": plan, "by_ctx": by_ctx}
-        perf = m.get("perf") or {}
         cur = m["plan_kv"][kv_key(perf.get("kv"), perf.get("fa"))]
         m["plan"], m["plan_by_ctx"] = cur["plan"], cur["by_ctx"]
     lib["capacity"] = cap
@@ -777,7 +779,7 @@ SD_MAX_SECS = 20
 SD_REGIONS = ("US", "EU", "GB", "KR")
 # 畫圖引擎版本：sd.cpp 正式版標籤 master-<編號>-<commit>，新架構從某一版才讀得懂
 SD_BUILD_MAX = 1_000_000
-SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w*?|BF16|F16|F32|FP16|FP8\w*)\.(?:gguf|safetensors|sft)$", re.I)
+SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w{0,24}|BF16|F16|F32|FP16|FP8\w{0,24})\.(?:gguf|safetensors|sft)$", re.I)
 SAFE_PATH_RX = re.compile(r"[\w.+-]+(?:/[\w.+-]+)*")
 
 

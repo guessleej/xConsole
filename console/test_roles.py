@@ -176,10 +176,10 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
 
 
 EXPECT_VIEWER_RX = [r"GET /api/(groups|catalog|signals)", r"GET /api/groups/a{8}/(history|plan)",
-                    r"GET /api/node/a/(state|counters|live|machine|library|recommend|llama/args|(llama|sd)/build(/progress)?|strata/install(/progress)?|basalt|desktop/status)",
+                    r"GET /api/node/a/(state|counters|live|machine|library|recommend|llama/(args|plan)|engine/leftover|(llama|sd)/build(/progress)?|strata/install(/progress)?|basalt|desktop/status)",
                     r"GET /api/node/a/(logs|catalog)/a", r"GET /api/node/a/slot/a/progress"]
 EXPECT_OPERATOR_RX = [r"POST /api/node/a/slot/a/(start|stop|restart|model|crash/dismiss)", r"POST /api/node/a/(all/(start|stop|restart)|admit/a|profile/a)",
-                      r"POST /api/node/a/llama/(prefs|safe/reset)",
+                      r"POST /api/node/a/(llama/(prefs|safe/reset|params/reset)|engine/leftover/stop)",
                       r"POST /api/groups/a{8}/(update|rollback)", r"POST /api/groups/a{8}/rejoin/a/(approve|reject)",
                       r"POST /api/node/a/slots/add", r"POST /api/signals/a/[0-9]+-[0-9]+"]
 

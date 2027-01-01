@@ -122,7 +122,8 @@ class Backup:
 
     def restore(self, user, day, every, room):
         """放回這個人在那一天的對話。every為假只補回現在沒有的；room：最多還能放幾則新的。回 (碼, 結果)。"""
-        if not isinstance(day, str) or day not in self._days():
+        day = next((d for d in self._days() if d == day), None)      # 檔名用資料夾裡真的有的那一個，不用送進來的字
+        if not day:
             return 404, {"error": "沒有這一天的備份"}
         with self.lock:
             now_ids = {c["id"] for c in self.store.chat_list(user)}

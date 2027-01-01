@@ -136,7 +136,7 @@ for why, bad in (("沒名稱", [{"name": "", "text": "a"}]), ("沒內容", [{"na
 # ---------------------------------------------------------------- 思考強度
 for host, level, want in (("api.openai.com", "high", {"reasoning_effort": "high"}), ("api.openai.com", "off", {"reasoning_effort": "none"}),
                           ("openrouter.ai", "low", {"reasoning": {"effort": "low"}}), ("openrouter.ai", "off", {"reasoning": {"enabled": False}}),
-                          ("api.deepseek.com", "off", {"thinking": {"type": "disabled"}}), ("evil-openrouter.ai.example", "low", {"reasoning_effort": "low"})):
+                          ("api.deepseek.com", "off", {"thinking": {"type": "disabled"}}), ("evil-openrouter.ai.example", "low", {"reasoning_effort": "low"}), ("notdeepseek.com", "low", {"reasoning_effort": "low"})):
     r = {}
     chats.provider_think(host, level, r)
     check(f"思考強度{level}送給{host}", r == want, r)

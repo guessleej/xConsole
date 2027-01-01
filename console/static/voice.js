@@ -763,8 +763,12 @@ function voTranscript(c, j, r, a, box) {
   };
   const touch = () => { dirty = true; setText(state, "還沒存"); clearTimeout(timer); timer = setTimeout(() => save().catch(() => {}), 1200); };
   VO.flush = () => save().catch(() => {});
-  const names = [];
-  const nameOf = (k) => who[k] || `說話者${k}`;
+  const names = [], anyone = (k) => i18nText(`說話者${k}`);
+  const nameOf = (k) => who[k] || anyone(k);
+  // 還沒取名字的換成介面的語言並存回去，下載的字幕才會跟畫面一樣
+  const plain = ids.filter((k) => who[k] === `說話者${k}` && who[k] !== anyone(k));
+  plain.forEach((k) => { who[k] = anyone(k); });
+  if (plain.length) touch();
   rows.forEach((row) => {
     const x = el("div", "vo-row"), ta = el("textarea");
     ta.value = row.text;
@@ -802,7 +806,7 @@ function voTranscript(c, j, r, a, box) {
       i.setAttribute("aria-label", "說話的人的名字");
       i.dataset.c = voHue(k);
       i.onchange = (e) => {
-        who[k] = e.target.value = e.target.value.trim() || `說話者${k}`;
+        who[k] = e.target.value = e.target.value.trim() || anyone(k);
         names.forEach(([row, b]) => { if (String(row.speaker) === k) b.textContent = who[k]; });
         touch();
       };

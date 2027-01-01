@@ -1122,6 +1122,9 @@ html.viewer-open { overflow: hidden; }
 .rec-fit .split { margin-top: 4px; }
 
 /* 執行頁 */
+.run-top > .note { margin: 12px 0; }
+.run-top .note p { margin: 0; }
+.run-top .note .btn, .run-fail .slot-actions { margin-top: 8px; }
 .run-top-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .run-model { flex: 0 1 520px; min-width: 240px; font-weight: 600; }
 .run-slot { max-width: 260px; }
@@ -1553,6 +1556,8 @@ input.switch:checked::after { transform: translateX(18px); }
 .run-perf summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .run-perf-body { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .run-perf-body .switch-row { margin: 0; }
+.run-perf-body > p { margin: 0; }
+.run-perf-body .pick-h { margin: 6px 0 0; }
 .run-perf-body .note { margin: 0; }
 .run-perf-body .note .btn { margin-top: 8px; }
 .run-adv summary .chip { margin-left: 8px; }

@@ -525,7 +525,7 @@ def provider_think(host, level, req):
         return []
     if host == "openrouter.ai" or host.endswith(".openrouter.ai"):
         add = {"reasoning": {"enabled": False} if level == "off" else {"effort": level}}
-    elif host.endswith("deepseek.com"):
+    elif host == "deepseek.com" or host.endswith(".deepseek.com"):
         add = {"thinking": {"type": "disabled" if level == "off" else "enabled"}}
     elif host == "api.anthropic.com" or host.endswith(".anthropic.com"):
         budget = {"low": 1024, "medium": 4096, "high": 16384}.get(level)
