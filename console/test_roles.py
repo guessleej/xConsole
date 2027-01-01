@@ -118,7 +118,7 @@ def routes():
     for ln in src[start:end]:
         if ln.startswith("    def do_GET"):
             method = "GET"
-        elif ln.startswith("    def do_POST"):
+        elif re.match(r"    def (do_POST|_sched_post|_phone_post|_telegram_post)\(", ln):
             method = "POST"
         elif ln.startswith("    def "):
             method = None
@@ -148,6 +148,8 @@ EXPECT_USER = {
     ("GET", "/api/sdremote"), ("GET", "/api/sdremote/jobs"), ("POST", "/api/sdremote/generate"),
     ("GET", "/api/remake"), ("POST", "/api/remake/start"),
     ("GET", "/api/agent/skills"), ("GET", "/api/agent/notices"), ("POST", "/api/agent/notices/ack"),
+    ("GET", "/api/phone"), ("GET", "/api/phone/pair"), ("GET", "/api/phone/watching"),
+    ("POST", "/api/phone/pair/start"), ("POST", "/api/phone/pair/answer"), ("POST", "/api/phone/pair/cancel"), ("POST", "/api/telegram/add"),
     ("GET", "/api/kb"), ("POST", "/api/kb/save"), ("POST", "/api/kb/search"),
     ("GET", "/api/chats/backups"), ("GET", "/api/chats/prompts"), ("POST", "/api/chats/import"), ("POST", "/api/chats/prompts"),
     ("POST", "/api/chats/backups/restore"), ("POST", "/api/chats/backups/forget"),
@@ -162,6 +164,7 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
                   r"POST /api/node/a/sd/(generate|admit|folder/open)", r"POST /api/node/a/sd/jobs/[0-9a]{8}/(cancel|delete)",
                   r"POST /api/keys/[0-9a]{8}/(update|revoke)", r"POST /api/schedules/[0-9a]{12}/(delete|run|stop|toggle)",
                   r"POST /api/push/[0-9a]{12}/(delete|test)",
+                  r"POST /api/phone/devices/[0-9a]{32}/(rename|revoke)", r"POST /api/telegram/[0-9a]{12}/(bind|unbind|save)",
                   r"GET /api/comfy/jobs/[0-9a]{12}(/output/[0-9]{1,2})?", r"POST /api/comfy/jobs/[0-9a]{12}/(cancel|delete)",
                   r"GET /api/sdremote/jobs/[0-9a]{12}(/output/0|/init)?", r"POST /api/sdremote/jobs/[0-9a]{12}/(cancel|delete)",
                   r"(GET|POST) /api/node/a/signal",

@@ -349,6 +349,9 @@ def save(store, seal, user, body, revive=False):
         return 404, {"error": "沒有這則對話"}
     if owner is None and not revive and store.chat_gone(cid):
         return 410, {"error": "管理者已清除這台的對話，這則不再存回去", "cleared": True}
+    base = body.get("base")
+    if owner is not None and isinstance(base, (int, float)) and store.chat_get(user, cid)["updated"] != base:
+        return 409, {"error": "這則對話在別的地方（例如手機）有新的內容，先讀回來再存", "stale": True}
     if new:
         add = sum(len(raw) for *_, raw in new) * 4 // 3 + 64 * len(new)     # 密文是 base64，約 4/3 倍
         if store.blob_bytes(user, cid) + add > BLOB_PER_CHAT:

@@ -57,6 +57,10 @@ import websearch  # noqa: E402
 import mcphub  # noqa: E402
 import mcprt  # noqa: E402
 import schedules  # noqa: E402
+import phone  # noqa: E402
+import qr  # noqa: E402
+import remote  # noqa: E402
+import telegrambot  # noqa: E402
 import cmdfloor  # noqa: E402
 import computer  # noqa: E402
 import agentskills  # noqa: E402
@@ -125,7 +129,9 @@ MUST_CHANGE_OK = {("GET", "/api/me"), ("POST", "/api/account/password"), ("POST"
 # 使用者（非管理員）能用的路由：對話、Agent、畫圖影片、自己的金鑰與密碼。沒列在這裡的一律只有管理員能用：
 # 新加的路由忘了列，結果是使用者用不到，而不是不小心開放出去（console/test_roles.py 逐條檢查每一條路由都有歸屬）。
 USER_ROUTES = [
-    ("GET", r"/api/(me|activation|fleet|branding|chats|keys|sd/catalog|agent/tasks|agent/notices|providers|assistant/tools|chats/backups|chats/prompts|schedules|comfy|comfy/jobs|sdremote|sdremote/jobs|remake)"),
+    ("GET", r"/api/(me|activation|fleet|branding|chats|keys|sd/catalog|agent/tasks|agent/notices|providers|assistant/tools|chats/backups|chats/prompts|schedules|comfy|comfy/jobs|sdremote|sdremote/jobs|remake|phone|phone/pair|phone/watching)"),
+    ("POST", r"/api/phone/(pair/(start|answer|cancel)|devices/[0-9a-f]{32}/(rename|revoke))"),   # 手機與Telegram：只碰得到自己的
+    ("POST", r"/api/telegram/(add|[0-9a-f]{12}/(bind|unbind|save))"),
     ("GET", r"/api/remake/[0-9a-f]{12}"),                    # 仿拍影片：只看得到、改得到自己的專案
     ("POST", r"/api/remake/(start|[0-9a-f]{12}/(write|edit|make|redo|pause|resume|delete))"),
     ("GET", r"/api/comfy/jobs/[0-9a-f]{12}(/output/[0-9]{1,2})?"),
@@ -485,6 +491,7 @@ def set_credentials(username, password, role="admin", must_change=False):
             cfg.pop("session_secret", None)                # 舊版無狀態票證用的，已不需要
         update_fleet(fn)
     STORE.session_end_all(username)
+    PHONES.revoke_user(username)
 
 
 def migrate_users():
@@ -769,6 +776,8 @@ def _user_change(username, body, me):
     if f.get("disabled") == 1 or (f.get("role") or cur["role"]) != cur["role"] or f.get("scope", cur.get("scope")) != cur.get("scope"):
         STORE.session_end_all(username)              # 停用、換角色、改群組範圍：現有的登入馬上失效
         cut_agent_tasks(username)                    # 進行中的 Agent 任務也停掉：不能在舊的機器與資料夾上繼續跑
+    if f.get("disabled") == 1:
+        PHONES.revoke_user(username)
     if losing_admin:
         transfer_legacy_auth(username, me)
     return 200, {"ok": True, "user": user_public(STORE.user_get(username))}
@@ -1755,6 +1764,73 @@ def chan_public(cid, d):
     return {"id": cid, **d["pub"], "secret_set": bool(d.get("sec")), "region": region, "cn": cn}
 
 
+# ---------------------------------------------------------------- 手機與Telegram（協定在phone.py，能做的事在remote.py，機器人在telegrambot.py）
+def phone_rows():
+    return [d for d in (_sealed_json(r) for r in STORE.sealed_rows("phones")) if d]
+
+
+PHONES = phone.Hub(load=phone_rows, put=lambda d: STORE.sealed_put("phones", d["id"], d["user"], chat_seal(json.dumps(d, ensure_ascii=False).encode())),
+                   drop=lambda d: STORE.sealed_delete("phones", d["id"], d["user"]), account=lambda u: STORE.user_get(u))
+
+
+PHONE_LINK = tuple(f"/api/phone/link/{s}" for s in ("hello", "pair", "wait", "open", "msg"))      # 手機靠配對的金鑰，不靠登入
+
+
+def away_settings():
+    """管理者的設定：{"phone_off", "telegram_off", "url"}。"""
+    return fleet().get("away") or {}
+
+
+def phone_urls():
+    """手機能打的網址。管理者填了對外網址就排第一個；其他是這台憑證涵蓋的名稱與位址。"""
+    own = [f"https://{f'[{h}]' if ':' in h else h}:{PORT}" for h in hostnames()]
+    return list(dict.fromkeys([u for u in (away_settings().get("url"),) if u] + own))
+
+
+def phone_url_check(url):
+    """對外網址：只收https、只到主機與埠。手機頁用的是根目錄，不支援放在子路徑底下。"""
+    url = str(url or "").strip().rstrip("/")
+    if not url:
+        return ""
+    try:
+        u = urlparse(url)
+        port = u.port
+    except ValueError:
+        u = port = None
+    if not u or u.scheme != "https" or not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", u.hostname or "") or u.username or u.password or u.path or u.query or u.fragment or len(url) > 120:
+        raise ValueError("對外網址要像https://ai.example.edu.tw，可以帶埠，後面不能再有路徑")
+    return f"https://{u.hostname}" + (f":{port}" if port else "")
+
+
+def telegram_chans():
+    return [(r["user"], r["id"], d) for r in STORE.sealed_rows("push_channels") for d in [_sealed_json(r)] if d and d["pub"]["kind"] == "telegram"]
+
+
+def chan_put(user, cid, d):
+    STORE.sealed_put("push_channels", cid, user, chat_seal(json.dumps(d, ensure_ascii=False).encode()))
+
+
+BOTS = telegrambot.Hub(sys.modules[__name__], telegram_chans, chan_put, lambda: bool(away_settings().get("telegram_off")) or not ACTIVATION.active(),
+                       os.path.join(STATE_DIR, "telegram.json"))
+
+
+def agent_decide(t, allow, always, audit, pid=None, digest=None):
+    """允許或拒絕正在等的那個動作。pid、digest：講明是哪一次、內容是什麼；對不上就不算，避免把舊畫面的「允許」用在下一個動作上。"""
+    with t.lock:
+        pend = dict(t.pending or {})
+        if t.state != "waiting_approval" or not pend or t.decision:
+            return 409, {"error": "這個任務現在沒有在等核准"}
+        if (pid is not None and pid != pend["id"]) or (digest is not None and digest != remote.pending_hash(pend)):
+            return 409, {"error": "這個動作已經處理過或換成別的了，請看最新的那一個"}
+        t.decision = {"allow": allow, "always": allow and always}
+    t.event.set()
+    floor = pend.get("floor")
+    what = ({"mcp": f"{pend.get('server')}・{pend.get('mcp_tool')}"} if pend.get("tool") == "mcp"
+            else {"write": pend.get("path")} if pend.get("tool") in ("write_file", "edit_file") else {"cmd": mask_secret(pend.get("command", ""))[:300]})
+    audit("agent.approve", t.id, True, {"allow": allow, "always": always and not floor, "floor": floor, **what})
+    return 200, {"ok": True}
+
+
 def sched_owner(user):
     """回 (使用者那一列, 角色)；帳號不在或停用了回 (None, None)。"""
     row = STORE.user_get(user)
@@ -1922,6 +1998,8 @@ def push_send(user, ch, title, content):
     pub, sec = ch["pub"], ch.get("sec") or {}
     kind = pub["kind"]
     allow = chattools.ip_ok
+    if kind == "telegram" and not pub.get("chat_id"):
+        return "這個機器人還沒綁定你的Telegram：到「手機與Telegram」按「綁定」"
     if kind in ("webhook", "onebot") and (STORE.user_get(user) or {}).get("role") == "admin":
         allow = push_ip_admin           # 自架的服務（自訂Webhook、OneBot）：管理員可以送到內網；其他一律只連網際網路
     try:
@@ -8732,7 +8810,9 @@ class Handler(BaseHTTPRequestHandler):
                     old = None
                 pub, sec = schedules.clean_channel(body, (old or {}).get("sec"), self.is_admin)
                 cid = cid or schedules.new_id()
-                STORE.sealed_put("push_channels", cid, self.user, chat_seal(json.dumps({"pub": pub, "sec": sec}, ensure_ascii=False).encode()))
+                # 換了權杖就是換了機器人：綁定要重來
+                bot = (old or {}).get("bot") if (old or {}).get("sec", {}).get("token") == sec.get("token") else None
+                chan_put(self.user, cid, {"pub": pub, "sec": sec, **({"bot": bot} if bot else {})})
                 self._audit("push.save", cid, True, {"kind": pub["kind"], "name": pub["name"], "new": old is None})
                 return self._json(200, chan_public(cid, {"pub": pub, "sec": sec}))
             m = re.fullmatch(r"/api/push/([0-9a-f]{12})/(delete|test)", path)
@@ -8758,6 +8838,10 @@ class Handler(BaseHTTPRequestHandler):
                     token = (chan_all(self.user).get(str(body["id"])) or {}).get("sec", {}).get("token", "")
                 if not schedules.TELEGRAM_TOKEN_RX.fullmatch(token):
                     return self._json(400, {"error": "先填正確的Bot Token"})
+                mine = next((c["bot"]["owner"] for u, _, c in BOTS.bound(token) if u == self.user), None)
+                if mine:
+                    # 這個機器人正在收訊息，再去查會把它擠掉：直接給已經綁定的人
+                    return self._json(200, {"chats": [{"id": str(mine["id"]), "name": mine["name"], "type": "private"}]})
                 try:
                     code, data, _ = chattools.request_json("GET", f"https://api.telegram.org/bot{token}/getUpdates")
                 except chattools.FetchError as exc:
@@ -8769,6 +8853,193 @@ class Handler(BaseHTTPRequestHandler):
         except schedules.Bad as exc:
             return self._json(400, {"error": str(exc)})
         return self._json(404, {"error": "沒有這個功能"})
+
+    # ---- 手機與Telegram
+    def _phone_manifest(self):
+        b = branding()
+        icon = {"src": b["logo"]["url"], "sizes": "any"} if b["logo"] else {"src": "/phone-icon.png", "sizes": "192x192", "type": "image/png"}
+        doc = {"name": b["product"], "short_name": b["product"][:12], "start_url": "/phone.html", "scope": "/phone.html", "display": "standalone",
+               "background_color": "#f4f7f9", "theme_color": "#13242f", "icons": [icon]}
+        return self._send(200, json.dumps(doc, ensure_ascii=False).encode(), "application/manifest+json; charset=utf-8")
+
+    def _phone_view(self):
+        st = away_settings()
+        mine = chan_all(self.user)
+        now = time.time()
+        screens = {r["device"]: r for r in remote.screen_list(self.user)}
+        return {"on": not st.get("phone_off"), "telegram_on": not st.get("telegram_off"), "urls": phone_urls(), "now": now,
+                "reachable": not DESKTOP or bool(fleet().get("lan_access")), "desktop": DESKTOP, "self_signed": bool((CERTS.current() or {}).get("selfSigned")),
+                "devices": [{**d, "screen": screens.get(d["id"])} for d in PHONES.listing(self.user)],
+                "bots": [{**BOTS.view(cid, ch), "binding": BOTS.binding(self.user, cid),
+                          "stale": bool((ch.get("bot") or {}).get("owner")) and ch["bot"].get("pw_changed") != (self.who or {}).get("pw_changed")}
+                         for cid, ch in mine.items() if ch["pub"]["kind"] == "telegram"],
+                **({"settings": {"url": st.get("url") or "", "phones": len(phone_rows())}} if self.is_admin else {})}
+
+    def _phone_post(self, path, body):
+        try:
+            if path == "/api/phone/settings":
+                url = phone_url_check(body.get("url"))
+                new = {"phone_off": body.get("phone") is False, "telegram_off": body.get("telegram") is False, "url": url}
+                update_fleet(lambda c: c.__setitem__("away", new))
+                if new["phone_off"]:
+                    PHONES.close_all()
+                BOTS.wake.set()
+                self._audit("phone.settings", "", True, new)
+                return self._json(200, {"ok": True})
+            if path == "/api/phone/screen/stop":
+                return self._json(200, {"ok": remote.screen_stop(self._audit, str(body.get("device") or ""))})
+            if path == "/api/phone/pair/start":
+                if away_settings().get("phone_off"):
+                    return self._json(403, {"error": "管理者關掉了手機連線"})
+                urls = phone_urls()
+                base = body.get("url") if body.get("url") in urls else urls[0] if urls else None
+                if not base:
+                    return self._json(409, {"error": "不知道這台的網址。請管理者到「設定 › HTTPS憑證」填這台的網址"})
+                p = PHONES.pair_start(self.user)
+                url = f"{base}/phone.html#{p.pop('frag')}"
+                self._audit("phone.pair_start", "", True)
+                return self._json(200, {**p, "url": url, "qr": ["".join("1" if v else "0" for v in row) for row in qr.matrix(url)]})
+            if path == "/api/phone/pair/cancel":
+                PHONES.pair_cancel(self.user, body.get("pid"))
+                return self._json(200, {"ok": True})
+            if path == "/api/phone/pair/answer":
+                ok = body.get("ok") is True
+                d = PHONES.pair_answer(self.user, body.get("pid"), ok, branding()["product"])
+                self._audit("phone.pair", (d or {}).get("id", "")[:12], ok, {"phone": (d or {}).get("name")})
+                return self._json(200, {"ok": True})
+            m = re.fullmatch(r"/api/phone/devices/([0-9a-f]{32})/(rename|revoke|screen)", path)
+            if m:
+                did, act = m.groups()
+                if act == "rename":
+                    PHONES.rename(self.user, did, body.get("name"))
+                    self._audit("phone.rename", did[:12], True)
+                elif act == "revoke":
+                    d = PHONES.revoke(self.user, did)
+                    remote.screen_stop(self._audit, did)
+                    self._audit("phone.revoke", did[:12], True, {"phone": d["name"]})
+                elif body.get("on") is True:
+                    d = next((x for x in PHONES.listing(self.user) if x["id"] == did), None)
+                    if not d:
+                        return self._json(404, {"error": "沒有這支手機"})
+                    remote.screen_allow(remote.Actor(sys.modules[__name__], self.user, self.ip, "電腦"), d, str(body.get("node") or ""))
+                else:
+                    remote.screen_stop(self._audit, did)
+                return self._json(200, {"ok": True})
+        except (phone.Bad, remote.Bad) as exc:
+            return self._json(exc.code, {"error": str(exc)})
+        except ValueError as exc:
+            return self._json(400, {"error": str(exc)})
+        return self._json(404, {"error": "沒有這個功能"})
+
+    def _phone_link(self, step, body):
+        """手機那一邊：不用登入，靠配對碼或配對時交換的金鑰。沒解開之前什麼都不做，錯誤也不多講。"""
+        if away_settings().get("phone_off"):
+            return self._json(403, {"error": "管理者關掉了手機連線", "off": True})
+        try:
+            if step == "hello":
+                return self._json(200, PHONES.hello(body.get("pid"), self.ip))
+            if step == "pair":
+                return self._json(200, PHONES.pair(body.get("pid"), body.get("pub"), body.get("box"), self.ip))
+            if step == "wait":
+                return self._json(200, PHONES.wait(body.get("pid")))
+            if step == "open":
+                return self._json(200, PHONES.open(body.get("device"), body.get("eph"), self.ip))
+            dev, sess, n, msg = PHONES.receive(body)
+        except phone.Bad as exc:
+            return self._json(exc.code, {"error": str(exc), **({exc.kind: True} if exc.kind else {})})
+        return self._phone_answer(dev, sess, n, msg)
+
+    def _phone_answer(self, dev, sess, n, msg):
+        """做完手機要的事，結果一格一格加密送回去。最後一格有結束標記，少了手機就當作斷線。"""
+        def alive():
+            if away_settings().get("phone_off"):
+                raise phone.Bad("管理者關掉了手機連線", 403, "gone")
+            PHONES.alive(sess)
+
+        def frames():
+            last = None
+            try:
+                actor = remote.Actor(sys.modules[__name__], dev["user"], self.ip, "手機")
+                out = remote.handle(actor, msg, dev, alive)
+                for obj in [out] if isinstance(out, dict) else out:
+                    if last is not None:
+                        alive()
+                        yield last, False
+                    last = obj
+            except (remote.Bad, phone.Bad) as exc:
+                last = {"err": str(exc), "code": exc.code}
+            except chats.Bad as exc:
+                last = {"err": str(exc), "code": 400}
+            except Exception as exc:  # noqa: BLE001  # 已經開始回應，不能再改狀態碼；細節只留在記錄
+                print(f"手機要求{str(msg.get('op'))[:40]!r}失敗：{type(exc).__name__}", flush=True)
+                last = {"err": "主控台處理時出錯了，請再試一次", "code": 500}
+            yield last if last is not None else {}, True
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Accel-Buffering", "no")         # nginx預設會存滿一塊才送，串流就不即時
+        self.send_header("Connection", "close")
+        self._sec_headers()
+        self.end_headers()
+        self.close_connection = True
+        try:
+            for i, (obj, end) in enumerate(frames()):
+                self.wfile.write(json.dumps(PHONES.frame(sess, n, i, end, obj)).encode() + b"\n")
+                self.wfile.flush()
+        except (OSError, ValueError):
+            pass                                            # 手機斷線：工作照做，接回來再看
+        return None
+
+    def _telegram_post(self, path, body):
+        try:
+            if away_settings().get("telegram_off"):
+                return self._json(403, {"error": "管理者關掉了Telegram"})
+            if path == "/api/telegram/add":
+                token = str(body.get("token") or "").strip()
+                if not schedules.TELEGRAM_TOKEN_RX.fullmatch(token):
+                    return self._json(400, {"error": "權杖格式不對。要貼@BotFather給的那一整串，像123456789:AA…"})
+                have = chan_all(self.user)
+                cid = next((i for i, c in have.items() if c["pub"]["kind"] == "telegram" and c["sec"].get("token") == token), None)
+                if not cid and len(have) >= schedules.CHANNELS_MAX:
+                    return self._json(400, {"error": f"每個人最多{schedules.CHANNELS_MAX}個推送管道"})
+                cid = cid or schedules.new_id()
+                out = BOTS.bind_start(self.user, cid, token)
+                if cid not in have:
+                    chan_put(self.user, cid, {"pub": {"kind": "telegram", "name": f"Telegram・{out['bot']}"[:40], "chat_id": ""}, "sec": {"token": token}})
+                self._audit("telegram.add", cid, True, {"bot": out["bot"]})
+                return self._json(200, self._bind_view(cid, out))
+            m = re.fullmatch(r"/api/telegram/([0-9a-f]{12})/(bind|unbind|save)", path)
+            ch = chan_all(self.user).get(m.group(1)) if m else None
+            if not ch or ch["pub"]["kind"] != "telegram":
+                return self._json(404, {"error": "沒有這個機器人"})
+            cid, act = m.groups()
+            bot = ch.get("bot") or {}
+            if act == "bind":
+                return self._json(200, self._bind_view(cid, BOTS.bind_start(self.user, cid, ch["sec"]["token"])))
+            if act == "unbind":
+                ch["bot"] = {**bot, "owner": None}
+            else:
+                actor = remote.Actor(sys.modules[__name__], self.user, self.ip, "電腦")
+                node, folder, target = (str(body.get(k) or "")[:200] for k in ("node", "folder", "target"))
+                if folder and (not any(x["id"] == node for x in actor.nodes()) or not actor.owns_folder(node, folder)):
+                    return self._json(404, {"error": "沒有這個工作資料夾"})
+                if target:
+                    remote.pick(target)
+                ch["bot"] = {**bot, "on": body.get("on") is not False, "node": node, "folder": folder, "target": target,
+                             "files": body.get("files") is not False, "notify": body.get("notify") is True}
+            chan_put(self.user, cid, ch)
+            BOTS.wake.set()
+            self._audit("telegram." + act, cid, True)
+            return self._json(200, {"ok": True})
+        except telegrambot.ApiError as exc:
+            return self._json(400, {"error": str(exc)})
+        except remote.Bad as exc:
+            return self._json(exc.code, {"error": str(exc)})
+
+    @staticmethod
+    def _bind_view(cid, out):
+        return {"id": cid, "bot": out["bot"], "url": out["url"], "command": f"/start {out['code']}", "ttl": out["ttl"],
+                "qr": ["".join("1" if v else "0" for v in row) for row in qr.matrix(out["url"])]}
 
     def _mcp_save(self, path, body):
         """新增或編輯一個服務（表單），或貼上整份 mcpServers（合併或整份取代）。機密值是「（已設定）」就沿用舊值。"""
@@ -9112,6 +9383,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, branding())
         if path == "/branding/logo":
             return self._logo()
+        if path == "/phone.webmanifest":
+            return self._phone_manifest()
         m = re.fullmatch(r"/install/([A-Za-z0-9_-]{20,64})/winrt\.zip", path)
         if m:
             # Windows執行環境包：一樣要帶有效的加入碼；內容不是機密（公開的Python與套件），腳本裡寫死sha256讓那台核對
@@ -9281,6 +9554,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(code, out)
         if path == "/api/agent/notices":
             return self._json(200, {"items": agent_notice_items(self.user)})
+        if path == "/api/phone":
+            return self._json(200, self._phone_view())
+        if path == "/api/phone/pair":
+            try:
+                return self._json(200, PHONES.pair_state(self.user, (q.get("pid") or [""])[0]))
+            except phone.Bad as exc:
+                return self._json(exc.code, {"error": str(exc)})
+        if path == "/api/phone/watching":
+            rows = remote.screen_list(self.user)
+            return self._json(200, {"items": rows if self.is_admin else []})
         if path == "/api/schedules":
             return self._json(200, self._sched_list())
         if path == "/api/agent/skills":
@@ -9649,7 +9932,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/") and ctype != "application/json":
             # 跨站的 <form> 只能送 form-urlencoded／multipart／text/plain，送不出 application/json
             return self._json(415, {"error": "只接受 application/json"})
-        anon = path in ("/api/login", "/api/join", "/api/logout", "/api/desktop/enter")
+        anon = path in ("/api/login", "/api/join", "/api/logout", "/api/desktop/enter") or path in PHONE_LINK
         if not anon and not self.user:
             # 先驗登入再讀本文：沒登入的人不能讓主控台讀 6 MB。小的本文照樣讀掉再回 401（沒讀完就關連線，
             # TCP 會送重置，對方連 401 都收不到）；超過 64 KB 的直接關
@@ -9671,6 +9954,8 @@ class Handler(BaseHTTPRequestHandler):
         if HF_TOKEN_PATHS.fullmatch(path) and not str(body.get("token") or "").strip():
             body["token"] = hf_token()          # 畫面沒另外填令牌：用設定裡存的（受限模型如 Llama、部分 Gemma 才下載得到）
 
+        if path in PHONE_LINK:
+            return self._phone_link(path.rsplit("/", 1)[1], body)
         if path == "/api/login":
             user = str(body.get("username") or "")[:64]
             # 一次只驗一個登入，失敗等一秒才放下一個：同時開幾百條連線也繞不過節流（以前檢查在寫入失敗紀錄之前，
@@ -10153,6 +10438,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(code, out)
         if path.startswith("/api/schedules/") or path.startswith("/api/push/"):
             return self._sched_post(path, body)
+        if path.startswith("/api/phone/"):
+            return self._phone_post(path, body)
+        if path.startswith("/api/telegram/"):
+            return self._telegram_post(path, body)
         if path == "/api/agent/skills/import":
             return self._json(*self._skill_import(body))
         m = re.fullmatch(r"/api/agent/skills/([0-9a-f]{12})/(enable|disable|delete|update)", path)
@@ -10320,20 +10609,7 @@ class Handler(BaseHTTPRequestHandler):
                 code, out = agent_delete(t, self.user)
                 self._audit("agent.task_delete", t.id, code == 200, {"message": out.get("error"), "steps": t.steps})
                 return self._json(code, out)
-            with t.lock:
-                waiting = t.state == "waiting_approval" and t.pending
-                pend = dict(t.pending or {})
-                cmd, floor = pend.get("command", ""), pend.get("floor")
-                if waiting:
-                    t.decision = {"allow": bool(body.get("allow")), "always": bool(body.get("allow") and body.get("always"))}
-            if not waiting:
-                return self._json(409, {"error": "這個任務現在沒有在等核准"})
-            t.event.set()
-            what = ({"mcp": f"{pend.get('server')}・{pend.get('mcp_tool')}"} if pend.get("tool") == "mcp"
-                    else {"write": pend.get("path")} if pend.get("tool") in ("write_file", "edit_file") else {"cmd": mask_secret(cmd)[:300]})
-            self._audit("agent.approve", t.id, True, {"allow": bool(body.get("allow")),
-                                                      "always": bool(body.get("always")) and not floor, "floor": floor, **what})
-            return self._json(200, {"ok": True})
+            return self._json(*agent_decide(t, bool(body.get("allow")), bool(body.get("always")), self._audit))
         # ---- 各機動作：轉給代理，並記稽核
         m = re.fullmatch(r"/api/node/([\w.-]+)/slot/([\w.-]+)/(start|stop|restart)", path)
         if m:
@@ -11425,6 +11701,7 @@ def main():
     n = agent_tasks_load()
     if n:
         print(f"讀回{n}件Agent任務", flush=True)
+    threading.Thread(target=BOTS.loop, daemon=True, name="telegram-hub").start()
     if not DESKTOP:
         MODULES.load()
         st = MODULES.status()
