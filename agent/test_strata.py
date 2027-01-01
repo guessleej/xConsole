@@ -123,6 +123,18 @@ c = A.strata_config(alt)
 case("用--model與--ctx的設定檔也讀得到", (c["_native"], c["max_context"], c["kv_bytes_per_cell"]), ("/m/NemoChonk-Nano-95B-A7B-Ultra.strata", 65536, 5120))
 case("看圖關掉的寫法（--vision off）", (A.strata_vision({"args": ["--vision", "off"]}), A.strata_vision({"args": [], "nemochonk_vision": "/v"})), (False, True))
 
+full = {"args": ["--pack", "p", "--vision", "/v/mmproj.gguf", "--max-context", "32768"], "qwen4_mmproj": "/v/mmproj.gguf", "port": 1}
+off = json.loads(json.dumps(full))
+A.strata_set_vision(off, False)
+case("關掉看圖：設定與參數整組拿掉，別的參數不動", (A.strata_vision(off), off["args"], "qwen4_mmproj" in off),
+     (False, ["--pack", "p", "--max-context", "32768"], False))
+A.strata_set_vision(off, False)
+A.strata_set_vision(off, True)
+case("  再打開：原樣放回去", (A.strata_vision(off), sorted(off["args"]), off["qwen4_mmproj"]), (True, sorted(full["args"]), "/v/mmproj.gguf"))
+bare = {"args": ["--vision", "--kv", "bf16"], "vision": {"gpu": True}}
+A.strata_set_vision(bare, False)
+case("  沒有帶值的寫法，不會把下一個參數一起拿掉", bare["args"], ["--kv", "bf16"])
+
 # ---- setup 洗掉的設定由 xConsole 重新套上
 base = {"args": ["--pack", "p", "--native", "n", "--max-context", "32768"], "port": 8080, "host": "127.0.0.1", "model_name": "m"}
 kf = A.write_llama_key("k1", "sk-test-123\n")
