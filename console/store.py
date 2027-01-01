@@ -16,7 +16,7 @@ import time
 SENSITIVE = ("password", "passwd", "pw", "secret", "token", "key", "pfx", "p12", "pem", "files",
              "cookie", "authorization", "csr_key", "key_enc", "private")
 # body只收enc:v1:密文的表：定時任務、推送管道、MCP服務設定、遠端畫圖服務的產出紀錄（提示詞是使用者內容）
-SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs", "media_jobs", "remakes")
+SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs", "media_jobs", "remakes", "phones")
 
 
 def redact(obj, depth=0):
@@ -108,6 +108,8 @@ class Store:
         CREATE TABLE IF NOT EXISTS sd_remote_jobs(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS media_jobs(
+          id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS phones(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS remakes(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
@@ -667,6 +669,7 @@ class Store:
             self.db.execute("DELETE FROM agent_tasks WHERE user=?", (username,))
             self.db.execute("DELETE FROM schedules WHERE user=?", (username,))
             self.db.execute("DELETE FROM push_channels WHERE user=?", (username,))
+            self.db.execute("DELETE FROM phones WHERE user=?", (username,))
             self.db.execute("DELETE FROM user_prefs WHERE user=?", (username,))
             for (kb,) in self.db.execute("SELECT id FROM kb_bases WHERE owner=?", (username,)).fetchall():
                 self._kb_drop(kb)

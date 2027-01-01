@@ -9,6 +9,8 @@ a = sys.argv[1:]
 cfg_path = a[a.index("--config") + 1]
 cfg = json.load(open(cfg_path, encoding="utf-8"))
 port = int(a[a.index("--port") + 1])
+if cfg.get("broken"):
+    sys.exit("engine refused the model")
 with open(cfg_path + ".started", "w", encoding="utf-8") as fh:
     json.dump({"argv": a, "arena": os.environ.get("MALLOC_ARENA_MAX"), "lines": os.environ.get("STRATA_REQUEST_LINES"),
                "cwd": os.getcwd(), "exe": sys.executable}, fh)

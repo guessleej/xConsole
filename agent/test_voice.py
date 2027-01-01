@@ -110,7 +110,7 @@ if "BAD" in t:
     emit(error="no_speech", detail="x")
     sys.exit(2)
 if "CRASH" in t and j.get("mps"):
-    os.abort()
+    os._exit(134)
 rows = [{"start": 0.0, "end": 1.5, "text": "\\u5927\\u5bb6\\u597d", "speaker": 1}, {"start": 3661.25, "end": 3663.0, "text": "\\u60a8\\u597d", "speaker": 2}]
 if j["task"] != "asr":
     rows = [{"start": 0.0, "end": 1.0, "text": t}]
@@ -183,7 +183,10 @@ def main():
         py = A._voice_python(root)
         os.makedirs(os.path.dirname(py), exist_ok=True)
         if not os.path.exists(py):
-            os.symlink(sys.executable, py) if os.name != "nt" else None
+            os.symlink(sys.executable, py)
+    if os.name == "nt":                     # Windows建連結要權限，python.exe單獨複製也跑不起來：直接用跑測試的這一支
+        A._voice_python = lambda r: sys.executable
+        fake_env = lambda j, env_dir, req_path, log: steps.append(open(req_path, "rb").read())      # noqa: E731
     A._voice_env = fake_env
     body = {"parts": ["tts-zh"], "req_b64": base64.b64encode(REQ).decode()}
     check("還沒準備時說得出沒準備", st()["env"] is False and st()["supported"], st())

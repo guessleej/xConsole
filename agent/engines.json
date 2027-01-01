@@ -179,6 +179,16 @@
    "name": "Strata-0.2.29.tar.gz",
    "size": 53735048,
    "sha256": "ae410010d8eec6157e40fc097fb0c8194c828f21da46466521b3e0cdcf845cf8"
+  },
+  "next": {
+   "tag": "v0.2.48",
+   "commit": "0ad1f3d24c201765f14a0946cff9b4547b2c0daf",
+   "mirror": "engines-strata-v0.2.48",
+   "source": {
+    "name": "Strata-0.2.48.tar.gz",
+    "size": 71939593,
+    "sha256": "bfda6a0dd1e0cd9e119df82ce76a19be2d2903a01cb5e27c1f4ec7071a708f03"
+   }
   }
  },
  "comfyui": {

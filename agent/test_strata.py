@@ -22,7 +22,9 @@ sys.path.insert(0, HERE)
 import xconsole_agent as A  # noqa: E402
 
 # 同一台CI機器上幾個工作同時跑這支測試：各用自己的一段埠，不然會挑到同一個埠、問到別人的假服務
-_base = 30000 + os.getpid() % 3000 * 10
+with socket.socket() as _s:
+    _s.bind(("127.0.0.1", 0))            # Windows會保留好幾段埠，自己挑的可能整段都不能用
+    _base = min(_s.getsockname()[1], 65500)
 A.MODEL_PORTS = (_base, _base + 10)
 
 FAILS = []
@@ -44,27 +46,31 @@ for field, bad in (("tag", "main"), ("commit", "abc"), ("repo", "https://evil.ex
     d["strata"][field] = bad
     case(f"Strata 的 {field} 寫成 {bad!r} 整份不用", A.check_pins(d), None)
 d = copy.deepcopy(SHIPPED)
+d["strata"]["next"]["tag"] = "main"
+case("next寫壞也整份不用", A.check_pins(d), None)
+d = copy.deepcopy(SHIPPED)
 d["strata"]["source"]["sha256"] = "0" * 63
 case("Strata 原始碼的 sha256 長度不對整份不用", A.check_pins(d), None)
 A.engine_pins = lambda: ({k: v for k, v in SHIPPED.items() if k != "strata"}, "online")
 pin = A.strata_pin()
-case("線上清單還沒有 Strata 時改用隨附的那一份", pin and pin["tag"], SHIPPED["strata"]["tag"])
+case("線上清單還沒有 Strata 時改用隨附的那一份", pin and pin["tag"], SHIPPED["strata"]["next"]["tag"])
 case("先從云碩的備份下載，再從上游", [u.split("/")[2] for u in pin["asset"]["urls"]], ["github.com", "github.com"])
 case("備份網址指到 engines-strata-<版本>", "/releases/download/engines-strata-" in pin["asset"]["urls"][0])
 case("上游網址是那個 tag 的原始碼壓縮檔", pin["asset"]["urls"][1].endswith(f"/archive/refs/tags/{pin['tag']}.tar.gz"))
 
 # ---- 推薦大小（RAM GiB, 顯存 GiB）
 for ram, vram, want in ((128, 32, "UD-IQ4_XS"), (64, 32, "IQ3_S"), (96, 0, "IQ3_S"), (64, 0, "IQ3_XXS"),
-                        (48, 0, "IQ2_XS"), (32, 16, "IQ2_XS"), (32, 0, "IQ1_M")):
-    case(f"RAM {ram} GiB＋顯存 {vram} GiB 推薦 {want}", A.strata_pick(ram, vram), want)
+                        (48, 0, "IQ2_XS"), (32, 16, "IQ2_XS"), (32, 0, "IQ1_M"), (16, 8, "SQ-15"), (16, 0, "SQ-10")):
+    fam, got = A.strata_pick(ram, vram)
+    case(f"RAM {ram} GiB＋顯存 {vram} GiB 推薦 {want}，而且在那個家族的清單裡", (got, got in A.STRATA_FAMILIES[fam]["sizes"]), (want, True))
 case("NVIDIA 24 GB 的卡看圖放顯示卡", A.strata_vision_default([{"vendor": "nvidia", "vram_total": 24 * A.GIB}]),
      "yes" if A.OS == "darwin" else "gpu")
 case("AMD 的卡看圖放 CPU", A.strata_vision_default([{"vendor": "amd", "vram_total": 96 * A.GIB}]),
      "yes" if A.OS == "darwin" else "cpu")
 
 # ---- Windows 分頁檔
-case("認可上限還夠就不提醒", A.strata_commit_check("UD-IQ4_XS", 128, 32, (200.0, 150.0)), None)
-hint = A.strata_commit_check("IQ3_S", 32, 0, (40.0, 20.0))
+case("認可上限還夠就不提醒", A.strata_commit_check(48, 128, 32, (200.0, 150.0)), None)
+hint = A.strata_commit_check(62, 32, 0, (40.0, 20.0))
 case("認可上限不夠時講要去哪裡把分頁檔調大", bool(hint and "虛擬記憶體" in hint))
 os_was = A.OS
 A.OS = "windows"
@@ -98,6 +104,38 @@ case("上下文太小擋下", A._strata_options({"family": "qwen", "model": "IQ2
 case("手動裝的 Strata 欄位不改", A._strata_options({"family": "qwen", "model": "IQ2_XS", "slot": "hand"}, reg)[1] is not None)
 opt, _ = A._strata_options({"family": "qwen", "model": "IQ2_XS", "vision": "yes"}, reg)
 case("要看圖時明講用哪裡算（setup 的 --yes 預設不裝看圖）", opt["vision"] in (("yes",) if A.OS == "darwin" else ("gpu", "cpu")))
+
+case("大小不在這個家族裡擋下", A._strata_options({"family": "glimmer", "model": "IQ1_M"}, reg)[1] is not None)
+case("自備檔放在系統資料夾擋下", A._strata_options({"path": "/etc/passwd"}, reg)[1] is not None)
+case("自備檔不存在擋下", A._strata_options({"path": os.path.join(A.HOME, "no-such.gguf")}, reg)[1] is not None)
+
+# ---- 家族、產地與設定檔的各種寫法
+for nm, fam, cn in (("Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf", "qwen", True), ("Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", "qwen4-35b-a3b", True),
+                    ("Muse-Glimmer-1.5-30B-NVFP4.gguf", "glimmer", False), ("NemoChonk-Nano-95B-A7B-Ultra.strata", "nemochonk", False),
+                    ("Hy4.1-flash-IQ2_CH-00001-of-00002.gguf", "hy4-flash", True), ("Inkling-2-Mini-SQ-10.strata", "inkling-2-mini", False),
+                    ("DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00001-of-00005.gguf", "deepseek41", True)):
+    case(f"{nm[:28]}認得出家族與產地", (A.strata_family(nm), A.strata_origin(nm)["cn_origin"]), (fam, cn))
+case("每個家族都標廠商", all(f["by"] and f["about"] and f["sizes"] for f in A.STRATA_FAMILIES.values()))
+names = [f"{f['cfg']}{m}".lower() for f in A.STRATA_FAMILIES.values() for m in f["sizes"]]
+case("設定檔名對回家族與大小不會撞名", len(names), len(set(names)))
+case(".strata檔名取得出給人看的名稱", A.pretty_model("/x/Inkling-2-Mini-SQ-10.strata")[0], "Inkling-2-Mini-SQ-10")
+alt = os.path.join(tempfile.mkdtemp(), "c.json")
+A.save_json(alt, {"args": ["--model", "/m/NemoChonk-Nano-95B-A7B-Ultra.strata", "--ctx", "65536", "--kv", "bf16"]})
+c = A.strata_config(alt)
+case("用--model與--ctx的設定檔也讀得到", (c["_native"], c["max_context"], c["kv_bytes_per_cell"]), ("/m/NemoChonk-Nano-95B-A7B-Ultra.strata", 65536, 5120))
+case("看圖關掉的寫法（--vision off）", (A.strata_vision({"args": ["--vision", "off"]}), A.strata_vision({"args": [], "nemochonk_vision": "/v"})), (False, True))
+
+full = {"args": ["--pack", "p", "--vision", "/v/mmproj.gguf", "--max-context", "32768"], "qwen4_mmproj": "/v/mmproj.gguf", "port": 1}
+off = json.loads(json.dumps(full))
+A.strata_set_vision(off, False)
+case("關掉看圖：設定與參數整組拿掉，別的參數不動", (A.strata_vision(off), off["args"], "qwen4_mmproj" in off),
+     (False, ["--pack", "p", "--max-context", "32768"], False))
+A.strata_set_vision(off, False)
+A.strata_set_vision(off, True)
+case("  再打開：原樣放回去", (A.strata_vision(off), sorted(off["args"]), off["qwen4_mmproj"]), (True, sorted(full["args"]), "/v/mmproj.gguf"))
+bare = {"args": ["--vision", "--kv", "bf16"], "vision": {"gpu": True}}
+A.strata_set_vision(bare, False)
+case("  沒有帶值的寫法，不會把下一個參數一起拿掉", bare["args"], ["--kv", "bf16"])
 
 # ---- setup 洗掉的設定由 xConsole 重新套上
 base = {"args": ["--pack", "p", "--native", "n", "--max-context", "32768"], "port": 8080, "host": "127.0.0.1", "model_name": "m"}
@@ -153,7 +191,7 @@ A.disk_free = lambda p: (10000.0, 20000.0)
 A.engine_pins = lambda: (None, None)
 reg = A.registry()
 reg["slots"] = []
-reg.setdefault("model_est", {})["qwen-iq2_xs"] = {"ram": 0.1, "vram": 0.0, "size_gib": 0.0}
+reg.setdefault("model_est", {})["iq2_xs"] = {"ram": 0.1, "vram": 0.0, "size_gib": 0.0}
 A.save_json(A.REGISTRY, reg)
 
 
@@ -212,6 +250,69 @@ st = wait_install()
 case("同一個欄位重裝成功", st.get("state"), "done")
 raw = A.load_json(slot_of(sid)["config"], {})
 case("上下文換成新選的", raw["args"][raw["args"].index("--max-context") + 1], "98304")
+
+# 換成設定檔寫法不同的家族（沒有--pack），再用網頁的換模型換回來
+for nm in ("glimmer-ud-q4_k_xl", "my-glimmer"):
+    reg = A.registry()
+    reg["model_est"][nm] = {"ram": 0.1, "vram": 0.0, "size_gib": 0.0}
+    A.save_json(A.REGISTRY, reg)
+A.start_strata_install({"family": "glimmer", "model": "UD-Q4_K_XL", "context": 65536, "vision": "no", "slot": sid})
+st = wait_install()
+case("同一個欄位換成另一個家族", (st.get("state"), (slot_of(sid) or {}).get("model")), ("done", "Muse-Glimmer-1.5-30B"))
+case("上下文寫進這個家族用的參數", A.slot_config(slot_of(sid))["max_context"], 65536)
+cat = A.catalog(sid)
+case("兩個家族都在換模型清單裡，也標得出產地", sorted((m["folder"], m["cn_origin"], m["current"]) for m in cat["models"]),
+     [("glimmer-ud-q4_k_xl", False, True), ("iq2_xs", True, False)])
+m = next(x for x in cat["models"] if x["folder"] == "iq2_xs")
+case("換回原本的家族", A.set_model(sid, m["pack"], m["native"])[0], 200)
+case("上下文跟著欄位", A.slot_config(slot_of(sid))["max_context"], 65536)
+m = next(x for x in A.catalog(sid)["models"] if x["current"])
+case("執行頁關掉區網存取", A.set_model(sid, m["pack"], m["native"], lan=False, ctx=32768)[0], 200)
+c = A.load_json(slot_of(sid)["config"], {})
+case("只聽本機、上下文照選的", (c["host"], A.slot_config(slot_of(sid))["max_context"]), ("127.0.0.1", 32768))
+case("區網位址照實回報", A.api_info(sid)[1]["bind"], "127.0.0.1")
+c.pop("api_key", None)
+A.save_json(slot_of(sid)["config"], c)
+code, out = A.set_model(sid, m["pack"], m["native"], lan=True)
+case("重新開放時沒有金鑰就配一把", (code, bool(out.get("api_key")), A.load_json(slot_of(sid)["config"], {})["host"]), (200, True, "0.0.0.0"))
+case("亂填的上下文擋下", A.set_model(sid, m["pack"], m["native"], ctx="1;rm")[0], 400)
+case("不在清單裡的檔換不了", A.set_model(sid, "", "/etc/passwd")[0], 400)
+
+# 自己的模型檔
+mine = os.path.join(A.gguf_root(A.registry()), "mine")
+os.makedirs(mine, exist_ok=True)
+for f in ("My-Glimmer-Q4.gguf", "My-Glimmer-missing.gguf", "other.gguf"):
+    with open(os.path.join(mine, f), "wb") as fh:
+        fh.write(b"GGUF" + b"\0" * 64)
+code, rec = A.strata_recommend()
+case("存放區裡像是跑得動的檔列給人挑", sorted(os.path.basename(p) for p in rec["own_files"]), ["My-Glimmer-Q4.gguf", "My-Glimmer-missing.gguf"])
+case("安裝清單有家族與大小，推薦的只有一個", (len(rec["families"]), sum(x["recommended"] for x in rec["sizes"])), (len(A.STRATA_FAMILIES), 1))
+for f, words in (("My-Glimmer-missing.gguf", "還缺這些檔"), ("other.gguf", "認不出這個檔")):
+    A.start_strata_install({"path": os.path.join(mine, f), "slot": sid})
+    st = wait_install()
+    case(f"{f}講得出為什麼不行", (st["state"], words in st["error"]), ("failed", True))
+A.start_strata_install({"path": os.path.join(mine, "My-Glimmer-Q4.gguf"), "label": "my-glimmer", "context": 32768, "slot": sid})
+st = wait_install()
+case("自己的檔裝得起來", st.get("state"), "done")
+case("檔案留在原來的位置", os.path.realpath(A.slot_config(slot_of(sid))["_native"]), os.path.realpath(os.path.join(mine, "My-Glimmer-Q4.gguf")))
+
+# 換新版：同一顆、同樣上下文；新版起不來就換回舊版
+NEW = {"tag": "v9.9.9", "commit": "0" * 40, "repo": A.STRATA_REPO, "asset": {}}
+A.strata_pin = lambda: NEW
+case("看得到有新版", [(u["slot"], u["to"]) for u in A.strata_updates(A.registry(), NEW)], [(sid, "v9.9.9")])
+old_cfg = slot_of(sid)["config"]
+os.environ["XC_FAKE_BAD"] = "1"
+case("開始更新", A.start_strata_update({"slot": sid})[0], 200)
+st = wait_install(600)
+del os.environ["XC_FAKE_BAD"]
+case("新版起不來就標失敗，並講已換回", (st["state"], "已換回原本的版本" in st["error"]), ("failed", True))
+case("欄位回到舊版、服務還在跑", (slot_of(sid)["config"], A.unit_state(f"xc-{sid}-strata.service")), (old_cfg, "active"))
+A.start_strata_update({"slot": sid})
+st = wait_install()
+case("更新成功", (st["state"], A.strata_tag(slot_of(sid)["config"])), ("done", "v9.9.9"))
+case("其他裝好的模型一起帶到新版", sorted(m["folder"] for m in A.catalog(sid)["models"] if m["ready"]),
+     ["glimmer-ud-q4_k_xl", "iq2_xs", "my-glimmer"])
+case("更新後就沒有新版了", A.start_strata_update({"slot": sid})[0], 400)
 
 # 失敗：setup 回報錯誤，欄位不動
 os.environ["XC_FAKE_FAIL"] = "1"

@@ -3,6 +3,7 @@
 指令的工作目錄與逾時、輸出截斷、環境變數裡的權杖與金鑰被拿掉，以及經 HTTP 打得到這幾支。
 跑法：python3 test_agent_mode.py（只用標準函式庫，Linux／macOS／Windows 都能跑）
 """
+import base64
 import json
 import os
 import sys
@@ -72,6 +73,10 @@ def main():
     case("再寫一次：回報是修改", code == 200 and out["created"] is False)
     code, out = A.agent_read("網站專案", "src/index.html")
     case("讀回來的內容一致", code == 200 and out["content"] == "<h1>改過</h1>" and not out["binary"], out)
+    parts = [A.agent_read("網站專案", "src/index.html", raw=True, offset=i, length=5)[1] for i in range(0, 20, 5)]
+    case("分段讀原檔：接起來一樣，附整個檔的大小", b"".join(base64.b64decode(p["b64"]) for p in parts).decode() == "<h1>改過</h1>" and parts[0]["size"] == len("<h1>改過</h1>".encode()), parts)
+    case("  範圍不對或太大：400", all(A.agent_read("網站專案", "src/index.html", raw=True, offset=o, length=n)[0] == 400
+                               for o, n in ((-1, 5), (0, -1), (0, 1 << 30), ("x", 5))))
     outside = tempfile.mkdtemp(prefix="xc-outside-")
     outfile = os.path.join(outside, "secret.txt")
     with open(outfile, "w") as fh:

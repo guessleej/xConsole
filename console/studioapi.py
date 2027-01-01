@@ -84,7 +84,7 @@ def image_arg(v):
     """JSON 裡的圖片：data URL 或 base64。網址一律不收，這台不替外面的程式去抓檔案。"""
     if isinstance(v, dict):
         v = v.get("image_url") or v.get("b64_json")
-    if not isinstance(v, str) or re.match(r"\s*https?:", v, re.I):
+    if not isinstance(v, str) or v[:64].lstrip()[:6].lower().startswith(("http:", "https:")):
         raise Bad("圖片要直接放在請求裡（data URL、base64，或用 multipart 上傳），不收網址")
     try:
         return image_b64(base64.b64decode(v.split(",", 1)[1] if v.startswith("data:") else v, validate=True))

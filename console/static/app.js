@@ -49,14 +49,15 @@ const ORIGINS = [
   [/(?<![a-z])glm|智譜|z\.ai/i, "中國", "智譜"],
   [/kimi|moonshot|月之暗面/i, "中國", "月之暗面"],
   [/minimax|海螺/i, "中國", "MiniMax"],
-  [/hunyuan|騰訊/i, "中國", "騰訊"],
+  [/hunyuan|騰訊|(?<![a-z])hy4/i, "中國", "騰訊"],
+  [/螞蟻|inclusionai|(?<![a-z])ling-\d/i, "中國", "螞蟻集團"],
   [/ernie|百度/i, "中國", "百度"],
   [/doubao|seed-oss|seedream|seedance|字節/i, "中國", "字節跳動"],
   [/baichuan|百川/i, "中國", "百川智能"],
   [/internlm/i, "中國", "上海人工智慧實驗室"],
   [/openmoss|(?<![a-z])moss[-_ ]?(image|video|tts)/i, "中國", "OpenMOSS"],
   [/gemma|google|gemini/i, "美國", "Google"],
-  [/llama|(?<![a-z])meta(?![a-z])/i, "美國", "Meta"],
+  [/llama|muse-glimmer|(?<![a-z])meta(?![a-z])/i, "美國", "Meta"],
   [/gpt-oss|openai|(?<![a-z])gpt-\d/i, "美國", "OpenAI"],
   [/anthropic|claude/i, "美國", "Anthropic"],
   [/nemotron|nvidia/i, "美國", "NVIDIA"],
@@ -66,7 +67,7 @@ const ORIGINS = [
   [/thinking machines|inkling/i, "美國", "Thinking Machines"],
   [/allen ?ai|olmo/i, "美國", "Allen AI"],
   [/hugging ?face|smollm/i, "美國", "Hugging Face"],
-  [/mistral|magistral|devstral|ministral|pixtral|codestral/i, "法國", "Mistral AI"],
+  [/mistral|magistral|devstral|ministral|pixtral|codestral|nemochonk/i, "法國", "Mistral AI"],
   [/black forest|(?<![a-z])flux/i, "德國", "Black Forest Labs"],
   [/(?<![a-z])krea(?![a-z])/i, "美國", "Krea"],
   [/runway|stable[-_ ]?diffusion[-_ ]?v?1[-._ ]5/i, "美國", "Runway"],
@@ -738,7 +739,7 @@ async function openSwap(node, s, pre) {
   };
 
   if (!empty && cat.models?.length) {
-    sec("Strata 引擎（Qwen3.8-Flash-Next 家族）", "這個引擎只跑 Qwen3.8-Flash-Next 的各個版本，長上下文最省記憶體。", cat.models, "strata");
+    sec("Strata 引擎", "把大型模型拆開放在顯示卡與系統記憶體，長上下文最省記憶體。", cat.models, "strata");
   }
   if (cat.can_llama) {
     sec("llama.cpp 引擎（GGUF）", `其他模型都走這裡（Gemma、gpt-oss、Llama…）。存放區：${cat.gguf_root}`, cat.gguf || [], "llama");
@@ -1039,10 +1040,29 @@ function libInstalledCard(ok, models, jobs) {
     S.justImportedAt = 0;
     requestAnimationFrame(() => tbody.querySelector("tr.hl")?.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
-  ok.forEach(({ n, lib }) => (lib.problems || []).forEach((x) => ic.appendChild(el("p", "note warn", `${n.name}　${x.name}：${x.missing}`))));
+  ok.forEach(({ n, lib }) => (lib.problems || []).forEach((x) => ic.appendChild(problemNote(n, x, render))));
   // 已結束的下載紀錄（失敗的原因）放在這裡看；進行中的在頁首另有一張即時更新的卡
   if (jobs.length && !jobs.some((x) => x.jobs.some(jobActive))) ic.appendChild(libJobsCard(jobs));
   return ic;
+}
+
+// 掃到但不能用的模型檔：說明原因；少的是Qwen4共用對照檔時給一鍵補上
+function problemNote(n, x, onDone) {
+  const box = el("div", "note warn");
+  box.appendChild(el("p", null, `${n.name}　${x.name}：${x.missing}`));
+  if (x.code === "qwen4_table" && isAdmin()) {
+    const b = el("button", "btn sm", "補上對照檔");
+    b.title = `這台已經有同一份就直接共用，沒有才下載（${fmt(x.size_gib)} GiB）`;
+    b.onclick = async () => {
+      b.disabled = true;
+      let r;
+      try { r = await api(`/api/node/${n.id}/library/table`, { method: "POST", body: { model: x.name } }); } catch (ex) { toast(ex.message, "bad"); b.disabled = false; return; }
+      toast(r.reused ? "這台已經有同一份對照檔，補好了，可以啟動了" : `開始下載對照檔（${fmt(r.size_gib)} GiB），下載完就能啟動`, "ok");
+      onDone?.();
+    };
+    box.appendChild(b);
+  }
+  return box;
 }
 
 // 已安裝清單的結構欄：架構・層數・MoE幾個專家選幾個（或稠密）・單檔或分片・看圖／最長上下文
@@ -1101,7 +1121,7 @@ function libStoreCard(ok) {
   const ssb = el("div", "scrollbox");
   ssb.appendChild(stb);
   sc.appendChild(ssb);
-  sc.appendChild(el("p", "small muted", "Strata 引擎只跑 Qwen3.8-Flash-Next 家族，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。"));
+  sc.appendChild(el("p", "small muted", "Strata 引擎把大型模型拆開放在顯示卡與系統記憶體，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；其他模型都是 GGUF，走 llama.cpp。"));
   ok.forEach(({ n, lib }) => sc.appendChild(modelDirsBox(n, lib, ok.length > 1)));
   return sc;
 }
@@ -8752,6 +8772,7 @@ function render() {
   else if (v === "kb") viewKb();
   else if (v === "agent") viewAgent();
   else if (v === "schedule") viewSchedule();
+  else if (v === "away") viewAway();
   else if (v === "image") viewCreate("image");
   else if (v === "video") viewCreate("video");
   else if (v === "voice") viewVoice();
@@ -9136,7 +9157,16 @@ async function openMachineSettings(nid) {
     fGpuVendor = selectInput([["amd", "AMD"], ["intel", "Intel"], ["nvidia", "NVIDIA"], ["apple", "Apple"]], ovr?.vendor || "amd");
     fGpuVram = numInput(ovr?.vram_gib ?? "", "GiB");
     fGpuVram.min = "0.5";
-    const manualBoxes = [fieldBox("顯示卡名稱", fGpuName), fieldBox("廠牌", fGpuVendor, "決定裝哪一版推理引擎（AMD／Intel 走 Vulkan）"),
+    const seen = det.displays || [];
+    const fSeen = selectInput([["", "自己填"], ...seen.map((d, i) => [String(i), `${d.name}${d.vram_gib ? `（${fmt(d.vram_gib, 0)} GiB）` : ""}`])], "");
+    fSeen.onchange = (e) => {
+      const d = seen[Number(e.target.value)];
+      if (!e.target.value || !d) return;
+      fGpuName.value = d.name;
+      fGpuVendor.value = d.vendor || "amd";
+      if (d.vram_gib) fGpuVram.value = d.vram_gib;
+    };
+    const manualBoxes = [...(seen.length ? [fieldBox("這台看到的顯示卡", fSeen, "選一張，下面三格會自動填好")] : []), fieldBox("顯示卡名稱", fGpuName), fieldBox("廠牌", fGpuVendor, "決定裝哪一版推理引擎（AMD／Intel 走 Vulkan）"),
       fieldBox("顯存（GiB）", fGpuVram, "內顯填專用記憶體；Windows 的內顯另外會借用一半系統記憶體，不必加進來")];
     const syncGpu = () => manualBoxes.forEach((b) => { b.hidden = fGpuMode.value !== "manual"; });
     fGpuMode.onchange = syncGpu;
@@ -9622,52 +9652,115 @@ async function openBasalt(nid, onDone) {
   step(r);
 }
 
-/* Strata 引擎（Qwen3.8-Flash-Next 家族）：選大小、上下文、看圖與要接上的欄位，代理以非互動方式跑 Strata 自己的 setup，
+/* Strata 引擎：從清單下載或用自己的檔案，選上下文、看圖與要接上的欄位，代理以非互動方式跑 Strata 自己的 setup，
    裝好接上欄位並啟動。進度每 3 秒只換狀態、下載條與記錄的文字，不重畫整個視窗。 */
-const STRATA_ABOUT = {
-  "IQ1_M": "Coder 版：只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省",
-  "IQ2_XS": "2-bit，速度快、品質比 Q2 好一點",
-  "IQ3_XXS": "3-bit，品質更好、比 2-bit 慢一些",
-  "IQ3_S": "3.5-bit，品質最好（跟完整模型相當），最慢",
-  "UD-IQ4_XS": "約 4-bit（Unsloth Dynamic），品質介於 IQ3_S 與 4-bit 之間；系統記憶體 80 GB 以上整份專家放得進記憶體",
-};
 async function openStrataInstall(nid, onDone, opts = {}) {
   const n = S.fleet.nodes.find((x) => x.id === nid);
-  const body = el("div");
+  const body = el("div", "stack");
   loading(body);
-  const ov = modal({ title: `${n?.name || ""} 安裝 Strata（Qwen3.8-Flash-Next）`, bodyNode: body, hasInput: true });
+  const ov = modal({ title: `${n?.name || ""}的Strata引擎`, bodyNode: body, hasInput: true });
   ov.querySelector(".modal").classList.add("wide");
   let r;
   try { r = await api(`/api/node/${nid}/strata/install`); } catch (ex) { errNote(body, ex.message); return; }
+  if (!ov.isConnected) return;
   body.textContent = "";
   body.appendChild(el("p", "small muted", `這台：系統記憶體 ${fmt(r.ram_gib, 0)} GiB` + (r.vram_gib ? `＋顯存 ${fmt(r.vram_gib, 0)} GiB` : "（統一記憶體或沒有獨立顯卡）")
     + `。Strata 版本 ${r.tag || "（取不到）"}，裝在 ${r.root}（剩 ${fmt(r.free_gib, 0)} GiB）。`));
-  const sizes = r.sizes || [];
-  const fSize = selectInput(sizes.map((x) => [x.model, `${x.model}${x.recommended ? "（推薦）" : ""}`]), r.pick);
-  const sizeNote = el("div", "assume");
-  const fCtx = selectInput([["32768", "32K"], ["65536", "64K"], ["131072", "128K（建議）"], ["262144", "256K"]], String(r.context || 131072));
-  const visOpts = r.os === "darwin" ? [["yes", "開"], ["no", "不看圖"]]
-    : [["gpu", "用顯示卡算（要多約 1 GB 顯存）"], ["cpu", "用 CPU 算（顯存留給專家）"], ["no", "不看圖"]];
-  const fVis = selectInput(visOpts, r.vision);
-  const slotOpts = [["new", "新增一個欄位"], ...(r.slots || []).filter((x) => x.ok).map((x) =>
-    [x.id, `${x.id}：${x.kind === "empty" ? "空欄位" : x.kind === "llama" ? `現在跑 ${x.model || "llama.cpp"}，換成 Strata（同一個埠）` : `重裝這個 Strata（${x.model || ""}）`}`])];
-  const fSlot = selectInput(slotOpts, opts.slot && slotOpts.some(([v]) => v === opts.slot) ? opts.slot : "new");
-  const form = el("div", "form-row");
-  form.append(fieldBox("模型大小", fSize, null), fieldBox("上下文長度", fCtx), fieldBox("看圖", fVis), fieldBox("接到哪個欄位", fSlot));
+
+  const run = async (path, payload, okText) => {
+    try { await api(`/api/node/${nid}/strata/${path}`, { method: "POST", body: payload }); } catch (ex) { toast(ex.message, "bad"); return; }
+    if (okText) toast(okText, "ok");
+    poll();
+  };
+  // 有新版：同一顆模型、同樣設定，只換引擎
+  const ups = el("div", "stack");
+  (r.updates || []).forEach((u) => {
+    const box = el("div", "note");
+    box.append(el("b", null, `欄位 ${u.slot} 的Strata有新版：${u.from} 換成 ${u.to}`),
+      el("p", "small", u.active ? "模型與設定都不變，模型檔不會重新下載；更新時模型會停幾分鐘，新版起不來會自動換回舊版。"
+        : "這個欄位現在跑的是別的引擎，先切回Strata再更新。"));
+    const b = el("button", "btn sm primary", "更新Strata");
+    b.disabled = !u.active;
+    b.onclick = () => run("update", { slot: u.slot }, "開始更新Strata，可以關掉這個視窗，之後再回來看進度");
+    box.appendChild(b);
+    ups.appendChild(box);
+  });
+  body.appendChild(ups);
+
+  const srcBar = el("div", "tabbar");
+  srcBar.setAttribute("aria-label", "模型從哪裡來");
+  let own = !!r.install?.own && r.install.state !== "done";
+  const families = r.families || [], sizes = r.sizes || [];
+  const fFam = selectInput(families.map((f) => [f.id, `${f.title}・${originText(f)}`]), r.pick[0]);
+  const fSize = el("select");
+  const famNote = el("div", "assume"), sizeNote = el("div", "assume"), pageNote = el("p", "note warn");
+  const dl = el("div", "form-row"), mine = el("div", "form-row");
+  dl.append(fieldBox("模型", fFam, null), fieldBox("大小", fSize, null));
+  dl.firstChild.appendChild(famNote);
+  dl.lastChild.appendChild(sizeNote);
+  const files = r.own_files || [];
+  const fPick = selectInput([["", files.length ? "從找到的檔挑一個" : "存放區裡沒有找到跑得動的檔"], ...files.map((p) => [p, p.split(/[\\/]/).pop()])], "");
+  const fPath = textInput(r.install?.own?.path || "", "例：/home/me/models/My-Glimmer.gguf");
+  const fName = textInput(r.install?.own?.label || "", "空白就用檔名");
+  fPick.onchange = (e) => { if (e.target.value) fPath.value = e.target.value; };
+  mine.append(fieldBox("這台已經有的檔", fPick), fieldBox("或填完整路徑", fPath, ".gguf、.strata 檔或整個資料夾；檔案留在原來的位置，不會搬動"),
+    fieldBox("顯示名稱", fName, "給人看的名字，例：公司微調版"));
+  [fPath, fName].forEach((i) => imeGuard(i, () => {}));
+
   const showSize = () => {
-    const x = sizes.find((y) => y.model === fSize.value) || {};
-    sizeNote.textContent = [STRATA_ABOUT[x.model], `下載約 ${fmt(x.download_gib, 0)} GiB`, x.ram_gib ? `整份專家放進記憶體要約 ${x.ram_gib} GiB` : "", x.note || ""].filter(Boolean).join("。");
+    const x = sizes.find((y) => y.family === fFam.value && y.model === fSize.value) || {};
+    sizeNote.textContent = [`下載約 ${fmt(x.download_gib, 0)} GiB`, `整個模型放進記憶體要約 ${x.ram_gib} GiB`, x.note || ""].filter(Boolean).join("。");
     sizeNote.className = "assume" + (x.note ? " warn-t" : "");
-    pageNote.hidden = !x.pagefile;
+    pageNote.hidden = own || !x.pagefile;
     pageNote.textContent = x.pagefile || "";
   };
-  const pageNote = el("p", "note warn");
-  form.firstChild.appendChild(sizeNote);
-  body.append(form, pageNote);
+  // 一個家族最多二十幾種大小：這台放得下的排前面，沒有拒答的版本另外一組
+  const showFam = (fam, want) => {
+    const f = families.find((x) => x.id === fam) || {};
+    famNote.textContent = [f.about, f.gpu_note].filter(Boolean).join("。");
+    famNote.className = "assume" + (f.gpu_note ? " warn-t" : "");
+    const all = sizes.filter((x) => x.family === fam);
+    fSize.textContent = "";
+    [["這台放得下", (x) => !x.free && !x.note], ["放得下、但沒有拒答限制的版本", (x) => x.free && !x.note], ["記憶體不夠，會很慢", (x) => x.note]].forEach(([label, test]) => {
+      const list = all.filter(test);
+      if (!list.length) return;
+      const g = el("optgroup");
+      g.label = label;
+      list.forEach((x) => { const o = el("option", null, `${x.model}${x.recommended ? "（推薦）" : ""}・${fmt(x.download_gib, 0)} GiB`); o.value = x.model; g.appendChild(o); });
+      fSize.appendChild(g);
+    });
+    const good = all.filter((x) => !x.note && !x.free);
+    fSize.value = want || all.find((x) => x.recommended)?.model || (good[good.length - 1] || all[0])?.model || "";
+    showSize();
+  };
+  fFam.onchange = (e) => showFam(e.target.value);
   fSize.onchange = showSize;
-  showSize();
-  body.appendChild(el("p", "small muted", "會下載云碩驗證過的 Strata 版本、模型（幾十 GB）與這台顯示卡用的引擎，裝好後接上欄位並啟動。"
-    + "下載中斷或取消後，再按「繼續安裝」會從斷掉的地方接著下載。換到跑 llama.cpp 的欄位時用同一個埠，載入失敗會整組換回原本的模型。"));
+
+  const fCtx = selectInput([["32768", "32K"], ["65536", "64K"], ["131072", "128K（建議）"], ["262144", "256K"], ["524288", "512K"], ["1048576", "1M"]], String(r.context || 131072));
+  const visOpts = r.os === "darwin" ? [["yes", "開"], ["no", "不看圖"]]
+    : [["gpu", "用顯示卡算（要多約 1 GB 顯存）"], ["cpu", "用 CPU 算（顯存留給模型）"], ["no", "不看圖"]];
+  const fVis = selectInput(visOpts, r.vision);
+  const slotOpts = [["new", "新增一個欄位"], ...(r.slots || []).filter((x) => x.ok).map((x) =>
+    [x.id, `${x.id}：${x.kind === "empty" ? "空欄位" : x.kind === "strata" ? `換掉現在這顆（${x.model || ""}）` : `現在跑 ${x.model || "別的引擎"}，換成 Strata（同一個埠）`}`])];
+  const fSlot = selectInput(slotOpts, opts.slot && slotOpts.some(([v]) => v === opts.slot) ? opts.slot : "new");
+  const form = el("div", "form-row");
+  form.append(fieldBox("上下文長度", fCtx, "越長越佔記憶體；超過模型上限會自動用最長的"), fieldBox("看圖", fVis), fieldBox("接到哪個欄位", fSlot));
+  const setSrc = (v) => {
+    own = v;
+    srcBar.textContent = "";
+    [[false, "從清單下載"], [true, "用自己的檔案"]].forEach(([k, label]) => {
+      const b = el("button", null, label);
+      if (k === own) b.setAttribute("aria-current", "true");
+      b.onclick = () => setSrc(k);
+      srcBar.appendChild(b);
+    });
+    dl.hidden = own;
+    mine.hidden = !own;
+    showSize();
+  };
+  body.append(srcBar, dl, mine, pageNote, form);
+  body.appendChild(el("p", "small muted", "會安裝云碩驗證過的Strata版本與這台顯示卡用的引擎，裝好後接上欄位並啟動。"
+    + "下載中斷或取消後，再按「繼續安裝」會從斷掉的地方接著下載。載入失敗會整組換回原本的模型。"));
   const prog = el("div");
   body.appendChild(prog);
   const head = el("p", "note");
@@ -9675,15 +9768,17 @@ async function openStrataInstall(nid, onDone, opts = {}) {
   const fill = el("div", "seg");
   bar.appendChild(fill);
   const dlLine = el("p", "small mono");
+  const warn = el("p", "note warn");
   const log = el("pre", "log build-log");
   const closeBtn = ov.querySelector(".actions .btn");
-  const label = (j) => ({ running: `安裝中：${j.phase || ""}${j.step ? "（" + j.step + "）" : ""}`,
-    done: `裝好了：欄位 ${j.slot} 已改用 Strata（${j.model || ""}）`, failed: `沒有完成：${j.error || ""}`,
+  const label = (j) => ({ running: `${j.update_from ? "更新中" : "安裝中"}：${j.phase || ""}${j.step ? "（" + j.step + "）" : ""}`,
+    done: `裝好了：欄位 ${j.slot} 已改用 Strata ${j.tag || ""}（${j.model || ""}）`, failed: `沒有完成：${j.error || ""}`,
     cancelled: j.error || "已取消", interrupted: j.error })[j.state] || "";
   const draw = (j, running) => {
     startBtn.hidden = running;
     cancelBtn.hidden = !running;
-    form.querySelectorAll("select").forEach((x) => { x.disabled = running; });
+    ups.hidden = running || (j.state === "done" && !!j.update_from);
+    body.querySelectorAll("select,input,.tabbar button").forEach((x) => { x.disabled = running; });
     startBtn.textContent = j.resumable && ["failed", "cancelled", "interrupted"].includes(j.state) ? "繼續安裝" : j.state === "done" ? "再裝一顆" : "開始安裝";
     if (closeBtn) {
       closeBtn.textContent = j.state === "done" ? "完成" : "關閉";
@@ -9691,9 +9786,11 @@ async function openStrataInstall(nid, onDone, opts = {}) {
     }
     if (!j.state || j.state === "none") { prog.hidden = true; return; }
     prog.hidden = false;
-    if (!prog.firstChild) prog.append(head, bar, dlLine, log);
+    if (!prog.firstChild) prog.append(head, warn, bar, dlLine, log);
     head.className = "note " + (j.state === "done" ? "ok" : j.state === "running" ? "" : "bad");
     head.textContent = label(j);
+    warn.textContent = (j.warnings || []).join("；");
+    warn.hidden = !warn.textContent;
     const d = j.download;
     bar.hidden = !(running && d && d.total);
     if (d && d.total) fill.style.width = `${d.pct || 0}%`;
@@ -9702,23 +9799,21 @@ async function openStrataInstall(nid, onDone, opts = {}) {
     log.textContent = (j.log_tail || []).join("\n") || "（還沒有輸出）";
     if (atEnd) log.scrollTop = log.scrollHeight;
   };
-  const startBtn = formButton(ov, "開始安裝", "primary", async () => {
-    try {
-      await api(`/api/node/${nid}/strata/install`, { method: "POST", body: { family: (sizes.find((x) => x.model === fSize.value) || {}).family,
-        model: fSize.value, context: Number(fCtx.value), vision: fVis.value, slot: fSlot.value } });
-    } catch (ex) { toast(ex.message, "bad"); return; }
-    toast("開始安裝 Strata，可以關掉這個視窗，之後再回來看進度", "ok");
-    poll();
+  const startBtn = formButton(ov, "開始安裝", "primary", () => {
+    if (own && !fPath.value.trim()) { toast("先挑一個檔，或填完整路徑", "bad"); return undefined; }
+    return run("install", { ...(own ? { path: fPath.value.trim(), label: fName.value.trim() } : { family: fFam.value, model: fSize.value }),
+      context: Number(fCtx.value), vision: fVis.value, slot: fSlot.value }, "開始安裝 Strata，可以關掉這個視窗，之後再回來看進度");
   });
-  const cancelBtn = formButton(ov, "取消安裝", "danger", async () => {
-    try { await api(`/api/node/${nid}/strata/install/cancel`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); }
-  });
+  const cancelBtn = formButton(ov, "取消安裝", "danger", () => run("install/cancel", {}));
   const job = r.install || {};
-  if (job.family && job.state !== "done") {           // 上次沒裝完：選項回到上次選的，按「繼續安裝」接著下載
-    fSize.value = job.model; fCtx.value = String(job.context); fVis.value = job.vision;
+  const back = job.state !== "done" && families.some((f) => f.id === job.family);      // 上次沒裝完：選項回到上次選的，按「繼續安裝」接著下載
+  if (back) fFam.value = job.family;
+  if (job.state !== "done" && (back || own)) {
+    fCtx.value = String(job.context); fVis.value = job.vision;
     if ([...fSlot.options].some((o) => o.value === job.target)) fSlot.value = job.target;
-    showSize();
   }
+  showFam(fFam.value, back && !own ? job.model : undefined);
+  setSrc(own);
   draw(job, job.state === "running");
   async function poll() {
     if (!ov.isConnected) return;
@@ -9735,6 +9830,7 @@ async function openStrataInstall(nid, onDone, opts = {}) {
   }
   if (job.state === "running") setTimeout(poll, 3000);
 }
+const ACCEL_LABEL = { auto: "自動挑選（建議）", cuda: "NVIDIA CUDA", vulkan: "Vulkan（NVIDIA、AMD、Intel都能用）", cpu: "只用CPU" };
 async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
   const n = S.fleet.nodes.find((x) => x.id === nid);
   const eng = ENGINE[kind];
@@ -9751,6 +9847,18 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
   const verb = dl ? "安裝" : "編譯";
   if (!dl) {
     body.appendChild(el("p", "small muted", `會下載 ${eng.name} 最新的正式版、在這台編譯 ${eng.exe}。加速方式：${{ cuda: "NVIDIA CUDA", hip: "AMD ROCm", vulkan: "Vulkan（Intel／AMD）", cpu: "只用 CPU" }[pre.backend] || pre.backend}。`));
+  }
+  if (opts.minBuild) body.appendChild(el("p", "note", `這顆模型需要b${opts.minBuild}以後的版本；驗證過的版本還不夠新時，會改抓官方最新版。`));
+  if ((b.accels || []).length) {
+    const acc = selectInput(b.accels.map((k) => [k, ACCEL_LABEL[k]]), b.accel);
+    acc.disabled = b.running;
+    acc.onchange = async (e) => {
+      acc.disabled = true;
+      try { await api(`/api/node/${nid}/engine/accel`, { method: "POST", body: { accel: e.target.value } }); } catch (ex) { toast(ex.message, "bad"); acc.disabled = false; acc.value = b.accel; return; }
+      ov.remove();
+      openEngineBuild(nid, kind, onDone, opts);
+    };
+    body.appendChild(fieldBox("加速方式", acc, "平常用自動就好。自動選的跑不起來，或是沒有輸出畫面的NVIDIA礦卡認不到時，再自己指定；選好之後按安裝，下次啟動模型就用它。"));
   }
   if (b.other) body.appendChild(el("p", "note warn", `這台正在安裝 ${ENGINE[b.other].name}，等它裝完才能裝這個（同時編兩個會把記憶體吃光）。`));
   pre.notes.forEach((t) => body.appendChild(el("p", "note", t)));
@@ -9803,7 +9911,7 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
   };
   const startLabel = dl ? "一鍵安裝（下載幾十到幾百 MB）" : "開始編譯（約 10～30 分鐘）";
   const startBtn = formButton(ov, startLabel, "primary", async () => {
-    try { await api(`/api/node/${nid}/${kind}/build`, { method: "POST", body: {} }); } catch (ex) { errNote(prog, ex.message); return; }
+    try { await api(`/api/node/${nid}/${kind}/build`, { method: "POST", body: opts.minBuild ? { min_build: opts.minBuild } : {} }); } catch (ex) { errNote(prog, ex.message); return; }
     toast(`開始${verb}，可以關掉這個視窗，之後再回來看進度`, "ok");
     poll();
   });
@@ -9826,7 +9934,7 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
     if (r.running) setTimeout(poll, 3000);
     else {
       if (S.minfo) delete S.minfo[nid];
-      onDone?.();
+      onDone?.(r.job);
     }
   }
   if (b.running) setTimeout(poll, 3000);
@@ -9960,6 +10068,7 @@ async function refresh() {
     S.lastOk = Date.now();
     crashNotify();
     if (typeof checkAgentNotices === "function") checkAgentNotices();   // 不等它：通知慢一點沒關係，別卡住畫面更新
+    checkWatching();
     $("#live").hidden = true;
     // 設定頁與記錄頁有表單或捲到一半的內容，自動更新時不重畫，否則選好的檔案、打到一半的密碼會蒸發
     // API 串接頁也一樣：有表單、有實測結果、剛產生的金鑰提示
@@ -9972,7 +10081,7 @@ async function refresh() {
       render();
       return;
     }
-    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "schedule", "image", "voice", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
+    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "schedule", "away", "image", "voice", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
       renderNav();
       S.live?.();                // 有登記局部更新的頁（執行頁的狀態列）只換那一塊
     } else quietRender();
