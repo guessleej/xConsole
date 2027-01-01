@@ -189,6 +189,8 @@ Windows那台不必先裝Python：主控台備妥「Windows工作站執行環境
 | 分辨 SSD 與機械硬碟 | `/sys/block/*/queue/rotational` | `diskutil info` 的 SolidState | `Get-PhysicalDisk` 的 MediaType |
 | Strata 引擎 | 有（AI 395） | 沒有 | 沒有 |
 | Basalt 引擎 | RTX 50系列、DGX Spark；RTX 40系列用社群版（實驗性質） | 沒有 | RTX 50系列、RTX Spark筆電 |
+| Magnitude 引擎（實驗性質） | x64、arm64，glibc 2.35以上 | macOS 15以上 | x64、arm64 |
+| MLX 引擎 | 沒有 | 蘋果晶片、macOS 14以上 | 沒有 |
 | 記憶體架構 | 三種都有 | 統一記憶體（GPU 上限照 Metal，預設 2/3～3/4） | AI 395＝切兩塊；獨立顯示卡＝獨立顯存 |
 | 登記既有服務成欄位 | 可以 | 不行（只有 xConsole 自己建的） | 不行 |
 
@@ -243,8 +245,9 @@ bash deploy_standalone.sh 20      # 代理＋主控台都裝在 .20，它只管�
 
 ### 換模型的方法（任何模型都照這四步）
 
-xConsole 管三種引擎：**Strata 跑它認得的15個模型家族**（Qwen3.8-Flash-Next 各版本、Qwen4、Muse-Glimmer、Inkling、NemoChonk、Hy4.1、Ling、DeepSeek-V4.1…），
-**Basalt 只跑 `.basalt` 檔**（新一代 NVIDIA 顯示卡上最快，見下方），**其他模型（Gemma、gpt-oss、Llama…）一律走 llama.cpp**。
+xConsole 管五種引擎：**Strata 跑它認得的15個模型家族**（Qwen3.8-Flash-Next 各版本、Qwen4、Muse-Glimmer、Inkling、NemoChonk、Hy4.1、Ling、DeepSeek-V4.1…），
+**Basalt 只跑 `.basalt` 檔**（新一代 NVIDIA 顯示卡上最快，見下方），**MLX 只跑 MLX 格式的模型**（蘋果晶片的 Mac），**其他模型（Gemma、gpt-oss、Llama…）一律走 llama.cpp**，
+想比較時可以換成 **Magnitude**（實驗性質）跑同一個 GGUF 檔，不必重新下載。
 在畫面上是同一個「換模型」；「執行模型」最上面一列切換引擎，只列這台跑得起來的模型，並記住上次用的引擎與模型。
 
 | 步驟 | 做法 |
@@ -278,6 +281,22 @@ NVIDIA cuBLAS 與 Python 環境（每個檔都核對 SHA-256），再跑引擎�
 模型從同一個視窗下載，續傳與核對走跟 GGUF 同一條路。欄位設定是 `~/.xconsole/engines/<欄位>-basalt.json`（0600），每次啟動轉成引擎自己的格式；
 金鑰用 `--api-key-file` 給。權重加上下文放不進顯示卡時，MoE 模型把放不下的專家改放系統記憶體，其他模型會擋下來並說上下文要縮到多少。
 開放給區網一定有金鑰（引擎本身也這樣要求）。換不起來會整組換回原本的引擎與模型。
+
+**Magnitude 與 MLX 引擎**在「推理引擎」按各自的鈕安裝。這兩套引擎本身不收金鑰檔，MLX 甚至沒有金鑰功能，所以不讓它們直接對外：
+引擎只聽 `127.0.0.1` 的隨機埠，欄位的埠由代理自己的程式（閘口）接，核對金鑰、只放行對話用的路徑、不收網址形式的圖片，再轉給引擎。
+欄位沒有金鑰時閘口只收這台自己的連線；要開放給區網一定要有金鑰。
+
+| | Magnitude | MLX |
+|---|---|---|
+| 模型 | 存放區裡現有的 GGUF，只列引擎認得的架構；不複製、不改動原檔 | Hugging Face 的 MLX 資料夾，放在存放區旁邊的 `mlx/models/`；清單以外的貼名稱先檢查再下載 |
+| 來源 | `magnitudedev/magnitude` 官方發行檔（Apache-2.0），只裝推理服務，不裝它的桌面版與命令列工具 | PyPI 的 `mlx-lm`（MIT）與相依套件，每個 wheel 都釘版本與 SHA-256 |
+| API 格式 | OpenAI、Anthropic、Responses | OpenAI |
+| 看圖 | 可以（要有 mmproj） | 不行，要看圖請用 llama.cpp |
+| 對外連線 | 引擎預設會自己連外查模型資料，啟動時把它的對外連線導到連不到的位址 | 離線模式啟動，不執行模型附帶的程式 |
+| 第一次啟動 | 要替顯示卡編譯與量速度，可能 5 分鐘以上，另外多用約 4 GiB 記憶體 | 幾秒 |
+
+固定版本在 `agent/engines.json` 的 `strata.more`：已出貨的代理看到不認得的最上層種類會整份拒絕，放在這裡它們會略過。
+換版用 `python3 scripts/engines_pin.py`；`requirements-mlx.txt` 只給 CI 掃弱點用，不拿來安裝。
 
 安全上，換模型與刪除只接受掃描清單內的模型，下載只接受 Hugging Face 檔案清單內的檔名；Hugging Face 權杖只在下載期間放在記憶體，不寫任何紀錄。
 
@@ -561,6 +580,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `console/test_issues.py` | Linux／macOS（要cryptography） | 40 | 即時問題回報：回條給工單編號與預計完成日、主管帳號自動列緊急並立刻寄信、緊急件逾時沒人接手寄給所有云碩收件人且每小時再寄、有人接手就停、一般件逾期每天提醒、處理完通知回報人與學校窗口、附件看檔頭與上限、只能附在自己的工單、不加密的郵件伺服器不送帳號密碼、SMTP密碼加密落地、通知名單沒設好時管理頁警示 |
 | `test/test_module_contract.py` | Linux／macOS／Windows（要 cryptography） | 52 | 企業版模組的擴充合約：沒有公鑰、沒有簽章、別人的金鑰、簽完改檔、清單外的檔、`__pycache__`、權限太寬（含上一層）、核心API不相容、沒宣告scope、路由掛錯地方、呼叫還沒開放的擴充點，都以開源核心啟動並寫原因；網址、本文、模組資料三種範圍與全域由核心檢查，範圍外404；資料整筆加密、自動套範圍；handler出錯不洩漏；`api.console_id()`與畫面、識別碼檔一致；網頁上傳驗過才換上、壞的不動原本的、移除回到一般版 |
 | `console/test_winrt.py` | 任何機器（要 cryptography） | 32 | Windows工作站執行環境包：不是zip、路徑往上跳、python／runtime以外的檔、連結檔、少了必要的檔一律擋下；上傳不合格的不動原本那一包；從GitHub只拿同一版的附件並核對公布的sha256，對不上丟掉；加入碼才拿得到；腳本寫死這一包的sha256、沒有就改用那台的Python |
+| `agent/test_gate_engines.py` | Linux／macOS／Windows | 113 | Magnitude與MLX引擎：支援判斷、固定版本與sha256、MLX套件清單跟`requirements-mlx.txt`一致、閘口的金鑰與Host限制、只放行對話路徑、模型名稱覆寫、不收網址圖片、太長講人話、MLX模型鎖版本並核對sha256、不抓程式檔、准入擋下、換不起來還原、跟llama.cpp分開記實測；用假引擎與假Hugging Face |
 | `agent/test_group.py` | Linux／macOS／Windows | 37 | 群組設定對齊代理這一側：準備（下載、核對 SHA-256、只准用的模型）與套用分兩段、指定時間以主控台時鐘為準、下次開機才套用、鎖定時本機 API 回 423、被改掉的模型拉回、換群組重來（本機假的 Hugging Face）；下載那一步記進度百分比、放不下（預檢或套用時准入擋下）記下是哪一顆哪一欄，並用同一組參數與欄位試算更小的量化給建議 |
 | `agent/test_identity.py` | Linux／macOS／Windows | 38 | 身分與複製偵測代理這一側：無效的主機板識別碼（全 0、全 F、廠商預設值）不拿來判定；主機板識別碼變了判複製、只有作業系統識別碼變了判重灌、網卡不參與、無效時改看系統碟、暫時讀不到不誤判；複製後丟掉權杖、憑證、連回設定與群組狀態，`/healthz` 顯示需要重新加入、重新加入後清掉；給主控台的作業系統識別碼與碟序號只有雜湊；這台實際讀得到的識別碼 |
 | `agent/test_link.py` | Linux／macOS／Windows | 34 | 代理主動連回代理這一側：連回設定、釘住通道憑證、內部位址連不到改走對外網址、經 HTTP 代理伺服器（含帳密）與壞掉時改直連、SNI 選通道憑證與收到新清單、一般／大檔分片／串流、同一個編號不重做、取消關掉本機連線 |

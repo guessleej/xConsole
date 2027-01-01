@@ -48,6 +48,8 @@ jobs:
         run: python agent/test_strata.py
       - name: Basalt 引擎（支援判斷、安裝、啟動與還原）
         run: python agent/test_basalt.py
+      - name: Magnitude 與 MLX 引擎（固定版本、閘口的金鑰與路徑、模型下載、啟動與還原）
+        run: python agent/test_gate_engines.py
       - name: 內建ComfyUI（離線套件安裝、代理轉送、換版、解除安裝）
         run: python agent/test_comfy_bundle.py
       - name: 畫圖與影片：組給 sd-cli 的參數固定版本都認得
