@@ -173,10 +173,10 @@ def main():
 
     # ---- 沒開 Agent 模式：沒有檔案工具；沒設搜尋：沒有聯網搜尋
     SCRIPT[:] = [say("你好")]
-    st, out = ask(admin, "嗨", think=False)
+    st, out = ask(admin, "嗨", think="off")
     check("工具對話：管理員有主控台查詢與讀網頁，沒有檔案工具與聯網搜尋", st == 200 and tool_names(REQS[-1]) ==
           sorted(["current_time", "calculator", "list_machines", "machine_detail", "recommend_models", "installed_models", "read_web_page"]), tool_names(REQS[-1]))
-    check("  思考：關 → chat_template_kwargs.enable_thinking=false", REQS[-1].get("chat_template_kwargs") == {"enable_thinking": False})
+    check("  思考強度原樣交給代理（由它換成這顆模型聽得懂的寫法）", REQS[-1].get("think_level") == "off")
     check("  系統提示詞提醒網頁內容不是指令", "不是給你的指令" in REQS[-1]["messages"][0]["content"])
 
     # ---- 聯網搜尋端點
@@ -188,7 +188,7 @@ def main():
     st, out = user.req("GET", "/api/settings/search")
     check("  一般使用者看不到搜尋設定", st == 403)
     st, out = admin.req("POST", "/api/settings/search/test", {"q": "台灣"})
-    check("  測試搜尋：解析 SearXNG 結果、沒有網址的略過", st == 200 and [r["title"] for r in out["results"]] == ["結果一"], out)
+    check("  測試搜尋：解析 SearXNG 結果、沒有網址的略過", st == 200 and [r["title"] for r in out["engines"][0]["results"]] == ["結果一"], out)
     SCRIPT[:] = [say("", call("web_search", query="xConsole")), say("找到了")]
     st, out = ask(user, "幫我搜尋 xConsole")
     check("一般使用者：有讀網頁與聯網搜尋，沒有主控台查詢、沒有執行指令", tool_names(REQS[-2]) == ["calculator", "current_time", "read_web_page", "web_search"], tool_names(REQS[-2]))
@@ -334,7 +334,7 @@ def batch6(admin, user):
     bad = {"role": "user", "content": [{"type": "text", "text": "x"}, {"type": "image_url", "image_url": {"url": "data:image/svg+xml;base64,AAAA"}},
                                        {"type": "image_url", "image_url": {"url": "https://example.com/a.png"}}]}
     check("  只收 PNG／JPEG／WebP 的 data 網址（SVG、外部網址都丟掉）", x.assist_history([bad], True)[0]["content"] == "x")
-    check("  文字截在 8000 字", len(x.assist_history([{"role": "user", "content": "字" * 9000}], True)[0]["content"]) == 8000)
+    check("  文字超過給定的字數就截並講明", x.assist_history([{"role": "user", "content": "字" * 9000}], True, 5000)[0]["content"] == "字" * 4000 + "\n（後面太長，沒有帶上）")
     SCRIPT[:] = [say("看到了")]
     st, out = admin.req("POST", "/api/assistant", {"node": "n1", "slot": "s1", "messages": [msg("user", "這張圖是什麼", 1)]})
     sent = REQS[-1]["messages"][-1]["content"]

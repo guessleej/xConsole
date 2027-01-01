@@ -248,9 +248,9 @@ def main():
     check("  別人的對話不能設收藏", st == 404 and not x.STORE.chat_get("alice", "a" * 12)["fav"])
     check("  使用者也能用（路由開放）", x.user_may("POST", f"/api/chats/{cid}/meta"))
     st, out, _ = req("POST", "/api/chats/save", {"id": cid, "msgs": [{"role": "user", "content": "x"}],
-                                                 "settings": {"think": False, "tool_allow": ["command", "亂寫"]}})
+                                                 "settings": {"think": False, "kbs": ["a" * 12, "../x"], "tool_allow": ["command", "亂寫"]}})
     st, out, _ = req("GET", f"/api/chats/{cid}")
-    check("對話設定存「思考：關」與不再詢問的工具類別（只收認得的）", out["settings"] == {"think": False, "tool_allow": ["command"]}, out["settings"])
+    check("對話設定存思考強度（舊的開關換算）、知識庫與不再詢問的工具類別（只收認得的）", out["settings"] == {"think": "off", "kbs": ["a" * 12], "tool_allow": ["command"]}, out["settings"])
 
     st, out, _ = req("POST", f"/api/chats/{cid}/delete", {})
     check("刪除", st == 200 and x.STORE.chat_get("admin", cid) is None)

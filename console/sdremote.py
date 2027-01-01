@@ -16,7 +16,7 @@ import comfy
 
 KINDS = {"a1111": "A1111／Forge／sd-server", "openai": "OpenAI相容"}
 MAX_JSON = 160 << 20                  # 一次4張4K圖的base64
-MAX_COUNT = 4
+MAX_COUNT = 8
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
 MODEL_RX = re.compile(r"[^\x00-\x1f\x7f<>]{1,160}")
 # stable-diffusion.cpp的取樣方法名稱 → A1111的名稱；對不到的不送，讓對方用自己的預設
@@ -142,7 +142,9 @@ def images(raw_list):
 
 def a1111_body(model, p):
     body = {"prompt": p["prompt"], "negative_prompt": p.get("negative") or "", "width": p["width"], "height": p["height"],
-            "steps": p["steps"], "cfg_scale": p["cfg"], "seed": p["seed"], "batch_size": p["count"], "n_iter": 1,
+            "steps": p["steps"], "cfg_scale": p["cfg"], "seed": p["seed"],
+            # 一次算太多張會超過顯示卡記憶體，張數多就改成一張一張算
+            "batch_size": p["count"] if p["count"] <= 4 else 1, "n_iter": 1 if p["count"] <= 4 else p["count"],
             "send_images": True, "save_images": False}
     if A1111_SAMPLERS.get(p.get("sampler")):
         body["sampler_name"] = A1111_SAMPLERS[p["sampler"]]

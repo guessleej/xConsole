@@ -125,8 +125,11 @@ const tileOf = (k, v, s) => {
   return t;
 };
 
-// 這台現在跑著的語言模型欄位（第一個）
-const llmSlots = (n) => (n?.state?.slots || []).filter((s) => isLlm(s) || (!s.unit && !s.kind));
+// 只能把文字變成向量的嵌入模型：不能聊天，選聊天模型的地方都不列
+const embedOnly = (s) => (s.caps || []).includes("嵌入") && !s.caps.includes("文字");
+// 放語言模型的欄位：執行頁管理全部，聊天與Agent只列能聊天的
+const modelSlots = (n) => (n?.state?.slots || []).filter((s) => isLlm(s) || (!s.unit && !s.kind));
+const llmSlots = (n) => modelSlots(n).filter((s) => !embedOnly(s));
 const runningSlot = (n) => llmSlots(n).find((s) => s.busy && s.unit);
 
 /* ================================================================ 工作台
@@ -259,7 +262,7 @@ async function viewRun() {
   if (S.view !== v || !holder.isConnected) return;
   holder.textContent = "";
   S.runLib = lib;
-  const slots = llmSlots(n);
+  const slots = modelSlots(n);
   const rs = runningSlot(n);
   const byEng = { llama: lib.gguf || [], strata: lib.strata || [], basalt: lib.basalt || [] };
   const all = Object.values(byEng).flat();
@@ -444,7 +447,7 @@ async function viewRun() {
     }
   };
   // 自動更新：平常只換狀態列的數字；欄位狀態真的變了（別處啟動、停止、當掉）才整頁重畫一次，選好的模型保留
-  const sigOf = (nn) => JSON.stringify(llmSlots(nn).map((s) => [s.id, s.unit, s.model, s.busy]));
+  const sigOf = (nn) => JSON.stringify(modelSlots(nn).map((s) => [s.id, s.unit, s.model, s.busy]));
   const sig = sigOf(n);
   S.live = () => {
     const n2 = curNode();
@@ -622,7 +625,7 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
     if (m.vision) toggle("看圖", "要多用約2 GiB顯示記憶體；不用看圖時關掉，可以開更長的上下文", st.vision, (v) => { st.vision = v; });
   }
   if (isLlama || isBasalt) {
-    toggle("思考模式", "先想再答，難題答得比較好但比較慢（只對會思考的模型有用）", st.thinking === "on",
+    if (!m.embedding) toggle("思考模式", "先想再答，難題答得比較好但比較慢（只對會思考的模型有用）", st.thinking === "on",
       (v) => { st.thinking = v ? "on" : (st.base && st.base.thinking !== "on" ? st.base.thinking : "auto"); st.touched.thinking = true; });
     toggle("區網存取", "讓區網裡的其他電腦（IDE、手機）連得到這個模型，新開放時會自動配一把金鑰；關掉只有這台自己連得到", st.lan,
       (v) => { st.lan = v; st.touched.lan = true; });
@@ -1144,9 +1147,10 @@ function progressCard(m) {
   };
 }
 
-/* 聯網搜尋端點：對話「工具」裡的 web_search 用。沒設就不給模型這個工具；網址明文、金鑰加密落地，畫面只看得到「已設定」 */
+/* 聯網搜尋：對話「工具」與Agent的web_search用。勾幾家就照順序問，前一家沒回就換下一家；
+   一家都沒勾就不給模型這個工具。金鑰加密落地，畫面只看得到「已設定」 */
 async function settingsSearch(wrap) {
-  const c = card("聯網搜尋", "對話打開「工具」時，模型可以用這裡設定的搜尋服務找資料；沒設定就沒有聯網搜尋（讀網頁不受影響）");
+  const c = card("聯網搜尋", "對話打開「工具」、Agent做事時，模型可以用這裡勾的搜尋服務找資料；都沒勾就沒有聯網搜尋（讀網頁不受影響）");
   wrap.appendChild(c);
   const body = el("div");
   c.appendChild(body);
@@ -1154,44 +1158,92 @@ async function settingsSearch(wrap) {
   let cfg;
   try { cfg = await api("/api/settings/search"); } catch (ex) { errNote(body, ex.message); return; }
   body.textContent = "";
-  const fUrl = textInput(cfg.url, "例：https://searx.example.com/search?q={q}&format=json");
-  const fHdr = textInput(cfg.header || "Authorization", "Authorization");
-  const fKey = el("input");
-  fKey.type = "password";
-  fKey.autocomplete = "off";
-  fKey.placeholder = cfg.key_set ? "已設定（留空＝不變）" : "選填";
-  const row = el("div", "form-row");
-  row.append(fieldBox("搜尋端點", fUrl, "SearXNG相容、回JSON的網址，{q}會換成搜尋字；常見做法是在內網架一台SearXNG"),
-    fieldBox("金鑰標頭", fHdr, "送金鑰用的標頭名稱；Authorization會加上Bearer"), fieldBox("金鑰", fKey, "搜尋服務要金鑰才填；加密存在主控台"));
-  const msg = el("div");
-  const acts = el("div", "slot-actions");
-  const save = el("button", "btn sm primary", "儲存");
-  const test = el("button", "btn sm", "測試搜尋");
-  const clearK = el("button", "btn sm", "清除金鑰");
-  clearK.hidden = !cfg.key_set;
-  acts.append(save, test, clearK);
-  body.append(row, acts, msg);
+  body.appendChild(el("p", "small muted", "排在上面的先問；連不上、額度用完或被對方擋下，就自動換下一家。搜尋的字會送到你勾的服務。"));
+  const list = el("div", "eng-list"), msg = el("div"), acts = el("div", "slot-actions");
+  const save = el("button", "btn sm primary", "儲存"), test = el("button", "btn sm", "儲存並逐家測試");
+  acts.append(save, test);
+  body.append(list, acts, msg);
+  let rows = [];
+  const build = () => {
+    const byId = Object.fromEntries(cfg.engines.map((e) => [e.id, e]));
+    const ids = [...cfg.order, ...cfg.engines.map((e) => e.id).filter((id) => !cfg.order.includes(id))];
+    rows = ids.map((id) => {
+      const e = id === "custom" ? { ...byId[id], key_set: cfg.key_set } : byId[id], r = { id, e, box: el("div", "eng-row") };
+      const top = el("label", "check-row");
+      r.on = el("input");
+      r.on.type = "checkbox";
+      r.on.checked = cfg.order.includes(id);
+      top.append(r.on, el("b", null, e.name), ...(e.official ? [] : [el("span", "chip warn", "非官方")]), ...(e.key_set ? [el("span", "chip ok", "已設金鑰")] : []));
+      const up = el("button", "btn sm", "往上"), down = el("button", "btn sm", "往下");
+      const move = (d) => {
+        const i = rows.indexOf(r), k = i + d;
+        if (k < 0 || k >= rows.length) return;
+        rows.splice(i, 1);
+        rows.splice(k, 0, r);
+        list.append(...rows.map((x) => x.box));
+      };
+      up.onclick = () => move(-1);
+      down.onclick = () => move(1);
+      const head = el("div", "eng-head");
+      head.append(top, el("span", "spacer"), up, down);
+      r.more = el("div", "eng-more");
+      if (e.why) r.more.appendChild(el("p", "small muted", e.why));
+      const form = el("div", "form-row");
+      if (id === "custom") {
+        r.url = textInput(cfg.url, "例：https://searx.example.com/search?q={q}&format=json");
+        r.header = textInput(cfg.header || "Authorization", "Authorization");
+        form.append(fieldBox("搜尋端點", r.url, "SearXNG相容、回JSON的網址，{q}會換成搜尋字；常見做法是在內網架一台SearXNG"),
+          fieldBox("金鑰標頭", r.header, "送金鑰用的標頭名稱；Authorization會加上Bearer"));
+      }
+      if (e.key || id === "custom") {
+        r.key = el("input");
+        r.key.type = "password";
+        r.key.autocomplete = "off";
+        r.key.placeholder = e.key_set ? "已設定（留空＝不變）" : e.key ? "必填" : "選填";
+        form.appendChild(fieldBox("金鑰", r.key, "加密存在主控台，存了之後畫面上看不到"));
+      }
+      if (form.children.length) r.more.appendChild(form);
+      if (e.key_set) {
+        const cl = el("button", "link-btn", "清除金鑰");
+        cl.onclick = async () => { if (await put({ clear_keys: [id] })) toast("已清除金鑰", "ok"); };
+        r.more.appendChild(cl);
+      }
+      r.out = el("div");
+      r.more.hidden = !r.on.checked;
+      r.on.onchange = (ev) => { r.more.hidden = !ev.target.checked; };
+      r.box.append(head, r.more, r.out);
+      return r;
+    });
+    list.replaceChildren(...rows.map((r) => r.box));
+  };
   const put = async (extra) => {
     msg.textContent = "";
+    const sx = rows.find((r) => r.id === "custom");
+    const keys = Object.fromEntries(rows.filter((r) => r.key?.value.trim()).map((r) => [r.id, r.key.value.trim()]));
     try {
-      cfg = await api("/api/settings/search", { method: "POST", body: { url: fUrl.value.trim(), header: fHdr.value.trim(), ...extra } });
+      cfg = await api("/api/settings/search", { method: "POST", body: { url: sx.url.value.trim(), header: sx.header.value.trim(),
+        order: rows.filter((r) => r.on.checked).map((r) => r.id), ...(Object.keys(keys).length ? { keys } : {}), ...extra } });
     } catch (ex) { errNote(msg, ex.message); return false; }
-    fKey.value = "";
-    fKey.placeholder = cfg.key_set ? "已設定（留空＝不變）" : "選填";
-    clearK.hidden = !cfg.key_set;
+    build();
     return true;
   };
-  save.onclick = async () => { if (await put(fKey.value.trim() ? { key: fKey.value.trim() } : {})) toast(fUrl.value.trim() ? "已儲存；對話的工具會多出聯網搜尋" : "已清除搜尋端點", "ok"); };
-  clearK.onclick = async () => { if (await put({ clear_key: true })) toast("已清除金鑰", "ok"); };
+  save.onclick = async () => { if (await put({})) toast(cfg.ready ? "已儲存；對話的工具與Agent可以聯網搜尋" : "已儲存；目前沒有可以用的搜尋服務", "ok"); };
   test.onclick = async () => {
-    msg.textContent = "";
-    loading(msg);
+    if (!(await put({}))) return;
+    if (!cfg.order.length) { errNote(msg, "先勾一家搜尋服務"); return; }
+    test.disabled = true;
+    rows.forEach((r) => { r.out.textContent = ""; if (r.on.checked) r.out.appendChild(el("p", "small muted", "測試中…")); });
     let r;
-    try { r = await api("/api/settings/search/test", { method: "POST", body: { q: "xConsole" } }); } catch (ex) { msg.textContent = ""; errNote(msg, ex.message); return; }
-    msg.textContent = "";
-    msg.appendChild(el("p", "note ok", `搜尋成功，找到${r.results.length}筆：`));
-    r.results.slice(0, 3).forEach((x) => msg.appendChild(el("p", "small", `${x.title}　${x.url}`)));
+    try { r = await api("/api/settings/search/test", { method: "POST", body: { q: "台灣天氣" } }); } catch (ex) { rows.forEach((x) => { x.out.textContent = ""; }); errNote(msg, ex.message); test.disabled = false; return; }
+    test.disabled = false;
+    rows.forEach((x) => {
+      x.out.textContent = "";
+      const got = r.engines.find((y) => y.engine === x.e.name);
+      if (!got) { if (x.on.checked) x.out.appendChild(el("p", "note warn", x.id === "custom" ? "還沒填搜尋端點，這家先跳過" : "還沒填金鑰，這家先跳過")); return; }
+      x.out.appendChild(got.error ? el("p", "note bad", got.error) : el("p", "note ok", `可以用，找到${got.results.length}筆${got.results[0] ? `，第一筆：${got.results[0].title}` : ""}`));
+    });
   };
+  build();
 }
 
 /* 執行日誌：展開時每3秒讀一次這個欄位的記錄，只把新增的那幾行接在後面（不清空重畫、不跳捲軸）；
@@ -1257,7 +1309,10 @@ function runLogBox(n, s) {
 /* 對話頁在 chat.js；下面的 renderRich、codeBlock、openPreview 對話與 Agent 共用。 */
 
 // 把 ``` 圍起來的程式碼切出來；串流中最後一段沒收尾也照程式碼畫
-function renderRich(box, text, streaming) {
+// cites：這則回答的出處（編號→出處）；文字裡的[1]畫成可以點的按鈕，點了看原文
+let MD_CITES = null;
+function renderRich(box, text, streaming, cites) {
+  MD_CITES = cites?.length ? new Map(cites.map((c) => [c.n, c])) : null;
   const parts = text.split(/^```/m);
   parts.forEach((seg, i) => {
     if (i % 2 === 0) {
@@ -1269,13 +1324,14 @@ function renderRich(box, text, streaming) {
     const code = nl >= 0 ? seg.slice(nl + 1).replace(/\n$/, "") : "";
     box.appendChild(codeBlock(lang, code, streaming && i === parts.length - 1));
   });
+  MD_CITES = null;
 }
 
 // 模型回答的 Markdown 排版：標題、清單、引用、分隔線、表格、粗體、斜體、行內程式碼、連結。
 // 全部用 DOM 節點與 textContent 組出來（不用 innerHTML），模型吐什麼都不會變成可執行的內容
 function mdBlock(text) {
   const root = el("div", "msg-text md");
-  const lines = text.split("\n");
+  const lines = mathJoin(text).split("\n");
   let i = 0;
   const isTableRow = (l) => /^\s*\|.*\|\s*$/.test(l);
   const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
@@ -1348,10 +1404,12 @@ function mdBlock(text) {
   return root;
 }
 
+// 數學式排在一起比對：公式裡的*與_不是強調
+const MD_INLINE_RX = /`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|(^|[^\w*])\*(?!\s)([^*\n]+?)\*(?![\w*])|(^|[^\w_])_(?!\s)([^_\n]+?)_(?![\w_])|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\[(\d{1,3})\]/.source + "|" + MATH_RX;
 function mdInline(node, text) {
-  // 依序找最先出現的記號：`程式碼`、**粗體**、*斜體*／_斜體_、[文字](網址)
+  // 依序找最先出現的記號：`程式碼`、**粗體**、*斜體*／_斜體_、[文字](網址)、[出處編號]、數學式
   // 不用 lookbehind（macOS 12 的 WebView 不支援，整支程式會載不起來）：斜體前面那個字元另外抓出來原樣放回
-  const rx = /`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|(^|[^\w*])\*(?!\s)([^*\n]+?)\*(?![\w*])|(^|[^\w_])_(?!\s)([^_\n]+?)_(?![\w_])|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  const rx = new RegExp(MD_INLINE_RX, "g");
   let last = 0, mt;
   while ((mt = rx.exec(text))) {
     if (mt.index > last) node.appendChild(document.createTextNode(text.slice(last, mt.index)));
@@ -1361,7 +1419,12 @@ function mdInline(node, text) {
       const pre = mt[4] ?? mt[6];
       if (pre) node.appendChild(document.createTextNode(pre));
       node.appendChild(mdInline(el("em"), mt[5] ?? mt[7]));
-    } else {
+    } else if (mt[10] != null) {
+      const c = MD_CITES?.get(Number(mt[10]));
+      node.appendChild(c ? citeMark(c) : document.createTextNode(mt[0]));
+    } else if (mt[11] != null || mt[14] != null) node.appendChild(mathNode(mt[11] ?? mt[14], false));
+    else if (mt[12] != null || mt[13] != null) node.appendChild(mathNode(mt[12] ?? mt[13], true));
+    else {
       const a = el("a", null, mt[8]);
       a.href = mt[9];
       a.target = "_blank";
@@ -1590,7 +1653,7 @@ async function viewAgent() {
   noModel.appendChild(goRun);
   noModel.hidden = models.length > 0;
   mainC.appendChild(noModel);
-  mSel.onchange = (e) => { S.agentModel = e.target.value; };
+  mSel.onchange = (e) => { S.agentModel = e.target.value; syncThink(); };
   // 頁面開著時模型才啟動好（或停掉）：自動更新只換選單的內容，選好的那顆還在就保留
   S.live = () => {
     const now = agentModels(curNode());
@@ -1600,6 +1663,7 @@ async function viewAgent() {
     mSel.replaceChildren(...(now.length ? now : [["", "沒有可用的模型"]]).map(([val, t]) => new Option(t, val)));
     mSel.value = now.some(([val]) => val === keep) ? keep : now[0]?.[0] || "";
     noModel.hidden = now.length > 0;
+    syncThink();
   };
   fSel.onchange = (e) => {
     S.agentFolder = e.target.value;
@@ -1675,12 +1739,35 @@ async function viewAgent() {
   mediaB.title = "打開後，Agent可以用這台的畫圖與影片模型產生配圖、短影片，放進工作資料夾（同樣要過記憶體檢查）";
   mediaB.setAttribute("aria-pressed", String(!!S.agentMedia));
   mediaB.onclick = () => { S.agentMedia = !S.agentMedia; mediaB.setAttribute("aria-pressed", String(S.agentMedia)); };
+  if (cur) { S.agentKbs = cur.kbs || []; S.agentThink = cur.think || ""; }
+  const kbB = el("button", "btn sm toggle", "知識庫");
+  kbB.setAttribute("aria-haspopup", "true");
+  kbB.title = "勾選Agent可以查的知識庫：它會自己決定什麼時候查，用到的地方附出處";
+  const setKbs = (ids) => {
+    S.agentKbs = ids;
+    kbB.textContent = ids.length ? `知識庫（${ids.length}）` : "知識庫";
+    kbB.setAttribute("aria-pressed", String(ids.length > 0));
+  };
+  setKbs(S.agentKbs || []);
+  kbB.onclick = () => openKbMenu(kbB, S.agentKbs, setKbs);
+  const thinkS = el("select", "chat-think");
+  thinkS.setAttribute("aria-label", "思考強度");
+  thinkS.title = "越高想得越久，難的工作做得比較好，也比較慢；自動＝照模型自己的設定";
+  thinkS.onchange = (e) => { S.agentThink = e.target.value; };
+  function syncThink() {
+    const s = llmSlots(curNode()).find((x) => mSel.value === `slot:${n.id}:${x.id}`);
+    const opts = s ? thinkOptions(s) : mSel.value.startsWith("prov:") ? THINK_ALL : [];
+    thinkS.replaceChildren(...opts.map((k) => new Option(`思考：${THINK_ZH[k]}`, k)));
+    thinkS.hidden = !opts.length;
+    thinkS.value = opts.includes(S.agentThink) ? S.agentThink : "";
+  }
+  syncThink();
   const attRow = el("div", "chat-docs");
   attRow.hidden = true;
   const insRow = el("div", "chat-docs agent-inserts");
   insRow.hidden = true;
   const mic = voiceButton(ta);
-  tools.append(attach, attBtn, mediaB, ...(mic ? [mic] : []), hint, el("span", "spacer"), stopB, newT, send);
+  tools.append(attach, attBtn, kbB, mediaB, thinkS, ...(mic ? [mic] : []), hint, el("span", "spacer"), stopB, newT, send);
   inputRow.append(kit.slashMenu, insRow, attRow, ta, tools);
   mainC.appendChild(inputRow);
 
@@ -1786,6 +1873,7 @@ async function viewAgent() {
     kit.modeSel.disabled = live;
     attBtn.disabled = live;
     mediaB.disabled = live || kit.modeSel.value === "read";
+    kbB.disabled = thinkS.disabled = live;
     newT.hidden = !cur || live;
     delT.hidden = !cur || live || !mine;
     setText(send, live ? "補充" : fu ? "接著交代" : "交給Agent");
@@ -2123,7 +2211,7 @@ async function viewAgent() {
       send.disabled = false;
     }
     const sys = typeof chatDefaults === "function" ? (chatDefaults().system || "").trim() : "";
-    const body = { model, mode: kit.modeSel.value, media: !!S.agentMedia && kit.modeSel.value !== "read",
+    const body = { model, mode: kit.modeSel.value, media: !!S.agentMedia && kit.modeSel.value !== "read", kbs: S.agentKbs || [], think: thinkS.value,
       ...(files.length ? { attach: files } : {}), ...(sys ? { system: sys } : {}), ...(sl || { prompt: text || "請看我附上的檔案" }) };
     let r;
     try {
@@ -2178,7 +2266,7 @@ function writeAskBody(folder, p) {
 const TASK_STATE = { running: "進行中", waiting_approval: "等你允許", done: "完成", failed: "失敗", stopped: "已停止", interrupted: "已中斷" };
 const fmtBytes = (b) => b >= 1048576 ? `${fmt(b / 1048576)} MB` : b >= 1024 ? `${fmt(b / 1024, 0)} KB` : `${b} B`;
 const TOOL_ZH = { list_files: "列出檔案", read_file: "讀檔", write_file: "寫檔", edit_file: "修改檔案", run_command: "執行指令", update_plan: "更新計畫", finish: "完成",
-  generate_image: "產生圖片", generate_video: "產生影片" };
+  generate_image: "產生圖片", generate_video: "產生影片", search_knowledge: "查知識庫" };
 const FILE_ACTION = { created: ["新建", "ok"], overwritten: ["覆蓋", "warn"], modified: ["修改", "warn"], deleted: ["刪除", "bad"], mkdir: ["新建資料夾", "ok"] };
 const AGENT_ATTACH_MAX = 6;
 const AGENT_ATTACH_MB = 15;
@@ -2248,8 +2336,12 @@ function agentEntry(x) {
   }
   if (x.type === "stats") return agentStats(x);
   if (x.type === "note") return el("p", "note", x.text || "");
-  if (x.type === "text") { const b = el("div", "msg assistant"); renderRich(b, x.text || "", false); return b; }
-  if (x.type === "summary") { const b = el("div", "msg assistant agent-summary"); renderRich(b, x.text || "", false); return b; }
+  if (x.type === "text" || x.type === "summary") {
+    const b = el("div", "msg assistant" + (x.type === "summary" ? " agent-summary" : ""));
+    renderRich(b, x.text || "", false, x.cites);
+    if (x.cites?.length) b.appendChild(citeList(x.cites));
+    return b;
+  }
   if (x.type === "thinking") {
     const d = el("details", "agent-think");
     const pre = el("pre", "mono small");

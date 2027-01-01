@@ -68,6 +68,16 @@
   --idle: #8696a3;
 }
 
+/* 佈景色調：只換底色與面板，字色、品牌紅、狀態色不動 */
+:root[data-tone="neutral"] { --bg: #f5f6f7; --bg-hover: #e8eaec; --panel: #fafafb; --muted: #eff0f2; --muted-2: #e4e6e9; }
+:root[data-tone="green"] { --bg: #eff6f2; --bg-hover: #dfebe4; --panel: #f6faf8; --muted: #e8f1ec; --muted-2: #dae7e0; }
+:root[data-tone="sea"] { --bg: #edf4fb; --bg-hover: #dbe8f5; --panel: #f5f9fd; --muted: #e6eff8; --muted-2: #d7e4f1; }
+:root[data-tone="violet"] { --bg: #f3f2fa; --bg-hover: #e6e4f2; --panel: #f9f8fd; --muted: #edebf6; --muted-2: #e0ddee; }
+:root[data-theme="dark"][data-tone="neutral"] { --bg: #0f1113; --bg-hover: #24282c; --panel: #212529; --card: #171a1d; --muted: #212529; --muted-2: #2c3136; --topbar-bg: rgba(23, 26, 29, .84); --topbar-bg-scrolled: rgba(23, 26, 29, .96); }
+:root[data-theme="dark"][data-tone="green"] { --bg: #0a1410; --bg-hover: #1a2d25; --panel: #192b23; --card: #111e19; --muted: #192b23; --muted-2: #22392f; --topbar-bg: rgba(17, 30, 25, .84); --topbar-bg-scrolled: rgba(17, 30, 25, .96); }
+:root[data-theme="dark"][data-tone="sea"] { --bg: #07121f; --bg-hover: #162a41; --panel: #15273c; --card: #0d1b2c; --muted: #15273c; --muted-2: #1d344f; --topbar-bg: rgba(13, 27, 44, .84); --topbar-bg-scrolled: rgba(13, 27, 44, .96); }
+:root[data-theme="dark"][data-tone="violet"] { --bg: #110f1a; --bg-hover: #282438; --panel: #252134; --card: #1a1726; --muted: #252134; --muted-2: #312c45; --topbar-bg: rgba(26, 23, 38, .84); --topbar-bg-scrolled: rgba(26, 23, 38, .96); }
+
 * { box-sizing: border-box; }
 
 /* .login-page 設了 display:grid，會蓋掉 [hidden] 預設的 display:none，
@@ -1081,7 +1091,7 @@ html.viewer-open { overflow: hidden; }
 .msg-stat { margin-top: 4px; }
 .msg .chips { margin-bottom: 6px; }
 .chat-input { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
-.chat-input textarea { flex: 1 1 320px; min-height: 52px; max-height: 180px; resize: vertical; }
+.chat-input textarea { flex: 1 1 320px; min-height: 52px; max-height: 50vh; resize: none; }
 @media (max-width: 860px) {
   .chat-box { height: clamp(300px, calc(100vh / var(--z) - 300px), 560px); }
   .msg { max-width: 94%; }
@@ -1369,6 +1379,9 @@ input.switch:checked::after { transform: translateX(18px); }
   .chat-main .chat-bar { flex-wrap: nowrap; }
   .chat-main .chat-bar .chat-status { flex: 1 1 0; }
   .chat-main .chat-bar .btn { flex: none; }
+  /* 內容會送到外面的提醒不能截掉：自己占一列 */
+  .chat-main .chat-bar:has(.warn-t) { flex-wrap: wrap; }
+  .chat-main .chat-bar .chat-status.warn-t { order: 9; flex: 1 0 100%; white-space: normal; }
 }
 
 .modal .small, .modal .note, .modal label.field { overflow-wrap: anywhere; }
@@ -1820,3 +1833,93 @@ img.zoomable { cursor: zoom-in; }
 }
 .mon-tips:empty { display: none; }
 .rec-fit-line .chip { flex: none; }
+
+/* ---- 數學式：獨立一行的公式太長就在自己裡面左右捲，不撐破版面 */
+.math-i { white-space: nowrap; }
+.math-d { display: block; margin: 8px 0; padding: 2px 0; overflow-x: auto; overflow-y: hidden; text-align: center; }
+.math-bad { font-family: var(--mono); font-size: .9em; }
+
+/* ---- 出處：句子後面的編號、回答下面的清單、原文視窗 */
+button.cite { border: 0; cursor: pointer; vertical-align: 1px; margin: 0 2px; }
+.cite { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 7px; background: var(--step); color: var(--ink); font: 700 14px/1 var(--sans); font-variant-numeric: tabular-nums; flex: none; }
+button.cite:hover, button.cite:focus-visible { background: var(--step-2); }
+.cite-list { display: grid; gap: 2px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--card); max-height: 210px; overflow-y: auto; }
+.cite-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 5px 6px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.cite-row:hover { background: var(--bg-hover); }
+.cite-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.cite-text { display: grid; gap: 8px; max-height: min(56vh, 560px); overflow-y: auto; }
+.cite-part { padding: 10px 14px; border-radius: 10px; }
+.cite-part.hit { background: var(--step); }
+.cite-raw { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cite-doc .slot-actions { margin-top: 10px; align-items: center; }
+
+/* ---- 知識庫頁 */
+.kb-mode { display: grid; gap: 6px; justify-items: start; margin-bottom: 16px; }
+.kb-mode-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.kb-mode h2, .kb-detail h2 { font-size: 18px; margin: 0; }
+.kb-mode p { margin: 0; }
+.kb-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+.kb-rows { display: grid; gap: 4px; max-height: min(52vh, 520px); overflow-y: auto; }
+.kb-row { display: grid; gap: 2px; justify-items: start; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.kb-row:hover { background: var(--bg-hover); }
+.kb-row[aria-current] { background: var(--tint); }
+.kb-head { flex-wrap: wrap; }
+.kb-head h2 { white-space: normal; flex: 0 1 auto; overflow-wrap: anywhere; }
+.kb-sub p { margin: 0 0 6px; }
+.kb-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.kb-bar .chat-search { width: min(260px, 100%); }
+.kb-try .kb-bar .chat-search { flex: 1 1 220px; width: auto; }
+.kb-docs { max-height: min(40vh, 420px); overflow-y: auto; }
+.kb-doc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; }
+.kb-doc + .kb-doc { border-top: 1px solid var(--line); }
+.kb-doc-n { text-align: left; overflow-wrap: anywhere; }
+.kb-try { margin-top: 12px; }
+.kb-try summary { cursor: pointer; font-weight: 600; }
+.kb-hits { display: grid; gap: 4px; max-height: 320px; overflow-y: auto; }
+.kb-how { margin: 8px 0; padding-left: 22px; display: grid; gap: 6px; }
+@media (max-width: 860px) {
+  .kb-doc .kb-doc-n { flex: 1 1 100%; }
+  .chat-bar > * { order: 2; }
+  .chat-bar > .btn { order: 1; }
+  .chat-bar > .outline { order: 3; left: 0; width: auto; }
+  .kb-menu { max-width: calc(100vw - 76px); }
+}
+@media (max-width: 860px) { .kb-grid { grid-template-columns: minmax(0, 1fr); } .kb-rows { max-height: 220px; } }
+
+/* ---- 對話：問題清單、輸入框拉高、提示詞、匯入與備份 */
+.chat-bar { position: relative; }
+.outline { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: min(420px, 92vw); max-height: 60vh; display: flex; flex-direction: column;
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; }
+.outline-list { margin: 0; padding-left: 26px; overflow-y: auto; display: grid; gap: 4px; }
+.outline select { max-width: none; width: 100%; }
+.outline-list .link-btn { text-align: left; vertical-align: top; font-size: 15px; overflow-wrap: anywhere; }
+.input-grip { height: 12px; margin: -8px 0 -4px; cursor: row-resize; touch-action: none; display: grid; place-items: center; border-radius: 6px; }
+.input-grip::after { content: ""; width: 44px; height: 4px; border-radius: 2px; background: var(--muted-2); transition: background .15s; }
+.input-grip:hover::after, .input-grip:focus-visible::after { background: var(--ink-3); }
+.input-grip:focus-visible { outline: none; }
+.chat-doc.cut { border-radius: 12px; flex-wrap: wrap; }
+.chat-doc .link-btn { font-size: 14px; text-decoration: underline; }
+.chat-exp, .chat-think { width: auto; flex: none; }
+.chat-bar .chat-exp { max-width: 96px; }
+.chat-bar .chat-think { max-width: 148px; text-overflow: ellipsis; }
+.chat-side-end { flex-wrap: wrap; }
+@media (min-width: 861px) { .chat-bar .chat-target { flex: 0 1 260px; } }
+.msg .note .btn { margin-left: 10px; }
+.prompt-pick { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.prompt-pick > div { flex: 1 1 180px; }
+.prompt-pick > div:last-child { flex: 1 1 100%; }
+.chat-io h4 { margin: 14px 0 6px; font-size: 17px; }
+.chat-io h4:first-child { margin-top: 0; }
+.chat-back { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; }
+.chat-back + .chat-back { border-top: 1px solid var(--line); }
+.chat-bad { max-height: 180px; overflow-y: auto; }
+
+/* ---- 聯網搜尋：一家一列，照順序排 */
+.eng-list { display: grid; gap: 4px; margin-bottom: 12px; }
+.eng-row { padding: 8px 0; }
+.eng-row + .eng-row { border-top: 1px solid var(--line); }
+.eng-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.eng-head .check-row { margin: 0; display: flex; align-items: center; gap: 8px; }
+.eng-more { padding: 4px 0 0 28px; }
+.eng-more[hidden] { display: none; }
+@media (max-width: 860px) { .eng-more { padding-left: 0; } }

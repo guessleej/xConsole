@@ -3,7 +3,7 @@
 讀網頁：網址是模型給的（可能被網頁內容誘導），一律擋掉內網、本機、雲端中繼資料這類位址——
 不然一句「去讀http://127.0.0.1:9400/…」或「http://169.254.169.254/」就能讓主控台替人去敲內網。
 DNS解析一次、檢查每一個位址、再直接連那個位址（不讓第二次解析換成內網，DNS rebinding），轉址每一跳都重新檢查。
-聯網搜尋：管理者在設定填的搜尋端點（SearXNG相容的JSON），沒設就不給模型這個工具。
+聯網搜尋：管理者自己填的搜尋端點（SearXNG相容的JSON）在這裡，其他引擎與備援順序在websearch.py。
 """
 import ast
 import http.client
@@ -106,26 +106,31 @@ def _open(url, timeout, allow=ip_ok):
         raise FetchError(f"連不到{host}：{type(exc).__name__}") from exc
 
 
-def request_json(method, url, payload=None, headers=None, timeout=20, allow=ip_ok):
-    """推送通知用：送或讀一個JSON。位址檢查、憑證驗證、不跟轉址都跟讀網頁同一套。回 (狀態碼, 解開的JSON或None, 回應前2 KB)。"""
+def request_bytes(method, url, payload=None, headers=None, timeout=20, allow=ip_ok, limit=256 * 1024):
+    """送一個請求，回 (狀態碼, 回應本文前limit位元組)。位址檢查、憑證驗證、不跟轉址都跟讀網頁同一套。"""
     conn, host, path = _connect(url, timeout, allow)
     body = json.dumps(payload, ensure_ascii=False).encode() if payload is not None else None
     try:
         conn.request(method, path, body=body, headers={"User-Agent": UA, "Accept": "application/json",
                                                        **({"Content-Type": "application/json"} if body is not None else {}), **(headers or {})})
         r = conn.getresponse()
-        raw = r.read(256 * 1024)
+        return r.status, r.read(limit)
     except ssl.SSLError as exc:
         raise FetchError(f"{host}的憑證驗證不過") from exc
     except (OSError, http.client.HTTPException) as exc:
         raise FetchError(f"連不到{host}：{type(exc).__name__}") from exc
     finally:
         conn.close()
+
+
+def request_json(method, url, payload=None, headers=None, timeout=20, allow=ip_ok):
+    """推送通知用：送或讀一個JSON。回 (狀態碼, 解開的JSON或None, 回應前2 KB)。"""
+    code, raw = request_bytes(method, url, payload, headers, timeout, allow)
     try:
         data = json.loads(raw or b"null")
     except ValueError:
         data = None
-    return r.status, data, raw[:2048].decode("utf-8", "replace")
+    return code, data, raw[:2048].decode("utf-8", "replace")
 
 
 class _Text(HTMLParser):
