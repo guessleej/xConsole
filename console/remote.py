@@ -255,6 +255,8 @@ def _known_file(t, path):
 
 def read_file(a, t, path, limit=FILE_MAX):
     """讀出整個檔案。新版代理分段給；舊版不會分段，一次最多15 MB。"""
+    if not a.sees(t.node) or not a.owns_folder(t.node, t.folder):
+        raise Bad("沒有這個工作資料夾", 404)
     path = _known_file(t, path)
     data, size, offset = bytearray(), None, 0
     while size is None or offset < size:
@@ -275,8 +277,6 @@ def read_file(a, t, path, limit=FILE_MAX):
 def task_file(a, m):
     """產生器：先回大小，再一段一段送。"""
     t = a.task(m.get("id"))
-    if not a.owns_folder(t.node, t.folder):
-        raise Bad("沒有這個工作資料夾", 404)
     data = read_file(a, t, m.get("path"))
     a.audit("agent.file_get", f"{t.node}/{t.folder}", True, {"task": t.id, "path": m.get("path"), "bytes": len(data)})
     yield {"size": len(data), "name": str(m["path"]).replace("\\", "/").rsplit("/", 1)[-1]}

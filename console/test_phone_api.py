@@ -257,6 +257,14 @@ def agent(admin, user, ph):
         if r.get("code") != 404:
             check("不在清單上的檔案拿不到", False, (bad, r))
     check("不在清單上的檔案拿不到", True)
+    x.STORE.folder_set("n1", "小明的", "別人")
+    gone = False
+    try:                                     # Telegram自動傳檔走同一個函式
+        remote.read_file(remote.Actor(x, USER, "", "Telegram"), x.AGENT_TASKS[tid], "a.txt")
+    except remote.Bad as exc:
+        gone = exc.code == 404
+    check("  資料夾換人之後，手機與Telegram都拿不到以前的檔案", gone and ph("task.file", id=tid, path="a.txt").get("code") == 404)
+    x.STORE.folder_set("n1", "小明的", USER)
     big = os.urandom(9 << 20)
     with open(os.path.join(A.AGENT_ROOT, "小明的", "a.txt"), "wb") as fh:
         fh.write(big)
