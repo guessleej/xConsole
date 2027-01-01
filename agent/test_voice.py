@@ -373,6 +373,8 @@ def main():
     check("成品送去對口型：變成本人的聲音素材", c == 200 and A._lip_up_get(o["up"], "amy", False)["kind"] == "audio" and not A._lip_up_get(o["up"], "bob", False), (c, o))
     sep = go("separate", up=upload(WAV))[1]["id"]
     check("分離做完有四個檔", done(sep) and len(job(sep)["files"]) == 4)
+    nm = A.voice_to_lipsync({"id": sep, "by": "amy", "name": "vocals.wav"})[1]["name"]
+    check("  送去對口型的檔名不會有兩個副檔名", nm.count(".") == 1 and nm.endswith(".wav"), nm)
     c, o = go("asr", model="asr-turbo", from_job=sep, from_file="vocals.wav")
     check("分離出來的人聲可以直接拿去轉文字", c == 200 and done(o["id"]), (c, o))
     check("  別人的成品不行", go("asr", by="bob", model="asr-turbo", from_job=sep, from_file="vocals.wav")[0] == 404)

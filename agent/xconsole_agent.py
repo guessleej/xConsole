@@ -14466,7 +14466,8 @@ def voice_to_lipsync(body):
         rows = _lip_ups()
         _lip_up_prune(rows)
         shutil.copyfile(src, _lip_up_file(up, ext))
-        rows[up] = {"by": j["by"], "kind": "audio", "ext": ext, "media_kind": "audio", "name": f"{j['title'][:40]}.{ext}", "size": os.path.getsize(src),
+        rows[up] = {"by": j["by"], "kind": "audio", "ext": ext, "media_kind": "audio",
+                    "name": f"{os.path.splitext(j['title'])[0][:40]}.{ext}" if j["task"] in ("separate", "denoise") else f"{j['title'][:40]}.{ext}", "size": os.path.getsize(src),
                     "got": os.path.getsize(src), "done": True, "at": int(time.time())}
         _lip_ups_save(rows)
     return 200, {"ok": True, "up": up, "name": rows[up]["name"]}
