@@ -367,7 +367,7 @@ case("每種上下文都有試算", [x["ctx"] for x in row["magnitude"]["plans"]
 
 before = json.dumps(slot(), sort_keys=True)
 code, out = A.set_gate_model("s1", "magnitude", REFUSED, 8192)
-case("引擎不收這顆就換回原本的，說出引擎給的原因", (code, out.get("restored_ok"), "outside the admitted set" in out.get("error", ""), "llama.cpp" in out.get("error", "")), (500, True, True, True))
+case("引擎不收這顆就換回原本的，說出引擎給的原因", (code, out.get("restored_ok"), "outside the admitted set" in out.get("error", ""), "引擎自己結束了" in out.get("error", "")), (500, True, True, False))
 case("  欄位與服務都跟原本一樣", (json.dumps(slot(), sort_keys=True) == before, seen(HI)["body"]["model"]), (True, "local:Good-Q4_K_M.gguf"))
 RAM["free_gib"] = 3.0
 A.sysctl(slot()["unit"], "stop")

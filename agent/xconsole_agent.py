@@ -10824,6 +10824,7 @@ class Gate:
         self.key, self.port, self.token = llama_key(raw), _loopback_port(), secrets.token_urlsafe(32)
         self.root, self.folder = gate_root(self.kind), (gate_installed(self.kind) or {}).get("dir")
         self.loaded, self.percent, self.stage, self.child, self.model = False, None, "啟動引擎", None, "default_model"
+        self.dying = threading.Lock()
 
     def command(self):
         model, ctx = self.raw["model"], int(self.raw["ctx"])
@@ -10848,6 +10849,7 @@ class Gate:
                 "contexts": list(contexts), "sampling": [], "vision": []}
 
     def die(self, code, msg=""):
+        self.dying.acquire()                                       # 只有第一個原因算數：收掉引擎會讓等它的那條也來報「自己結束了」
         if msg:
             print(f"[xConsole] 錯誤：{msg}", flush=True)
         if self.child and self.child.poll() is None:

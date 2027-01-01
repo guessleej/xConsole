@@ -265,6 +265,7 @@ async function viewRun() {
   if (S.view !== v || !holder.isConnected) return;
   holder.textContent = "";
   S.runLib = lib;
+  noteLib(n, lib);
   const fail = S.runFail?.node === n.id ? S.runFail : null;
   if (fail && n.state.engine?.building) fail.installing = true;
   else if (fail?.installing) {

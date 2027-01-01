@@ -375,7 +375,7 @@ def test_side_engines(pg):
             "install": {"state": "none", "pct": None, "log_tail": []}}
     state = {"magnitude": dict(base), "mlx": dict(base, models=[mlx, small])}
     on = {"magnitude": None, "mlx": "0.32.2", "mlx_ok": True}
-    sent, got = [], []
+    sent, got, run = [], [], {}
 
     def lib(data):
         data["gguf"], data["mlx"] = [can, cannot], [mlx]
@@ -384,6 +384,7 @@ def test_side_engines(pg):
         _add_slot(data)
         for n in data["nodes"]:
             n["state"].setdefault("engine", {}).update(on)
+            n["state"]["slots"] = [{**s, **run} if s["id"] == "brain" else s for s in n["state"]["slots"]]
 
     def start(route):
         sent.append(route.request.post_data_json)
@@ -467,6 +468,13 @@ def test_side_engines(pg):
         pg.locator(".run-go", has_text="啟動模型").click()
         b = sent_one()
         check("  MLX模型送出正確的引擎與模型", (b.get("engine"), b.get("model")) == ("mlx", "mlx-community--granite"), b)
+        mlx["in_use"] = "brain"
+        run.update(kind="mlx", model="Granite 4.0 H 1B", unit="xc-brain-mlx.service", busy=True, ok=True, active=True, state="active")
+        settle(pg, "(S.libCount = { local: { at: Date.now(), count: 0 } }, refresh().then(() => { S.runEng = 'mlx'; viewRun(); }))")
+        pg.wait_for_selector(".run-model option:has-text('（執行中）')", state="attached", timeout=10000)
+        check("  MLX執行中：可以停止，不再說要安裝引擎", pg.locator("button:visible", has_text="停止模型").count() > 0 and pg.locator(".run-noeng").count() == 0)
+        step = pg.evaluate("uiSteps(uiAreas().find((a) => a.id === 'model')).filter((s) => s.n && s.n < 4).map((s) => s.state)")
+        check("  左側步驟馬上跟著變，不必等下一次更新", step == ["done"] * 3, step)
         on["mlx_ok"] = False
         settle(pg, "refresh().then(() => viewRun())")
         check("  不是蘋果晶片的機器看不到MLX", pg.locator(".run-eng button", has_text="MLX").count() == 0)
