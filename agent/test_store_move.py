@@ -79,7 +79,7 @@ CALLS, UP = [], {"xc-s1-llama.service"}
 
 
 def sysctl(unit, verb, timeout=200):
-    CALLS.append((verb, unit, A.gguf_root()))
+    CALLS.append((verb, unit, os.path.normpath(A.gguf_root())))
     (UP.add if verb == "start" else UP.discard)(unit) if verb in ("start", "stop") else None
     return 0, "", ""
 
@@ -93,7 +93,7 @@ case("1. 先算給人看：存放區與旁邊的資料夾都列出來，別人�
      and [os.path.basename(r["from"]) for r in plan["rows"]] == ["gguf", "sd", "voice"] and plan["total_bytes"] > 3 << 20, plan)
 case("   會停一下的模型先講", plan["stops"] == ["對話"], plan)
 case("   只是算一算：不建任何東西", os.listdir(DISK) == [])
-case("   沒選位置、相對路徑、系統目錄都不行", all(A.move_check(p)[0] == 400 for p in ("", "models/x", "/etc/models")))
+case("   沒選位置、相對路徑、系統目錄都不行", all(A.move_check(p)[0] == 400 for p in ("", "models/x", "/etc/models" if POSIX else os.path.join(os.environ["SystemRoot"], "models"))))
 case("   跟現在的位置重疊不行", A.move_check(os.path.join(OLD, "inner"))[0] == 400 and A.move_check(OLD)[0] == 400)
 put(os.path.join(DISK, "models", "sd", "other.bin"))
 code, out = A.move_check(NEW)
@@ -132,7 +132,7 @@ case("4. 搬的時候不准改存放區", A.move_hold("/library/download") and A
 case("   還能對話、啟動與停止模型、取消下載", not A.move_hold("/chat/s1") and not A.move_hold("/slot/s1/stop") and not A.move_hold("/library/download/0123abcd/cancel")
      and not A.move_hold("/voice/setup/cancel") and not A.move_hold("/voice/cancel"))
 A.move_act("pause", {})
-case("   暫停：停得下來，還是用舊位置", until("paused") and A.gguf_root() == OLD, A.move_state())
+case("   暫停：停得下來，還是用舊位置", until("paused") and os.path.normpath(A.gguf_root()) == OLD, A.move_state())
 case("   暫停時可以照常用存放區", A.move_hold("/library/download") is None)
 slow.set()
 
@@ -145,7 +145,7 @@ def broken(src, dst, tick):
 
 A._move_file = broken
 A.move_act("resume", {})
-case("   寫壞了：停下來講原因，模型照舊", until("failed") and "不一樣" in A.move_state()["error"] and A.gguf_root() == OLD, A.move_state())
+case("   寫壞了：停下來講原因，模型照舊", until("failed") and "不一樣" in A.move_state()["error"] and os.path.normpath(A.gguf_root()) == OLD, A.move_state())
 
 
 def full(src, dst, tick):
