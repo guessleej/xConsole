@@ -409,6 +409,7 @@ for sid in ("s1", "s2"):
     case(f"移除欄位{sid}", A.delete_slot(sid)[0], 200)
 case("  設定、金鑰與記錄一起刪掉", [f for f in os.listdir(A.ENGINE_DIR) if f.startswith(("s1", "s2"))], [])
 case("沒人用就能刪模型", (A.delete_mlx_model(mid)[0], os.path.exists(mpath)), (200, False))
+case("  下載紀錄跟著寫檔案已刪除", next(j.get("gone") for j in A.downloads_list() if j["repo"] == "good/Model-4bit"), "all")
 
 print(f"\n{'全部通過' if not FAILS else '失敗：' + '、'.join(FAILS)}")
 A.SUP.stop_all()

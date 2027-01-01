@@ -170,6 +170,7 @@ def js_tests():
         return
     pages, app = src("pages.js"), src("app.js")
     funcs = "\n".join([
+        "const SIDE = { basalt: {}, magnitude: {}, mlx: {} };", re.search(r"const isSide = [^\n]*", app).group(0),
         re.search(r"const KV_FACTOR = [^\n]*", pages).group(0),
         re.search(r"const effKv = [^\n]*", pages).group(0),
         re.search(r"const effFa = [^\n]*", pages).group(0),

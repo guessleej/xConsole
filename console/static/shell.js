@@ -199,7 +199,7 @@ function pageFact(id) {
   const n = curNode(), st = n?.online ? n.state : null, act = S.me?.activation;
   if (["engine", "rec", "run"].includes(id) && !st) return null;
   switch (id) {
-    case "engine": return { done: !!(st.engine?.llama_server || st.engine?.basalt) && !st.engine.building, text: st.engine?.building ? "安裝中" : st.engine?.llama_server || st.engine?.basalt ? "已安裝" : "" };
+    case "engine": { const ready = !!st.engine && ["llama_server", ...Object.keys(SIDE)].some((k) => st.engine[k]); return { done: ready && !st.engine.building, text: st.engine?.building ? "安裝中" : ready ? "已安裝" : "" }; }
     case "rec": {
       const c = modelCount(n);
       return c === null ? null : { done: c === undefined ? undefined : c > 0, text: c ? `已下載${c}顆` : "" };
@@ -224,7 +224,7 @@ function modelCount(n) {
 }
 function noteLib(n, lib) {
   const was = S.libCount?.[n.id]?.count;
-  const count = (lib.gguf || []).length + (lib.strata || []).length + (lib.basalt || []).length;
+  const count = (lib.gguf || []).length + (lib.strata || []).length + (lib.basalt || []).length + sideModels(lib).mlx.length;
   (S.libCount = S.libCount || {})[n.id] = { at: Date.now(), count };
   if (was !== count) renderNav();
 }

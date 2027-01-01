@@ -358,6 +358,126 @@ def _bs(mid, name, gib, rows, **kw):
             "downloaded": False, "job": None, **kw}
 
 
+def test_side_engines(pg):
+    """Magnitude與MLX：Magnitude列電腦裡已有的GGUF、不能用的寫原因；MLX只在蘋果晶片的Mac出現、能查清單以外的模型；照選的引擎與長度送出。"""
+    def plans(*rows):
+        return {"f16": [dict(zip(("ctx", "ok", "vram_gib", "ram_gib", "spill_gib"), (*r, 0.0))) for r in rows]}
+
+    def gguf(mid, name, mag):
+        return {"engine": "llama", "id": mid, "path": f"/m/{mid}.gguf", "folder": "m", "name": name, "quant": "Q4_K_M", "size_gib": 1.1, "arch": "lfm3", "ctx_train": 65536,
+                "shards": 1, "in_use": None, "plan": {"level": "smooth", "ctx": 32768, "split": {"gpu": 2, "ram": 1, "disk": 0}}, "magnitude": mag}
+    can = gguf("good", "LFM3 1.7B", {"ok": True, "reason": "", "plans": plans((8192, True, 2.5, 1.0), (32768, True, 3.0, 1.0), (65536, False, 99, 1.0)), "load_sec": None})
+    cannot = gguf("odd", "Phi 3", {"ok": False, "reason": "Magnitude還不支援phi3這種模型，請改用llama.cpp"})
+    mlx = {"engine": "mlx", "id": "mlx-community--granite", "repo": "mlx-community/granite", "name": "Granite 4.0 H 1B", "by": "美國・IBM", "license": "Apache-2.0", "about": "先拿它試",
+           "size_gib": 0.8, "complete": True, "ctx_train": 131072, "arch": "granite", "plans": plans((8192, True, 2.3, 1.0), (32768, True, 2.5, 1.0)), "listed": True, "job": None}
+    small = dict(mlx, id="mlx-community--smol", repo="mlx-community/smol", name="SmolLM3 3B", complete=False, plans=None, fits=True)
+    base = {"support": {"ok": True, "reason": "", "alternative": ""}, "installed": {"tag": "1.0.0"}, "latest": "1.0.0", "update": False, "root": "/m", "free_gib": 500,
+            "install": {"state": "none", "pct": None, "log_tail": []}}
+    state = {"magnitude": dict(base), "mlx": dict(base, models=[mlx, small])}
+    on = {"magnitude": None, "mlx": "0.32.2", "mlx_ok": True}
+    sent, got = [], []
+
+    def lib(data):
+        data["gguf"], data["mlx"] = [can, cannot], [mlx]
+
+    def engines(data):
+        _add_slot(data)
+        for n in data["nodes"]:
+            n["state"].setdefault("engine", {}).update(on)
+
+    def start(route):
+        sent.append(route.request.post_data_json)
+        canned({"ok": True, "model": "x", "ctx": 8192, "warnings": []})(route)
+
+    def checked(route):
+        got.append(route.request.post_data_json)
+        canned({"repo": "mlx-community/other", "id": "x", "name": "other", "size_gib": 2.0, "license": None, "check": {"ok": False, "reason": "這一版還不支援這種模型"},
+                "plans": plans((8192, True, 2.3, 1.0))})(route)
+
+    def shot(name, **kw):
+        if os.environ.get("XC_SHOTS"):
+            pg.screenshot(path=os.path.join(os.environ["XC_SHOTS"], name + ".png"), **kw)
+
+    def sent_one():
+        for _ in range(50):
+            if sent:
+                return sent.pop()
+            pg.wait_for_timeout(100)
+        return {}
+    routes = {"library": patched(lib), "slot/brain/model": start, "mlx/check": checked, "mlx/download": canned({"ok": True}),
+              **{k: patched(lambda d, k=k: (d.clear(), d.update(state[k]))) for k in state}}
+    for k, f in routes.items():
+        pg.route(f"**/api/node/local/{k}", f)
+    pg.route("**/api/fleet", patched(engines))
+    try:
+        settle(pg, "refresh().then(() => go('run'))")
+        tab = pg.locator(".run-eng button", has_text="Magnitude")
+        tab.wait_for(timeout=10000)
+        check("  執行頁有Magnitude與MLX兩個分頁", tab.count() == 1 and pg.locator(".run-eng button", has_text="MLX").count() == 1)
+        tab.click()
+        pg.wait_for_selector(".run-noeng:has-text('不必重新下載')", timeout=10000)
+        check("  還沒安裝引擎時只請人安裝，不給按了一定失敗的啟動", pg.locator(".run-go").count() == 0)
+        on["magnitude"] = "0.3.60"
+        settle(pg, "refresh().then(() => { S.runEng = 'magnitude'; viewRun(); })")
+        pg.wait_for_selector(".run-go", timeout=10000)
+        opts = pg.locator(".run-model option").all_inner_texts()
+        check("  Magnitude只列它跑得起來的GGUF", len(opts) == 1 and "LFM3" in opts[0], opts)
+        check("  第一次啟動先講要等很久", pg.locator(".run-grid .note.warn", has_text="5分鐘以上").count() == 1)
+        pg.locator(".run-ctx button", has_text="8K").click()
+        shot("magnitude-run", full_page=True)
+        pg.locator(".run-go", has_text="啟動模型").click()
+        b = sent_one()
+        check("  照選的引擎與長度送出，不帶別的引擎的設定", {k: b.get(k) for k in ("engine", "model", "ctx")} == {"engine": "magnitude", "model": "good", "ctx": 8192}
+              and not b.keys() & {"kv", "vision", "fa", "spec"}, b)
+        pg.evaluate("openSide('local', 'magnitude')")
+        pg.wait_for_selector(".modal .api-table tbody tr", timeout=10000)
+        row = pg.locator(".modal tbody tr", has_text="Phi 3")
+        check("  不能用的模型寫原因、沒有執行鈕", "phi3" in row.inner_text() and row.locator("button:visible").count() == 0)
+        shot("magnitude-engine")
+        pg.evaluate("document.querySelector('.overlay')?.remove()")
+        pg.evaluate("openSide('local', 'mlx')")
+        pg.wait_for_selector(".modal tbody tr:has-text('SmolLM3')", timeout=10000)
+        row = pg.locator(".modal tbody tr", has_text="Granite")
+        check("  MLX清單標國家・廠商與授權", "美國・IBM" in row.inner_text() and "Apache-2.0" in row.inner_text(), row.inner_text())
+        pg.locator(".modal summary").click()
+        box = pg.locator(".modal .search-row input")
+        box.fill("https://huggingface.co/mlx-community/other")
+        box.dispatch_event("compositionstart")
+        box.press("Enter")
+        pg.wait_for_timeout(300)
+        check("  選字的Enter不會送出", not got, got)
+        box.dispatch_event("compositionend")
+        box.press("Enter")
+        pg.wait_for_selector(".modal .note.bad:has-text('不支援')", timeout=10000)
+        check("  貼網址也查得到；不能用的說原因、不給下載", got == [{"repo": "mlx-community/other"}] and pg.locator(".modal details button:visible").count() == 1, got)
+        check("  沒標授權的提醒先確認", pg.locator(".modal", has_text="沒有標授權").count() == 1)
+        shot("mlx-engine")
+        pg.locator(".overlay").click(position={"x": 3, "y": 3})
+        check("  有輸入欄位的視窗點背景不會關", pg.locator(".modal").count() == 1)
+        state["mlx"]["models"][1] = dict(small, job={"id": "a", "state": "running", "done": 30, "total": 100, "error": None})
+        pg.evaluate("window.__row = document.querySelector('.modal tbody tr:last-child')")
+        pg.locator(".modal tbody tr", has_text="SmolLM3").locator("button", has_text="下載").click()
+        pg.wait_for_selector(".modal tbody tr:last-child:has-text('30%')", timeout=10000)
+        check("  下載進度只換字，打到一半的名稱還在", pg.evaluate("window.__row.isConnected") and box.input_value() != "")
+        pg.evaluate("document.querySelector('.overlay')?.remove()")
+        pg.locator(".run-eng button", has_text="MLX").click()
+        pg.wait_for_selector(".run-eng [aria-current]:has-text('MLX')", timeout=10000)
+        pg.wait_for_selector(".run-go", timeout=10000)
+        shot("mlx-run", full_page=True)
+        pg.locator(".run-go", has_text="啟動模型").click()
+        b = sent_one()
+        check("  MLX模型送出正確的引擎與模型", (b.get("engine"), b.get("model")) == ("mlx", "mlx-community--granite"), b)
+        on["mlx_ok"] = False
+        settle(pg, "refresh().then(() => viewRun())")
+        check("  不是蘋果晶片的機器看不到MLX", pg.locator(".run-eng button", has_text="MLX").count() == 0)
+    finally:
+        for k in routes:
+            pg.unroute(f"**/api/node/local/{k}")
+        pg.unroute("**/api/fleet")
+        pg.route("**/api/fleet", with_slot)
+        pg.evaluate("localStorage.removeItem('xc-run-eng:local')")
+
+
 def test_strata(pg):
     """Strata：先選家族再選大小（同名的大小不會混在一起）、自己的檔案、有新版時一鍵更新；執行頁關區網、選長度照選的送出。"""
     def size(fam, model, note=None, rec=False):
@@ -493,7 +613,7 @@ def test_basalt(pg):
             pg.wait_for_timeout(100)
         want = {"engine": "basalt", "model": "good.basalt", "ctx": 65536, "kv": "fp8", "vision": False}
         check("  照選的引擎、長度、精度、看圖送出", sent and {k: sent[0].get(k) for k in want} == want, sent)
-        pg.evaluate("openBasalt('local')")
+        pg.evaluate("openSide('local', 'basalt')")
         pg.wait_for_selector(".modal .api-table tbody tr", timeout=10000)
         row = pg.locator(".modal tbody tr", has_text="太大顆")
         check("  引擎視窗列出能下載的模型與放不放得下", row.locator("td").nth(2).inner_text() == "放不下" and row.locator("button").inner_text() == "下載")
@@ -508,7 +628,7 @@ def test_basalt(pg):
         check("  下載進度只換字，不重畫整列", pg.evaluate("window.__row.isConnected"))
         pg.evaluate("document.querySelector('.modal-bg, .overlay')?.remove()")
         state["support"] = {"ok": False, "variant": None, "gpus": [], "reason": "這台沒有偵測到", "alternative": "用llama.cpp", "experimental": False}
-        pg.evaluate("openBasalt('local')")
+        pg.evaluate("openSide('local', 'basalt')")
         pg.wait_for_selector(".modal .note.warn:has-text('用不了')", timeout=10000)
         check("  用不了時講原因、也說還能怎麼做", "用llama.cpp" in pg.locator(".modal .note.warn").first.inner_text())
     finally:
@@ -759,6 +879,7 @@ def main():
             test_shell(pg)
             test_swap(pg)
             test_basalt(pg)
+            test_side_engines(pg)
             test_strata(pg)
             test_mobile_width(ctx, base)
             test_english(ctx, base)

@@ -47928,5 +47928,845 @@
 "en": "These files are missing. Put them in the same folder and try again: ",
 "ja": "次のファイルが足りません。同じフォルダーに置いて再試行してください：",
 "ko": "다음 파일이 없습니다. 같은 폴더에 넣고 다시 시도하세요: "
+},
+"MLX 引擎（蘋果晶片的Mac）": {
+"en": "MLX engine (Macs with Apple silicon)",
+"ja": "MLXエンジン（Appleシリコン搭載Mac）",
+"ko": "MLX 엔진 (Apple 실리콘 Mac)"
+},
+"MLX格式的模型。": {
+"en": "Models in MLX format.",
+"ja": "MLX形式のモデルです。",
+"ko": "MLX 형식 모델입니다."
+},
+"Magnitude 引擎（實驗性質）": {
+"en": "Magnitude engine (experimental)",
+"ja": "Magnitudeエンジン（実験的）",
+"ko": "Magnitude 엔진 (실험적)"
+},
+"跟上面同一批GGUF模型檔，換這個引擎來跑。": {
+"en": "The same GGUF files as above, run by this engine instead.",
+"ja": "上と同じGGUFファイルを、このエンジンで動かします。",
+"ko": "위와 같은 GGUF 파일을 이 엔진으로 실행합니다."
+},
+"<thead><tr><th>機器</th><th>存放區</th><th class='num'>剩餘空間</th><th>硬碟</th><th>llama.cpp</th><th>Strata</th><th>其他引擎</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Machine</th><th>Storage</th><th class='num'>Free space</th><th>Disk</th><th>llama.cpp</th><th>Strata</th><th>Other engines</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>マシン</th><th>保存場所</th><th class='num'>空き容量</th><th>ディスク</th><th>llama.cpp</th><th>Strata</th><th>その他のエンジン</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>컴퓨터</th><th>저장 위치</th><th class='num'>남은 공간</th><th>디스크</th><th>llama.cpp</th><th>Strata</th><th>기타 엔진</th><th></th></tr></thead>"
+},
+"其他引擎": {
+"en": "Other engines",
+"ja": "その他のエンジン",
+"ko": "기타 엔진"
+},
+"・{0}顆": {
+"en": " · {0} models",
+"ja": "・{0}個",
+"ko": " · {0}개"
+},
+"Strata 引擎把大型模型拆開放在顯示卡與系統記憶體，按「安裝 Strata」由 xConsole 下載、設定並接上欄位；Basalt 引擎只跑 .basalt 檔，要新一代 NVIDIA 顯示卡；MLX 引擎只在蘋果晶片的 Mac 上跑；其他模型都是 GGUF，走 llama.cpp，也可以換 Magnitude 來跑。": {
+"en": "Strata splits large models across the graphics card and system memory; \"Install Strata\" lets xConsole download, configure and attach it to a slot. Basalt only runs .basalt files and needs a new-generation NVIDIA card. MLX only runs on Macs with Apple silicon. Every other model is GGUF and runs on llama.cpp, or on Magnitude if you prefer.",
+"ja": "Strataは大型モデルをグラフィックカードとシステムメモリに分けて置くエンジンで、「Strataをインストール」を押すとxConsoleがダウンロード、設定、スロットへの接続まで行います。Basaltは.basaltファイル専用で、新世代のNVIDIAカードが必要です。MLXはAppleシリコン搭載Macでのみ動きます。その他のモデルはGGUFで、llama.cppで動き、Magnitudeに切り替えることもできます。",
+"ko": "Strata는 대형 모델을 그래픽카드와 시스템 메모리에 나누어 올리는 엔진이며, \"Strata 설치\"를 누르면 xConsole이 다운로드, 설정, 슬롯 연결까지 처리합니다. Basalt는 .basalt 파일만 실행하며 최신 세대 NVIDIA 그래픽카드가 필요합니다. MLX는 Apple 실리콘 Mac에서만 실행됩니다. 나머지 모델은 모두 GGUF이며 llama.cpp로 실행되고, Magnitude로 바꿔 실행할 수도 있습니다."
+},
+"會一起刪掉 xConsole 替這格建的 {0} 服務與它的設定、金鑰檔。模型檔留在存放區，不會被刪。": {
+"en": "This also deletes the {0} service xConsole created for this slot, with its settings and key file. Model files stay in storage and are not deleted.",
+"ja": "このスロット用にxConsoleが作成した{0}サービスと、その設定・キーファイルも削除します。モデルファイルは保存場所に残り、削除されません。",
+"ko": "이 슬롯용으로 xConsole이 만든 {0} 서비스와 그 설정, 키 파일도 함께 삭제합니다. 모델 파일은 저장 위치에 남고 삭제되지 않습니다."
+},
+"實驗性質：直接用電腦裡已經有的GGUF模型": {
+"en": "Experimental: uses the GGUF models already on this computer",
+"ja": "実験的：このコンピューターにあるGGUFモデルをそのまま使用",
+"ko": "실험적: 컴퓨터에 이미 있는 GGUF 모델을 그대로 사용"
+},
+"二、選一顆模型": {
+"en": "2. Choose a model",
+"ja": "2. モデルを選ぶ",
+"ko": "2. 모델 선택"
+},
+"另一套跑GGUF模型的引擎，屬於實驗性質。直接用電腦裡已經有的模型檔，不必重新下載；先安裝引擎，再選一顆標了「可以用」的模型。": {
+"en": "Another engine for GGUF models, still experimental. It uses model files already on this computer, so nothing is downloaded again. Install the engine, then pick a model marked \"Usable\".",
+"ja": "GGUFモデルを動かすもう一つのエンジンで、実験的なものです。すでにあるモデルファイルをそのまま使うので、再ダウンロードは不要です。エンジンをインストールし、「使用可能」と表示されたモデルを選んでください。",
+"ko": "GGUF 모델을 실행하는 또 하나의 엔진으로, 실험적입니다. 컴퓨터에 있는 모델 파일을 그대로 쓰므로 다시 다운로드할 필요가 없습니다. 엔진을 설치한 뒤 \"사용 가능\"으로 표시된 모델을 고르세요."
+},
+"Magnitude直接用電腦裡已經有的GGUF模型，不必重新下載，只要先安裝引擎。屬於實驗性質，跑不起來時請改回llama.cpp。": {
+"en": "Magnitude uses the GGUF models already on this computer, so you only need to install the engine. It is experimental; if a model will not run, go back to llama.cpp.",
+"ja": "Magnitudeはすでにあるモデル（GGUF）をそのまま使うので、エンジンをインストールするだけです。実験的なものなので、動かないときはllama.cppに戻してください。",
+"ko": "Magnitude는 컴퓨터에 이미 있는 GGUF 모델을 그대로 쓰므로 엔진만 설치하면 됩니다. 실험적이므로 실행되지 않으면 llama.cpp로 되돌리세요."
+},
+"第一次啟動要替這台的顯示卡編譯程式，可能要5分鐘以上，之後會快很多。不是每一種模型都能跑，跑不起來時請改回llama.cpp。": {
+"en": "The first start compiles code for this machine's graphics card and can take more than 5 minutes; later starts are much faster. Not every kind of model runs. If one will not, go back to llama.cpp.",
+"ja": "初回の起動では、このマシンのグラフィックカード向けにプログラムをコンパイルするため5分以上かかることがあります。次回からはずっと速くなります。すべての種類のモデルが動くわけではありません。動かないときはllama.cppに戻してください。",
+"ko": "처음 시작할 때는 이 컴퓨터의 그래픽카드에 맞게 프로그램을 컴파일하므로 5분 이상 걸릴 수 있으며, 이후에는 훨씬 빨라집니다. 모든 종류의 모델이 실행되는 것은 아닙니다. 실행되지 않으면 llama.cpp로 되돌리세요."
+},
+"這顆模型本身不會看圖，或少了看圖組件（mmproj）。請換一顆標了「看圖」的模型。": {
+"en": "This model cannot read images, or its vision component (mmproj) is missing. Choose a model marked \"Vision\".",
+"ja": "このモデルは画像に対応していないか、画像用コンポーネント（mmproj）がありません。「画像認識」と表示されたモデルを選んでください。",
+"ko": "이 모델은 이미지를 볼 수 없거나 비전 구성 요소(mmproj)가 없습니다. \"비전\"으로 표시된 모델을 고르세요."
+},
+"蘋果晶片的Mac專用": {
+"en": "Only for Macs with Apple silicon",
+"ja": "Appleシリコン搭載Mac専用",
+"ko": "Apple 실리콘 Mac 전용"
+},
+"蘋果替自家晶片做的引擎，只能在蘋果晶片（M1以後）的Mac上跑，用的是MLX格式的模型。先安裝引擎，再下載一顆模型，就能到「執行模型」啟動。": {
+"en": "An engine Apple made for its own chips. It only runs on Macs with Apple silicon (M1 or later) and uses models in MLX format. Install the engine, download a model, then start it in \"Run a model\".",
+"ja": "Appleが自社チップ向けに作ったエンジンです。Appleシリコン（M1以降）搭載Macでのみ動き、MLX形式のモデルを使います。エンジンをインストールし、モデルをダウンロードすると「モデルを実行」で起動できます。",
+"ko": "Apple이 자사 칩용으로 만든 엔진입니다. Apple 실리콘(M1 이상) Mac에서만 실행되며 MLX 형식 모델을 사용합니다. 엔진을 설치하고 모델을 다운로드하면 \"모델 실행\"에서 시작할 수 있습니다."
+},
+"MLX是蘋果替自家晶片做的引擎，要先安裝引擎、再下載MLX格式的模型。": {
+"en": "MLX is an engine Apple made for its own chips. Install the engine first, then download a model in MLX format.",
+"ja": "MLXはAppleが自社チップ向けに作ったエンジンです。先にエンジンをインストールし、次にMLX形式のモデルをダウンロードしてください。",
+"ko": "MLX는 Apple이 자사 칩용으로 만든 엔진입니다. 먼저 엔진을 설치한 다음 MLX 형식 모델을 다운로드하세요."
+},
+"MLX引擎目前只能處理文字。要看圖請改用llama.cpp，跑一顆標了「看圖」的模型。": {
+"en": "The MLX engine only handles text for now. To read images, use llama.cpp with a model marked \"Vision\".",
+"ja": "MLXエンジンは今のところ文字だけを扱えます。画像を読ませるには、llama.cppで「画像認識」と表示されたモデルを動かしてください。",
+"ko": "MLX 엔진은 현재 텍스트만 처리합니다. 이미지를 보게 하려면 llama.cpp로 \"비전\" 표시가 있는 모델을 실행하세요."
+},
+"這台用不了 {0}": {
+"en": "This machine cannot use {0}",
+"ja": "このマシンでは{0}を使えません",
+"ko": "이 컴퓨터에서는 {0}을(를) 사용할 수 없습니다"
+},
+"開始安裝 {0}，可以關掉這個視窗，之後再回來看進度": {
+"en": "Installing {0}. You can close this window and come back later to check progress",
+"ja": "{0}のインストールを開始しました。このウィンドウを閉じて、あとで進み具合を確認できます",
+"ko": "{0} 설치를 시작했습니다. 이 창을 닫고 나중에 돌아와 진행 상황을 볼 수 있습니다"
+},
+"已刪除{0}": {
+"en": "Deleted {0}",
+"ja": "{0}を削除しました",
+"ko": "{0}을(를) 삭제했습니다"
+},
+"電腦裡已經有的GGUF模型；不會複製，也不會改動原本的檔案。": {
+"en": "GGUF models already on this computer. They are not copied, and the original files are not changed.",
+"ja": "このコンピューターにあるGGUFモデルです。コピーはせず、元のファイルも変更しません。",
+"ko": "컴퓨터에 이미 있는 GGUF 모델입니다. 복사하지 않으며 원본 파일도 바꾸지 않습니다."
+},
+"電腦裡還沒有GGUF模型，先到「推薦模型」下載一顆。": {
+"en": "There are no GGUF models on this computer yet. Download one from \"Recommended models\" first.",
+"ja": "GGUFモデルがまだありません。先に「おすすめモデル」でダウンロードしてください。",
+"ko": "아직 GGUF 모델이 없습니다. 먼저 \"추천 모델\"에서 하나 다운로드하세요."
+},
+"下載清單以外的模型": {
+"en": "Download a model that is not on the list",
+"ja": "一覧にないモデルをダウンロード",
+"ko": "목록에 없는 모델 다운로드"
+},
+"貼Hugging Face上的MLX模型名稱": {
+"en": "Paste the name of an MLX model on Hugging Face",
+"ja": "Hugging FaceにあるMLXモデルの名前を貼り付け",
+"ko": "Hugging Face의 MLX 모델 이름 붙여넣기"
+},
+"例：mlx-community/granite-4.0-h-1b-4bit": {
+"en": "e.g. mlx-community/granite-4.0-h-1b-4bit",
+"ja": "例：mlx-community/granite-4.0-h-1b-4bit",
+"ko": "예: mlx-community/granite-4.0-h-1b-4bit"
+},
+"Hugging Face模型名稱": {
+"en": "Hugging Face model name",
+"ja": "Hugging Faceのモデル名",
+"ko": "Hugging Face 모델 이름"
+},
+"沒有標授權，商用前請先到模型頁確認": {
+"en": "No license is stated. Check the model page before commercial use",
+"ja": "ライセンスの記載がありません。商用利用の前にモデルのページで確認してください",
+"ko": "라이선스 표시가 없습니다. 상업적으로 쓰기 전에 모델 페이지에서 확인하세요"
+},
+"這台上下文最長{0}": {
+"en": "Longest context on this machine: {0}",
+"ja": "このマシンでの最大コンテキスト：{0}",
+"ko": "이 컴퓨터의 최대 컨텍스트: {0}"
+},
+"看哪些模型可以用": {
+"en": "See which models can be used",
+"ja": "使えるモデルを見る",
+"ko": "사용할 수 있는 모델 보기"
+},
+"下載其他模型或更新": {
+"en": "Download other models or update",
+"ja": "ほかのモデルをダウンロード、または更新",
+"ko": "다른 모델 다운로드 또는 업데이트"
+},
+"這台還沒有Magnitude能用的GGUF模型，先到「推薦模型」下載一顆。": {
+"en": "There is no GGUF model Magnitude can use on this machine yet. Download one from \"Recommended models\" first.",
+"ja": "Magnitudeで使えるGGUFモデルがまだありません。先に「おすすめモデル」でダウンロードしてください。",
+"ko": "Magnitude에서 쓸 수 있는 GGUF 모델이 아직 없습니다. 먼저 \"추천 모델\"에서 하나 다운로드하세요."
+},
+"這台還沒有{0}的模型，先下載一顆。": {
+"en": "There is no {0} model on this machine yet. Download one first.",
+"ja": "このマシンには{0}のモデルがまだありません。先に1つダウンロードしてください。",
+"ko": "이 컴퓨터에는 아직 {0} 모델이 없습니다. 먼저 하나 다운로드하세요."
+},
+"越長能讀越長的文件，但佔記憶體；按不下去的長度是這台放不下的。": {
+"en": "A longer context reads longer documents but uses more memory. Lengths you cannot press do not fit on this machine.",
+"ja": "長くするほど長い文書を読めますが、メモリを多く使います。押せない長さは、このマシンには収まりません。",
+"ko": "길수록 더 긴 문서를 읽을 수 있지만 메모리를 더 씁니다. 누를 수 없는 길이는 이 컴퓨터에 들어가지 않습니다."
+},
+"<thead><tr><th>機器</th><th>llama.cpp</th><th>畫圖引擎</th><th>其他引擎</th><th></th></tr></thead>": {
+"en": "<thead><tr><th>Machine</th><th>llama.cpp</th><th>Image engine</th><th>Other engines</th><th></th></tr></thead>",
+"ja": "<thead><tr><th>マシン</th><th>llama.cpp</th><th>画像エンジン</th><th>その他のエンジン</th><th></th></tr></thead>",
+"ko": "<thead><tr><th>컴퓨터</th><th>llama.cpp</th><th>이미지 엔진</th><th>기타 엔진</th><th></th></tr></thead>"
+},
+"{0}安裝中…": {
+"en": "Installing {0}…",
+"ja": "{0}をインストール中…",
+"ko": "{0} 설치 중…"
+},
+"準備中，第一次要先量這台的速度，會久一點": {
+"en": "Preparing. The first time it measures this machine's speed, so it takes a while",
+"ja": "準備中です。初回はこのマシンの速度を測るため、少し時間がかかります",
+"ko": "준비 중입니다. 처음에는 이 컴퓨터의 속도를 측정하므로 시간이 걸립니다"
+},
+"快好了": {
+"en": "Almost done",
+"ja": "もうすぐ完了",
+"ko": "거의 완료"
+},
+"正在替這台的顯示卡編譯，第一次要好幾分鐘，之後會快很多": {
+"en": "Compiling for this machine's graphics card. The first time takes several minutes; later it is much faster",
+"ja": "このマシンのグラフィックカード向けにコンパイル中です。初回は数分かかりますが、次回からはずっと速くなります",
+"ko": "이 컴퓨터의 그래픽카드에 맞게 컴파일하는 중입니다. 처음에는 몇 분 걸리지만 이후에는 훨씬 빨라집니다"
+},
+"正在替這台的顯示卡調整，第一次要好幾分鐘，之後會快很多": {
+"en": "Tuning for this machine's graphics card. The first time takes several minutes; later it is much faster",
+"ja": "このマシンのグラフィックカード向けに調整中です。初回は数分かかりますが、次回からはずっと速くなります",
+"ko": "이 컴퓨터의 그래픽카드에 맞게 조정하는 중입니다. 처음에는 몇 분 걸리지만 이후에는 훨씬 빨라집니다"
+},
+"美國・IBM": {
+"en": "US · IBM",
+"ja": "米国・IBM",
+"ko": "미국 · IBM"
+},
+"最小，8 GB記憶體的Mac也跑得動，先拿它試": {
+"en": "The smallest one. Runs even on a Mac with 8 GB of memory; try this first",
+"ja": "最小のモデル。メモリ8 GBのMacでも動くので、まずはこれで",
+"ko": "가장 작은 모델. 메모리 8 GB Mac에서도 실행되니 먼저 써 보세요"
+},
+"美國・Hugging Face": {
+"en": "US · Hugging Face",
+"ja": "米国・Hugging Face",
+"ko": "미국 · Hugging Face"
+},
+"小而快，英文較強": {
+"en": "Small and fast, stronger in English",
+"ja": "小さくて速く、英語が得意",
+"ko": "작고 빠르며 영어에 강함"
+},
+"一般問答與摘要": {
+"en": "General questions and summaries",
+"ja": "一般的な質問と要約",
+"ko": "일반 질의응답과 요약"
+},
+"8 GB記憶體可用，多語言": {
+"en": "Works with 8 GB of memory, multilingual",
+"ja": "メモリ8 GBで使用可、多言語対応",
+"ko": "메모리 8 GB에서 사용 가능, 다국어"
+},
+"美國・Google": {
+"en": "US · Google",
+"ja": "米国・Google",
+"ko": "미국 · Google"
+},
+"繁體中文好，建議16 GB以上": {
+"en": "Good Traditional Chinese, 16 GB or more recommended",
+"ja": "繁体字中国語が得意、16 GB以上を推奨",
+"ko": "중국어 번체에 강함, 16 GB 이상 권장"
+},
+"美國・OpenAI": {
+"en": "US · OpenAI",
+"ja": "米国・OpenAI",
+"ko": "미국 · OpenAI"
+},
+"推理型，建議24 GB以上": {
+"en": "Reasoning model, 24 GB or more recommended",
+"ja": "推論型、24 GB以上を推奨",
+"ko": "추론형, 24 GB 이상 권장"
+},
+"回答快、繁體中文好，建議32 GB以上": {
+"en": "Fast replies and good Traditional Chinese, 32 GB or more recommended",
+"ja": "応答が速く繁体字中国語が得意、32 GB以上を推奨",
+"ko": "응답이 빠르고 중국어 번체에 강함, 32 GB 이상 권장"
+},
+"美國・NVIDIA": {
+"en": "US · NVIDIA",
+"ja": "米国・NVIDIA",
+"ko": "미국 · NVIDIA"
+},
+"長文件，建議32 GB以上": {
+"en": "Long documents, 32 GB or more recommended",
+"ja": "長い文書向け、32 GB以上を推奨",
+"ko": "긴 문서용, 32 GB 이상 권장"
+},
+"長文件，建議36 GB以上": {
+"en": "Long documents, 36 GB or more recommended",
+"ja": "長い文書向け、36 GB以上を推奨",
+"ko": "긴 문서용, 36 GB 이상 권장"
+},
+"程式與工具呼叫，建議32 GB以上": {
+"en": "Coding and tool calls, 32 GB or more recommended",
+"ja": "プログラミングとツール呼び出し向け、32 GB以上を推奨",
+"ko": "코딩과 도구 호출용, 32 GB 이상 권장"
+},
+"Magnitude還不支援這種模型（{0}），請用llama.cpp跑": {
+"en": "Magnitude does not support this kind of model ({0}) yet; run it with llama.cpp",
+"ja": "Magnitudeはこの種類のモデル（{0}）にまだ対応していません。llama.cppで動かしてください",
+"ko": "Magnitude는 아직 이런 모델({0})을 지원하지 않습니다. llama.cpp로 실행하세요"
+},
+"這次的內容有{0}個字詞（token），超過上下文長度{1}；請縮短內容，或把上下文調大": {
+"en": "This request has {0} tokens, more than the context length of {1}. Shorten it or use a longer context",
+"ja": "今回の内容は{0}トークンで、コンテキスト長{1}を超えています。内容を短くするか、コンテキストを長くしてください",
+"ko": "이번 내용은 {0}토큰으로 컨텍스트 길이 {1}을(를) 넘습니다. 내용을 줄이거나 컨텍스트를 늘리세요"
+},
+"MLX是蘋果替自家晶片做的引擎，只能在蘋果晶片（M1以後）的Mac上跑": {
+"en": "MLX is an engine Apple made for its own chips and only runs on Macs with Apple silicon (M1 or later)",
+"ja": "MLXはAppleが自社チップ向けに作ったエンジンで、Appleシリコン（M1以降）搭載Macでのみ動きます",
+"ko": "MLX는 Apple이 자사 칩용으로 만든 엔진으로 Apple 실리콘(M1 이상) Mac에서만 실행됩니다"
+},
+"Magnitude沒有提供這個系統的版本（{0}）": {
+"en": "Magnitude has no version for this system ({0})",
+"ja": "Magnitudeにはこのシステム（{0}）用のバージョンがありません",
+"ko": "Magnitude에는 이 시스템({0})용 버전이 없습니다"
+},
+"下載Magnitude推理服務": {
+"en": "Downloading the Magnitude inference service",
+"ja": "Magnitude推論サービスをダウンロード",
+"ko": "Magnitude 추론 서비스 다운로드"
+},
+"這顆要執行模型附帶的程式才能跑，為了安全不支援": {
+"en": "This model needs code that ships with it, which is not supported for safety reasons",
+"ja": "付属のプログラムを実行しないと動かないモデルです。安全のため対応していません",
+"ko": "모델에 딸린 프로그램을 실행해야 하는 모델이라 안전을 위해 지원하지 않습니다"
+},
+"這一版MLX還不支援這種模型（{0}）": {
+"en": "This version of MLX does not support this kind of model ({0}) yet",
+"ja": "このバージョンのMLXはこの種類のモデル（{0}）にまだ対応していません",
+"ko": "이 버전의 MLX는 아직 이런 모델({0})을 지원하지 않습니다"
+},
+"config.json裡沒有寫模型架構，認不出來": {
+"en": "config.json does not state the model architecture, so it cannot be recognized",
+"ja": "config.jsonにモデルの構造が書かれていないため、判別できません",
+"ko": "config.json에 모델 구조가 없어 알아볼 수 없습니다"
+},
+"{0}還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝": {
+"en": "{0} is not installed, or its folder is gone. Install it again from \"Inference engine\"",
+"ja": "{0}がインストールされていないか、フォルダーが見つかりません。「推論エンジン」で再インストールしてください",
+"ko": "{0}이(가) 설치되지 않았거나 폴더가 없습니다. \"추론 엔진\"에서 다시 설치하세요"
+},
+"請求內容要是JSON物件": {
+"en": "The request body must be a JSON object",
+"ja": "リクエストの内容はJSONオブジェクトにしてください",
+"ko": "요청 내용은 JSON 객체여야 합니다"
+},
+"圖片與檔案請直接附在請求裡（data:開頭），不接受網址": {
+"en": "Attach images and files in the request itself (starting with data:); URLs are not accepted",
+"ja": "画像やファイルはリクエストに直接（data:で始まる形で）添付してください。URLは受け付けません",
+"ko": "이미지와 파일은 요청에 직접(data:로 시작) 첨부하세요. URL은 받지 않습니다"
+},
+"MLX引擎目前只能處理文字；要看圖請改用llama.cpp跑有看圖能力的模型": {
+"en": "The MLX engine only handles text for now. To read images, run a vision model with llama.cpp",
+"ja": "MLXエンジンは今のところ文字だけを扱えます。画像を読ませるには、llama.cppで画像対応モデルを動かしてください",
+"ko": "MLX 엔진은 현재 텍스트만 처리합니다. 이미지를 보려면 llama.cpp로 비전 모델을 실행하세요"
+},
+"啟動引擎": {
+"en": "Starting the engine",
+"ja": "エンジンを起動",
+"ko": "엔진 시작"
+},
+"引擎啟動後一直沒有回應": {
+"en": "The engine started but never responded",
+"ja": "エンジンは起動しましたが、応答がありません",
+"ko": "엔진이 시작됐지만 응답이 없습니다"
+},
+"[xConsole] 模型載好了": {
+"en": "[xConsole] Model loaded",
+"ja": "[xConsole] モデルの読み込みが完了しました",
+"ko": "[xConsole] 모델을 불러왔습니다"
+},
+"讀取模型清單": {
+"en": "Reading the model list",
+"ja": "モデル一覧を読み込み",
+"ko": "모델 목록 읽기"
+},
+"金鑰不對，或沒有帶金鑰": {
+"en": "The key is wrong or missing",
+"ja": "キーが間違っているか、付いていません",
+"ko": "키가 틀렸거나 없습니다"
+},
+"沒有這條路徑": {
+"en": "There is no such path",
+"ja": "このパスはありません",
+"ko": "이 경로는 없습니다"
+},
+"讀不到設定檔 {0}": {
+"en": "Cannot read the settings file {0}",
+"ja": "設定ファイル{0}を読み込めません",
+"ko": "설정 파일 {0}을(를) 읽을 수 없습니다"
+},
+"{0}開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取": {
+"en": "{0} must have a key when opened to the local network. To run without a key, turn off LAN access first",
+"ja": "{0}をLANに公開するにはキーが必要です。キーなしで使うには、先にLANアクセスをオフにしてください",
+"ko": "{0}을(를) 로컬 네트워크에 열려면 키가 꼭 필요합니다. 키 없이 쓰려면 먼저 LAN 접근을 끄세요"
+},
+"{0}所在的磁碟只剩{1} GiB，安裝{2}要先有{3} GiB；請清出空間，或把存放區換到別的磁碟": {
+"en": "The disk holding {0} has only {1} GiB left; installing {2} needs {3} GiB. Free up space or move storage to another disk",
+"ja": "{0}のあるディスクの残りは{1} GiBだけです。{2}のインストールには{3} GiB必要です。空きを作るか、保存場所を別のディスクに変えてください",
+"ko": "{0}이(가) 있는 디스크에 {1} GiB만 남았습니다. {2} 설치에는 {3} GiB가 필요합니다. 공간을 비우거나 저장 위치를 다른 디스크로 바꾸세요"
+},
+"完成：{0}可以用了，接著": {
+"en": "Done: {0} is ready. Next,",
+"ja": "完了：{0}が使えるようになりました。次は",
+"ko": "완료: {0}을(를) 쓸 수 있습니다. 다음으로"
+},
+"MLX要macOS 14以上，請先更新系統": {
+"en": "MLX needs macOS 14 or later. Update the system first",
+"ja": "MLXにはmacOS 14以降が必要です。先にシステムを更新してください",
+"ko": "MLX에는 macOS 14 이상이 필요합니다. 먼저 시스템을 업데이트하세요"
+},
+"Magnitude要macOS 15以上，請先更新系統": {
+"en": "Magnitude needs macOS 15 or later. Update the system first",
+"ja": "MagnitudeにはmacOS 15以降が必要です。先にシステムを更新してください",
+"ko": "Magnitude에는 macOS 15 이상이 필요합니다. 먼저 시스템을 업데이트하세요"
+},
+"{0}的版本清單裡沒有這台能用的版本，請先更新xConsole": {
+"en": "The {0} version list has nothing for this machine. Update xConsole first",
+"ja": "{0}のバージョン一覧にこのマシンで使えるものがありません。先にxConsoleを更新してください",
+"ko": "{0} 버전 목록에 이 컴퓨터에서 쓸 수 있는 버전이 없습니다. 먼저 xConsole을 업데이트하세요"
+},
+"裝好了，但Magnitude自己的檢查沒過：": {
+"en": "Installed, but Magnitude's own check failed:",
+"ja": "インストールしましたが、Magnitude自身の確認に通りませんでした：",
+"ko": "설치했지만 Magnitude 자체 검사를 통과하지 못했습니다:"
+},
+"下載並安裝MLX": {
+"en": "Downloading and installing MLX",
+"ja": "MLXをダウンロードしてインストール",
+"ko": "MLX 다운로드 및 설치"
+},
+"名稱格式是「作者/模型」，例：mlx-community/granite-4.0-h-1b-4bit": {
+"en": "Names look like \"author/model\", e.g. mlx-community/granite-4.0-h-1b-4bit",
+"ja": "名前の形式は「作者/モデル」です。例：mlx-community/granite-4.0-h-1b-4bit",
+"ko": "이름 형식은 \"작성자/모델\"입니다. 예: mlx-community/granite-4.0-h-1b-4bit"
+},
+"這個repo的config.json不是模型設定": {
+"en": "config.json in this repo is not a model configuration",
+"ja": "このリポジトリのconfig.jsonはモデルの設定ではありません",
+"ko": "이 저장소의 config.json은 모델 설정이 아닙니다"
+},
+"沒有這顆MLX模型": {
+"en": "There is no such MLX model",
+"ja": "このMLXモデルはありません",
+"ko": "이 MLX 모델이 없습니다"
+},
+"原本的模型檔不見了": {
+"en": "The original model file is gone",
+"ja": "元のモデルファイルが見つかりません",
+"ko": "원래 모델 파일이 없습니다"
+},
+"這個欄位跑的不是語言模型引擎，不能換成{0}": {
+"en": "This slot does not run a language model engine and cannot be switched to {0}",
+"ja": "このスロットは言語モデルのエンジンではないため、{0}に切り替えられません",
+"ko": "이 슬롯은 언어 모델 엔진이 아니므로 {0}(으)로 바꿀 수 없습니다"
+},
+"這台還沒安裝{0}，請先到「推理引擎」安裝": {
+"en": "{0} is not installed on this machine yet. Install it from \"Inference engine\" first",
+"ja": "このマシンには{0}がまだインストールされていません。先に「推論エンジン」でインストールしてください",
+"ko": "이 컴퓨터에 아직 {0}이(가) 설치되지 않았습니다. 먼저 \"추론 엔진\"에서 설치하세요"
+},
+"這顆不在這台的模型清單裡，請先下載": {
+"en": "This model is not in this machine's list. Download it first",
+"ja": "このモデルはこのマシンの一覧にありません。先にダウンロードしてください",
+"ko": "이 모델은 이 컴퓨터의 목록에 없습니다. 먼저 다운로드하세요"
+},
+"[xConsole] 錯誤：{0}": {
+"en": "[xConsole] Error: {0}",
+"ja": "[xConsole] エラー：{0}",
+"ko": "[xConsole] 오류: {0}"
+},
+"開放給區網一定要有金鑰": {
+"en": "A key is required when opened to the local network",
+"ja": "LANに公開するにはキーが必要です",
+"ko": "로컬 네트워크에 열려면 키가 꼭 필요합니다"
+},
+"{0}還沒安裝": {
+"en": "{0} is not installed yet",
+"ja": "{0}はまだインストールされていません",
+"ko": "{0}이(가) 아직 설치되지 않았습니다"
+},
+"這個服務只給這台電腦自己用": {
+"en": "This service is only for this computer",
+"ja": "このサービスはこのコンピューター専用です",
+"ko": "이 서비스는 이 컴퓨터에서만 쓸 수 있습니다"
+},
+"這個欄位的引擎不能在這裡改思考模式": {
+"en": "Thinking mode cannot be changed here for this slot's engine",
+"ja": "このスロットのエンジンでは、ここから思考モードを変更できません",
+"ko": "이 슬롯의 엔진은 여기서 사고 모드를 바꿀 수 없습니다"
+},
+"目前沒有在安裝{0}": {
+"en": "{0} is not being installed right now",
+"ja": "{0}は現在インストール中ではありません",
+"ko": "지금 {0}을(를) 설치하고 있지 않습니다"
+},
+"選一顆模型": {
+"en": "choose a model",
+"ja": "モデルを選んでください",
+"ko": "모델을 고르세요"
+},
+"這台的系統函式庫（glibc {0}.{1}）太舊，要2.35以上，也就是Ubuntu 22.04或更新的版本": {
+"en": "This machine's system library (glibc {0}.{1}) is too old; it needs 2.35 or later, which means Ubuntu 22.04 or newer",
+"ja": "このマシンのシステムライブラリ（glibc {0}.{1}）は古すぎます。2.35以降、つまりUbuntu 22.04以降が必要です",
+"ko": "이 컴퓨터의 시스템 라이브러리(glibc {0}.{1})가 너무 오래됐습니다. 2.35 이상, 즉 Ubuntu 22.04 이상이 필요합니다"
+},
+"裝好了，但程式起不來：": {
+"en": "Installed, but the program will not start:",
+"ja": "インストールしましたが、プログラムが起動しません：",
+"ko": "설치했지만 프로그램이 시작되지 않습니다:"
+},
+"認不出架構": {
+"en": "unrecognized architecture",
+"ja": "構造を判別できません",
+"ko": "구조를 알 수 없음"
+},
+"自己選的模型": {
+"en": "A model you chose yourself",
+"ja": "自分で選んだモデル",
+"ko": "직접 고른 모델"
+},
+"Hugging Face沒有回這個模型的版本，晚一點再試": {
+"en": "Hugging Face did not return a version for this model. Try again later",
+"ja": "Hugging Faceからこのモデルのバージョンが返ってきませんでした。あとでもう一度お試しください",
+"ko": "Hugging Face가 이 모델의 버전을 알려 주지 않았습니다. 나중에 다시 시도하세요"
+},
+"這個repo沒有MLX能用的檔案（要有config.json與.safetensors）；GGUF的模型請到「llama.cpp」那一區下載": {
+"en": "This repo has no files MLX can use (it needs config.json and .safetensors). Download GGUF models from the \"llama.cpp\" section",
+"ja": "このリポジトリにはMLXで使えるファイルがありません（config.jsonと.safetensorsが必要です）。GGUFのモデルは「llama.cpp」の欄からダウンロードしてください",
+"ko": "이 저장소에는 MLX에서 쓸 수 있는 파일이 없습니다(config.json과 .safetensors 필요). GGUF 모델은 \"llama.cpp\" 영역에서 다운로드하세요"
+},
+"連不到Hugging Face：{0}": {
+"en": "Cannot reach Hugging Face: {0}",
+"ja": "Hugging Faceに接続できません：{0}",
+"ko": "Hugging Face에 연결할 수 없습니다: {0}"
+},
+"{0}只有NVIDIA顯示卡能指定用哪幾張，請改回自動": {
+"en": "{0} can only pick specific graphics cards when they are NVIDIA cards. Set it back to automatic",
+"ja": "{0}で使うカードを指定できるのはNVIDIAカードだけです。自動に戻してください",
+"ko": "{0}에서 사용할 카드를 지정하는 것은 NVIDIA 그래픽카드만 가능합니다. 자동으로 되돌리세요"
+},
+"載入時出了問題：{0}": {
+"en": "Something went wrong while loading: {0}",
+"ja": "読み込み中に問題が起きました：{0}",
+"ko": "불러오는 중 문제가 생겼습니다: {0}"
+},
+"模型載不起來": {
+"en": "The model will not load",
+"ja": "モデルを読み込めません",
+"ko": "모델을 불러올 수 없습니다"
+},
+"Magnitude認不出這個模型檔": {
+"en": "Magnitude does not recognize this model file",
+"ja": "Magnitudeがこのモデルファイルを認識できません",
+"ko": "Magnitude가 이 모델 파일을 알아보지 못합니다"
+},
+"上下文長度設定不進去": {
+"en": "The context length could not be set",
+"ja": "コンテキスト長を設定できません",
+"ko": "컨텍스트 길이를 설정할 수 없습니다"
+},
+"這個引擎沒有這條API": {
+"en": "This engine does not have this API",
+"ja": "このエンジンにはこのAPIがありません",
+"ko": "이 엔진에는 이 API가 없습니다"
+},
+"請求太大，或沒有寫長度": {
+"en": "The request is too large or does not state its length",
+"ja": "リクエストが大きすぎるか、長さが書かれていません",
+"ko": "요청이 너무 크거나 길이가 적혀 있지 않습니다"
+},
+"Content-Type要是application/json": {
+"en": "Content-Type must be application/json",
+"ja": "Content-Typeはapplication/jsonにしてください",
+"ko": "Content-Type은 application/json이어야 합니다"
+},
+"模型還在載入，請稍後再試": {
+"en": "The model is still loading. Try again shortly",
+"ja": "モデルを読み込んでいます。少し待ってからお試しください",
+"ko": "모델을 불러오는 중입니다. 잠시 후 다시 시도하세요"
+},
+"引擎回了{0}": {
+"en": "The engine returned {0}",
+"ja": "エンジンが{0}を返しました",
+"ko": "엔진이 {0}을(를) 반환했습니다"
+},
+"{0}已經在安裝了": {
+"en": "{0} is already being installed",
+"ja": "{0}はすでにインストール中です",
+"ko": "{0}을(를) 이미 설치하고 있습니다"
+},
+"{0}沒有完成：": {
+"en": "{0} did not finish:",
+"ja": "{0}が完了しませんでした：",
+"ko": "{0} 완료되지 않음:"
+},
+"還沒下載完": {
+"en": "not fully downloaded yet",
+"ja": "ダウンロードが終わっていません",
+"ko": "아직 다운로드가 끝나지 않음"
+},
+"Hugging Face回{0}": {
+"en": "Hugging Face returned {0}",
+"ja": "Hugging Faceが{0}を返しました",
+"ko": "Hugging Face가 {0}을(를) 반환했습니다"
+},
+"請求內容不是JSON": {
+"en": "The request body is not JSON",
+"ja": "リクエストの内容がJSONではありません",
+"ko": "요청 내용이 JSON이 아닙니다"
+},
+"要登入才看得到，或沒有這個repo（請貼Hugging Face權杖）": {
+"en": "You need to sign in to see it, or this repo does not exist (paste a Hugging Face token)",
+"ja": "サインインが必要か、このリポジトリがありません（Hugging Faceのトークンを貼り付けてください）",
+"ko": "로그인해야 볼 수 있거나 저장소가 없습니다(Hugging Face 토큰을 붙여넣으세요)"
+},
+"要先到Hugging Face頁面同意授權條款": {
+"en": "Accept the license terms on the Hugging Face page first",
+"ja": "先にHugging Faceのページでライセンス条項に同意してください",
+"ko": "먼저 Hugging Face 페이지에서 라이선스 약관에 동의하세요"
+},
+"找不到這個repo": {
+"en": "This repo cannot be found",
+"ja": "このリポジトリが見つかりません",
+"ko": "이 저장소를 찾을 수 없습니다"
+},
+"引擎自己結束了": {
+"en": "The engine stopped on its own",
+"ja": "エンジンが終了しました",
+"ko": "엔진이 스스로 종료됐습니다"
+},
+"{0}的Magnitude引擎": {
+"en": "Magnitude engine on {0}",
+"ja": "{0}のMagnitudeエンジン",
+"ko": "{0}의 Magnitude 엔진"
+},
+"{0}的MLX引擎": {
+"en": "MLX engine on {0}",
+"ja": "{0}のMLXエンジン",
+"ko": "{0}의 MLX 엔진"
+},
+"授權：{0}": {
+"en": "License: {0}",
+"ja": "ライセンス：{0}",
+"ko": "라이선스: {0}"
+},
+"會一起刪掉 xConsole 替這格建的": {
+"en": "This also deletes the service xConsole created for this slot:",
+"ja": "このスロット用にxConsoleが作成したサービスも削除します：",
+"ko": "이 슬롯용으로 xConsole이 만든 서비스도 삭제합니다:"
+},
+"服務與它的設定、金鑰檔。模型檔留在存放區，不會被刪": {
+"en": "service with its settings and key file. Model files stay in storage and are not deleted",
+"ja": "サービスと設定・キーファイル。モデルファイルは保存場所に残り、削除されません",
+"ko": "서비스와 설정, 키 파일. 모델 파일은 저장 위치에 남고 삭제되지 않습니다"
+},
+"這台用不了": {
+"en": "This machine cannot use",
+"ja": "このマシンでは使えません：",
+"ko": "이 컴퓨터에서 사용할 수 없음:"
+},
+"這台上下文最長": {
+"en": "Longest context on this machine:",
+"ja": "このマシンでの最大コンテキスト：",
+"ko": "이 컴퓨터의 최대 컨텍스트:"
+},
+"這台還沒有": {
+"en": "This machine does not have yet:",
+"ja": "このマシンにまだないもの：",
+"ko": "이 컴퓨터에 아직 없음:"
+},
+"的模型，先下載一顆": {
+"en": "model. Download one first",
+"ja": "のモデル。先に1つダウンロードしてください",
+"ko": "모델. 먼저 하나 다운로드하세요"
+},
+"Magnitude還不支援這種模型": {
+"en": "Magnitude does not support this kind of model yet",
+"ja": "Magnitudeはこの種類のモデルにまだ対応していません",
+"ko": "Magnitude는 아직 이런 모델을 지원하지 않습니다"
+},
+"請用llama.cpp跑": {
+"en": "run it with llama.cpp",
+"ja": "llama.cppで動かしてください",
+"ko": "llama.cpp로 실행하세요"
+},
+"這次的內容有": {
+"en": "This request has",
+"ja": "今回の内容は",
+"ko": "이번 내용은"
+},
+"個字詞（token），超過上下文長度": {
+"en": "tokens, more than the context length of",
+"ja": "トークンで、次のコンテキスト長を超えています：",
+"ko": "토큰으로 다음 컨텍스트 길이를 넘습니다:"
+},
+"請縮短內容，或把上下文調大": {
+"en": "shorten it or use a longer context",
+"ja": "内容を短くするか、コンテキストを長くしてください",
+"ko": "내용을 줄이거나 컨텍스트를 늘리세요"
+},
+"Magnitude沒有提供這個系統的版本": {
+"en": "Magnitude has no version for this system",
+"ja": "Magnitudeにはこのシステム用のバージョンがありません",
+"ko": "Magnitude에는 이 시스템용 버전이 없습니다"
+},
+"Magnitude還不支援這種模型（": {
+"en": "Magnitude does not support this kind of model yet (",
+"ja": "Magnitudeはこの種類のモデルにまだ対応していません（",
+"ko": "Magnitude는 아직 이런 모델을 지원하지 않습니다 ("
+},
+"），請用llama.cpp跑": {
+"en": "); run it with llama.cpp",
+"ja": "）。llama.cppで動かしてください",
+"ko": "). llama.cpp로 실행하세요"
+},
+"這一版MLX還不支援這種模型": {
+"en": "This version of MLX does not support this kind of model yet",
+"ja": "このバージョンのMLXはこの種類のモデルにまだ対応していません",
+"ko": "이 버전의 MLX는 아직 이런 모델을 지원하지 않습니다"
+},
+"還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝": {
+"en": "is not installed, or its folder is gone. Install it again from \"Inference engine\"",
+"ja": "がインストールされていないか、フォルダーが見つかりません。「推論エンジン」で再インストールしてください",
+"ko": "이(가) 설치되지 않았거나 폴더가 없습니다. \"추론 엔진\"에서 다시 설치하세요"
+},
+"；請縮短內容，或把上下文調大": {
+"en": "; shorten it or use a longer context",
+"ja": "。内容を短くするか、コンテキストを長くしてください",
+"ko": "; 내용을 줄이거나 컨텍스트를 늘리세요"
+},
+"讀不到設定檔": {
+"en": "Cannot read the settings file",
+"ja": "設定ファイルを読み込めません",
+"ko": "설정 파일을 읽을 수 없습니다"
+},
+"開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取": {
+"en": "must have a key when opened to the local network. To run without a key, turn off LAN access first",
+"ja": "をLANに公開するにはキーが必要です。キーなしで使うには、先にLANアクセスをオフにしてください",
+"ko": "을(를) 로컬 네트워크에 열려면 키가 꼭 필요합니다. 키 없이 쓰려면 먼저 LAN 접근을 끄세요"
+},
+"GiB，安裝": {
+"en": "GiB; to install",
+"ja": "GiB。インストールするもの：",
+"ko": "GiB; 설치할 항목:"
+},
+"可以用了，接著": {
+"en": "is ready. Next,",
+"ja": "が使えるようになりました。次は",
+"ko": "을(를) 쓸 수 있습니다. 다음으로"
+},
+"Magnitude沒有提供這個系統的版本（": {
+"en": "Magnitude has no version for this system (",
+"ja": "Magnitudeにはこのシステム用のバージョンがありません（",
+"ko": "Magnitude에는 이 시스템용 버전이 없습니다 ("
+},
+"的版本清單裡沒有這台能用的版本，請先更新xConsole": {
+"en": "version list has nothing for this machine. Update xConsole first",
+"ja": "のバージョン一覧にこのマシンで使えるものがありません。先にxConsoleを更新してください",
+"ko": "버전 목록에 이 컴퓨터에서 쓸 수 있는 버전이 없습니다. 먼저 xConsole을 업데이트하세요"
+},
+"這一版MLX還不支援這種模型（": {
+"en": "This version of MLX does not support this kind of model yet (",
+"ja": "このバージョンのMLXはこの種類のモデルにまだ対応していません（",
+"ko": "이 버전의 MLX는 아직 이런 모델을 지원하지 않습니다 ("
+},
+"這個欄位跑的不是語言模型引擎，不能換成": {
+"en": "This slot does not run a language model engine and cannot be switched to",
+"ja": "このスロットは言語モデルのエンジンではないため、切り替えられません：",
+"ko": "이 슬롯은 언어 모델 엔진이 아니므로 바꿀 수 없습니다:"
+},
+"這台還沒安裝": {
+"en": "Not installed on this machine yet:",
+"ja": "このマシンにまだインストールされていません：",
+"ko": "이 컴퓨터에 아직 설치되지 않음:"
+},
+"請先到「推理引擎」安裝": {
+"en": "install it from \"Inference engine\" first",
+"ja": "先に「推論エンジン」でインストールしてください",
+"ko": "먼저 \"추론 엔진\"에서 설치하세요"
+},
+"[xConsole] 錯誤": {
+"en": "[xConsole] Error",
+"ja": "[xConsole] エラー",
+"ko": "[xConsole] 오류"
+},
+"讀不到設定檔 ": {
+"en": "Cannot read the settings file ",
+"ja": "設定ファイルを読み込めません：",
+"ko": "설정 파일을 읽을 수 없습니다: "
+},
+" GiB，安裝": {
+"en": " GiB; to install",
+"ja": " GiB。インストールするもの：",
+"ko": " GiB; 설치할 항목:"
+},
+"目前沒有在安裝": {
+"en": "Not being installed right now:",
+"ja": "現在インストール中ではありません：",
+"ko": "지금 설치 중이 아님:"
+},
+"太舊，要2.35以上，也就是Ubuntu 22.04或更新的版本": {
+"en": "is too old; it needs 2.35 or later, which means Ubuntu 22.04 or newer",
+"ja": "は古すぎます。2.35以降、つまりUbuntu 22.04以降が必要です",
+"ko": "이(가) 너무 오래됐습니다. 2.35 이상, 즉 Ubuntu 22.04 이상이 필요합니다"
+},
+"連不到Hugging Face": {
+"en": "Cannot reach Hugging Face",
+"ja": "Hugging Faceに接続できません",
+"ko": "Hugging Face에 연결할 수 없습니다"
+},
+"，請先到「推理引擎」安裝": {
+"en": ". Install it from \"Inference engine\" first",
+"ja": "。先に「推論エンジン」でインストールしてください",
+"ko": ". 먼저 \"추론 엔진\"에서 설치하세요"
+},
+"只有NVIDIA顯示卡能指定用哪幾張，請改回自動": {
+"en": "can only pick specific graphics cards when they are NVIDIA cards. Set it back to automatic",
+"ja": "で使うカードを指定できるのはNVIDIAカードだけです。自動に戻してください",
+"ko": "에서 사용할 카드를 지정하는 것은 NVIDIA 그래픽카드만 가능합니다. 자동으로 되돌리세요"
+},
+"[xConsole] 錯誤：": {
+"en": "[xConsole] Error: ",
+"ja": "[xConsole] エラー：",
+"ko": "[xConsole] 오류: "
+},
+"載入時出了問題": {
+"en": "Something went wrong while loading",
+"ja": "読み込み中に問題が起きました",
+"ko": "불러오는 중 문제가 생겼습니다"
+},
+"引擎回了": {
+"en": "The engine returned",
+"ja": "エンジンの応答：",
+"ko": "엔진 응답:"
+},
+"）太舊，要2.35以上，也就是Ubuntu 22.04或更新的版本": {
+"en": ") is too old; it needs 2.35 or later, which means Ubuntu 22.04 or newer",
+"ja": "）は古すぎます。2.35以降、つまりUbuntu 22.04以降が必要です",
+"ko": ")이(가) 너무 오래됐습니다. 2.35 이상, 즉 Ubuntu 22.04 이상이 필요합니다"
+},
+"Hugging Face回": {
+"en": "Hugging Face returned",
+"ja": "Hugging Faceの応答：",
+"ko": "Hugging Face 응답:"
+},
+"連不到Hugging Face：": {
+"en": "Cannot reach Hugging Face: ",
+"ja": "Hugging Faceに接続できません：",
+"ko": "Hugging Face에 연결할 수 없습니다: "
+},
+"載入時出了問題：": {
+"en": "Something went wrong while loading: ",
+"ja": "読み込み中に問題が起きました：",
+"ko": "불러오는 중 문제가 생겼습니다: "
 }
 }
