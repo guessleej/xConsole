@@ -12,6 +12,7 @@
 import base64
 import hashlib
 import io
+import json
 import os
 import sys
 import tarfile
@@ -151,9 +152,9 @@ def main():
     st = lambda by="amy", admin=False: A.voice_status()[1]      # noqa: E731
 
     # ---- 7. 清單
-    with open(os.path.join(ROOT, "requirements-voice.txt"), "rb") as fh:
-        req = fh.read().replace(b"\r\n", b"\n")
-    check("requirements-voice.txt跟代理認得的雜湊一致", sha(req) == A.VOICE_REQ_SHA, sha(req))
+    with open(os.path.join(ROOT, "console", "voice_requirements.json"), encoding="utf-8") as fh:
+        req = ("\n".join(json.load(fh)) + "\n").encode()
+    check("主控台的套件清單跟代理認得的雜湊一致", sha(req) == A.VOICE_REQ_SHA, sha(req))
     check("  每個套件都有雜湊", all("--hash=" in b for b in req.decode().replace("\\\n", " ").splitlines() if "==" in b))
     need = ("title", "use", "by", "country", "license", "files", "ram_gib")
     check("每個元件都寫了用途、廠商、國家、授權與記憶體", all(all(p.get(k) for k in need) for p in A.VOICE_PARTS.values()))

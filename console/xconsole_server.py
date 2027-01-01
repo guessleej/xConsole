@@ -48,6 +48,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chats  # noqa: E402
 import comfy  # noqa: E402
 import sdremote  # noqa: E402
+import voice  # noqa: E402
 import chattools  # noqa: E402
 import mcphub  # noqa: E402
 import mcprt  # noqa: E402
@@ -142,6 +143,9 @@ USER_ROUTES = [
     ("POST", r"/api/node/[\w.-]+/sd/jobs/[0-9a-f]{8}/(cancel|delete)"),
     ("GET", r"/api/node/[\w.-]+/lipsync/status"),          # 對口型：準備環境、刪模型只有管理員；產生與上傳每個人都能
     ("POST", r"/api/node/[\w.-]+/lipsync/(upload|upload/preview|reuse|admit|generate)"),
+    # 語音：安裝與移除元件只有管理員；做語音每個人都能，內容只有本人看得到
+    ("GET", r"/api/node/[\w.-]+/voice/(status|jobs|refs|jobs/[0-9a-f]{8}(/file/[\w.-]{1,40}|/export/(srt|vtt|txt))?)"),
+    ("POST", r"/api/node/[\w.-]+/voice/(upload|start|retry|cancel|remove|edit|to-lipsync|ref/add|ref/delete)"),
     ("POST", r"/api/comfy/(generate|jobs/[0-9a-f]{12}/(cancel|delete))"),
     ("POST", r"/api/sdremote/(generate|jobs/[0-9a-f]{12}/(cancel|delete))"),
     ("POST", r"/api/keys/[0-9a-f]{8}/(update|revoke)"),
@@ -171,7 +175,7 @@ _ROLE_ROUTES = {r: [(m, re.compile(rx)) for m, rx in routes] for r, routes in {
     "operator": USER_ROUTES + VIEWER_ROUTES + OPERATOR_ROUTES}.items()}
 AGENT_UPLOAD_RX = re.compile(r"/api/node/[\w.-]+/agent/upload")
 UPLOAD_RX = re.compile(r"/api/node/[\w.-]+/(library/upload|(llama|sd)/import|sd/upload)|/api/update/upload|/api/modules/upload|/api/winrt/upload")
-LIP_UP_BODY = 12 * 1024 * 1024    # 對口型素材一塊8 MB，base64後約11 MB
+LIP_UP_BODY = 12 * 1024 * 1024    # 對口型素材與語音的錄音一塊8 MB，base64後約11 MB
 SD_GEN_BODY = 40 * 1024 * 1024    # 產圖：參考圖、最後一格、多圖參考各最大4 MB，base64後約多三分之一
 USER_KEYS_MAX = 3                  # 使用者自己能產生的有效金鑰上限（管理員發的不算）
 _KEY_LOCK = threading.Lock()
@@ -7284,7 +7288,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
         self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), payment=()")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), usb=(), payment=()")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
@@ -8842,6 +8846,12 @@ class Handler(BaseHTTPRequestHandler):
             if code == 200 and not self.is_admin and isinstance(out, dict):
                 out = {k: v for k, v in out.items() if k not in ("root", "setup")}
             return self._json(code, out)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/voice/(status|jobs|refs)", path)
+        if m:
+            return voice.lists(self, call_node, m.group(1), m.group(2), self.user, self.is_admin)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/voice/jobs/([0-9a-f]{8})(/file/[\w.-]{1,40}|/export/(?:srt|vtt|txt))?", path)
+        if m:
+            return voice.content(self, call_node, m.group(1), m.group(2), m.group(3), parse_qs(urlparse(self.path).query), self.user, self.is_admin)
         m = re.fullmatch(r"/api/node/([\w.-]+)/signal", path)
         if m:
             return self._json(*call_node(m.group(1), "/signal", timeout=10))
@@ -9010,7 +9020,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body(MAX_ANON_BODY if anon else EXTRACT_BODY if path == "/api/extract"
                           else CHAT_BODY if path in ("/api/chats/save", "/api/assistant") else AGENT_UPLOAD_BODY if AGENT_UPLOAD_RX.fullmatch(path)
                           else SD_GEN_BODY if re.fullmatch(r"/api/(node/[\w.-]+/sd|sdremote)/generate", path)
-                          else LIP_UP_BODY if re.fullmatch(r"/api/node/[\w.-]+/lipsync/upload", path) else MAX_BODY)
+                          else LIP_UP_BODY if re.fullmatch(r"/api/node/[\w.-]+/(lipsync|voice)/upload", path)
+                          else CHAT_BODY if re.fullmatch(r"/api/node/[\w.-]+/voice/edit", path) else MAX_BODY)
         self._headers_done()             # 本文讀完才停計時：後面像換模型這種要等好幾分鐘的處理不受影響
         if body is None:
             return self._json(413, {"error": "請求內容太大"})
@@ -9905,6 +9916,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/lipsync/(setup|setup/cancel|variant|delete|upload|upload/preview|reuse|admit|generate)", path)
         if m:
             return self._lipsync(m.group(1), m.group(2), body)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/voice/(setup|setup/cancel|delete|upload|start|retry|cancel|remove|edit|to-lipsync|ref/add|ref/delete)", path)
+        if m:
+            code, out, note = voice.post(call_node, m.group(1), m.group(2), body, self.user, self.is_admin)
+            if note:
+                self._audit(note[0], note[1], code == 200, {**note[2], "message": out.get("error")})
+            return self._json(code, out)
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/folder/open", path)
         if m:
             which = "lora" if body.get("which") == "lora" else "gen"

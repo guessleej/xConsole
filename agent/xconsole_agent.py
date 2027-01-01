@@ -13560,7 +13560,7 @@ def lip_generate(body):
 # ---------------------------------------------------------------- 語音：轉文字、念文字、複製聲音、分離與去雜音
 # 跟對口型同一種做法：獨立的Python環境、套件與模型固定版本並核對雜湊、執行端（voice_runner.py）由主控台帶過來。
 # 不同的是全部用處理器就能跑，Windows、Mac、Linux都能用；Apple晶片轉文字另外走顯示核心（快三倍以上）。
-# 套件清單是requirements-voice.txt（含每個輪檔的雜湊），同樣由主控台帶來，雜湊對得上才安裝。
+# 套件清單是主控台的voice_requirements.json（含每個輪檔的雜湊），同樣由主控台帶來，雜湊對得上才安裝。
 
 VOICE_REQ_SHA = "8681167e358cac0f25a03e972245d9c7cee08eb7ef8fb2c35a8a0d1f995eacb4"
 VOICE_UV = {**LIP_UV,
@@ -13866,7 +13866,7 @@ def voice_setup(body):
     if not isinstance(parts, list) or not parts or any(p not in VOICE_PARTS for p in parts):
         return 400, {"error": "要準備的項目不對"}
     try:
-        req = base64.b64decode(str(body.get("req_b64") or ""), validate=True).replace(b"\r\n", b"\n")
+        req = base64.b64decode(str(body.get("req_b64") or ""), validate=True)
     except ValueError:
         req = b""
     if hashlib.sha256(req).hexdigest() != VOICE_REQ_SHA:

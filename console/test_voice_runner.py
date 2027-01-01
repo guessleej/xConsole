@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """語音執行端（voice_runner.py）的測試：不需要模型。
 切句、字幕分列、說話者歸屬、倉頡碼、長檔切點、WAV標示、解碼與轉檔、檔案格式防護。
-跑法：python3 agent/test_voice_runner.py（要聲音套件的段落，沒裝numpy與av就跳過；CI照requirements-voice.txt裝好再跑）
+跑法：python3 console/test_voice_runner.py（要聲音套件的段落，沒裝numpy與av就跳過；CI照voice_requirements.json裝好再跑）
 """
 import importlib.util
 import json
