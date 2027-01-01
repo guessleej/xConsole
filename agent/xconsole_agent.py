@@ -11090,6 +11090,7 @@ AGENT_FOLDER_RX = re.compile(r"[^\W_][\w .-]{0,62}[\w-]|[^\W_]")
 AGENT_READ_MAX = 1 << 20
 AGENT_WRITE_MAX = 2 << 20
 AGENT_DOC_MAX = 15 << 20           # PDF、Office檔原樣交給主控台抽字的上限（跟對話附件一樣）
+AGENT_PART_MAX = 4 * 1024 * 1024
 AGENT_SCAN_MAX = 64 << 20          # 分段讀時為了數總行數最多掃這麼多，再大的檔回「總行數不明」，不讓一次讀檔卡住代理
 AGENT_LINES_MAX = 5000
 AGENT_OUT_MAX = 32 * 1024
@@ -12192,9 +12193,10 @@ def _agent_lines(fh, start, count):
     return b"".join(got), len(got), total, cut
 
 
-def agent_read(folder, rel, start=None, lines=None, raw=False):
+def agent_read(folder, rel, start=None, lines=None, raw=False, offset=None, length=None):
     """讀工作資料夾裡的檔案。
     raw：原檔以base64回，PDF、Office檔由主控台的獨立行程抽字（不可信的文件不在代理行程裡解析）。
+    raw加offset／length：只回那一段，大檔下載到手機時分段拿，不必一次放進記憶體。
     start／lines：從第start行起讀lines行，另回總行數與後面還有沒有；兩個都沒給就照舊回前1 MB。"""
     if not agent_enabled():
         return _agent_off()
@@ -12207,6 +12209,16 @@ def agent_read(folder, rel, start=None, lines=None, raw=False):
     if not os.path.isfile(full):
         return 404, {"error": f"沒有這個檔案：{rel}"}
     size = os.path.getsize(full)
+    if raw and offset is not None:
+        try:
+            at, n = int(offset), int(length or AGENT_PART_MAX)
+        except (TypeError, ValueError):
+            return 400, {"error": "offset與length要是整數"}
+        if at < 0 or not 0 < n <= AGENT_PART_MAX:
+            return 400, {"error": "offset或length超出範圍"}
+        with open(full, "rb") as fh:
+            fh.seek(at)
+            return 200, {"path": rel, "size": size, "offset": at, "b64": base64.b64encode(fh.read(n)).decode()}
     if raw:
         if size > AGENT_DOC_MAX:
             return 413, {"error": f"{rel}有{size / 1048576:.1f} MB，文件最大15 MB"}
@@ -17482,7 +17494,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*agent_list(body.get("folder"), body.get("path") or ""))
         if path == "/agent/fs/read":
             return self._send(*agent_read(body.get("folder"), body.get("path"), body.get("start"), body.get("lines"),
-                                          body.get("raw") is True))
+                                          body.get("raw") is True, body.get("offset"), body.get("length")))
         if path == "/agent/fs/edit":
             return self._send(*agent_edit(body.get("folder"), body.get("path"), body.get("old"), body.get("new"),
                                           body.get("replace_all") is True))

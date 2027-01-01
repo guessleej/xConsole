@@ -148,6 +148,10 @@ jobs:
         run: cd console && python test_chattools.py
       - name: 定時任務與推送（規則、補跑、執行、存成對話、Telegram與Webhook、令牌加密、權限）
         run: cd console && python test_schedules.py
+      - name: 手機連線（配對、加密、重送、撤銷；別人的工作與對話看不到；核准只認那一次）
+        run: cd console && python test_phone.py && python test_phone_api.py
+      - name: Telegram機器人（只認綁定的人、核准一次有效、權杖不外洩；本機假伺服器，不連外）
+        run: cd console && python test_telegrambot.py
       - name: 定時任務的中國推送管道（微信、QQ、釘釘、飛書：官方網域、偽造網址、加簽與簽名校驗、錯誤講人話、機密不落明文不進記錄、驗憑證、OneBot內網權限）
         run: cd console && python test_push_cn.py
       - name: MCP服務（假的stdio與HTTP服務：握手、呼叫、逾時、掛掉重啟、SSE、HTTPS驗證；機密加密、權限、先問與不再詢問、定時任務只給不詢問的服務）
