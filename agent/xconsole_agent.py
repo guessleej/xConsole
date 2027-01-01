@@ -956,9 +956,27 @@ def probe_apple():
              "vram_total": apple_gpu_limit(total), "vram_used": int(used.group(1)) if used else 0}]
 
 
+_NATIVE_ARCH = []
+
+
+def _win_native_arm():
+    """Windows實際的處理器是不是ARM64。x64版的Python在ARM筆電上是模擬執行的，platform.machine()會說自己是AMD64。"""
+    import ctypes
+    k = getattr(getattr(ctypes, "windll", None), "kernel32", None)
+    if not hasattr(k, "IsWow64Process2"):
+        return False
+    me, native = ctypes.c_ushort(), ctypes.c_ushort()
+    k.GetCurrentProcess.restype = ctypes.c_void_p
+    ok = k.IsWow64Process2(ctypes.c_void_p(k.GetCurrentProcess()), ctypes.byref(me), ctypes.byref(native))
+    return bool(ok) and native.value == 0xAA64
+
+
 def platform_machine():
+    """這台電腦實際的處理器架構（小寫）：引擎與執行環境都照這個挑。"""
     import platform
-    return platform.machine().lower()
+    if not _NATIVE_ARCH:
+        _NATIVE_ARCH.append("arm64" if OS == "windows" and _win_native_arm() else platform.machine().lower())
+    return _NATIVE_ARCH[0]
 
 
 GPU_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
@@ -8434,16 +8452,21 @@ PREBUILT_ALL = {
               ("win-cuda-13.x-arm64", "cudart-llama-bin-win-cuda-13.x-arm64.zip"),
               ("win-vulkan-arm64", None), ("win-cpu-arm64", None),
               ("macos-arm64", None), ("macos-x64", None),
-              ("ubuntu-cuda-13.x-arm64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-arm64.tar.gz")],
+              ("ubuntu-cuda-13.x-arm64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-arm64.tar.gz"),
+              ("ubuntu-cuda-13.x-x64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-x64.tar.gz"),
+              ("ubuntu-cuda-12.x-x64", "cudart-llama-{tag}-bin-ubuntu-cuda-12.x-x64.tar.gz")],
     "sd": [("macos-arm64", None), ("win-cuda12-x64", "cudart-sd-bin-win-cu12-x64.zip"),
            ("win-vulkan-x64", None), ("win-cpu-x64", None)],
 }
 
 
-# Linux 只有在實測過的顯示卡架構才用官方版。官方檔沒編進去的架構（例：Jetson AGX Thor 的 sm_110）照樣認得到顯示卡、
-# 載得進模型，到第一次運算才失敗，所以新增架構之前要先實機跑過。
+# ARM版Linux只有實測過的顯示卡架構才用官方版：官方檔沒編進去的架構（例：Jetson AGX Thor的sm_110）照樣認得到顯示卡、
+# 載得進模型，到第一次運算才失敗。一般PC（x64）的卡都在官方編譯的範圍內，裝好還會實算一次，算不動就改成在這台編譯。
 LINUX_CUDA_CAPS = {"12.1"}          # sm_121：DGX Spark（GB10）
 LINUX_CUDA_DRIVER = 580             # CUDA 13 要的最低驅動
+LINUX_CUDA12_DRIVER = 525           # CUDA 12 要的最低驅動
+LINUX_CUDA13_CAP = 7.5              # CUDA 13 不再支援更舊的架構（例：Tesla P100的sm_60），那些卡用CUDA 12
+LINUX_CUDA12_CAPS = (5.0, 9.0)      # CUDA 12 官方版編得到的架構；更新的卡只有CUDA 13版有
 LINUX_CUDA_GLIBC = (2, 38)          # 官方在 Ubuntu 24.04 編，更舊的系統載不進來
 
 
@@ -8451,19 +8474,28 @@ def linux_prebuilt_chain(kind):
     """Linux 可以用的官方預編譯版；不適用回 None（在這台編譯）。"""
     import platform
     ov = gpu_override()
-    if kind != "llama" or platform_machine() not in ("arm64", "aarch64") or ov == "cpu" \
-            or (isinstance(ov, dict) and ov.get("vendor") != "nvidia"):
+    a = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x64", "amd64": "x64"}.get(platform_machine())
+    if kind != "llama" or not a or ov == "cpu" or (isinstance(ov, dict) and ov.get("vendor") != "nvidia"):
         return None
     glibc = re.match(r"(\d+)\.(\d+)", platform.libc_ver()[1])
     if glibc and tuple(map(int, glibc.groups())) < LINUX_CUDA_GLIBC:
         return None
     rc, out, _ = sh(["nvidia-smi", "--query-gpu=compute_cap,driver_version", "--format=csv,noheader"], timeout=15)
     cards = [re.fullmatch(r"(\d+\.\d+), *(\d+)[\d.]*", ln.strip()) for ln in out.splitlines() if ln.strip()] if rc == 0 else []
-    if not cards or not all(m and m.group(1) in LINUX_CUDA_CAPS and int(m.group(2)) >= LINUX_CUDA_DRIVER for m in cards):
+    if not cards or not all(cards):
         return None
-    variant = "ubuntu-cuda-13.x-arm64"
+    caps, drv = [float(m.group(1)) for m in cards], int(cards[0].group(2))
+    if a == "arm64":
+        cu = "13" if drv >= LINUX_CUDA_DRIVER and all(m.group(1) in LINUX_CUDA_CAPS for m in cards) else None
+    elif drv >= LINUX_CUDA_DRIVER and min(caps) >= LINUX_CUDA13_CAP:
+        cu = "13"
+    else:
+        cu = "12" if drv >= LINUX_CUDA12_DRIVER and all(LINUX_CUDA12_CAPS[0] <= c < LINUX_CUDA12_CAPS[1] for c in caps) else None
+    if not cu:
+        return None
+    variant = f"ubuntu-cuda-{cu}.x-{a}"
     return [(variant, dict(PREBUILT_ALL[kind])[variant],
-             f"NVIDIA 顯示卡（sm_{cards[0].group(1).replace('.', '')}），用 CUDA 13（驅動 {cards[0].group(2)}）")]
+             f"NVIDIA 顯示卡（sm_{cards[0].group(1).replace('.', '')}），用 CUDA {cu}（驅動 {drv}）")]
 
 
 def prebuilt_chain(kind="llama"):
