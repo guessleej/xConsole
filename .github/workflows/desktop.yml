@@ -298,10 +298,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in $(seq 1 30); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 10; done
-          cat dist/SHA256SUMS-* > SHA256SUMS-desktop && rm dist/SHA256SUMS-* && mv SHA256SUMS-desktop dist/
+          # Windows 產生的清單是 CRLF，不統一的話 sha256sum -c 會認不得檔名
+          cat dist/SHA256SUMS-* | tr -d '\r' > SHA256SUMS-desktop && rm dist/SHA256SUMS-* && mv SHA256SUMS-desktop dist/
           # 舊版在ARM筆電上只認_arm64-setup.exe，舊的x64版也會收這個檔名：放x64版的內容，兩種電腦抓到都裝得起來
           x64="xConsole_${GITHUB_REF_NAME#v}_x64-setup.exe"
           old_arm="${x64%_x64-setup.exe}_arm64-setup.exe"
           cp "dist/$x64" "dist/$old_arm"
           (cd dist && sha256sum "$old_arm" >> SHA256SUMS-desktop)
+          (cd dist && sha256sum -c SHA256SUMS-desktop)
           gh release upload "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --clobber
