@@ -304,7 +304,7 @@ check("自動更新只在有任務在跑時輪詢，內容沒變不重畫", "s2 
 app = read_text(os.path.join(ST, "app.js"))
 shell = read_text(os.path.join(ST, "shell.js"))
 zone = shell[shell.index('page("agent", "交代工作")'):].split("] }")[0]
-check("定時任務在Agent那一區、排在最後一步", re.findall(r'page\("(\w+)"', zone) == ["agent", "team", "skills", "schedule"] and 'else if (v === "schedule") viewSchedule();' in app)
+check("定時任務在Agent那一區、排在挑好幫手之後", re.findall(r'page\("(\w+)"', zone) == ["agent", "team", "skills", "schedule", "away"] and 'else if (v === "schedule") viewSchedule();' in app)
 check("對話工具也有查時間與計算機", "current_time" in read_text(os.path.join(ST, "chat.js"))
       and {"current_time", "calculator"} <= {t["function"]["name"] for t in x.assist_toolset("u", False, "n1")[0]})
 idx = read_text(os.path.join(ST, "index.html"))

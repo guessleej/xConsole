@@ -92,10 +92,17 @@ async function whyCut(t, since) {
   return "";
 }
 
+// 第三方服務對重複的前文有快取價：這一次有多少是從快取讀的
+function cacheText(u) {
+  const hit = u?.prompt_tokens_details?.cached_tokens ?? u?.prompt_cache_hit_tokens;
+  return hit && u.prompt_tokens ? `快取命中${Math.round((hit / u.prompt_tokens) * 100)}%` : null;
+}
+
 function provTarget(p, model) {
   const mod = model || p.default_model || "";
   return { key: `prov:${p.id}` + (model && model !== p.default_model ? `|${encodeURIComponent(model)}` : ""), group: "第三方 API",
-    label: `${p.name}・${mod}`, prov: p, model: mod, local: false, url: `/api/providers/${p.id}/chat`, cn: p.cn_origin, origin: originText({ ...p, model: mod }), ctx: 32768 };
+    label: provName(p, mod), prov: p, model: mod, local: false, url: `/api/providers/${p.id}/chat`, cn: p.cn_origin, origin: originText({ ...p, model: mod }),
+    ctx: (p.models || []).find((m) => m.id === mod)?.ctx || 32768 };
 }
 
 // 看圖：欄位標了「看圖」，而且沒有因為兼容模式第4級以上被拿掉看圖元件
@@ -111,11 +118,11 @@ function chatTargets2(want) {
       vision: slotVision(s), local: true, url: `/api/node/${n.id}/chat/${s.id}`,
       think: thinkOptions(s), thinkDefault: s.config?.thinking !== "off",
       ctx: s.config?.max_context || null })));
-  (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push(provTarget(p)));
+  (S.providers || []).filter((p) => p.key_set).forEach((p) => provPicks(p).forEach((m) => out.push(provTarget(p, m.id))));
   // 存著的對話用的是第三方的另一個模型：清單還沒抓回來也先放進去，不要被換回預設模型
   const mt = String(want || "").match(/^prov:([0-9a-f]{12})\|(.+)$/);
   const p = mt && (S.providers || []).find((x) => x.id === mt[1] && x.key_set);
-  if (p) { try { out.push(provTarget(p, decodeURIComponent(mt[2]))); } catch (_) { /* 網址編碼壞掉就用預設模型 */ } }
+  if (p && !p.models?.length) { try { out.push(provTarget(p, decodeURIComponent(mt[2]))); } catch (_) { /* 網址編碼壞掉就用預設模型 */ } }
   return out;
 }
 
@@ -238,10 +245,24 @@ function saveChat(cur, partial) {
   const run = async () => {
     const kept = cur.msgs.filter((m) => !m.pending || m.alts?.length);
     if (!kept.length) return;
-    const r = await api("/api/chats/save", { method: "POST", body: { id: cur.id, title: cur.title, target: cur.target,
-      msgs: kept.map(packMsg), settings: cur.settings, summary: cur.summary } });
+    const put = () => api("/api/chats/save", { method: "POST", body: { id: cur.id, title: cur.title, target: cur.target,
+      msgs: kept.map(packMsg), settings: cur.settings, summary: cur.summary, ...(cur.updated ? { base: cur.updated } : {}) } });
+    let r;
+    try { r = await put(); } catch (ex) {
+      if (!ex.data?.stale) throw ex;
+      // 手機上剛說了別的話：那邊的內容在前，這裡還沒存過的接在後面，兩邊都不會少
+      const now = await api("/api/chats/" + cur.id);
+      const mine = cur.msgs.slice(cur.savedN || 0);
+      cur.msgs.splice(0, cur.msgs.length, ...now.msgs, ...mine);
+      cur.updated = now.updated;
+      kept.splice(0, kept.length, ...cur.msgs.filter((m) => !m.pending || m.alts?.length));
+      r = await put();
+      cur.merged = true;
+    }
     const first = !cur.id;
     cur.id = r.id;
+    cur.updated = r.updated;
+    cur.savedN = kept.length;
     // 新附圖存好換成blob編號："3"＝第3則的image，"3.1"＝第3則images的第2張
     Object.entries(r.images || {}).forEach(([at, ref]) => {
       const [i, k] = at.split(".").map(Number);
@@ -264,10 +285,34 @@ function saveChat(cur, partial) {
 async function openChat(id) {
   const r = await api("/api/chats/" + id);
   const cur = newChat(r.target);
-  Object.assign(cur, { id: r.id, title: r.title, settings: r.settings || {}, summary: r.summary || null,
+  Object.assign(cur, { id: r.id, title: r.title, settings: r.settings || {}, summary: r.summary || null, updated: r.updated,
     msgs: (r.msgs || []).map((m) => ({ ...m })) });
+  cur.savedN = cur.msgs.length;
   return cur;
 }
+
+// 同一則對話在別的地方（手機）有新的內容：讀回來，打到一半的字與附件留著
+async function freshenChat() {
+  const cur = CHAT2.cur;
+  const it = cur?.id && !cur.busy && cur.updated && CHAT2.list.find((x) => x.id === cur.id);
+  if (!it || (it.updated === cur.updated && !cur.merged)) return false;
+  let now;
+  try { now = await openChat(cur.id); } catch (_) { return false; }
+  if (CHAT2.cur !== cur || cur.busy) return false;
+  CHAT2.cur = Object.assign(now, { draft: cur.draft, images: cur.images, docs: cur.docs, mode: cur.mode });
+  return true;
+}
+async function pullChat(cur) {
+  await cur?._save;
+  if (!cur?.id || cur.busy) return false;
+  await loadChatList();
+  if (CHAT2.cur !== cur || !(await freshenChat())) return false;
+  if (S.view === "chat") viewChat();
+  return true;
+}
+document.addEventListener("visibilitychange", (_e) => {
+  if (!document.hidden && S.view === "chat") pullChat(CHAT2.cur);
+});
 
 const imgSrc = (ref) => (ref?.startsWith("blob:") ? `/api/chats/blob/${ref.slice(5)}` : ref);
 async function imgDataUrl(ref) {
@@ -699,6 +744,7 @@ async function viewChat() {
   }
   await migrateOldChats();
   await loadChatList();                         // 每次進來都重抓：管理者可能剛清除了這台的對話
+  await freshenChat();
   if (S.view !== v) return;
   main.textContent = "";
   const wrap = el("div", "wrap chat-wrap");
@@ -919,8 +965,8 @@ async function viewChat() {
   });
   if (!targets.length) { const o = el("option", null, "（還沒有載入對話模型：可以直接畫圖、做影片）"); o.value = ""; sel.appendChild(o); sel.disabled = true; }
   sel.value = cur.target;
-  // 第三方API：把它提供的其他模型也列出來，直接切換（每家最多30個），不必回設定頁改預設模型
-  targets.filter((t) => t.prov && t.model === t.prov.default_model).forEach((t0) => {
+  // 第三方API沒有勾選過模型的：把它提供的其他模型也列出來（每家最多30個），不必回設定頁改預設模型
+  targets.filter((t) => t.prov && !t.prov.models?.length && t.model === t.prov.default_model).forEach((t0) => {
     provModels(t0.prov).then((ids) => {
       const more = ids.filter((id) => id !== t0.prov.default_model);
       if (!more.length || !sel.isConnected) return;
@@ -1211,7 +1257,7 @@ async function viewChat() {
   const ln = curNode();
   if (canOperate() && ln?.online) {
     api(`/api/node/${ln.id}/library`).then((lib) => {
-      const idle = (lib.gguf || []).concat(lib.strata || [], lib.basalt || []).filter((m) => !m.in_use && !m.embedding);
+      const idle = (lib.gguf || []).concat(lib.strata || [], [...(lib.basalt || []), ...sideModels(lib).mlx].map((m) => ({ ...m, plan: sidePlan(m) }))).filter((m) => !m.in_use && !m.embedding);
       if (!idle.length || !sel.isConnected) return;
       const g = el("optgroup");
       g.label = `${ln.name}已下載・選了就載入`;
@@ -1244,7 +1290,7 @@ async function viewChat() {
       try {
         if (!s) s = (await api(`/api/node/${n.id}/slots/add`, { method: "POST", body: { type: "empty", role: "主模型", tier: "", caps: ["文字"] } })).slot;
         const body = m.engine === "llama" ? { engine: "llama", model: m.id, ...(m.plan?.level === "disk" ? { allow_disk: true } : {}) }
-          : { pack: m.pack, native: m.native };
+          : isSide(m) ? { engine: m.engine, model: m.id } : { pack: m.pack, native: m.native };
         const r = await api(`/api/node/${n.id}/slot/${s.id}/model`, { method: "POST", body });
         toast(`已載入${r.model || m.name}`, "ok");
         (r.warnings || []).forEach((w) => toast(w, "warn"));
@@ -1341,13 +1387,14 @@ async function viewChat() {
             `${fmt((performance.now() - t0) / 1000, 1)} 秒`].filter(Boolean).join("・") });
         return;
       }
-      let ask = more ? onward() : history, sp = 0, wrote = 0;
+      let ask = more ? onward() : history, sp = 0, wrote = 0, lastUsage = null;
       for (let round = 0; ; round++) {
         const had = reply.content;
         const r = await streamInto(t, { messages: ask, stream: true, ...sampleBody(cur, t), ...thinkBody(t), ...(t.prov ? { model: t.model } : {}) }, reply, paint, signal);
         if (had) reply.content = joinOver(had, reply.content.slice(had.length));
         sp = r.timings?.predicted_per_second || 0;
         wrote += r.usage?.completion_tokens || 0;
+        lastUsage = r.usage || lastUsage;
         if (r.noThink && !S.thinkNo?.[t.key]) {
           S.thinkNo = { ...(S.thinkNo || {}), [t.key]: true };
           syncThink();
@@ -1366,7 +1413,7 @@ async function viewChat() {
         if (t.local) S.lastTps = { ...(S.lastTps || {}), [`${t.n.id}:${t.s.id}`]: sp };
       }
       reply.stat = [wrote ? `${wrote} tokens` : null, `${fmt((performance.now() - t0) / 1000, 1)} 秒`,
-        sp ? `${fmt(sp, 1)} tok/s` : null].filter(Boolean).join("・");
+        sp ? `${fmt(sp, 1)} tok/s` : null, cacheText(lastUsage)].filter(Boolean).join("・");
     } catch (ex) {
       if (ex.name === "AbortError") Object.assign(reply, { stat: "已停止", ...(reply.content ? { cut: "stopped" } : {}) });
       else {
@@ -1402,6 +1449,8 @@ async function viewChat() {
     const text = ta.value.trim();
     if (!text || cur.busy) return;
     if (cur.docs.some((d) => d.busy)) { toast("附件還在讀取，等一下再送", "bad"); return; }
+    cur.draft = ta.value;
+    if (await pullChat(cur)) { toast("這則對話在手機上有新的內容，已經讀回來。看過再按送出", "warn"); return; }
     const t = tgt();
     if (cur.mode === "computer") { await runComputer(text); return; }
     const lastG = lastGenImage(cur);
@@ -1447,9 +1496,9 @@ async function viewChat() {
     const cfg = s0.config || {};
     const d = el("div");
     let fix = null;
-    if (s0.kind === "basalt") {
+    if (s0.kind in SIDE) {
       d.appendChild(el("p", null, `「${s0.model}」現在沒有開看圖，所以看不了圖。`));
-      d.appendChild(el("p", "small muted", "到「執行模型」把「看圖」打開再重新載入；顯示記憶體不夠時把上下文調短一點。這顆本來就不會看圖的話，請換一顆標了「看圖」的模型。"));
+      d.appendChild(el("p", "small muted", SIDE[s0.kind].noSee));
     } else if (s0.kind === "strata") {
       d.appendChild(el("p", null, `「${s0.model}」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖。`));
       d.appendChild(el("p", "small muted", "管理員可以在「模型庫」的存放區按「再裝一顆」，選同一個大小、看圖改成「用顯示卡算」或「用 CPU 算」，接到這個欄位重裝（模型已經下載過，不會重抓）；或在上面換一顆標了「看圖」的模型。"));

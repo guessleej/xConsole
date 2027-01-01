@@ -16,7 +16,7 @@ import time
 SENSITIVE = ("password", "passwd", "pw", "secret", "token", "key", "pfx", "p12", "pem", "files",
              "cookie", "authorization", "csr_key", "key_enc", "private")
 # body只收enc:v1:密文的表：定時任務、推送管道、MCP服務設定、遠端畫圖服務的產出紀錄（提示詞是使用者內容）
-SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs", "media_jobs", "remakes", "agent_roles", "agent_teams")
+SEALED_TABLES = ("schedules", "push_channels", "mcp_servers", "sd_remote_jobs", "media_jobs", "remakes", "agent_roles", "agent_teams", "phones")
 
 
 def redact(obj, depth=0):
@@ -67,6 +67,8 @@ class Store:
         CREATE TABLE IF NOT EXISTS providers(
           id TEXT PRIMARY KEY, name TEXT, base_url TEXT, api_key TEXT, default_model TEXT,
           ca_pem TEXT, created REAL, updated REAL);
+        CREATE TABLE IF NOT EXISTS provider_usage(
+          id TEXT, day TEXT, requests INTEGER, input INTEGER, cached INTEGER, output INTEGER, PRIMARY KEY(id, day));
         CREATE TABLE IF NOT EXISTS chats(
           id TEXT PRIMARY KEY, user TEXT, title TEXT, target TEXT, n_msgs INTEGER,
           created REAL, updated REAL, body TEXT);
@@ -107,6 +109,8 @@ class Store:
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS media_jobs(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS phones(
+          id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS remakes(
           id TEXT PRIMARY KEY, user TEXT, created REAL, updated REAL, body TEXT);
         CREATE TABLE IF NOT EXISTS agent_roles(
@@ -140,6 +144,11 @@ class Store:
         for col, typ in (("fav", "INTEGER DEFAULT 0"), ("labels", "TEXT")):
             if col not in have:
                 self.db.execute(f"ALTER TABLE chats ADD COLUMN {col} {typ}")
+        # 舊版的第三方API沒有協定與勾選的模型：補欄位，空的＝照舊走OpenAI相容、不限模型
+        have = {r[1] for r in self.db.execute("PRAGMA table_info(providers)")}
+        for col in ("protocol", "models"):
+            if col not in have:
+                self.db.execute(f"ALTER TABLE providers ADD COLUMN {col} TEXT")
         # 舊版的金鑰沒有「可以用畫圖與影片」：補欄位，預設不行
         if "media" not in {r[1] for r in self.db.execute("PRAGMA table_info(api_keys)")}:
             self.db.execute("ALTER TABLE api_keys ADD COLUMN media INTEGER DEFAULT 0")
@@ -415,7 +424,7 @@ class Store:
             return self.db.execute(q, a).fetchone()[0]
 
     # ---- 第三方 API（OpenAI 相容）：金鑰欄位只收 enc:v1: 密文（AES-256-GCM，由呼叫端 tls.seal 加密），這裡不碰明文
-    PROVIDER_COLS = ("id", "name", "base_url", "api_key", "default_model", "ca_pem", "created", "updated")
+    PROVIDER_COLS = ("id", "name", "base_url", "api_key", "default_model", "ca_pem", "created", "updated", "protocol", "models")
 
     def provider_list(self):
         with self.lock:
@@ -436,13 +445,28 @@ class Store:
         with self.lock:
             cur = self.db.execute("SELECT created FROM providers WHERE id=?", (row["id"],)).fetchone()
             self.db.execute(
-                "INSERT OR REPLACE INTO providers(id,name,base_url,api_key,default_model,ca_pem,created,updated) "
-                "VALUES(?,?,?,?,?,?,?,?)",
+                "INSERT OR REPLACE INTO providers(id,name,base_url,api_key,default_model,ca_pem,created,updated,protocol,models) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?)",
                 (row["id"], row["name"], row["base_url"], key, row.get("default_model") or "", row.get("ca_pem") or "",
-                 cur[0] if cur else now, now))
+                 cur[0] if cur else now, now, row.get("protocol") or "", row.get("models") or ""))
+
+    def provider_used(self, pid, pin, cached, pout):
+        with self.lock:
+            self.db.execute(
+                "INSERT INTO provider_usage(id,day,requests,input,cached,output) VALUES(?,date('now','+8 hours'),1,?,?,?) "
+                "ON CONFLICT(id,day) DO UPDATE SET requests=requests+1, input=input+excluded.input, "
+                "cached=cached+excluded.cached, output=output+excluded.output", (pid, pin, cached, pout))
+
+    def provider_usage(self, days=30):
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT id,SUM(requests),SUM(input),SUM(cached),SUM(output) FROM provider_usage "
+                "WHERE day > date('now','+8 hours',?) GROUP BY id", (f"-{int(days)} days",)).fetchall()
+        return {r[0]: dict(zip(("requests", "input", "cached", "output"), r[1:])) for r in rows}
 
     def provider_delete(self, pid):
         with self.lock:
+            self.db.execute("DELETE FROM provider_usage WHERE id=?", (pid,))
             return self.db.execute("DELETE FROM providers WHERE id=?", (pid,)).rowcount > 0
 
     # ---- 對話紀錄：body 與附圖都是呼叫端用 tls.seal 加密過的 enc:v1: 密文，這裡只存不解；
@@ -649,6 +673,7 @@ class Store:
             self.db.execute("DELETE FROM agent_tasks WHERE user=?", (username,))
             self.db.execute("DELETE FROM schedules WHERE user=?", (username,))
             self.db.execute("DELETE FROM push_channels WHERE user=?", (username,))
+            self.db.execute("DELETE FROM phones WHERE user=?", (username,))
             self.db.execute("DELETE FROM user_prefs WHERE user=?", (username,))
             self.db.execute("DELETE FROM agent_roles WHERE user=?", (username,))
             self.db.execute("DELETE FROM agent_teams WHERE user=?", (username,))

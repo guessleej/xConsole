@@ -17,6 +17,7 @@ const UI_ICON = {
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2ZM4 20a2 2 0 0 0 2 2h13v-4M8 7h7M8 11h5"/>',
   chat: '<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
   canvas: '<path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
@@ -74,6 +75,7 @@ const PAGES = {
   team: { t: "專家與團隊", why: "換做事方式：找一位專家，或讓幾位輪流做", i: "users" },
   skills: { t: "技能", why: "教Agent固定的做法，一鍵裝好或自己寫", i: "book" },
   schedule: { t: "定時任務", why: "到時間自動叫模型做一件事，結果存成對話或推送到手機", i: "clock" },
+  away: { t: "手機與Telegram", why: "離開座位也能看進度、按允許、接著交代", i: "phone" },
   sd: { t: "畫圖與影片模型", why: "先下載一顆，畫圖與影片才做得出來", i: "box" },
   image: { t: "畫圖", why: "寫一句描述就產出圖", i: "image" },
   canvas: { t: "畫布", why: "把圖擺在一起，選幾張當參考接著改", i: "canvas" },
@@ -94,6 +96,7 @@ const PAGES = {
   "set:issues": { t: "問題回報", why: "看大家回報的問題、回覆與改進度", i: "flag" },
   "set:report": { t: "使用報告", why: "多少人在用、設備有沒有用到，給主管看的月報", i: "report" },
   "set:logs": { t: "記錄", why: "模型服務的輸出與誰做過什麼", i: "log" },
+  "set:data": { t: "資料放在哪", why: "硬碟快滿了，把對話與記錄搬到別的磁碟", i: "disk" },
   "set:mirror": { t: "內部鏡像", why: "機器不必每台都連外網下載模型", i: "copy" },
   "set:brand": { t: "品牌與外觀", why: "換單位名稱、系統名稱與 Logo", i: "brush" },
   "set:modules": { t: "企業版模組", why: "上傳云碩提供的模組套件", i: "box" },
@@ -110,7 +113,7 @@ function uiAreas() {
   const desk = { id: "desk", label: "工作台", items: [page("home"), ...(multiNode() ? [page("one")] : []), page("monitor")] };
   const chat = { id: "chat", label: "對話", items: [page("chat"), page("kb")] };
   const agent = { id: "agent", label: "Agent", items: [page("agent", "交代工作"), page("team", "挑幫手與技能"), page("skills", "挑幫手與技能"),
-    page("schedule", "排定時間做")] };
+    page("schedule", "排定時間做"), page("away", "離開座位也能管")] };
   const create = { id: "create", label: "創作", items: [...(admin ? [page("sd", "準備模型")] : []),
     page("image", "畫圖"), page("canvas", "畫圖"), page("voice", "做語音"), page("video", "做影片"), page("lipsync", "做影片"), page("remake", "做影片")] };
   const me = { id: "me", label: "個人", menu: true, items: [page("mykeys"), page("account")] };
@@ -129,12 +132,12 @@ function uiAreas() {
   const set = { id: "set", label: "設定", setup: true, items: S.appWindow
     ? [page("set:overview"), page("set:license", "金鑰與帳號"), page("set:account", "金鑰與帳號"),
       page("set:providers", "接外部服務", { optional: true }), page("set:mcp", "接外部服務", { optional: true }),
-      page("set:update", "日常維護"), page("set:logs", "日常維護"), ...(S.lanOn ? [page("set:tls", ADVANCED)] : [])]
+      page("set:update", "日常維護"), page("set:data", "日常維護"), page("set:logs", "日常維護"), ...(S.lanOn ? [page("set:tls", ADVANCED)] : [])]
     : [page("set:overview"), page("set:machines", "加入機器"), page("set:groups", "加入機器", { optional: true }),
       page("set:license", "設好安全"), page("set:tls", "設好安全"), page("set:account", "設好安全"),
       page("set:users", "開帳號", { optional: true }),
       page("set:providers", "接外部服務", { optional: true }), page("set:mcp", "接外部服務", { optional: true }),
-      page("set:update", "日常維護"), page("set:issues", "日常維護"), page("set:report", "日常維護"), page("set:logs", "日常維護"), ...ent,
+      page("set:update", "日常維護"), page("set:data", "日常維護"), page("set:issues", "日常維護"), page("set:report", "日常維護"), page("set:logs", "日常維護"), ...ent,
       page("set:mirror", ADVANCED), page("set:brand", ADVANCED), page("set:modules", ADVANCED)] };
   return [desk, model, chat, agent, create, set];
 }
@@ -208,7 +211,7 @@ function pageFact(id) {
   const n = curNode(), st = n?.online ? n.state : null, act = S.me?.activation;
   if (["engine", "rec", "run"].includes(id) && !st) return null;
   switch (id) {
-    case "engine": return { done: !!(st.engine?.llama_server || st.engine?.basalt) && !st.engine.building, text: st.engine?.building ? "安裝中" : st.engine?.llama_server || st.engine?.basalt ? "已安裝" : "" };
+    case "engine": { const ready = !!st.engine && ["llama_server", ...Object.keys(SIDE)].some((k) => st.engine[k]); return { done: ready && !st.engine.building, text: st.engine?.building ? "安裝中" : ready ? "已安裝" : "" }; }
     case "rec": {
       const c = modelCount(n);
       return c === null ? null : { done: c === undefined ? undefined : c > 0, text: c ? `已下載${c}顆` : "" };
@@ -233,7 +236,7 @@ function modelCount(n) {
 }
 function noteLib(n, lib) {
   const was = S.libCount?.[n.id]?.count;
-  const count = (lib.gguf || []).length + (lib.strata || []).length + (lib.basalt || []).length;
+  const count = (lib.gguf || []).length + (lib.strata || []).length + (lib.basalt || []).length + sideModels(lib).mlx.length;
   (S.libCount = S.libCount || {})[n.id] = { at: Date.now(), count };
   if (was !== count) renderNav();
 }

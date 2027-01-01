@@ -349,6 +349,9 @@ def save(store, seal, user, body, revive=False):
         return 404, {"error": "沒有這則對話"}
     if owner is None and not revive and store.chat_gone(cid):
         return 410, {"error": "管理者已清除這台的對話，這則不再存回去", "cleared": True}
+    base = body.get("base")
+    if owner is not None and isinstance(base, (int, float)) and store.chat_get(user, cid)["updated"] != base:
+        return 409, {"error": "這則對話在別的地方（例如手機）有新的內容，先讀回來再存", "stale": True}
     if new:
         add = sum(len(raw) for *_, raw in new) * 4 // 3 + 64 * len(new)     # 密文是 base64，約 4/3 倍
         if store.blob_bytes(user, cid) + add > BLOB_PER_CHAT:
@@ -522,16 +525,12 @@ def provider_think(host, level, req):
         return []
     if host == "openrouter.ai" or host.endswith(".openrouter.ai"):
         add = {"reasoning": {"enabled": False} if level == "off" else {"effort": level}}
-    elif host.endswith("deepseek.com"):
+    elif host == "deepseek.com" or host.endswith(".deepseek.com"):
         add = {"thinking": {"type": "disabled" if level == "off" else "enabled"}}
     elif host == "api.anthropic.com" or host.endswith(".anthropic.com"):
-        budget = {"low": 1024, "medium": 4096, "high": 16384}.get(level)
-        add = {"thinking": {"type": "enabled", "budget_tokens": budget} if budget else {"type": "disabled"}}
-        if budget:
-            # 思考的額度算在回答長度裡，而且思考時對方只收預設溫度
-            req["max_tokens"] = max(req.get("max_tokens") or 0, budget + 8192)
-            req.pop("temperature", None)
-            req.pop("top_p", None)
+        add = {"thinking": {"type": "disabled"}} if level == "off" else {"thinking": {"type": "adaptive"}, "output_config": {"effort": level}}
+        req.pop("temperature", None)                 # 會思考的模型只收預設的取樣設定
+        req.pop("top_p", None)
     else:
         add = {"reasoning_effort": "none" if level == "off" else level}
     req.update(add)

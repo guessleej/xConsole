@@ -136,13 +136,14 @@ for why, bad in (("沒名稱", [{"name": "", "text": "a"}]), ("沒內容", [{"na
 # ---------------------------------------------------------------- 思考強度
 for host, level, want in (("api.openai.com", "high", {"reasoning_effort": "high"}), ("api.openai.com", "off", {"reasoning_effort": "none"}),
                           ("openrouter.ai", "low", {"reasoning": {"effort": "low"}}), ("openrouter.ai", "off", {"reasoning": {"enabled": False}}),
-                          ("api.deepseek.com", "off", {"thinking": {"type": "disabled"}}), ("evil-openrouter.ai.example", "low", {"reasoning_effort": "low"})):
+                          ("api.deepseek.com", "off", {"thinking": {"type": "disabled"}}), ("evil-openrouter.ai.example", "low", {"reasoning_effort": "low"}), ("notdeepseek.com", "low", {"reasoning_effort": "low"})):
     r = {}
     chats.provider_think(host, level, r)
     check(f"思考強度{level}送給{host}", r == want, r)
 r = {"max_tokens": 500, "temperature": 0.5}
 added = chats.provider_think("api.anthropic.com", "medium", r)
-check("思考額度式的服務：回答長度要大於思考額度、溫度拿掉", r["thinking"]["budget_tokens"] < r["max_tokens"] and "temperature" not in r and added == ["thinking"], r)
+check("自己決定想多久的服務：只送強度、溫度拿掉", r["thinking"] == {"type": "adaptive"} and r["output_config"] == {"effort": "medium"}
+      and "temperature" not in r and added == ["thinking", "output_config"], r)
 r = {}
 check("沒選強度：什麼都不加", chats.provider_think("api.openai.com", None, r) == [] and not r)
 

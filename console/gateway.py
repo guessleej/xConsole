@@ -15,7 +15,7 @@ TPE = dt.timezone(dt.timedelta(hours=8))
 PREFIX = "xck_"
 # 對 IDE 開放的路徑與方法；Strata 另外講 Anthropic 與 Responses 兩種格式
 PATHS = {"models": "GET", "chat/completions": "POST", "completions": "POST", "embeddings": "POST"}
-STRATA_KINDS = ("strata", "basalt")      # 除了 OpenAI 格式，也講 Anthropic 與 Responses 格式的引擎
+STRATA_KINDS = ("strata", "basalt", "magnitude")      # 除了 OpenAI 格式，也講 Anthropic 與 Responses 格式的引擎
 STRATA_PATHS = {"messages": "POST", "responses": "POST"}
 SLOT_RX = re.compile(r"[\w.-]{1,40}/[\w.-]{1,40}")
 TOKEN_RX = re.compile(r"[\x21-\x7e]{16,200}")

@@ -283,9 +283,12 @@ check("Sulphur-3 產片前把 ComfyUI 攤平的形狀改回去（再交給准入
 # ---- 9. 畫面
 JS = open(os.path.join(HERE, "static", "app.js"), encoding="utf-8").read()
 CSS = open(os.path.join(HERE, "static", "style.css"), encoding="utf-8").read()
-names = re.findall(r"^(?:async )?function (\w+)", "\n".join(
-    open(os.path.join(HERE, "static", f), encoding="utf-8").read() for f in os.listdir(os.path.join(HERE, "static")) if f.endswith(".js")), re.M)
-dups = sorted({n for n in names if names.count(n) > 1})
+STATIC = os.path.join(HERE, "static")
+dups = []
+for page in (f for f in os.listdir(STATIC) if f.endswith(".html")):      # 只有同一頁載入的才會互相蓋掉
+    srcs = re.findall(r'<script src="([^"?]+\.js)', open(os.path.join(STATIC, page), encoding="utf-8").read())
+    names = re.findall(r"^(?:async )?function (\w+)", "\n".join(open(os.path.join(STATIC, f), encoding="utf-8").read() for f in srcs), re.M)
+    dups += sorted({f"{page}：{n}" for n in names if names.count(n) > 1})
 check("前端沒有同名的函式（後宣告的會蓋掉前一個：推薦清單的下載鈕曾因此變成下載作品）", not dups, dups)
 check("推薦清單的下載鈕走 sdModelDownload", "sdModelDownload(n, rec, it, p, redraw)" in JS and "function sdModelDownload(n, rec, it, p, redraw)" in JS)
 reg = re.search(r"const SD_REGION = \{([^}]*)\}", JS)

@@ -92,6 +92,13 @@ check("維運與檢視看不到下載、引擎與系統設定", areas["維運與
 pages_ = set(re.findall(r'^  "?([\w:]+)"?: \{ t: "', sh[sh.index("const PAGES"):sh.index("const page =")], re.M))
 placed = set(re.findall(r'page\("([\w:]+)"', sh))
 check("每一頁都放進某一區，放進去的都有名稱與說明", pages_ == placed, str(pages_ ^ placed))
+tabs_ = re.search(r"const SETTINGS_TABS = \[.*?\n\];", JS, re.S).group(0)
+lost = [p for p in pages_ if p.startswith("set:") and f'["{p[4:]}", ' not in tabs_]
+check("左側的設定頁都登記在設定分頁裡（沒登記的按了會跳回設定總覽）", not lost, str(lost))
+desk_ = re.search(r'\? \[page\("set:overview"\).*?\]\s*:', ua, re.S).group(0)
+dt = re.search(r"const DESKTOP_TABS = \[(.*?)\];", JS).group(1)
+lost = [k for k in re.findall(r'page\("set:(\w+)"', desk_) if k not in ("overview", "tls") and f'"{k}"' not in dt]
+check("桌面版也一樣", not lost, str(lost))
 check("設定類的區分成步驟、平常用不到的收進進階", all(s in ua for s in ("裝推理引擎", "下載模型", "啟動模型", "加入機器", "設好安全", "ADVANCED")) and ua.count("setup: true") == 2)
 facts = re.search(r"function pageFact\(.*?\n\}", sh, re.S).group(0)
 check("步驟的完成與否由真實資料算，還沒讀到不當成沒做", "S.fleet" in facts + sh and "S.libCount" in sh and "讀取中" in sh)

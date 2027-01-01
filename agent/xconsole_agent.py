@@ -14,6 +14,7 @@ node_agent 沒有的那一層：角色欄位與模型、准入控制、啟停、
 機密：對外一律 Bearer 權杖，存檔案 0600，不走環境變數、不進網址。
 """
 import base64
+import csv
 import functools
 import glob
 import hashlib
@@ -754,11 +755,12 @@ def gpu_why(g, os_name=None, smi=None):
     if g.get("manual"):
         return "這張是在這台的設定手動指定的，讀不到即時使用率"
     if g.get("vendor") == "intel" or "intel" in name:
-        return "Intel顯示卡的驅動沒有提供使用率"
+        return ("Windows還沒回報這張Intel顯示卡的使用率，過幾秒會出現；一直沒有就更新顯示卡驅動" if os_name == "windows"
+                else "還讀不到Intel顯示卡的使用率：現在沒有模型在用它，或系統核心太舊")
     if os_name == "darwin":
         return "這版macOS沒有回報GPU使用率"
     if os_name == "windows" and "nvidia" not in name:
-        return "Windows上的AMD／Intel顯示卡沒有提供使用率（顯示記憶體用量照常讀得到）"
+        return "Windows還沒回報這張卡的使用率，過幾秒會出現；一直沒有就更新顯示卡驅動"
     if os_name == "linux" and "amd" in name:
         return ("讀gpu_busy_percent的權限不足" if smi == "denied"
                 else "驅動沒有提供gpu_busy_percent（較舊的核心或驅動）")
@@ -789,6 +791,12 @@ def live_stats():
     """監測頁與執行頁每2秒要的數字。只讀：不重算池子、不量速度，比/state輕很多。"""
     reg = registry()
     gpus = probe_gpus()
+    if OS == "windows" and gpus and gpus[0].get("use") is None and not probe_nvidia():
+        gpus[0]["use"] = win_gpu_use()
+    elif any(g.get("pdev") for g in gpus):
+        use = intel_gpu_use()
+        for g in gpus:
+            g["use"] = use.get(g.get("pdev"))
     ms = mem_stats()
     slots = []
     for s in reg["slots"]:
@@ -797,7 +805,8 @@ def live_stats():
         state = unit_state(s["unit"])
         busy = state in ("active", "activating")
         pid = _unit_pid(s["unit"]) if busy else None
-        slots.append({"id": s["id"], "role": s.get("role"), "model": s.get("model"), "state": state, "busy": busy,
+        raw = load_json(s["config"], None) if busy and s.get("kind") == "llama" and s.get("config") else None
+        slots.append({"active": llama_active(raw["port"], llama_key(raw)) if raw and raw.get("port") else None, "id": s["id"], "role": s.get("role"), "model": s.get("model"), "state": state, "busy": busy,
                       "ram_gib": unit_rss_gib(s["unit"]) if busy else 0.0, "cpu_pct": proc_cpu_pct(pid) if pid else None})
     smi = "denied" if OS == "linux" and _amd_busy_denied() else None
     return {
@@ -918,7 +927,7 @@ def probe_intel_sysfs(base=None):
                 vram = int(v)
                 break
         gpus.append({"id": card[4:], "name": "Intel Arc 顯示卡" if vram else "Intel 內建顯示晶片", "temp": None, "power": None,
-                     "use": None, "vram_total": vram, "vram_used": 0, "vendor": "intel"})
+                     "use": None, "vram_total": vram, "vram_used": 0, "vendor": "intel", "pdev": os.path.basename(os.path.realpath(dev))})
     return gpus or None
 
 
@@ -958,9 +967,51 @@ def probe_apple():
              "vram_total": apple_gpu_limit(total), "vram_used": int(used.group(1)) if used else 0}]
 
 
+def parse_mac_displays(text):
+    """system_profiler 的顯示卡清單 → [{"name", "vendor", "vram_gib"}…]。"""
+    out = []
+    for d in (json.loads(text or "{}").get("SPDisplaysDataType") or []):
+        name, maker = str(d.get("sppci_model") or d.get("_name") or ""), str(d.get("spdisplays_vendor") or d.get("sppci_vendor") or "")
+        m = re.match(r"([\d.]+)\s*(GB|MB)", str(d.get("spdisplays_vram") or d.get("spdisplays_vram_shared") or ""))
+        vendor = next((v for v in GPU_VENDORS if v in f"{name} {maker}".lower()), None)
+        if name and vendor and m:
+            out.append({"name": name, "vendor": vendor, "vram_gib": round(float(m.group(1)) / (1 if m.group(2) == "GB" else 1024), 1)})
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def mac_displays():
+    """Intel Mac 有哪些顯示卡可以指定；Apple晶片會自動用，不必選。"""
+    if OS != "darwin" or platform_machine() == "arm64":
+        return []
+    _, out, _ = sh(["system_profiler", "SPDisplaysDataType", "-json"], timeout=30)
+    try:
+        return parse_mac_displays(out)
+    except ValueError:
+        return []
+
+
+_NATIVE_ARCH = []
+
+
+def _win_native_arm():
+    """Windows實際的處理器是不是ARM64。x64版的Python在ARM筆電上是模擬執行的，platform.machine()會說自己是AMD64。"""
+    import ctypes
+    k = getattr(getattr(ctypes, "windll", None), "kernel32", None)
+    if not hasattr(k, "IsWow64Process2"):
+        return False
+    me, native = ctypes.c_ushort(), ctypes.c_ushort()
+    k.GetCurrentProcess.restype = ctypes.c_void_p
+    ok = k.IsWow64Process2(ctypes.c_void_p(k.GetCurrentProcess()), ctypes.byref(me), ctypes.byref(native))
+    return bool(ok) and native.value == 0xAA64
+
+
 def platform_machine():
+    """這台電腦實際的處理器架構（小寫）：引擎與執行環境都照這個挑。"""
     import platform
-    return platform.machine().lower()
+    if not _NATIVE_ARCH:
+        _NATIVE_ARCH.append("arm64" if OS == "windows" and _win_native_arm() else platform.machine().lower())
+    return _NATIVE_ARCH[0]
 
 
 GPU_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
@@ -1024,6 +1075,41 @@ def cpu_preferred():
                                   else "這款顯示晶片目前跑模型會出錯，已自動使用CPU")}
 
 
+ACCELS = {"cuda": "CUDA", "vulkan": "Vulkan"}
+
+
+def accel(machine=None):
+    """管理者指定的加速方式（cuda、vulkan）；沒指定回None，由xConsole照顯示卡挑。"""
+    try:
+        got = (machine or registry()["machine"]).get("accel")
+    except Exception:  # noqa: BLE001  # 登錄檔壞掉時照自動，不擋引擎挑選
+        return None
+    return got if got in ACCELS else None
+
+
+def set_accel(want):
+    """推理引擎用哪一種加速：auto、cuda、vulkan、cpu。只用CPU沿用「這台的設定」那一項，不另存一份。"""
+    if want not in ("auto", "cpu", *ACCELS):
+        return 400, {"error": "加速方式只能是auto、cuda、vulkan、cpu"}
+    with REG_LOCK:
+        r = registry()
+        m = r["machine"]
+        if want == "cpu":
+            m["gpu_override"] = "cpu"
+        elif m.get("gpu_override") == "cpu":
+            m.pop("gpu_override")
+        m.pop("accel", None)
+        if want in ACCELS:
+            m["accel"] = want
+        save_json(REGISTRY, r)
+    return 200, {"ok": True}
+
+
+def accel_choices():
+    """這台能自己選哪幾種加速；只有一條路可走的機器（Mac、高通）回空清單，畫面不出現這一項。"""
+    return [] if OS == "darwin" or cpu_preferred() else ["auto", *ACCELS, "cpu"]
+
+
 def cpu_only_machine(machine):
     """這台的模型是不是只用 CPU 跑：管理者指定的，或顯示晶片不適合跑模型的。"""
     return machine.get("gpu_override") == "cpu" or cpu_preferred() is not None
@@ -1056,6 +1142,98 @@ def win_gpu_proc_gib(pid):
     paths = [rf"\GPU Process Memory(pid_{int(pid)}_*)\{k} Usage" for k in ("Shared", "Dedicated")]
     _, out, _ = sh(["typeperf", *paths, "-sc", "1"], timeout=15)
     return parse_typeperf_sum(out) / GIB
+
+
+def parse_gpu_engine(out):
+    """typeperf 的 GPU Engine 使用率：同一個引擎把各行程加起來，再取最忙的那個（工作管理員也是這樣算）；讀不到回None。"""
+    rows = [r for r in csv.reader(io.StringIO(out)) if len(r) > 1]
+    head = next((r for r in rows if "GPU Engine(" in r[1]), None)
+    if not head or rows[-1] is head:
+        return None
+    total = {}
+    for name, v in zip(head[1:], rows[-1][1:]):
+        m = re.search(r"pid_\d+_(luid_\w+?_phys_\d+_eng_\d+)_", name)
+        if m and re.fullmatch(r"[\d.]+", v.strip()):
+            total[m.group(1)] = total.get(m.group(1), 0.0) + float(v)
+    return round(min(100.0, max(total.values())), 1) if total else None
+
+
+_WIN_GPU_USE = {"at": 0.0, "val": None, "busy": False}
+
+
+def _win_gpu_use_read():
+    try:
+        _, out, _ = sh(["typeperf", r"\GPU Engine(*)\Utilization Percentage", "-sc", "1"], timeout=15)
+        _WIN_GPU_USE.update(at=time.time(), val=parse_gpu_engine(out))
+    finally:
+        _WIN_GPU_USE["busy"] = False
+
+
+def win_gpu_use():
+    """Windows 的 AMD／Intel 顯示卡使用率。typeperf 起一次要一兩秒，所以在背景讀，先回上一次的數字。"""
+    with _TYPEPERF_LOCK:
+        if not _WIN_GPU_USE["busy"] and time.time() - _WIN_GPU_USE["at"] > 4:
+            _WIN_GPU_USE["busy"] = True
+            threading.Thread(target=_win_gpu_use_read, daemon=True).start()
+    return _WIN_GPU_USE["val"]
+
+
+def parse_fdinfo(text):
+    """Linux 核心給每個顯示卡使用者的用量：(PCI位址, 使用者編號, {引擎: (已忙, 同種引擎數[, 總刻度])})；不是顯示卡回None。
+    i915 記忙碌的奈秒；xe 記忙碌刻度，要跟總刻度相比。"""
+    kv = dict(ln.split(":", 1) for ln in text.splitlines() if ":" in ln)
+    kv = {k.strip(): v.strip() for k, v in kv.items()}
+    if kv.get("drm-driver") not in ("i915", "xe") or not kv.get("drm-pdev"):
+        return None
+    num = {k: int(m.group(1)) for k, v in kv.items() if (m := re.match(r"(\d+)", v))}
+    eng = {k[11:]: (v, num.get("drm-engine-capacity-" + k[11:], 1)) for k, v in num.items()
+           if k.startswith("drm-engine-") and not k.startswith("drm-engine-capacity-")}
+    eng.update({k[11:]: (v, num.get("drm-engine-capacity-" + k[11:], 1), num["drm-total-cycles-" + k[11:]]) for k, v in num.items()
+                if k.startswith("drm-cycles-") and "drm-total-cycles-" + k[11:] in num})
+    return kv["drm-pdev"], kv.get("drm-client-id") or "0", eng
+
+
+def fdinfo_pct(prev, cur, dt):
+    """兩次讀到的用量相減，換成最忙那種引擎的使用率；沒有前一筆回None。"""
+    busy = {}
+    for client, engines in cur.items():
+        for name, now in engines.items():
+            old = (prev.get(client) or {}).get(name)
+            if not old or dt <= 0:
+                continue
+            span = now[2] - old[2] if len(now) > 2 else dt * 1e9
+            if span > 0:
+                busy[name] = busy.get(name, 0.0) + 100.0 * max(0, now[0] - old[0]) / span / max(1, now[1])
+    return round(min(100.0, max(busy.values())), 1) if busy else None
+
+
+_FDINFO = {"at": 0.0, "val": {}}
+
+
+def intel_gpu_use():
+    """Linux 的 Intel 顯示卡使用率 {PCI位址: 百分比}：加總這個帳號底下用到顯示卡的行程（模型服務都是這個帳號起的）。"""
+    cur = {}
+    for fd in glob.glob("/proc/[0-9]*/fd/*"):
+        try:
+            if os.readlink(fd).startswith("/dev/dri/"):
+                with open(fd.replace("/fd/", "/fdinfo/"), encoding="utf-8") as fh:
+                    got = parse_fdinfo(fh.read())
+                if got:
+                    cur.setdefault(got[0], {})[got[1]] = got[2]
+        except OSError:
+            continue
+    now = time.monotonic()
+    prev, dt = _FDINFO["val"], now - _FDINFO["at"]
+    _FDINFO.update(at=now, val=cur)
+    return {dev: fdinfo_pct(prev.get(dev) or {}, clients, dt) for dev, clients in cur.items()}
+
+
+def llama_active(port, key=""):
+    """llama-server 現在同時在回幾個請求：{"busy", "slots"}；這一版不回報就回None。"""
+    st, rows, _ = _http_json(f"http://127.0.0.1:{int(port)}/slots", key=key, timeout=1.5)
+    if st != 200 or not isinstance(rows, list) or not all(isinstance(x, dict) and "is_processing" in x for x in rows):
+        return None
+    return {"busy": sum(bool(x["is_processing"]) for x in rows), "slots": len(rows)}
 
 
 def _typeperf_refresh():
@@ -1717,6 +1895,8 @@ class Supervisor:
             argv, env, cwd = strata_launch(m["cfg"])
         elif m.get("kind") == "basalt":
             argv, env, cwd = basalt_launch(m["cfg"])
+        elif m.get("kind") in GATE_KINDS:
+            argv, env, cwd = gate_launch(m["cfg"])
         elif m.get("kind") == "comfyui":
             argv, env, cwd = comfy_launch(m["cfg"])
         else:
@@ -1733,6 +1913,8 @@ class Supervisor:
                                      env=env, cwd=cwd, **kw)
             except OSError as ex:
                 hint = win_block_hint(ex)
+                if not hint and OS == "windows" and not os.path.exists(str(argv[0])):
+                    hint = "推理引擎的執行檔不見了，多半是防毒軟體把它隔離了。請到防毒軟體還原並設成允許，或重新安裝推理引擎"
                 if hint:
                     log.write(f"\n[xConsole] {hint}\n".encode("utf-8"))
                     raise OSError(hint) from ex
@@ -1843,7 +2025,7 @@ class Supervisor:
                     if p.returncode == 0:
                         st["want"] = False                     # Restart=on-failure：正常結束不重開
                         continue
-                    if p.returncode == 78 and (self._meta().get(unit) or {}).get("kind") == "basalt":
+                    if p.returncode == 78 and (self._meta().get(unit) or {}).get("kind") in SIDE_KINDS:
                         st.update(failed=True, want=False)     # 設定跑不了（例：放不下），重開幾次都一樣
                         continue
                     hint = win_exit_hint(p.returncode)
@@ -1956,13 +2138,30 @@ def unit_rss_gib(unit):
         return 0.0
     if OS == "windows":
         return round(sum(proc_rss_gib(p) for p in win_tree_pids(int(pid))), 2)   # Strata 的引擎是服務帶起來的子行程
-    _, pgid, _ = sh(["ps", "-o", "pgid=", "-p", pid])
-    pgid = pgid.strip()
-    if not pgid.isdigit():
-        return 0.0
-    _, out, _ = sh(["ps", "-o", "rss=", "-g", pgid])
-    total = sum(int(x) for x in out.split() if x.isdigit())
-    return round(total * 1024 / GIB, 2)
+    _, out, _ = sh(["ps", "-axo", "pid=,ppid=,pgid=,rss="])
+    return round(tree_rss_kb(int(pid), [[int(x) for x in ln.split()] for ln in out.splitlines() if re.fullmatch(r"[\d ]+", ln)]) * 1024 / GIB, 2)
+
+
+def tree_rss_kb(pid, rows):
+    """同一個行程群組的，加上自己另開群組的子孫行程（閘口帶起來的引擎）。rows：[pid, 上層pid, 群組, RSS KB]。"""
+    pgid = next((r[2] for r in rows if r[0] == pid), None)
+    mine = {r[0] for r in rows if r[2] == pgid} if pgid is not None else set()
+    while more := {r[0] for r in rows if r[1] in mine} - mine:
+        mine |= more
+    return sum(r[3] for r in rows if r[0] in mine)
+
+
+STRATA_NATIVE, STRATA_CTX_FLAGS = ("--native", "--model"), ("--max-context", "--ctx")      # 每個家族的引擎參數名稱不同
+
+
+def strata_arg(cfg, flags, default=None):
+    """Strata設定檔args裡第一個找得到的參數值。"""
+    args = [str(x) for x in (cfg or {}).get("args") or []]
+    return next((args[args.index(f) + 1] for f in flags if f in args[:-1]), default)
+
+
+def strata_ctx_flag(cfg):
+    return next((f for f in STRATA_CTX_FLAGS if f in ((cfg or {}).get("args") or [])), STRATA_CTX_FLAGS[0])
 
 
 def strata_config(path):
@@ -1972,10 +2171,7 @@ def strata_config(path):
     args = cfg.get("args") or []
 
     def val(flag, default=None):
-        try:
-            return args[args.index(flag) + 1]
-        except (ValueError, IndexError):
-            return default
+        return strata_arg(cfg, (flag,), default)
 
     def num(x, cast=int, default=0):
         try:
@@ -1983,9 +2179,14 @@ def strata_config(path):
         except (TypeError, ValueError):
             return default
 
+    native, kv = strata_arg(cfg, STRATA_NATIVE), val("--kv", "fp16")
+    per = STRATA_FAMILIES[strata_family(native, cfg)]["kv"]
+    if per:
+        per = int(per * (0.3 if kv.startswith("q4") else 0.52 if "8" in kv else 1.0))
+
     return {
-        "max_context": num(val("--max-context", 4096), int, 4096),
-        "kv": val("--kv", "fp16"),
+        "max_context": num(strata_arg(cfg, STRATA_CTX_FLAGS, 4096), int, 4096),
+        "kv": kv,
         "kv_grow": "--kv-grow" in args,
         "parallel": num(cfg.get("parallel", 1), int, 1),
         "expert_cache": val("--expert-cache"),
@@ -1994,8 +2195,8 @@ def strata_config(path):
         "port": cfg.get("port"),
         "model_name": cfg.get("model_name"),
         "exe": cfg.get("exe"),
-        "kv_bytes_per_cell": None,
-        "_native": val("--native"),
+        "kv_bytes_per_cell": per,
+        "_native": native,
         "_pack": val("--pack"),
     }
 
@@ -2025,6 +2226,8 @@ def slot_config(slot):
         cfg = llama_config(slot["config"])
     elif slot.get("kind") == "basalt" and slot.get("config"):
         cfg = basalt_config(slot["config"])
+    elif slot.get("kind") in GATE_KINDS and slot.get("config"):
+        cfg = gate_config(slot["config"])
     if cfg is None and slot.get("max_context"):
         cfg = {"max_context": int(slot["max_context"]), "kv": slot.get("kv", "fp16"),
                "kv_grow": False, "parallel": int(slot.get("parallel", 1)),
@@ -2058,7 +2261,7 @@ def harvest_measurements(slot, reg):
             dec.append(float(m.group(4)))
             continue
         m = STRATA_REQ_RX.search(line) if "] request prompt" in line else None
-        if m:
+        if m and float(m.group(5)):                # 只生一個字的請求量不出速度，記成0，不能拿來當最慢值
             ctx = max(ctx, int(m.group(1)))
             pre.append(float(m.group(4)))
             dec.append(float(m.group(5)))
@@ -2120,6 +2323,7 @@ def slot_state(slot, reg, hw):
         "model": slot.get("model"), "quant": slot.get("quant"),
         "cn_origin": any(c in f"{slot.get('model') or ''} {slot.get('unit') or ''}".lower() for c in CN_ORIGIN),
         "caps": slot_caps(slot), "kind": slot.get("kind"), "strata_managed": bool(slot.get("strata_managed")),
+        "strata_tag": strata_tag(slot.get("config")) if slot.get("kind") == "strata" else None,
         "gpu_ids": slot.get("gpu_ids"),
         "active": active,
         "state": state,
@@ -2153,7 +2357,8 @@ def _slot_actual(slot, cfg, hw, active):
     mm = registry()["machine"].get("memory_model", "discrete")
     cpu = cpu_only_machine(registry()["machine"])
     actual = slot.get("actual")
-    return {"actual": actual, "perf": {k: eff[k] for k in ("fa", "kv", "spec", "level")},
+    return {"actual": actual, "perf": {**{k: eff[k] for k in ("fa", "kv", "spec", "level")}, "vision": bool(raw.get("mmproj")) and eff["mmproj"],
+                                       "mmap": bool(raw.get("mmap")), "parallel": int(raw.get("parallel") or 1)},
             "actual_warn": actual_warnings(actual, bool(cards), pct, cpu, mm == "discrete") if actual else []}
 
 
@@ -2216,10 +2421,8 @@ def record_model_measure(slot_id, model_name):
     size_gib = None
     cfgx = slot_config(slot)
     if cfgx and cfgx.get("_native"):
-        d = os.path.dirname(cfgx["_native"])
         try:
-            size_gib = round(sum(os.path.getsize(os.path.join(d, f))
-                                 for f in os.listdir(d) if f.endswith(".gguf")) / GIB, 1)
+            size_gib = round(sum(os.path.getsize(p) for p in shard_paths(cfgx["_native"])) / GIB, 1)
         except OSError:
             size_gib = None
     reg.setdefault("model_est", {})[model_name] = {
@@ -2238,13 +2441,13 @@ def catalog(slot_id=None):
     reg = registry()
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None) if slot_id else None
     probe = dict(slot) if slot else None
-    if probe and probe.get("kind") in ("llama", "basalt") and (probe.get("engines") or {}).get("strata"):
+    if probe and probe.get("kind") in FILE_KINDS and (probe.get("engines") or {}).get("strata"):
         probe.update(kind="strata", **probe["engines"]["strata"])      # 欄位現在跑 llama.cpp，Strata 的清單照它原本的服務算
     out = catalog_for(probe, reg) if probe and probe.get("kind") == "strata" else {"models": [], "orphans": []}
     for m in out.get("models", []):
         m["folder"] = m["name"]
         m["name"], m["quant"] = pretty_model(m["native"])      # 畫面顯示權重檔名的模型名稱，不是資料夾名
-        if slot and slot.get("kind") in ("llama", "basalt"):
+        if slot and slot.get("kind") in FILE_KINDS:
             m["current"] = False
     root, ggufs, problems = scan_gguf(reg)
     cur = (slot_config(slot) or {}) if slot else {}
@@ -2265,6 +2468,7 @@ def catalog(slot_id=None):
     out.update(gguf=ggufs, gguf_problems=problems, gguf_root=root,
                llama_server=llama_server_exe(reg), engine=(slot or {}).get("kind"),
                basalt=basalt_library(reg, {}), basalt_engine=basalt_installed(reg),
+               mlx=mlx_library(reg, {}, {}), **{k + "_engine": gate_installed(k, reg) for k in GATE_KINDS},
                can_llama=bool(slot) and slot.get("kind") in (None, *GEN_KINDS))
     return out
 
@@ -2282,14 +2486,15 @@ def catalog_for(slot, reg):
         for sl in ([slot] if slot else []) + reg["slots"]:
             c = slot_config(sl)
             if c and sl.get("config"):
-                raw = load_json(sl["config"], {}) or {}
-                args = raw.get("args") or []
-                if "--pack" in args:
-                    root = os.path.dirname(os.path.dirname(args[args.index("--pack") + 1]))
+                pk = strata_arg(load_json(sl["config"], {}), ("--pack",))
+                if pk and os.path.basename(os.path.dirname(pk)) == "packs":
+                    root = os.path.dirname(os.path.dirname(pk))
                     break
-    if not root or not os.path.isdir(root):
+    builds = strata_builds(os.path.dirname(slot["config"])) if slot and slot.get("config") else []
+    if (not root or not os.path.isdir(root)) and not builds:
         return {"root": root, "models": [], "orphans": [],
                 "error": "找不到模型目錄，請在欄位登錄填 model_root"}
+    root = root or ""
 
     # 基準＝現在跑著、而且量過的那顆
     baseline = None
@@ -2367,7 +2572,25 @@ def catalog_for(slot, reg):
     for key, pk in packs.items():
         if key not in weights:
             orphans.append({"name": pk["name"], "missing": "只有 pack、沒有權重檔"})
+    # 新的家族沒有packs資料夾，認setup寫的設定檔
+    known = {os.path.realpath(m["native"]) for m in models}
+    for b in builds:
+        if os.path.realpath(b["native"]) in known:
+            continue
+        name = (b["own"] or {}).get("label") or os.path.basename(b["cfg"])[len("strata-"):-len(".json")]
+        parts = [p for p in shard_paths(b["native"]) if os.path.isfile(p)]
+        if not parts:
+            orphans.append({"name": name, "missing": f"找不到模型檔 {b['native']}，可能被移走或刪掉了"})
+            continue
+        size = round(sum(os.path.getsize(p) for p in parts) / GIB, 1)
+        est = model_estimate(reg, name, 0.0, size, cur, baseline)
+        tok = b["raw"].get("tokenizer") or os.path.join(b["pack"], "tokenizer")
+        models.append({"id": _norm(name), "name": name, "pack": b["pack"], "native": b["native"], "shards": len(parts), "size_gib": size,
+                       "experts_gib": 0.0, "est_ram_gib": est["ram"], "est_vram_gib": est["vram"], "est_source": est["source"],
+                       "has_tokenizer": os.path.exists(tok), "config_file": b["cfg"], "ready": os.path.exists(tok), "own": bool(b["own"]),
+                       "current": bool(cur_native and os.path.realpath(cur_native) == os.path.realpath(b["native"]))})
     for m in models:
+        m.update(strata_origin(m["native"], load_json(m["config_file"], {}) if m["config_file"] else None))
         if not m["config_file"]:
             orphans.append({"name": m["name"],
                             "missing": "缺 strata-<名稱>.json 設定檔，請用 setup.sh 重新安裝這顆"})
@@ -2399,8 +2622,8 @@ def wait_healthy(slot, seconds=240):
         if st == "active":
             if not port:
                 return True, ""
-            if slot.get("kind") == "basalt":
-                # Basalt 一起來就會回 /v1/models，權重還在慢慢載；要看到 loaded 才算好
+            if slot.get("kind") in SIDE_KINDS:
+                # 這幾套一起來就會回 /v1/models，權重還在慢慢載；要看到 loaded 才算好
                 hs, hd, _ = _http_json(f"http://127.0.0.1:{int(port)}/health", key=_api_parts(slot)[2], timeout=6)
                 if hs == 200 and (hd or {}).get("loaded"):
                     return True, ""
@@ -2561,6 +2784,47 @@ def proc_read_bytes(pid):
     return max(got) if got else None
 
 
+def process_exes():
+    """[(PID, 執行檔完整路徑)…]：只列得到、也只需要這個帳號自己的行程。"""
+    if OS == "linux":
+        out = []
+        for p in glob.glob("/proc/[0-9]*"):
+            try:
+                out.append((int(os.path.basename(p)), os.readlink(os.path.join(p, "exe"))))
+            except OSError:
+                continue
+        return out
+    if OS == "windows":
+        _, text, _ = sh(["powershell", "-NoProfile", "-Command",
+                         "Get-Process llama-server -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Id) $($_.Path)\" }"], timeout=20)
+    else:
+        _, text, _ = sh(["ps", "-axo", "pid=,comm="], timeout=10)
+    return [(int(pid), exe) for pid, _, exe in (ln.strip().partition(" ") for ln in text.splitlines()) if pid.isdigit() and exe]
+
+
+def unit_pids(reg=None):
+    """每個欄位的服務正在用的PID。"""
+    reg = reg or registry()
+    units = {s["unit"] for s in reg["slots"] if s.get("unit")}
+    return {pid for pid in map(_unit_pid, units) if pid}
+
+
+def leftover_engines():
+    """沒有任何欄位在用、卻還占著記憶體的推理引擎（上次沒收乾淨留下的）。只認xConsole自己裝在家目錄的那幾支執行檔。"""
+    own = {os.path.normcase(os.path.realpath(x)) for x in llama_globs() if os.path.realpath(x).startswith(os.path.realpath(HOME) + os.sep)}
+    found = [(pid, exe) for pid, exe in process_exes() if os.path.normcase(os.path.realpath(exe)) in own]
+    used = unit_pids() if found else set()
+    return [{"pid": pid, "name": os.path.basename(exe), "ram_gib": proc_rss_gib(pid)} for pid, exe in found if pid not in used]
+
+
+def stop_leftover(pid):
+    """結束一個殘留的引擎。結束前重新確認它真的是殘留的，別的程式一律不碰。"""
+    if type(pid) is not int or pid not in {x["pid"] for x in leftover_engines()}:
+        return 404, {"error": "這個引擎已經結束，或正被某個模型使用"}
+    kill_tree(pid)
+    return 200, {"ok": True}
+
+
 def _unit_pid(unit):
     try:
         _, pid, _ = sysctl(unit, "show -p MainPID --value", timeout=10)
@@ -2703,11 +2967,15 @@ def slot_progress(slot_id):
     text = _load_log(rec)
     out = load_progress(rec, pid, rb, rss, text, ready=_port_ready(rec.get("port")) if pid else False, now=now)
     out["last_line"] = last_log_line(text)
-    if slot.get("kind") == "basalt" and out["stage"] == "read":
-        # Basalt 自己說載到幾成；它用直接讀取的方式載權重，從行程讀取量看會失準
+    if slot.get("kind") in SIDE_KINDS and out["stage"] in ("prepare", "read"):
+        # 引擎自己說載到幾成：Basalt 用直接讀取的方式載權重、另外兩套的權重在閘口的子行程裡，從行程讀取量看會失準
         h = _http_json(f"http://127.0.0.1:{int(rec.get('port') or 0)}/health", key=_api_parts(slot)[2], timeout=3)[1]
         if isinstance(h, dict) and isinstance(h.get("percent"), (int, float)):
-            out["pct"] = float(h["percent"])
+            out.update(pct=float(h["percent"]), stage="read")
+        elif slot["kind"] in GATE_KINDS:
+            out.update(pct=None, eta_sec=None)
+        if isinstance(h, dict) and isinstance(h.get("stage"), str):
+            out["message"] = h["stage"][:200]
     with _LOAD_LOCK:
         if slot_id in _LOAD and _LOAD[slot_id]["state"] == "loading":
             _LOAD[slot_id]["stage"] = out["stage"]
@@ -2729,22 +2997,28 @@ def pretty_model(native):
     """從權重檔名取給人看的模型名稱與量化：
     Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf → ("Qwen3.8-Flash-Next", "UD-IQ4_XS")。
     （以前直接拿資料夾名，畫面就顯示成 unsloth-UD-IQ4_XS，看不出是哪顆模型。）"""
-    base = re.sub(r"-\d{5}-of-\d{5}$", "", os.path.basename(native).removesuffix(".gguf"))
+    base = re.sub(r"-\d{5}-of-\d{5}$", "", os.path.basename(native).removesuffix(".gguf").removesuffix(".strata"))
     m = QUANT_RX.search(base)
     return (base[:m.start()], m.group(1)) if m else (base, None)
 
 
-def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True):
+def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True, ctx=None, lan=None, vision=None):
     """把某個欄位換成另一顆模型：先驗證成套、備份、改設定、重啟，失敗自動還原。
-    revert=False：欄位原本沒有在跑的模型（剛裝好第一次起），失敗就停下來，不必再拿同一份設定重起一次。"""
+    revert=False：欄位原本沒有在跑的模型（剛裝好第一次起），失敗就停下來，不必再拿同一份設定重起一次。
+    ctx、lan、vision：上下文長度、區網存取與看圖，沒給就沿用欄位原本的。"""
+    if vision is not None and not isinstance(vision, bool):
+        return 400, {"error": "看圖只能是開或關"}
+    if ctx is not None and not (isinstance(ctx, int) and STRATA_CTX[0] <= ctx <= STRATA_CTX[1]):
+        return 400, {"error": f"上下文長度要在 {STRATA_CTX[0]:,}～{STRATA_CTX[1]:,} 之間"}
     reg = registry()
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
     if not slot or not slot.get("config"):
         return 404, {"error": f"{slot_id} 沒有可改的設定檔"}
 
-    allowed = {m["pack"]: m for m in (catalog_for(slot, reg).get("models") or [])}
-    pick = allowed.get(pack)
-    if not pick or os.path.abspath(pick["native"]) != os.path.abspath(native):
+    want = (os.path.realpath(pack or ""), os.path.realpath(native or ""))
+    pick = next((m for m in (catalog_for(slot, reg).get("models") or [])
+                 if os.path.realpath(m["native"]) == want[1] and (not pack or os.path.realpath(m["pack"]) == want[0])), None)
+    if not pick:
         # 只接受掃描掃得到的組合，避免有人用這支 API 指到任意路徑
         return 400, {"error": "這個組合不在本機掃到的模型清單內"}
     if not pick["has_tokenizer"]:
@@ -2785,7 +3059,16 @@ def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True):
     if new_cfg.get("api_key"):
         new_cfg["api_key"] = str(new_cfg["api_key"]).strip()        # 結尾換行會讓用戶端判定金鑰無效
     if managed:
-        strata_set_arg(new_cfg, "--max-context", (strata_config(slot["config"]) or {}).get("max_context"))
+        strata_set_arg(new_cfg, strata_ctx_flag(new_cfg), ctx or (strata_config(slot["config"]) or {}).get("max_context"))
+    elif ctx:
+        strata_set_arg(new_cfg, strata_ctx_flag(new_cfg), ctx)
+    strata_set_vision(new_cfg, STRATA_NO_VISION not in old_cfg if vision is None else vision)
+    auto_key = None
+    if lan is not None:
+        new_cfg["host"] = "0.0.0.0" if lan else "127.0.0.1"
+        auto_key = lan_key(new_cfg["host"], _first_key(new_cfg.get("api_key")), old_cfg.get("host") or "0.0.0.0")
+        if auto_key:
+            new_cfg["api_key"] = auto_key
     # 使用者在網頁上自己取過 API 模型名稱，就沿用（IDE 那邊不必跟著改）；沒取過就用新模型自己的名稱
     if slot.get("api_model_name"):
         new_cfg["model_name"] = slot["api_model_name"]
@@ -2837,7 +3120,7 @@ def set_model(slot_id, pack, native, force=False, extra_free=None, revert=True):
     time.sleep(8)                        # 等它把權重載進去再量，不然量到載入中的瞬間
     record_model_measure(slot_id, pick["name"])
     return 200, {"ok": True, "model": pretty_model(pick["native"])[0], "folder": pick["name"], "backup": backup,
-                 "api_model_name": new_cfg.get("model_name")}
+                 "api_model_name": new_cfg.get("model_name"), **({"api_key": auto_key} if auto_key else {})}
 
 
 # ---------------------------------------------------------------- API 串接
@@ -2894,7 +3177,7 @@ def _api_parts(slot):
     if slot.get("kind") == "strata" and slot.get("config"):
         raw = load_json(slot["config"], None)
         key = _first_key((raw or {}).get("api_key"))
-    elif slot.get("kind") in ("llama", "basalt") and slot.get("config"):
+    elif slot.get("kind") in FILE_KINDS and slot.get("config"):
         raw = load_json(slot["config"], None)
         key = llama_key(raw)
         if raw is not None:
@@ -2930,11 +3213,11 @@ def api_info(slot_id, brief=False):
     ip = reg["machine"].get("ip") or _local_ip()
     strata = slot.get("kind") == "strata" and raw is not None
     llama = slot.get("kind") == "llama" and raw is not None
-    basalt = slot.get("kind") == "basalt" and raw is not None
+    side = slot.get("kind") in SIDE_KINDS and raw is not None
     return 200, {
         "slot": slot_id, "role": slot.get("role"), "tier": slot.get("tier", ""),
         "model": slot.get("model"), "kind": slot.get("kind"), "critical": bool(slot.get("critical")),
-        "editable": strata or llama or basalt, "engine": slot.get("kind"), "port": int(port),
+        "editable": strata or llama or side, "engine": slot.get("kind"), "port": int(port),
         "bind": (raw or {}).get("host") or "0.0.0.0",
         "default_url": f"http://{ip}:{int(port)}/v1",
         "public_url": slot.get("api_public_url") or f"http://{ip}:{int(port)}/v1",
@@ -2946,17 +3229,17 @@ def api_info(slot_id, brief=False):
         "fit_max_tokens": bool(cfg.get("fit_max_tokens")),
         "parallel": cfg.get("parallel"),
         "api_key_set": bool(key),
-        # Strata 與 Basalt 同時講三種方言；llama.cpp 只保證 OpenAI 那種
-        "dialects": ["openai", "anthropic", "responses"] if strata or basalt else ["openai"],
-        # llama.cpp 能不能呼叫工具要看模型自己的對話範本，實測那一項會告訴你
-        "tools": True if strata or basalt else None,
+        # 這幾套同時講三種方言；llama.cpp 與 MLX 只保證 OpenAI 那種
+        "dialects": ["openai", "anthropic", "responses"] if raw is not None and slot.get("kind") in THREE_DIALECTS else ["openai"],
+        # llama.cpp 與 MLX 能不能呼叫工具要看模型自己的對話範本，實測那一項會告訴你
+        "tools": True if raw is not None and slot.get("kind") in THREE_DIALECTS else None,
         "vision": any(m["vision"] for m in served),
         "last_test": slot.get("api_last_test"),
         "run": run_options(slot, raw) if llama and not brief else None,
     }
 
 
-RUN_CTX = (8192, 16384, 32768, 65536, 131072)
+RUN_CTX = (8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576)
 
 
 def run_options(slot, raw):
@@ -2969,7 +3252,7 @@ def run_options(slot, raw):
     out = []
     reg, hw = registry(), hardware()          # 五種上下文共用同一份硬體量測：每次重查 GPU 與服務狀態要好幾秒
     for ctx in [c for c in RUN_CTX if c <= top] or [min(RUN_CTX)]:
-        per = (prof.get("kv_full_bpt", 0) + prof.get("kv_swa_bpt", 0) * min(1.0, (prof.get("swa_window") or ctx) / ctx)) if prof else None
+        per = kv_per_token(prof, ctx) if prof else None
         what = {**cfg, "max_context": ctx, **({"kv_bytes_per_cell": int(per)} if per else {})}
         v = admit(slot["id"], reg=reg, hw=hw, cfg_override=what)
         worst = min([d.get("worst") for d in (v.get("pools") or {}).values() if isinstance(d, dict) and "worst" in d] or [None],
@@ -2977,7 +3260,8 @@ def run_options(slot, raw):
         out.append({"ctx": ctx, "kv_gib": round(llama_kv_gib(prof, ctx, par), 2) if prof else None, "allow": v["allow"],
                     "worst_gib": worst, "reason": (v.get("reasons") or [None])[0]})
     size = sum(os.path.getsize(x) for x in shard_paths(raw["model"]) if os.path.exists(x)) / GIB if raw.get("model") else 0
-    load = (registry().get("load_sec") or {}).get(os.path.abspath(raw.get("model") or ""))
+    key = measure_key(raw.get("model") or "", raw.get("engine"))
+    load = (registry().get("load_sec") or {}).get(key)
     real = os.path.realpath(raw.get("model") or "")
     store = max((x for x in storage_choices() if real.startswith(x["mount"].rstrip("/\\") + os.sep) or real == x["mount"]),
                 key=lambda x: len(x["mount"]), default=None)
@@ -2994,7 +3278,7 @@ def run_options(slot, raw):
             if lay and lay["mode"] == "disk" else [],
             "bandwidth_gbs": chip().get("bandwidth_gbs"), "hdd": (store or {}).get("hdd"),
             "profile": {k: prof.get(k) for k in ("active_frac", "layers", "moe", "arch")},
-            "measured_tok_s": ((registry().get("speed") or {}).get(os.path.abspath(raw.get("model") or "")) or {}).get("tok_s"),
+            "measured_tok_s": ((registry().get("speed") or {}).get(key) or {}).get("tok_s"),
             "speed_factor": registry()["machine"].get("speed_factor"),
             "speed_fit": registry()["machine"].get("speed_fit"),
             "cmd": llama_cmd_text(raw) if raw.get("exe") and raw.get("model") else None,
@@ -3009,8 +3293,9 @@ def _run_layout(slot, raw, prof, size_gib, ctx, par, hw=None):
     if not raw.get("model") or not size_gib or not prof:
         return None
     reg = registry()
-    m = {**prof, "size_gib": size_gib, "mmproj_gib": round(os.path.getsize(raw["mmproj"]) / GIB, 2)
-         if raw.get("mmproj") and os.path.exists(raw["mmproj"]) else 0.0}
+    side = {k: round(os.path.getsize(raw[f]) / GIB, 2) if raw.get(f) and os.path.exists(raw[f]) else 0.0
+            for k, f in (("mmproj_gib", "mmproj"), ("mtp_gib", "mtp_file"))}
+    m = {**prof, "size_gib": size_gib, "mmproj_gib": extra_gib(side, effective_perf(raw))}
     hw = hw if hw is not None else hardware()
     p = pools(reg, hw)
     cards = p["gpus"]
@@ -3073,8 +3358,8 @@ def record_speed(slot_id, tok_s, n_tokens):
     if not tok_s or not n_tokens or n_tokens < 32 or not 0.01 < tok_s < 100000:
         return
     slot = _slot(slot_id) or {}
-    raw = (load_json(slot.get("config"), {}) or {}) if slot.get("kind") in ("llama", "basalt") and slot.get("config") else {}
-    key = os.path.abspath(raw["model"]) if raw.get("model") else f"{slot.get('kind')}:{slot.get('model')}"
+    raw = (load_json(slot.get("config"), {}) or {}) if slot.get("kind") in FILE_KINDS and slot.get("config") else {}
+    key = measure_key(raw["model"], slot.get("kind")) if raw.get("model") else f"{slot.get('kind')}:{slot.get('model')}"
     # 載入後的第一個回答不算：Vulkan／Metal 第一次要編譯著色器，HP 實測第一次 22.6、第二次 47.6 tok/s
     loaded = (_LOAD.get(slot_id) or {}).get("t0") or 0
     seen = _SPEED_SEEN.get((slot_id, key))
@@ -3089,9 +3374,12 @@ def record_speed(slot_id, tok_s, n_tokens):
         reg = registry()
         sp = reg.setdefault("speed", {}).setdefault(key, {})
         sp["tok_s"] = round(tok_s if not sp.get("tok_s") else 0.7 * sp["tok_s"] + 0.3 * tok_s, 2)
+        by = sp.setdefault("by_spec", {})
+        mode = effective_perf(raw)["spec"] or "off"
+        by[mode] = round(tok_s if not by.get(mode) else 0.7 * by[mode] + 0.3 * tok_s, 2)
         sp["n"] = int(sp.get("n") or 0) + 1
         sp["at"] = int(now)
-        normal = raw.get("model") and not raw.get("disk") and not raw.get("cpu_moe") and int(raw.get("ngl", 999)) >= 999 \
+        normal = slot.get("kind") == "llama" and raw.get("model") and not raw.get("disk") and not raw.get("cpu_moe") and int(raw.get("ngl", 999)) >= 999 \
             and not llama_custom_args(raw, reg)
         if normal:
             prof = _profile_cached(raw["model"]) or {}
@@ -3116,11 +3404,16 @@ def record_speed(slot_id, tok_s, n_tokens):
         save_json(REGISTRY, reg)
 
 
-def record_load(model_path, seconds):
+def measure_key(path, engine=None):
+    """實測值記在哪個名字底下。Magnitude跟llama.cpp用同一個GGUF，快慢卻不同，要分開記。"""
+    return os.path.abspath(path) + ("#magnitude" if engine == "magnitude" else "")
+
+
+def record_load(model_path, seconds, engine=None):
     """記下這顆模型實際載入花了幾秒（執行設定頁顯示「上次載入 N 秒」，是實測不是估的）。"""
     with REG_LOCK:
         r = registry()
-        r.setdefault("load_sec", {})[os.path.abspath(model_path)] = round(seconds)
+        r.setdefault("load_sec", {})[measure_key(model_path, engine)] = round(seconds)
         save_json(REGISTRY, r)
 
 
@@ -3187,8 +3480,8 @@ def api_settings(slot_id, body, force=False):
                 elif mt != raw.get("max_tokens"):
                     want["max_tokens"] = mt
         if "thinking" in body:
-            if slot.get("kind") not in ("llama", "basalt"):
-                errors.append("思考模式只有 llama.cpp 與 Basalt 的欄位能在這裡改")
+            if slot.get("kind") not in FILE_KINDS:
+                errors.append("這個欄位的引擎不能在這裡改思考模式")
             else:
                 th = body.get("thinking")
                 if th is not None:
@@ -3223,11 +3516,10 @@ def api_settings(slot_id, body, force=False):
             auto = lan_key(want["lan"], key, raw.get("host") or "0.0.0.0")
             if auto:
                 want["api_key"] = auto
-        if slot.get("kind") == "basalt":
-            if want.get("max_tokens"):
-                errors.append("Basalt沒有輸出上限的設定，請在使用的工具裡設定")
-            if not want.get("api_key", key) and want.get("lan", raw.get("host")) != "127.0.0.1":
-                errors.append("Basalt開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取")
+        if slot.get("kind") == "basalt" and want.get("max_tokens"):
+            errors.append("Basalt沒有輸出上限的設定，請在使用的工具裡設定")
+        if slot.get("kind") in SIDE_KINDS and not want.get("api_key", key) and want.get("lan", raw.get("host")) != "127.0.0.1":
+            errors.append(f"{engine_name(slot['kind'])}開放給區網時一定要有金鑰；不要金鑰的話，先關掉區網存取")
     elif any(x in body for x in ("model_name", "max_context", "max_tokens", "key")):
         errors.append("這個欄位的服務不是由 xConsole 管理設定檔，只能改對外網址")
     if errors:
@@ -3238,14 +3530,14 @@ def api_settings(slot_id, body, force=False):
     if not want:
         return 200, {"ok": True, "restarted": False, "message": "已儲存" if url is not None else "沒有變更"}
 
-    if slot.get("kind") == "basalt" and "max_context" in want:
+    if slot.get("kind") in SIDE_KINDS and "max_context" in want:
         # 上下文變了，放進顯示卡與系統記憶體的量要重算，走換模型那一套（失敗會自己換回來）
-        code, out = set_basalt_model(slot_id, os.path.basename(raw.get("model") or ""), want.pop("max_context"), force=force)
+        code, out = set_side_model(slot, raw, want.pop("max_context"), force=force)
         if code != 200 or not want:
             return code, out if code != 200 else {"ok": True, "restarted": True, "changed": ["max_context"], "message": "已套用並重啟"}
         slot = _slot(slot_id)
         raw, port, _ = _api_parts(slot)
-    if slot.get("kind") in ("llama", "basalt"):
+    if slot.get("kind") in FILE_KINDS:
         return _api_apply_llama(slot, raw, port, want, force)
     old = dict(raw)
     new = dict(raw)
@@ -3253,12 +3545,8 @@ def api_settings(slot_id, body, force=False):
         if k == "lan":
             new["host"] = v
         elif k == "max_context":
-            args = list(new.get("args") or [])
-            if "--max-context" in args:
-                args[args.index("--max-context") + 1] = str(v)
-            else:
-                args += ["--max-context", str(v)]
-            new["args"] = args
+            new["args"] = list(new.get("args") or [])
+            strata_set_arg(new, strata_ctx_flag(new), v)
         elif v is None:
             new.pop(k, None)
         else:
@@ -3339,20 +3627,22 @@ def llama_preview_raw(m, reg, opts):
     fa = opts.get("fa") if opts.get("fa") in ("on", "off", "auto") else saved.get("fa")
     kv = opts.get("kv") if opts.get("kv") in KV_TYPES else saved.get("kv") or "f16"
     spec = opts.get("spec") if opts.get("spec") in (*SPEC_MODES, "off") else saved.get("spec")
+    vision, mmap = (opts[k] if isinstance(opts.get(k), bool) else saved.get(k) for k in ("vision", "mmap"))
+    par = opts.get("parallel") or saved.get("parallel") or 1
     spec = None if spec == "off" else spec
     level = int((reg.get("llama_safe_levels") or {}).get(key) or 0)
-    eff = effective_perf({"fa": fa, "kv": kv, "spec": spec, "safe_level": level})
-    mk = kv_scaled(m, eff["kv"], eff["fa"])
+    eff = effective_perf({"fa": fa, "kv": kv, "spec": spec, "vision": vision, "safe_level": level})
+    mk = {**kv_scaled(m, eff["kv"], eff["fa"]), "mmproj_gib": extra_gib(m, eff)}
     ctx = int(opts.get("ctx") or 32768)
     if m.get("ctx_train"):
         ctx = min(ctx, int(m["ctx_train"]))
     ctx = max(2048, ctx)
     sl = next((x for x in reg["slots"] if x.get("kind") == "llama" and x.get("config")), None)
     port = ((slot_config(sl) or {}).get("port") if sl else None) or MODEL_PORTS[0]
-    lay = llama_layout(mk, reg["machine"], pools(reg, hardware())["gpus"], sl.get("gpu_ids") if sl else None, ctx, 1, 0.0)
+    lay = llama_layout(mk, reg["machine"], pools(reg, hardware())["gpus"], sl.get("gpu_ids") if sl else None, ctx, par, 0.0)
     return {"engine": "llama", "exe": exe, "model": m["path"], "mmproj": m.get("mmproj"),
-            "host": "127.0.0.1" if DESKTOP_AGENT else "0.0.0.0", "port": int(port), "ctx": ctx, "parallel": 1,
-            "alias": _slug(f"{m['name']}-{m['quant']}" if m.get("quant") else m["name"]),
+            "host": "127.0.0.1" if DESKTOP_AGENT else "0.0.0.0", "port": int(port), "ctx": ctx, "parallel": par, "mtp_file": m.get("mtp_file"),
+            **({"vision": False} if vision is False else {}), **({"mmap": True} if mmap else {}), "alias": _slug(f"{m['name']}-{m['quant']}" if m.get("quant") else m["name"]),
             "ngl": lay["ngl"], "cpu_moe": lay["cpu_moe"] or None, "fa": fa, "kv": kv, "spec": spec, "safe_level": level}
 
 
@@ -3461,7 +3751,7 @@ def _api_apply_llama(slot, raw, port, want, force):
     ok, why = wait_healthy(slot, seconds=900)
     if not ok:
         return revert(f"套用後服務起不來（{why}）")
-    record_load(new.get("model") or "", time.time() - t0)
+    record_load(new.get("model") or "", time.time() - t0, new.get("engine"))
     nkey = llama_key(new)
     st, models, _ = _http_json(f"http://127.0.0.1:{int(port)}/v1/models", key=nkey, timeout=8)
     ids = [m.get("id") for m in (models or {}).get("data") or []]
@@ -3576,7 +3866,7 @@ SHARD_RX = re.compile(r"-(\d{5})-of-(\d{5})$")
 HF_REPO_RX = re.compile(r"[A-Za-z0-9][\w.-]{0,95}/[A-Za-z0-9][\w.-]{0,95}")
 # 政府案不得使用中國來源模型；這裡只負責標示，選不選由人決定（內部測試可以用）
 CN_ORIGIN = ("qwen", "deepseek", "glm", "chatglm", "kimi", "moonshot", "minimax", "hunyuan",
-             "internlm", "baichuan", "doubao", "ernie", "seed-oss")
+             "internlm", "baichuan", "doubao", "ernie", "seed-oss", "hy4", "ling-3.2")
 
 
 # 跟模型放在一起、但自己不能跑的 GGUF：MTP／DFlash／DSpark／EAGLE 推測解碼草稿頭、imatrix 量化校正資料
@@ -3617,6 +3907,9 @@ def model_caps(old, m):
     return sorted(caps | ({"看圖"} if m.get("vision") else set()) | ({"思考"} if m.get("think_control") or m.get("thinking") else set()))
 
 
+GGUF_STR_MAX = 16 << 20        # 檔頭裡最長的字串是對話樣板，幾十KB；壞檔寫的長度會大到吃光記憶體
+
+
 def gguf_meta(path, tensors=False):
     """讀 GGUF 檔頭的 key-value（不讀權重）。tokenizer 那種幾十萬筆的陣列直接跳過。
     path 也可以是已開好的檔案物件（例：從 Hugging Face 用 Range 抓回來的前幾 MB）。
@@ -3632,6 +3925,8 @@ def gguf_meta(path, tensors=False):
 
             def rstr():
                 n, = struct.unpack("<Q", f.read(8))
+                if n > GGUF_STR_MAX:
+                    raise ValueError("檔頭壞了")
                 return f.read(n).decode("utf-8", "replace")
 
             def rval(t):
@@ -3672,7 +3967,7 @@ def gguf_meta(path, tensors=False):
                 out["_tensors"] = infos
                 out["_data_start"] = -(-f.tell() // align) * align
             return out
-    except (OSError, struct.error, ValueError):
+    except (OSError, struct.error, ValueError, KeyError, OverflowError):
         return None
 
 
@@ -3715,7 +4010,13 @@ def gguf_profile(meta):
     k_len = _num(g("attention.key_length", 0)) or (emb // heads if heads else 0)
     v_len = _num(g("attention.value_length", 0)) or k_len
     kv_heads = g("attention.head_count_kv", heads)
-    per_layer = kv_heads if isinstance(kv_heads, list) else [int(kv_heads or 0)] * n_layer
+    per_layer = list(kv_heads) if isinstance(kv_heads, list) else [int(kv_heads or 0)] * n_layer
+    # 混合架構的遞迴層只存固定大小的狀態，不隨上下文變長
+    recurrent, every = g("attention.recurrent_layers"), _num(g("full_attention_interval", 0))
+    if isinstance(recurrent, list):
+        per_layer = [0 if i < len(recurrent) and recurrent[i] else h for i, h in enumerate(per_layer)]
+    elif every > 1:
+        per_layer = [h if (i + 1) % every == 0 else 0 for i, h in enumerate(per_layer)]
     swa = _num(g("attention.sliding_window", 0))
     pattern = g("attention.sliding_window_pattern")
     # Gemma 4 的滑動視窗層頭比較窄（512 對 256），有另外寫就照它算，不然視窗層的 KV 會多算一倍
@@ -3733,7 +4034,8 @@ def gguf_profile(meta):
     tpl = meta.get("tokenizer.chat_template")
     return {"arch": arch, "meta_name": name, "ctx_train": _num(g("context_length", 0)) or None,
             "kv_full_bpt": full_b, "kv_swa_bpt": swa_b, "swa_window": swa if swa_b else 0,
-            "layers": n_layer, "cn_origin": any(c in low for c in CN_ORIGIN),
+            "layers": n_layer, "emb": emb, "cn_origin": any(c in low for c in CN_ORIGIN),
+            "adapter": meta.get("general.type") == "adapter",
             # 模型自己帶MTP預測層（nextn）：可以用MTP推測解碼
             "mtp": _num(g("nextn_predict_layers", 0)) > 0,
             # 對話樣板認得enable_thinking：每次請求帶chat_template_kwargs就能開關思考，不必重新載入
@@ -3767,6 +4069,7 @@ def weight_profile(parts):
     skip = (sizes.get("token_embd.weight", 0) if "output.weight" in sizes else 0) + sizes.get("per_layer_token_embd.weight", 0)
     active = total - exp_b - skip + (exp_b * used / n_exp if n_exp else exp_b)
     return {"active_frac": round(active / total, 4), "moe": bool(n_exp and exp_b), "expert_layers": layers,
+            "tied": "token_embd.weight" in sizes and "output.weight" not in sizes,
             "experts": n_exp or None, "experts_used": used or None,
             "expert_used_frac": round(used / n_exp, 4) if n_exp else None,
             "expert_layer_frac": round(exp_b / layers / total, 6) if layers else 0.0}
@@ -3801,6 +4104,9 @@ def _profile_cached(path):
         prof = gguf_profile(parts[0][0]) if parts else None
         if prof:
             prof.update(weight_profile(parts) or {})
+            # 檔頭寫有MTP、權重卻沒放進來的很常見（另外放成獨立的草稿檔）：只看檔頭會啟動失敗
+            own = any("nextn" in name or ".mtp." in name for meta, _ in parts for name, _ in meta["_tensors"])
+            prof["mtp"], prof["mtp_missing"] = prof["mtp"] and own, prof["mtp"] and not own
         _META_CACHE[key] = prof
     return _META_CACHE[key]
 
@@ -3837,7 +4143,11 @@ def _scan_folder(full, folder, id_prefix, models, problems, external=None):
         name, quant = pretty_model(paths[0])
         mid = f"{id_prefix}{folder or '.'}/{stem}"
         if len(parts) != want:
-            problems.append({"name": mid, "missing": f"分片不齊：有 {len(parts)} 個，應有 {want} 個（下載可能還沒完成）"})
+            if qwen4_table_missing(paths, want):
+                problems.append({"name": mid, "code": "qwen4_table", "path": paths[0], "size_gib": round(QWEN4_TABLE["size"] / GIB, 1), "external": bool(external),
+                                 "missing": "少了Qwen4共用的對照檔。微調版常常只附主檔，這個檔每一版都一樣，按「補上對照檔」就能用"})
+            else:
+                problems.append({"name": mid, "missing": f"分片不齊：有 {len(parts)} 個，應有 {want} 個（下載可能還沒完成）"})
             continue
         if external and size < EXT_MIN_BYTES:
             continue                                          # 別的程式留下的小檔（詞表、測試檔）不當成模型
@@ -3845,6 +4155,11 @@ def _scan_folder(full, folder, id_prefix, models, problems, external=None):
         if not prof:
             problems.append({"name": mid, "missing": "讀不到 GGUF 檔頭，檔案可能損壞或還在下載"})
             continue
+        if prof["adapter"]:
+            problems.append({"name": mid, "code": "lora",
+                             "missing": f"這是LoRA（替主模型加上新風格或新知識的小檔），不能單獨啟動。請下載已經跟主模型（{prof['arch']}架構）合併好的版本"})
+            continue
+        side = None if prof["mtp"] else _pick_mtp(full, stem, prof, len(groups))
         models.append({
             # 存放區的用檔頭裡的正式名稱（例 Gemma-4-E4B-It），沒有才用檔名推。其他資料夾的用檔名：
             # 別人轉檔的檔頭常留著訓練時的代號（「Fable Ep2」），使用者認得的是自己下載時看到的檔名
@@ -3854,7 +4169,86 @@ def _scan_folder(full, folder, id_prefix, models, problems, external=None):
             "folder": folder or os.path.basename(full.rstrip("\\/")), "dir": full, "external": external,
             "path": paths[0], "shards": want, "size_gib": round(size / GIB, 1),
             "mmproj": mmproj, "mmproj_gib": round(mm_size / GIB, 1), "vision": bool(mmproj),
-            **prof})
+            **prof, "mtp": prof["mtp"] or bool(side), "mtp_file": side, "mtp_missing": prof["mtp_missing"] and not side,
+            "mtp_gib": round(os.path.getsize(side) / GIB, 2) if side else 0.0})
+
+
+MTP_RX = re.compile(r"(?<![a-z])mtp(?![a-z])", re.I)
+
+
+def _pick_mtp(full, stem, prof, n_models):
+    """這顆模型配哪個獨立的MTP草稿檔：同資料夾或MTP子資料夾，架構與寬度要一樣；資料夾裡有好幾顆模型時還要名稱對得上。"""
+    base = pretty_model(stem + ".gguf")[0].lower()
+    for d in (full, os.path.join(full, "MTP"), os.path.join(full, "mtp")):
+        try:
+            files = sorted(f for f in os.listdir(d) if f.lower().endswith(".gguf") and MTP_RX.search(f[:-5]))
+        except OSError:
+            continue
+        for f in files:
+            p = os.path.join(d, f)
+            side = _profile_cached(p) if n_models == 1 or (base and base in f.lower()) else None
+            if side and side["mtp"] and (side["arch"], side["emb"]) == (prof["arch"], prof["emb"]):
+                return p
+    return None
+
+
+# Qwen4的對照檔（per_layer_token_embd）跟量化、微調都無關，缺了就補這一份固定版本
+QWEN4_TABLE = {"repo": "unsloth/Qwen4-35B-A3B-GGUF", "rev": "e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda",
+               "path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf", "size": 11520258240,
+               "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"}
+QWEN4_TABLE_TENSOR = "per_layer_token_embd.weight"
+
+
+def qwen4_table_missing(paths, want):
+    """只有主檔、少的那一片剛好就是共用對照檔：張量總數只差一個，而且差的就是那一張表。"""
+    if want != 2 or len(paths) != 1 or "-00001-of-" not in paths[0]:
+        return False
+    meta = gguf_meta(paths[0], tensors=True) or {}
+    names = {n for n, _ in meta.get("_tensors") or []}
+    return meta.get("general.architecture") == "qwen4exp" and QWEN4_TABLE_TENSOR not in names \
+        and _num(meta.get("split.tensors.count")) - len(names) == 1
+
+
+def find_qwen4_table(reg=None):
+    """電腦裡已經有的同一份對照檔（別顆Qwen4的第2片）；沒有回None。"""
+    dirs = [gguf_root(reg), *model_dirs(reg or registry())]
+    for base in dirs:
+        for _, full in _walk_dirs(base, 3) if os.path.isdir(base) else ():
+            for f in glob.glob(os.path.join(glob.escape(full), "*-00002-of-00002.gguf")):
+                if os.path.getsize(f) == QWEN4_TABLE["size"] \
+                        and [n for n, _ in (gguf_meta(f, tensors=True) or {}).get("_tensors") or []] == [QWEN4_TABLE_TENSOR]:
+                    return f
+    return None
+
+
+def fix_qwen4_table(model_id):
+    """一鍵補上Qwen4微調版缺的對照檔：電腦裡有同一份就共用（硬連結，不多占硬碟），沒有才下載。"""
+    _, _, problems = scan_gguf()
+    hit = next((x for x in problems if x["name"] == model_id and x.get("code") == "qwen4_table"), None)
+    if not hit:
+        return 404, {"error": "這顆不缺對照檔，或已經補好了；請重新整理"}
+    if hit["external"]:
+        return 400, {"error": "這顆放在你加進來的資料夾，xConsole不會改動那裡的檔案。請先把主檔匯入模型庫，再按一次補上對照檔"}
+    dest, name = os.path.dirname(hit["path"]), os.path.basename(hit["path"]).replace("-00001-of-", "-00002-of-")
+    have = find_qwen4_table()
+    if have:
+        try:
+            os.link(have, os.path.join(dest, name))
+            return 200, {"ok": True, "reused": True}
+        except OSError:
+            pass                                 # 不同硬碟或檔案系統不支援硬連結：改用下載
+    need, free = QWEN4_TABLE["size"] / GIB, disk_free(dest)[0]
+    if need + 10 >= free:
+        return 400, {"error": f"硬碟不夠：對照檔要{need:.1f} GiB，這顆硬碟只剩{free} GiB（另需保留10 GiB）"}
+    with _DL_LOCK:
+        if any(j["state"] in ("running", "queued") for j in _DL.values()):
+            return 409, {"error": "已經有一個下載在進行，一次只下載一個，等它下完再補對照檔"}
+        jid = secrets.token_hex(4)
+        _DL[jid] = {"id": jid, "repo": QWEN4_TABLE["repo"], "stem": name[:-5], "folder": os.path.basename(dest), "dest": dest,
+                    "files": [[QWEN4_TABLE["repo"], QWEN4_TABLE["path"], "", name]], "rev": QWEN4_TABLE["rev"], "sha256": QWEN4_TABLE["sha256"],
+                    "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None, "_token": "", "_cancel": False}
+    threading.Thread(target=_download_job, args=(jid, dest), daemon=True).start()
+    return 200, {"ok": True, "id": jid, "size_gib": round(need, 1)}
 
 
 def _pick_mmproj(full, projs, stem, n_models, shared):
@@ -4135,7 +4529,11 @@ def resume_loop():
 # 所以每隔一段時間真的請它生 1 個 token。只有「明確回錯誤」才算數；逾時、連不上、忙線、還在載入
 # 都當「這次量不到」不改判定（單請求的引擎正在服務長請求時，探測會排隊排到逾時，不能因此判壞）。
 GEN_EVERY, GEN_FAILS, GEN_TIMEOUT = 300, 2, 60   # 5 分鐘探一次，連續 2 次明確失敗才標「生不出字」
-GEN_KINDS = ("llama", "strata", "basalt")
+GATE_KINDS = ("magnitude", "mlx")                 # 自己不擋區網或不收金鑰檔、由代理的閘口擋在前面的引擎
+SIDE_KINDS = ("basalt", *GATE_KINDS)              # 服務叫 xc-<欄位>-<引擎>.service 的引擎
+FILE_KINDS = ("llama", *SIDE_KINDS)               # 欄位設定檔用同一組鍵（埠、名稱、金鑰檔）的引擎
+GEN_KINDS = ("strata", *FILE_KINDS)
+THREE_DIALECTS = ("strata", "basalt", "magnitude")
 _GEN = {}                                         # 欄位 id → {"ok", "at", "error", "fails"}
 _GEN_LOCK = threading.Lock()
 _GEN_BUSY = set()                                 # 探測還沒回來的欄位
@@ -4496,15 +4894,20 @@ def llama_server_exe(reg=None):
     if want and os.path.exists(expand(want)):
         return expand(want)
     best, best_ver = None, -1
-    cpu_only = cpu_only_machine(reg["machine"])
+    cpu_only, forced = cpu_only_machine(reg["machine"]), ACCELS.get(accel(reg["machine"]))
     for cand in llama_globs():
         rc, out, err = exe_version(cand)
         ver = llama_build_no(cand, out + err)
-        gpu_build = llama_backend(cand) != CPU_BACKEND
-        score = ver + (10 ** 6 if gpu_build != cpu_only else 0)
+        backend = llama_backend(cand)
+        score = ver + (10 ** 6 if (backend != CPU_BACKEND) != cpu_only else 0) + (10 ** 7 if backend == forced and not cpu_only else 0)
         if rc == 0 and score > best_ver:
             best, best_ver = cand, score
     return best
+
+
+def kv_per_token(prof, ctx):
+    """每個token的KV占多少位元組；滑動視窗的層只留視窗那一段，平均攤到整個上下文。"""
+    return prof.get("kv_full_bpt", 0) + prof.get("kv_swa_bpt", 0) * min(1.0, (prof.get("swa_window") or ctx) / ctx)
 
 
 def llama_config(path):
@@ -4516,7 +4919,7 @@ def llama_config(path):
     ctx = int(raw.get("ctx", 4096) or 4096)
     # kv_worst 用「每 token 位元組 × 上下文 × 並行」：滑動視窗層折算成「每條序列」平均每 token 的位元組
     eff = effective_perf(raw)
-    per = (prof.get("kv_full_bpt", 0) + prof.get("kv_swa_bpt", 0) * min(1.0, (prof.get("swa_window") or ctx) / ctx)) if prof else None
+    per = kv_per_token(prof, ctx) if prof else None
     if per:
         per *= kv_factor(eff["kv"], eff["fa"])
     return {"max_context": ctx, "kv": eff["kv"], "kv_grow": False, "parallel": par,
@@ -4597,6 +5000,7 @@ SPEC_ARGS = {"mtp": ["--spec-type", "draft-mtp"],
              "ngram": ["--spec-type", "ngram-mod", "--spec-ngram-mod-n-match", "24",
                        "--spec-ngram-mod-n-min", "48", "--spec-ngram-mod-n-max", "64"]}
 SPEC_HELP_KEY = {"mtp": "draft-mtp", "ngram": "ngram-mod"}
+MAX_PARALLEL = 16
 # 兼容模式：顯示卡計算出錯時一級一級往保守設定退。每一級都包含前面幾級
 SAFE_LEVELS = {1: "KV快取不量化、關掉推測解碼", 2: "再關掉Flash Attention", 3: "再關掉CUDA Graphs與Vulkan矩陣加速",
                4: "再不載看圖元件", 5: "再改用cuBLAS計算、調小批次"}
@@ -4630,6 +5034,27 @@ def check_perf(fa, kv, spec):
     return None
 
 
+def check_run_opts(parallel=None, vision=None, mmap=None):
+    """網頁送來的其他啟動選項。回錯誤字串或None；None的欄位代表沿用這顆模型上次的設定。"""
+    if parallel is not None and (isinstance(parallel, bool) or not isinstance(parallel, int) or not 1 <= parallel <= MAX_PARALLEL):
+        return f"同時處理的請求數要是1～{MAX_PARALLEL}的整數"
+    for name, v in (("看圖", vision), ("檔案映射", mmap)):
+        if v is not None and not isinstance(v, bool):
+            return f"{name}只能是開或關"
+    return None
+
+
+def perf_customized(p):
+    """這組啟動選項有沒有改過預設值。"""
+    return p.get("fa") in ("on", "off") or p.get("kv") not in (None, "f16") or bool(p.get("spec")) or p.get("vision") is False \
+        or bool(p.get("mmap")) or int(p.get("parallel") or 1) > 1
+
+
+def extra_gib(m, eff):
+    """跟著主模型一起載的檔案占多少：看圖元件與獨立的MTP草稿檔，關掉的不算。"""
+    return (m.get("mmproj_gib") or 0.0 if eff["mmproj"] else 0.0) + (m.get("mtp_gib") or 0.0 if eff["spec"] == "mtp" else 0.0)
+
+
 def effective_perf(raw):
     """設定檔的效能選項套上兼容模式之後，實際啟動用的值。"""
     lv = max(0, min(SAFE_MAX, int(raw.get("safe_level") or 0)))
@@ -4644,7 +5069,7 @@ def effective_perf(raw):
     for n, e in SAFE_ENV.items():
         if lv >= n:
             env.update(e)
-    return {"fa": fa, "kv": kv, "spec": spec, "level": lv, "mmproj": lv < 4, "small_batch": lv >= 5, "env": env}
+    return {"fa": fa, "kv": kv, "spec": spec, "level": lv, "mmproj": lv < 4 and raw.get("vision") is not False, "small_batch": lv >= 5, "env": env}
 
 
 def fa_args(exe, mode):
@@ -4681,7 +5106,7 @@ def perf_args(raw, eff, custom_flags):
         if eff["fa"] != "off" and not custom_flags & {"-ctv", "--cache-type-v"}:
             out += ["-ctv", eff["kv"]]
     if eff["spec"] and not custom_flags & {"--spec-type"} and SPEC_HELP_KEY[eff["spec"]] in _llama_help(exe):
-        out += SPEC_ARGS[eff["spec"]]
+        out += SPEC_ARGS[eff["spec"]] + (["-md", raw["mtp_file"]] if eff["spec"] == "mtp" and raw.get("mtp_file") else [])
     if eff["small_batch"] and not custom_flags & {"-ub", "--ubatch-size", "-b", "--batch-size"}:
         out += ["-ub", "256"]
     return out
@@ -4760,6 +5185,8 @@ def llama_argv(raw, reg=None):
         # 統一記憶體機開 mmap 會多一份頁快取，系統記憶體那塊先爆
         argv += no_mmap_args(raw["exe"])
     argv += perf_args(raw, eff, flags)
+    if cpu_only and "-md" in argv and "-ngld" in _llama_help(raw["exe"]):
+        argv += ["-ngld", "0"]
     extra = [str(x) for x in reg["machine"].get("llama_args") or [] if isinstance(x, (str, int))]
     if raw.get("disk"):
         # 用硬碟執行：准入沒有把權重算進記憶體，這時再關掉檔案映射或鎖住記憶體，權重就變成丟不掉的記憶體、會把機器吃爆
@@ -4970,6 +5397,67 @@ def launch_fixes(text, backend, nvidia, cpu_forced=False):
     return out
 
 
+ARCH_UNKNOWN_RX = re.compile(r"unknown (?:model )?architecture:? *'([\w.-]{1,40})'", re.I)
+# 依序比對，越前面越具體
+LAUNCH_REASONS = (
+    ("blocked", re.compile(r"被Windows的|防毒軟體"), None, []),
+    ("args", re.compile(r"invalid argument|unknown argument|error while handling argument", re.I),
+     "有一個啟動參數這版推理引擎不認得。可以把這顆模型恢復成預設參數，或更新推理引擎", ["reset_params", "update_engine"]),
+    ("engine", re.compile(r"wrong number of tensors|check_tensor_dims|unknown pre-tokenizer|missing tensor", re.I),
+     "這顆模型比推理引擎新，引擎讀不懂它的內容。更新推理引擎再試；已經是最新的話，這個檔可能還沒有引擎支援", ["update_engine"]),
+    ("file", re.compile(r"corrupted or incomplete|not within the file bounds|invalid magic|failed to read tensor|unexpected end of file", re.I),
+     "模型檔不完整，多半是下載中斷。請刪掉這顆重新下載", []),
+    ("vram", re.compile(r"failed to allocate (?:CUDA|Vulkan|ROCm|Metal|MTL)|ErrorOutOfDeviceMemory|cuda.*out of memory|"
+                        r"failed to allocate compute (?:pp )?buffers|failed to create context", re.I),
+     "顯示記憶體不夠。關掉占顯示記憶體的程式，或把對話長度調短、同時處理的請求數調小、關掉看圖", []),
+    ("ram", re.compile(r"failed to allocate CPU|std::bad_alloc|cannot allocate memory|paging file is too small", re.I),
+     "系統記憶體不夠。關掉其他程式，或換小一點的版本", []),
+    ("port", re.compile(r"couldn't bind|address already in use|failed to bind", re.I),
+     "這個模型要用的連線埠被別的程式占用了。先結束殘留的引擎，再啟動一次", []),
+    ("driver", ENGINE_CRASH_RX, "顯示卡驅動跟推理引擎合不起來。先更新顯示卡驅動；急著用可以改用CPU版引擎", ["update_engine", "cpu_engine"]),
+)
+
+
+def launch_reason(text, build=None, customized=False):
+    """啟動失敗的記錄 → {"code", "text", "fix"}：用一般人看得懂的話講原因與下一步；認不出來的text是None，不亂猜。"""
+    text = text or ""
+    m = ARCH_UNKNOWN_RX.search(text)
+    if m:
+        got = {"code": "arch", "text": f"這台的推理引擎太舊，不認得這顆模型（{m.group(1)}架構）"
+               + (f"：現在是b{build}，要更新的版本" if build else "") + "。更新推理引擎就能用", "fix": ["update_engine"]}
+    else:
+        code, rx, why, fix = next((x for x in LAUNCH_REASONS if x[1].search(text)), ("unknown", None, None, []))
+        if code == "blocked":
+            why = next(ln.split("] ", 1)[-1].strip() for ln in reversed(text.splitlines()) if rx.search(ln))
+        got = {"code": code, "text": why, "fix": list(fix)}
+    if customized and "reset_params" not in got["fix"]:
+        got["fix"].append("reset_params")
+    return got
+
+
+def reset_params(model_id, every=False):
+    """把一顆（或全部）模型的啟動設定恢復成預設：效能選項、自訂引數、兼容模式，下次啟動也不沿用上次的長度與請求數。"""
+    _, models, _ = scan_gguf()
+    keys = {os.path.abspath(m["path"]) for m in models if every or m["id"] == model_id}
+    if not keys and not every:
+        return 404, {"error": "存放區裡沒有這顆"}
+    count = 0
+    with REG_LOCK:
+        r = registry()
+        stores = [r.setdefault(k, {}) for k in ("llama_perf", "llama_custom_args", "llama_safe_levels")]
+        if every:
+            keys |= {k for d in stores for k in d}          # 已經不在的模型留下的設定也一起清掉
+        for k in keys:
+            count += any([d.pop(k, None) is not None for d in stores])
+        r["llama_fresh"] = sorted(set(r.get("llama_fresh") or []) | keys)
+        save_json(REGISTRY, r)
+    for sl in registry()["slots"]:                          # 已經停掉的欄位，設定檔裡也還留著舊的兼容模式等級
+        raw = load_json(sl["config"], None) if sl.get("kind") == "llama" and sl.get("config") else None
+        if raw and raw.get("safe_level") and os.path.abspath(raw.get("model") or "") in keys:
+            save_json(sl["config"], {**raw, "safe_level": 0})
+    return 200, {"ok": True, "count": count}
+
+
 # ---- 載入後比對實際：從llama.cpp的記錄讀出放進顯示卡的層數、上下文、有沒有用上推測解碼
 OFFLOAD_RX = re.compile(r"offloaded (\d+)/(\d+) layers to GPU")
 NCTX_RX = re.compile(r"llama_context: n_ctx\s*=\s*(\d+)")
@@ -4984,10 +5472,20 @@ def actual_from_log(text):
     nctx = NCTX_RX.findall(text)
     return {"gpu_layers": int(off[-1][0]) if off else None, "total_layers": int(off[-1][1]) if off else None,
             "ctx": int(nctx[-1]) if nctx else None, "auto_fit": bool(FIT_RX.search(text)),
-            "spec_seen": bool(SPEC_LOG_RX.search(text))}
+            "spec_seen": bool(SPEC_LOG_RX.search(text)), "no_gpu": bool(NO_GPU_RX.search(text))}
 
 
 VRAM_FULL_PCT = 97
+
+
+def gpu_missed(actual, has_gpu, planned_ngl, backend):
+    """明明有顯示卡、裝的也是顯示卡版引擎，這次啟動卻一層都沒放上去。讀不到層數時不算，除非記錄明講找不到顯示卡。"""
+    if not has_gpu or not planned_ngl or backend == CPU_BACKEND:
+        return False
+    return actual.get("gpu_layers") == 0 or bool(actual.get("no_gpu"))
+
+
+NO_GPU_RX = re.compile(r"no usable GPU found|no (?:GPU|CUDA|Vulkan)[\w -]* devices? (?:was )?found|ggml_vulkan: No devices found", re.I)
 
 
 def actual_warnings(actual, has_gpu, vram_pct=None, cpu_forced=False, discrete=True):
@@ -5001,7 +5499,7 @@ def actual_warnings(actual, has_gpu, vram_pct=None, cpu_forced=False, discrete=T
                             "關掉其他占顯示記憶體的程式（瀏覽器硬體加速、畫圖、遊戲），或把上下文調小、換小一號的量化再重新載入。"})
     if cpu_forced:
         return out
-    if has_gpu and gl == 0:
+    if has_gpu and (gl == 0 or a.get("no_gpu")):
         out.append({"code": "no_gpu", "level": "bad",
                     "text": "這次載入沒有用上顯示卡，模型全部在CPU與系統記憶體跑，速度會很慢。"
                             "先更新或重新安裝推理引擎；還是一樣的話，更新顯示卡驅動後重開機。"})
@@ -5158,8 +5656,8 @@ def set_run_prefs(body):
         strata = sl if sl.get("kind") == "strata" else (sl.get("engines") or {}).get("strata") or {}
         if strata_managed_unit(strata.get("unit"), sl["id"]) and strata.get("config"):
             ensure_strata_unit(sl["id"], strata["config"])
-        if sl.get("kind") == "basalt" and sl.get("config"):
-            ensure_basalt_unit(sl["id"], sl["config"])
+        if sl.get("kind") in SIDE_KINDS and sl.get("config"):
+            ensure_side_unit(sl["id"], sl["kind"], sl["config"])
     return 200, {"ok": True, "auto_restart": body["auto_restart"]}
 
 
@@ -5233,12 +5731,18 @@ def _alive(slot):
     return unit_state(slot["unit"]) in ("active", "activating") if slot.get("unit") else False
 
 
+def flags_no_gpu(raw, reg):
+    """自訂引數自己決定了分層或裝置：沒用到顯示卡是使用者選的，不必重開。"""
+    return bool({t.split("=", 1)[0] for t in llama_custom_args(raw, reg)} & (LLAMA_AUTO_LAYERS | {"-dev", "--device"}))
+
+
 def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_disk=False, thinking=None, lan=None, parallel=None,
-                    fa=None, kv=None, spec=None):
+                    fa=None, kv=None, spec=None, vision=None, mmap=None):
     """把欄位換成存放區裡的某顆 GGUF（llama.cpp）。欄位原本跑 Strata、另一顆 GGUF、或是空欄位都可以。
     allow_disk：一般放法放不下時，允許以檔案映射啟動（用硬碟執行）。BIOS 切兩塊的機器也可以，跑起來之後由看門狗盯系統那塊。
     thinking（auto／on／off）、lan（True／False）：同一次啟動就套用；沒帶就沿用欄位原本的設定。
     fa（on／off）、kv（f16／q8_0／q4_0）、spec（off／mtp／ngram）：效能選項，沒帶就沿用這顆模型上次的設定。
+    vision（看圖元件載不載）、mmap（權重用檔案映射）、parallel（同時處理幾個請求）：一樣沒帶就沿用上次的。
     這顆模型記住的兼容模式等級照樣套用（顯示卡計算出錯退到哪一級跑得動）。
     整段同步做完才回；進行中的階段另由 slot_progress() 回報（前端換模型時每秒問一次）。"""
     reg = registry()
@@ -5249,7 +5753,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         return 400, {"error": "思考模式只能是 auto、on、off"}
     if lan is not None and not isinstance(lan, bool):
         return 400, {"error": "區網存取要是 true 或 false"}
-    perr = check_perf(fa, kv, spec)
+    perr = check_perf(fa, kv, spec) or check_run_opts(parallel, vision, mmap)
     if perr:
         return 400, {"error": perr}
     if not SAFE_ID_RX.fullmatch(slot_id):
@@ -5270,16 +5774,21 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     saved = (reg.get("llama_perf") or {}).get(mkey) or {}
     fa = fa if fa is not None else saved.get("fa")
     kv = kv if kv is not None else saved.get("kv") or "f16"
-    spec = (spec if spec is not None else saved.get("spec")) or None
+    asked = spec is not None
+    spec = (spec if asked else saved.get("spec")) or None
     spec = None if spec == "off" else spec
-    if spec and spec not in model_spec_modes(m, engine_spec_modes(exe)):
+    usable = not spec or spec in model_spec_modes(m, engine_spec_modes(exe))
+    if not usable and not asked:
+        spec, usable = None, True                            # 上次的草稿檔刪掉了、或換過引擎：照一般方式啟動
+    if not usable:
         return 400, {"error": "這顆模型或這一版推理引擎不支援這種推測解碼" + ("（MTP要模型本身帶MTP預測層）" if spec == "mtp" else "")}
+    vision = saved.get("vision") if vision is None else vision
+    mmap = saved.get("mmap") if mmap is None else mmap
+    fresh = mkey in (reg.get("llama_fresh") or [])           # 剛重設過：不沿用欄位上次的長度與請求數
     safe_level = int((reg.get("llama_safe_levels") or {}).get(mkey) or 0)
-    eff = effective_perf({"fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level})
-    # 准入、分層、KV大小都照實際的KV精度算；兼容模式不載看圖元件時也不算它
-    mk = kv_scaled(m, eff["kv"], eff["fa"])
-    if not eff["mmproj"] or m.get("embedding"):
-        mk = {**mk, "mmproj_gib": 0.0}
+    eff = effective_perf({"fa": fa, "kv": kv, "spec": spec, "vision": vision, "safe_level": safe_level})
+    # 准入、分層、KV大小都照實際的KV精度算；沒有要載的看圖元件與草稿檔不算，嵌入模型兩樣都不載
+    mk = {**kv_scaled(m, eff["kv"], eff["fa"]), "mmproj_gib": 0.0 if m.get("embedding") else extra_gib(m, eff)}
 
     hw0 = hardware()
     cards = pools(reg, hw0)["gpus"]
@@ -5309,21 +5818,21 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
     if slot.get("kind") == "strata" and slot.get("config"):
         sraw = load_json(slot["config"], {}) or {}
         carry_key, carry_max = _first_key(sraw.get("api_key")), sraw.get("max_tokens")
-    elif slot.get("kind") in ("llama", "basalt") and slot.get("config"):
+    elif slot.get("kind") in FILE_KINDS and slot.get("config"):
         lraw = load_json(slot["config"], {}) or {}
         carry_key, carry_max = llama_key(lraw), lraw.get("max_tokens")
     embedding = bool(m.get("embedding"))
     if embedding != bool(old_cfg.get("embedding")):
         old_cfg, carry_max = {}, None                # 聊天模型的長度與並行數對嵌入模型沒有意義，反過來也是
-    want_ctx = int(ctx or old_cfg.get("max_context") or (EMBED_CTX if embedding else 32768))
+    want_ctx = int(ctx or (None if fresh else old_cfg.get("max_context")) or (EMBED_CTX if embedding else 32768))
     if m.get("ctx_train"):
         want_ctx = min(want_ctx, int(m["ctx_train"]))
     want_ctx = max(2048, want_ctx)
-    par = int(parallel or old_cfg.get("parallel") or (EMBED_PARALLEL if embedding else 1))      # parallel：群組設定指定的並行數
+    par = int(parallel or saved.get("parallel") or (None if fresh else old_cfg.get("parallel")) or (EMBED_PARALLEL if embedding else 1))
     # 思考模式與區網存取：這次有帶就用帶的，沒帶就沿用欄位原本的（換引擎也一樣）；全新的欄位預設 auto、區網開
     prev_raw = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in GEN_KINDS else {}
     if thinking is None:
-        thinking = (prev_raw.get("reasoning") if slot.get("kind") in ("llama", "basalt") else None) or ("off" if DESKTOP_AGENT else "auto")
+        thinking = (prev_raw.get("reasoning") if slot.get("kind") in FILE_KINDS else None) or ("off" if DESKTOP_AGENT else "auto")
     # 桌面版：只有使用者自己打開過區網存取（lan_chosen）才沿用；舊版留下的 0.0.0.0 不算，預設只給這台自己用
     lan_chosen = lan is not None or bool(prev_raw.get("lan_chosen"))
     if lan is not None:
@@ -5354,7 +5863,8 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
                 "alias": alias, "max_tokens": carry_max if carry_max and carry_max < want_ctx else None,
                 "api_key_file": keyfile, "gpus": gpu_ids, **({"reasoning": thinking} if thinking != "auto" else {}),
                 **({"lan_chosen": True} if lan_chosen else {}),
-                "fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level}
+                "fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level, "mtp_file": m.get("mtp_file"),
+                **({"vision": False} if vision is False else {}), **({"mmap": True} if mmap else {})}
 
     def raw_for(ly):
         # 多卡又要搬專家：交給 llama.cpp 的 --fit（#27）
@@ -5382,13 +5892,13 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
                 sl.update(fields)
         save_json(REGISTRY, r)
 
-    fields = {k: v for k, v in old.items() if k != "gpu_ids" and not (k == "log" and slot.get("kind") == "basalt")}
+    fields = {k: v for k, v in old.items() if k != "gpu_ids" and not (k == "log" and slot.get("kind") in SIDE_KINDS)}
     if gpu_ids:
         fields["gpu_ids"] = gpu_ids
     put({**fields, "kind": "llama", "unit": unit, "config": cfg_path, "engines": engines,
          "port": int(port), "est_vram_gib": est["vram"], "est_ram_gib": est["ram"],
          # 跟模型有關的能力（看圖）每次依新模型重算，不沿用上一顆的
-         "caps": model_caps(old, m),
+         "caps": model_caps(old, {**m, "vision": m["vision"] and eff["mmproj"]}),
          "model": m["name"], "quant": m.get("quant"), "cpu_moe": cpu_moe or None})
 
     def undo(msg, code=500, extra=None, restart_old=True):
@@ -5439,7 +5949,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
             cpu_moe = lay["cpu_moe"]                    # MoE 依張量分層時，專家層留在映射記憶體的層數
             put({**fields, "kind": "llama", "unit": unit, "config": cfg_path, "engines": engines,
                  "port": int(port), "est_vram_gib": est["vram"], "est_ram_gib": est["ram"],
-                 "caps": model_caps(old, m),
+                 "caps": model_caps(old, {**m, "vision": m["vision"] and eff["mmproj"]}),
                  "model": m["name"], "quant": m.get("quant"), "cpu_moe": cpu_moe or None})
             verdict = admit(slot_id, extra_free=(ov, orr), reclaim_cards=card_split(old_v, old.get("gpu_ids"), cards))
     auto_ctx = None
@@ -5457,7 +5967,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
             os.chmod(cfg_path, 0o600)
             put({**fields, "kind": "llama", "unit": unit, "config": cfg_path, "engines": engines,
                  "port": int(port), "est_vram_gib": ly["est_vram"], "est_ram_gib": ly["est_ram"],
-                 "caps": model_caps(old, m),
+                 "caps": model_caps(old, {**m, "vision": m["vision"] and eff["mmproj"]}),
                  "model": m["name"], "quant": m.get("quant"), "cpu_moe": ly["cpu_moe"] or None})
             v2 = admit(slot_id, extra_free=(ov, orr), reclaim_cards=card_split(old_v, old.get("gpu_ids"), cards))
             if v2["allow"]:
@@ -5511,6 +6021,17 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         ok, why = boot()
         if ok:
             notes.append("這顆開推測解碼起不來，已自動關掉推測解碼")
+    backend, cpu_forced = llama_backend(exe), cpu_only_machine(reg["machine"])
+    if ok and not cpu_forced and not flags_no_gpu(raw, reg):
+        with _LOAD_LOCK:
+            rec = dict(_LOAD.get(slot_id) or {})
+        if gpu_missed(actual_from_log(_load_log(rec)), bool(cards), lay["ngl"], backend):
+            # 剛開機或剛從睡眠醒來時，驅動偶爾慢半拍：重開一次多半就認得到
+            _load_mark(slot_id)
+            sysctl(unit, "restart")
+            t0 = time.time()
+            ok, why = boot()
+            notes.append("第一次啟動沒有認到顯示卡，已自動重開一次")
     if not ok:
         with _LOAD_LOCK:
             rec = dict(_LOAD.get(slot_id) or {})
@@ -5518,8 +6039,16 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
         hint = llama_fail_hint(tail)
         if why.startswith("服務在跑但"):
             why = slow_load_reason(slot_id, time.time() - t0)
-        fix = launch_fixes(tail, llama_backend(exe), has_nvidia(), cpu_only_machine(reg["machine"]))
-        return undo(f"{m['name']}載不起來（{why}{'；' + hint[-200:] if hint else ''}）", extra={"fix": fix} if fix else None)
+        rc, vout, verr = exe_version(exe)
+        build = llama_build_no(exe, vout + verr) if rc == 0 else None
+        got = launch_reason(tail, build, customized=bool(llama_custom_args(raw, reg) or safe_level or perf_customized(raw)))
+        fix = launch_fixes(tail, backend, has_nvidia(), cpu_forced)
+        fix += [x for x in got["fix"] if x not in fix and not (x == "cpu_engine" and (cpu_forced or backend == CPU_BACKEND))]
+        left = leftover_engines() if got["code"] in ("port", "vram") else []
+        return undo(f"{m['name']}載不起來" + (f"：{got['text']}" if got["text"] else f"（{why}{'；' + hint[-200:] if hint else ''}）"),
+                    extra={"reason": got["code"], **({"fix": fix} if fix else {}), **({"leftover": left} if left else {}),
+                           **({"detail": hint[-300:]} if hint and got["text"] else {}),
+                           **({"engine_min": build + 1} if build and got["code"] in ("arch", "engine") else {})})
 
     with _LOAD_LOCK:
         rec = dict(_LOAD.get(slot_id) or {})
@@ -5532,7 +6061,8 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
                 sl.pop("api_last_test", None)
                 sl["actual"] = actual
         r["measure"].pop(slot_id, None)
-        r.setdefault("llama_perf", {})[mkey] = {"fa": fa, "kv": kv, "spec": spec}
+        r.setdefault("llama_perf", {})[mkey] = {"fa": fa, "kv": kv, "spec": spec, "vision": vision, "mmap": mmap, "parallel": par}
+        r["llama_fresh"] = [k for k in r.get("llama_fresh") or [] if k != mkey]
         save_json(REGISTRY, r)
     _load_end(slot_id, True)
     crash_clear(slot_id)
@@ -5545,6 +6075,7 @@ def set_llama_model(slot_id, model_id, ctx=None, force=False, gpus=..., allow_di
                  "disk_mode": lay["mode"] == "disk", "ngl": lay["ngl"], "split": lay["split"],
                  "thinking": thinking, "lan": host != "127.0.0.1", "ctx_auto": auto_ctx,
                  "fa": fa, "kv": kv, "spec": spec, "safe_level": safe_level, "actual": actual,
+                 "vision": bool(raw.get("mmproj")) and eff["mmproj"], "mmap": bool(raw.get("mmap")), "parallel": par,
                  **({"api_key": auto_key} if auto_key else {}),       # 只在這一次回傳，之後任何 API 都不再回
                  "warnings": (verdict.get("warnings") or []) + notes}
 
@@ -5586,13 +6117,13 @@ def _usage_reclaim(old_slot, hw=None):
     return (float(st["vram_gib"] or 0), float(st["ram_gib"] or 0)) if st["busy"] else (0.0, 0.0)
 
 
-def back_to_strata(slot_id, pack, native, force=False):
+def back_to_strata(slot_id, pack, native, force=False, ctx=None, lan=None, vision=None):
     """欄位現在跑 llama.cpp 或 Basalt，要換回 Strata 家族的某顆：先切回 Strata 的服務，再走原本的 Strata 換模型流程；
     任何一步失敗就整組換回原本的引擎。"""
     reg = registry()
     slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
     eng = (slot or {}).get("engines", {}).get("strata")
-    if not slot or slot.get("kind") not in ("llama", "basalt") or not eng:
+    if not slot or slot.get("kind") not in FILE_KINDS or not eng:
         return 400, {"error": "這個欄位沒有記錄原本的 Strata 服務，無法切回"}
     old = json.loads(json.dumps(slot))
     lunit = slot["unit"]
@@ -5628,7 +6159,7 @@ def back_to_strata(slot_id, pack, native, force=False):
     if l_enabled:
         sysctl(lunit, "disable", timeout=30)
     sysctl(eng["unit"], "enable", timeout=30)
-    code, out = set_model(slot_id, pack, native, force=force, extra_free=(lv, lr))
+    code, out = set_model(slot_id, pack, native, force=force, extra_free=(lv, lr), ctx=ctx, lan=lan, vision=vision)
     if code == 200:
         return code, {**out, "engine": "strata", "switched_engine": True}
     sysctl(eng["unit"], "stop")
@@ -5655,9 +6186,11 @@ def library():
     root, ggufs, problems = scan_gguf(reg)
     exe = llama_server_exe(reg)
     spec_modes = engine_spec_modes(exe)
-    in_use = {}
+    in_use, strata_cfg = {}, {}
     for sl in reg["slots"]:
         c = slot_config(sl) or {}
+        if sl.get("kind") == "strata" and c.get("_native"):
+            strata_cfg[os.path.abspath(c["_native"])] = load_json(sl["config"], {})
         if c.get("_native"):
             in_use[os.path.abspath(c["_native"])] = sl["id"]
         for e in (sl.get("engines") or {}).values():
@@ -5666,11 +6199,12 @@ def library():
                 in_use.setdefault(os.path.abspath(ec["_native"]), sl["id"] + "（停用中的 Strata）")
     loads = reg.get("load_sec") or {}
     speeds = reg.get("speed") or {}
+    mag = pools(reg, hardware()) if gate_installed("magnitude", reg) else None
     for m in ggufs:
         m["in_use"] = in_use.get(os.path.abspath(m["path"]))
         m["load_sec"] = loads.get(os.path.abspath(m["path"]))
         sp = speeds.get(os.path.abspath(m["path"])) or {}
-        m["measured_tok_s"] = sp.get("tok_s")
+        m["measured_tok_s"], m["speed_by_spec"] = sp.get("tok_s"), sp.get("by_spec") or {}
         # 這顆的自訂啟動引數裡，用硬碟執行時不會套用的（執行頁要講清楚）
         custom = llama_custom_args({"model": m["path"]}, reg)
         m["custom_args"] = bool(custom)
@@ -5680,6 +6214,10 @@ def library():
         m["safe_level"] = int((reg.get("llama_safe_levels") or {}).get(key) or 0)
         m["spec_modes"] = model_spec_modes(m, spec_modes)
         m["imported"], m["just_imported"] = import_marks(m, reg)
+        m["magnitude"] = magnitude_model_check(m)
+        if mag and m["magnitude"]["ok"]:
+            k = measure_key(m["path"], "magnitude")
+            m["magnitude"].update(plans=gate_plans("magnitude", m, reg, mag), load_sec=loads.get(k), measured_tok_s=(speeds.get(k) or {}).get("tok_s"))
     strata = []
     sslot = next((s for s in reg["slots"] if s.get("kind") == "strata" or (s.get("engines") or {}).get("strata")), None)
     if sslot:
@@ -5688,21 +6226,828 @@ def library():
             probe.update(kind="strata", **probe["engines"]["strata"])
         cat = catalog_for(probe, reg)
         for m in cat.get("models", []):
-            strata.append({"engine": "strata", "id": m["id"], "name": pretty_model(m["native"])[0],
+            cfg = strata_cfg.get(os.path.abspath(m["native"])) or load_json(m.get("config_file") or "", {}) or {}
+            strata.append({"can_see": strata_vision(cfg) or STRATA_NO_VISION in cfg, "vision": strata_vision(cfg), "engine": "strata", "id": m["id"], "name": pretty_model(m["native"])[0],
                            "quant": pretty_model(m["native"])[1], "folder": m["name"], "size_gib": m["size_gib"],
-                           "ready": m["ready"], "in_use": in_use.get(os.path.abspath(m["native"])),
-                           "cn_origin": True, "arch": "qwen3.8-flash-next"})
+                           "ready": m["ready"], "in_use": in_use.get(os.path.abspath(m["native"])), "own": bool(m.get("own")),
+                           "free": bool(STRATA_FREE_RX.search(m["native"])), "vendor": m["vendor"], "cn_origin": m["cn_origin"], "arch": m["arch"]})
     basalt = basalt_library(reg, loads)
-    os.makedirs(root, exist_ok=True)
-    free_gib, total_gib = disk_free(root)
-    return {"root": root, "free_gib": free_gib, "hdd": store_hdd(root),
+    store, trash = store_info(reg, ggufs), trash_list()
+    if store["offline"]:
+        free_gib = total_gib = None
+    else:
+        os.makedirs(root, exist_ok=True)
+        free_gib, total_gib = disk_free(root)
+    return {"root": root, "free_gib": free_gib, "hdd": store_hdd(root), "store": store, "move": move_public(),
+            "trash": {"count": len(trash["items"]), "total_gib": trash["total_gib"], "days": trash["days"]},
             "total_gib": total_gib,
-            "gguf": ggufs, "strata": strata, "basalt": basalt, "problems": problems,
+            "gguf": ggufs, "strata": strata, "basalt": basalt, "mlx": mlx_library(reg, loads, in_use), "problems": problems,
             "model_dirs": [{"path": d, "exists": os.path.isdir(d),
                             "count": sum(1 for m in ggufs if m.get("external") == d)} for d in model_dirs(reg)],
             "dir_suggestions": model_dir_suggestions(reg),
             "llama_server": exe, "downloads": jobs, "engine_spec": spec_modes,
             "safe_levels": SAFE_LEVELS, "auto_restart": auto_restart_on(reg)}
+
+
+# ---- 存放區放在外接硬碟：拔掉時不當成模型不見，插回來自動認回
+# 認的是硬碟上標記檔裡的編號，不是位置：Windows 的磁碟代號、macOS 的掛載名稱重插之後都可能換。
+STORE_MARK = ".xconsole-store"
+STORE_LAST = os.path.join(STATE_DIR, "store-last.json")
+
+
+def _exist_up(path):
+    """這個路徑往上找，第一個真的存在的資料夾；整顆碟都不在（Windows 沒有那個代號）回 None。"""
+    p = os.path.abspath(path)
+    while not os.path.isdir(p):
+        up = os.path.dirname(p)
+        if up == p:
+            return None
+        p = up
+    return p
+
+
+def mount_of(path):
+    """這個路徑在哪一顆碟（掛載點）。"""
+    p = _exist_up(path)
+    if p is None:
+        return os.path.splitdrive(os.path.abspath(path))[0] + os.sep
+    dev = os.stat(p).st_dev
+    while os.path.dirname(p) != p and os.stat(os.path.dirname(p)).st_dev == dev:
+        p = os.path.dirname(p)
+    return p
+
+
+def is_external(path):
+    """不在系統碟、也不在家目錄那顆碟上：可能會被拔掉。"""
+    p = _exist_up(path)
+    if p is None:
+        return False
+    own = {os.stat(x).st_dev for x in (HOME, os.path.abspath(os.sep)) if os.path.isdir(x)}
+    return os.stat(p).st_dev not in own
+
+
+def _store_id(root):
+    got = (load_text(os.path.join(root, STORE_MARK)) or "").strip()
+    return got if re.fullmatch(r"[0-9a-f]{32}", got) else None
+
+
+def store_offline(reg=None):
+    """存放區的外接硬碟沒接上時回它原本的位置，正常回 None。"""
+    reg = reg or registry()
+    m, root = reg["machine"], gguf_root(reg)
+    if not m.get("store_id") or m.get("store_path") != root:
+        return None
+    return None if os.path.isdir(root) and _store_id(root) == m["store_id"] else root
+
+
+def store_guard():
+    """要寫進存放區的動作先問這裡：硬碟沒接上就回 (409, 說明)。"""
+    root = store_offline()
+    return (409, {"error": f"放模型的外接硬碟沒接上（{root}）。把硬碟接回來，xConsole會自動認出它；硬碟壞了或不用了，"
+                           "到「模型 › 存放區」改成別的位置", "store_offline": True}) if root else None
+
+
+@_locked
+def store_sync():
+    """記下外接存放區是哪一顆碟；拔掉之後在別的掛載位置找到同一顆就改過去。回目前狀態有沒有變。"""
+    reg = registry()
+    m, root = reg["machine"], gguf_root(reg)
+    same = m.get("store_path") == root
+    here = os.path.isdir(root) and is_external(root)
+    have = _store_id(root) if here else None
+    if here and (not same or have in (None, m.get("store_id"))):
+        sid = have or (m.get("store_id") if same else None) or secrets.token_hex(16)
+        rel = os.path.relpath(os.path.realpath(root), os.path.realpath(mount_of(root)))
+        if have != sid:
+            try:
+                with open(os.path.join(root, STORE_MARK), "w", encoding="utf-8") as fh:
+                    fh.write(sid)
+            except OSError:
+                return False                        # 唯讀的碟：不記識別，照一般資料夾用
+        want = {"store_id": sid, "store_path": root, "store_rel": rel}
+        if any(m.get(k) != v for k, v in want.items()):
+            m.update(want)
+            save_json(REGISTRY, reg)
+            return True
+        return False
+    if not same or not m.get("store_id"):
+        return False
+    for mnt, _ in _mounts():
+        cand = os.path.join(mnt, m.get("store_rel") or "")
+        if cand != root and os.path.isdir(cand) and _store_id(cand) == m["store_id"] and not check_root(cand)[1]:
+            cand = os.path.realpath(cand)
+            paths_moved([(os.path.dirname(root), os.path.dirname(cand))])
+            reg = registry()
+            reg["machine"].update(gguf_root=cand, store_path=cand)
+            save_json(REGISTRY, reg)
+            return True
+    return False
+
+
+def _swap_path(text, pairs):
+    """字串裡的舊位置換成新位置：整個就是它、在它底下，或是「--參數=位置」的寫法。"""
+    for old, new in pairs:
+        head, eq, tail = text.partition("=") if text.startswith("-") else ("", "", text)
+        if tail == old or tail.startswith((old + os.sep, old + "/")):
+            return head + eq + new + tail[len(old):]
+    return text
+
+
+def _swap_paths(obj, pairs):
+    if isinstance(obj, str):
+        return _swap_path(obj, pairs)
+    if isinstance(obj, list):
+        return [_swap_paths(x, pairs) for x in obj]
+    if isinstance(obj, dict):
+        return {_swap_path(k, pairs): _swap_paths(v, pairs) for k, v in obj.items()}
+    return obj
+
+
+@_locked
+def paths_moved(pairs):
+    """模型換了位置之後，把欄位設定、登錄檔與紀錄裡的舊位置一起改掉。pairs：[(舊, 新)]。"""
+    files = {*glob.glob(os.path.join(ENGINE_DIR, "*.json")), *glob.glob(os.path.join(STATE_DIR, "*.json")),
+             *(s["config"] for s in registry()["slots"] if s.get("config"))} - {MOVE_FILE}
+    for f in files:
+        d = load_json(f, None)
+        new = _swap_paths(d, pairs) if d is not None else None
+        if new != d:
+            save_json(f, new)
+            if OS != "windows":
+                os.chmod(f, 0o600)
+    with _DL_LOCK:
+        for j in _DL.values():
+            if j.get("dest"):
+                j["dest"] = _swap_path(j["dest"], pairs)
+
+
+def store_info(reg, ggufs):
+    """給模型庫頁：硬碟在不在；不在的時候附上次看到的清單，畫面才不會寫成「還沒有模型」。"""
+    root = store_offline(reg)
+    if root:
+        return {"offline": True, "path": root, "last": load_json(STORE_LAST, []) or []}
+    if reg["machine"].get("store_path") == gguf_root(reg):
+        rows = [{k: m.get(k) for k in ("id", "name", "quant", "size_gib")} for m in ggufs if not m.get("external")]
+        if rows != load_json(STORE_LAST, None):
+            save_json(STORE_LAST, rows)
+    return {"offline": False}
+
+
+# ---- 資源回收筒：刪掉的模型先搬到同一顆碟的隱藏資料夾，保留幾天再真的刪
+TRASH_DIR = ".xconsole-trash"
+TRASH_DAYS = 14
+TRASH_ID = re.compile(r"[0-9a-f]{12}")
+_TRASH_LOCK = threading.Lock()
+
+
+def trash_keep():
+    v = registry()["machine"].get("trash_days")
+    return TRASH_DAYS if v is None else int(v)
+
+
+def trash_roots():
+    """每一種模型各自的資料夾。回收筒放在裡面：同一顆碟，搬進去與搬回來都是瞬間完成。"""
+    return {"gguf": gguf_root(), "sd": sd_root(), "basalt": basalt_root(), "lipsync": lip_root(), "voice": voice_root(), "mlx": mlx_dir()}
+
+
+def trash_put(kind, paths, name, extra=None):
+    """把這些檔搬進回收筒（保留天數設 0 就直接刪）。回 (共幾個位元組, 回收筒編號或 None)。"""
+    root = os.path.realpath(trash_roots()[kind])
+    rows = [{"to": os.path.relpath(os.path.realpath(p), root).replace(os.sep, "/"), "size": os.path.getsize(p)} for p in paths]
+    size = sum(r["size"] for r in rows)
+    if not paths:
+        return 0, None
+    if not trash_keep():
+        for p in paths:
+            os.remove(p)
+        return size, None
+    with _TRASH_LOCK:
+        tid = secrets.token_hex(6)
+        box = os.path.join(root, TRASH_DIR, tid)
+        os.makedirs(box, mode=0o700)
+        now = int(time.time())
+        # 說明檔先寫：搬到一半斷電，已經搬進來的還找得到原本的位置
+        save_json(os.path.join(box, "item.json"), {"id": tid, "kind": kind, "name": name, "at": now, "files": rows, "extra": extra})
+        done = []
+        try:
+            for i, p in enumerate(paths):
+                os.replace(p, os.path.join(box, str(i)))
+                done.append((os.path.join(box, str(i)), p))
+        except OSError:
+            for a, b in done:
+                os.replace(a, b)
+            shutil.rmtree(box, ignore_errors=True)
+            raise
+    return size, tid
+
+
+def _trash_boxes():
+    """(種類, 資料夾, 說明)。說明檔壞掉的也列出來，不然占著空間卻清不掉。"""
+    out, seen = [], set()
+    for kind, root in trash_roots().items():
+        base = os.path.join(os.path.realpath(root), TRASH_DIR)
+        if base in seen or not os.path.isdir(base):
+            continue
+        seen.add(base)
+        for tid in sorted(os.listdir(base)):
+            box = os.path.join(base, tid)
+            if TRASH_ID.fullmatch(tid) and os.path.isdir(box) and not os.path.islink(box):
+                d = load_json(os.path.join(box, "item.json"), None)
+                out.append((kind, box, d if isinstance(d, dict) else {}))
+    return out
+
+
+def trash_list():
+    days, items = trash_keep(), []
+    for kind, box, d in _trash_boxes():
+        size = sum(os.path.getsize(os.path.join(box, f)) for f in os.listdir(box) if f.isdigit())
+        at = d.get("at") if isinstance(d.get("at"), int) else int(os.path.getmtime(box))
+        items.append({"id": os.path.basename(box), "kind": kind, "name": str(d.get("name") or "說明檔壞了，只能清掉")[:200],
+                      "bytes": size, "size_gib": round(size / GIB, 2), "at": at, "until": at + max(days, 1) * 86400,
+                      "ok": isinstance(d.get("files"), list)})
+    items.sort(key=lambda x: -x["at"])
+    return {"items": items, "days": days, "total_gib": round(sum(x["bytes"] for x in items) / GIB, 2)}
+
+
+def _trash_box(tid):
+    return next(((k, b, d) for k, b, d in _trash_boxes() if os.path.basename(b) == tid), None) if TRASH_ID.fullmatch(str(tid or "")) else None
+
+
+def trash_restore(tid):
+    """搬回原本的位置。原位已經有別的檔就不動，不蓋掉任何東西。"""
+    with _TRASH_LOCK:
+        hit = _trash_box(tid)
+        if not hit:
+            return 404, {"error": "資源回收筒裡沒有這一筆，可能已經過期清掉了"}
+        kind, box, d = hit
+        root, moves = trash_roots()[kind], []
+        try:
+            for i, f in enumerate(d["files"]):
+                src = os.path.join(box, str(i))
+                if os.path.isfile(src):
+                    moves.append((src, inside(root, str(f["to"])), f))
+        except (KeyError, TypeError, ValueError):
+            return 400, {"error": "這一筆的說明檔壞了，不知道原本放在哪，沒辦法還原"}
+        # 大小一樣的當成已經重新下載過（例：好幾個模型共用的元件），不必再搬一次
+        moves = [(a, b, f) for a, b, f in moves if not (os.path.isfile(b) and os.path.getsize(b) == f.get("size"))]
+        taken = next((b for _, b, _ in moves if os.path.exists(b)), None)
+        if taken:
+            return 409, {"error": f"原本的位置已經有同名的檔（{os.path.basename(taken)}），先把它改名或刪掉再還原"}
+        for a, b, _ in moves:
+            os.makedirs(os.path.dirname(b), exist_ok=True)
+            os.replace(a, b)
+        if kind == "sd" and isinstance(d.get("extra"), dict):
+            with _SD_LOCK:
+                rows = sd_manifest(registry())
+                for k, v in d["extra"].items():
+                    rows.setdefault(k, v)
+                _sd_save(rows, registry())
+        shutil.rmtree(box)
+    return 200, {"ok": True, "name": d.get("name")}
+
+
+def trash_purge(body):
+    """真的刪掉：{"id"} 一筆，或 {"all": true} 全部。"""
+    with _TRASH_LOCK:
+        hit = None if body.get("all") is True else _trash_box(body.get("id"))
+        boxes = [b for _, b, _ in _trash_boxes()] if body.get("all") is True else [hit[1]] if hit else []
+        if body.get("all") is not True and not boxes:
+            return 404, {"error": "資源回收筒裡沒有這一筆，可能已經清掉了"}
+        freed = 0
+        for b in boxes:
+            freed += sum(os.path.getsize(os.path.join(b, f)) for f in os.listdir(b))
+            shutil.rmtree(b)
+    return 200, {"ok": True, "freed_gib": round(freed / GIB, 1)}
+
+
+def trash_sweep(now=None):
+    """過了保留天數的真的刪掉。"""
+    now = now or time.time()
+    for x in trash_list()["items"]:
+        if now > x["until"]:
+            trash_purge({"id": x["id"]})
+
+
+@_locked
+def trash_days_set(body):
+    v = body.get("days")
+    if type(v) is not int or not 0 <= v <= 90:
+        return 400, {"error": "保留天數要在0～90之間（0＝不保留，直接刪除）"}
+    reg = registry()
+    reg["machine"]["trash_days"] = v
+    save_json(REGISTRY, reg)
+    return 200, {"ok": True, "days": v}
+
+
+STORE_EVERY = 10
+
+
+# ---- 整個模型存放區搬到別的磁碟：先複製並逐檔核對，最後才切換；舊的由人確認才刪
+# 進度寫在檔案裡，關機或當機之後從停下來的地方接著搬。切換之前任何一步失敗，都還是用舊位置。
+MOVE_FILE = os.path.join(STATE_DIR, "store-move.json")
+MOVE_SIBLINGS = ("sd", "strata", "basalt", "magnitude", "mlx", "lipsync", "voice", "comfyui")      # 跟著存放區走、放在它旁邊的資料夾
+MOVE_SPARE = 2 * GIB                          # 搬完至少還要剩這麼多，硬碟塞滿連記錄都寫不下去
+MOVE_PART = ".xc-part"
+MOVE_TEXT_MAX = 1 << 20
+_MOVE = {"thread": None, "stop": False}
+_MOVE_LOCK = threading.Lock()
+MOVE_ACTIVE = ("copying", "waiting", "switching", "cleaning")
+MOVE_HOLD = re.compile(r"/library/(upload|mmproj|table|download|delete|trash/\w+|dirs)|/library/download/[0-9a-f]{8}/retry|/slots/add|/machine"
+                       r"|/slot/[\w.-]+/(model|edit|delete)|/(basalt|magnitude|mlx)/(install|download|delete)|/strata/(install|update)|/comfy/(starter|share|bundle/(install|starter))"
+                       r"|/sd/(download|delete|upload|generate|lora/delete)|/lipsync/(setup|variant|delete|upload|reuse|generate)|/remake/\w+"
+                       r"|/voice/(?!(setup/)?cancel$)[\w/-]+")
+MOVE_HOLD_ALL = re.compile(r"/slot/.*|/all/.*|/chat/.*|/relay/.*|/profile/.*|/profiles/.*|/comfy/.*|/comfyui(/.*)?|/self/.*|/group/sync")
+
+
+class MoveStop(Exception):
+    pass
+
+
+class MoveError(Exception):
+    pass
+
+
+def move_state():
+    st = load_json(MOVE_FILE, None)
+    return st if isinstance(st, dict) else {"phase": "none"}
+
+
+def _move_save(st, **kw):
+    if kw.get("phase"):
+        _SUGGEST["at"] = 0
+    st.update(kw)
+    save_json(MOVE_FILE, st)
+
+
+def move_hold(path):
+    """搬家時先不要做的動作：會改到存放區的整段都擋，正在切換的那一小段連模型的啟動與對話也擋。回說明或None。"""
+    phase = move_state()["phase"]
+    if phase not in MOVE_ACTIVE:
+        return None
+    if phase == "switching" and MOVE_HOLD_ALL.fullmatch(path):
+        return "正在切換到新的存放位置，模型會停一下再自動開回來，請等一會兒"
+    return "模型正在搬到別的磁碟，搬完才能做這個動作；到「模型 › 存放區」可以看進度或暫停" if MOVE_HOLD.fullmatch(path) else None
+
+
+def _move_walk(root):
+    """root底下的每一項：(相對位置, 種類, 大小, 修改時間)。不跟著符號連結走出去。"""
+    for dp, dns, fns in os.walk(root):
+        for n in [d for d in dns if os.path.islink(os.path.join(dp, d))]:
+            dns.remove(n)
+            fns.append(n)
+        rel = os.path.relpath(dp, root)
+        if rel != ".":
+            yield rel, "dir", 0, 0
+        for n in fns:
+            if n.endswith(MOVE_PART) or (rel == "." and n == STORE_MARK):
+                continue
+            full, r = os.path.join(dp, n), n if rel == "." else os.path.join(rel, n)
+            try:
+                if os.path.islink(full):
+                    yield r, "link", 0, 0
+                elif os.path.isfile(full):
+                    st = os.stat(full)
+                    yield r, "file", st.st_size, st.st_mtime
+            except FileNotFoundError:
+                continue                            # 剛好在這時候被刪掉
+
+
+def move_rows(new, reg=None):
+    """要搬的資料夾：[(舊, 新)]，第一組是存放區本身，其他是放在它旁邊的。"""
+    reg = reg or registry()
+    old = os.path.realpath(gguf_root(reg))
+    rows = [(old, new)]
+    for n in MOVE_SIBLINGS:
+        p = os.path.join(os.path.dirname(old), n)
+        if os.path.isdir(p) and not os.path.islink(p) and p != old and not (n == "strata" and reg["machine"].get("strata_root")):
+            rows.append((p, os.path.join(os.path.dirname(new), n)))
+    return rows
+
+
+def move_busy():
+    """正在寫存放區的工作：這些做完才能切換。"""
+    out = []
+    with _DL_LOCK:
+        if any(j.get("state") in ("running", "queued") for j in _DL.values()):
+            out.append("還有模型在下載")
+    if _BUILD.get("thread_alive"):
+        out.append("正在安裝推理引擎")
+    for box, name in ((_COMFY["job"], "正在安裝ComfyUI"), (_LIP["setup"], "正在安裝對口型"), (_VOICE["setup"], "正在安裝語音")):
+        if box and box.get("state") == "running":
+            out.append(name)
+    if any(j.get("state") in ("running", "queued") for j in sd_jobs_list()):
+        out.append("正在畫圖或做影片")
+    if any(j.get("state") in ("running", "queued") for j in _voice_rows()):
+        out.append("正在做語音")
+    return out
+
+
+def _move_users(pairs, reg):
+    """用到要搬的檔案、而且正在跑的服務：[(單元, 名稱, 欄位id或None)]。"""
+    out = []
+    for sl in reg["slots"]:
+        cfg = load_json(sl["config"], None) if sl.get("config") else None
+        if sl.get("unit") and cfg is not None and _swap_paths(cfg, pairs) != cfg and unit_active(sl["unit"]):
+            out.append((sl["unit"], sl.get("role") or sl["id"], sl["id"]))
+    st = load_json(COMFY_STATE, None)
+    if st and _swap_paths(st, pairs) != st and unit_active(COMFY_UNIT):
+        out.append((COMFY_UNIT, "ComfyUI", None))
+    return out
+
+
+def move_check(raw, reg=None):
+    """先算給人看：搬哪些、多大、放不放得下、哪些模型會停一下。不動任何東西。回 (HTTP碼, 內容)。"""
+    reg = reg or registry()
+    bad = store_guard()
+    if bad:
+        return bad
+    if not str(raw or "").strip():
+        return 400, {"error": "請選要搬到哪裡"}
+    new, err = _place_ok(raw, True)
+    if err:
+        return 400, {"error": err}
+    rows = move_rows(new, reg)
+    if any(_under(a, b) or _under(b, a) for a, _ in rows for _, b in rows):
+        return 400, {"error": "新位置跟現在的位置重疊，請選另一個資料夾"}
+    for _, b in rows:
+        if os.path.lexists(b) and (not os.path.isdir(b) or any(n != STORE_MARK for n in os.listdir(b))):
+            return 409, {"error": f"{b} 裡面已經有東西。為了不蓋掉它，請換一個空的資料夾"}
+    up = _exist_up(new)
+    if up is None or not os.access(up, os.W_OK):
+        return 400, {"error": f"代理的帳號寫不進 {new}，請先調整這個資料夾的權限"}
+    out, total, count, big, links = [], 0, 0, 0, 0
+    for a, b in rows:
+        size = n = 0
+        for _, kind, sz, _ in _move_walk(a):
+            size, n, big, links = size + sz, n + (kind == "file"), max(big, sz), links + (kind == "link")
+        total, count = total + size, count + n
+        out.append({"from": a, "to": b, "gib": round(size / GIB, 2), "files": n})
+    err = fs_limit_error(new, big)
+    if not err and links and fs_type(new) in (*FAT_TYPES, "exfat"):
+        err = "畫圖、語音這類功能的環境裡有捷徑檔，這顆硬碟的格式（FAT32、exFAT）放不了。請換一顆硬碟，或選系統原生格式的"
+    free = shutil.disk_usage(up).free
+    if not err and free < total + MOVE_SPARE:
+        err = f"新位置剩{free / GIB:.1f} GiB，要搬的有{total / GIB:.1f} GiB，再加上預留的2 GiB，放不下"
+    return 200, {"ok": not err, "error": err, "path": new, "rows": out, "total_gib": round(total / GIB, 2), "total_bytes": total,
+                 "files": count, "free_gib": round(free / GIB, 1), "external": is_external(new), "busy": move_busy(),
+                 "stops": [u[1] for u in _move_users(_move_pairs(rows, reg), reg)]}
+
+
+def _move_pairs(rows, reg):
+    """設定檔裡可能出現的每一種寫法：實際位置、登錄檔裡的寫法、~開頭的。"""
+    raw = gguf_root(reg)
+    out = []
+    for a, b in rows:
+        alias = raw if a == rows[0][0] else os.path.join(os.path.dirname(raw), os.path.basename(a))
+        for x in (a, alias):
+            out.append((x, b))
+            if x.startswith(HOME + os.sep):
+                out.append(("~" + x[len(HOME):], b))
+    return list(dict.fromkeys(out))
+
+
+def _drop_cache(fd):
+    """核對時要讀到硬碟上真的寫進去的內容，不是記憶體裡剛剛那一份。"""
+    try:
+        if hasattr(os, "posix_fadvise"):
+            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        elif OS == "darwin":
+            import fcntl
+            fcntl.fcntl(fd, 48, 1)                  # F_NOCACHE
+    except OSError:
+        pass
+
+
+def _move_file(src, dst, tick):
+    """複製一個檔並核對：讀來源時算雜湊，寫完重新從新位置讀一遍比對，一樣才改成正式檔名。"""
+    part, h = dst + MOVE_PART, hashlib.sha256()
+    with open(src, "rb") as a, open(part, "wb") as b:
+        for chunk in iter(lambda: a.read(4 << 20), b""):
+            h.update(chunk)
+            b.write(chunk)
+            tick(len(chunk))
+        b.flush()
+        if b.tell() > 1 << 20:
+            os.fsync(b.fileno())
+    back = hashlib.sha256()
+    with open(part, "rb") as f:
+        _drop_cache(f.fileno())
+        for chunk in iter(lambda: f.read(4 << 20), b""):
+            back.update(chunk)
+            tick(0)
+    if back.digest() != h.digest():
+        os.remove(part)
+        raise MoveError(f"「{os.path.basename(src)}」寫到新位置之後讀回來不一樣，這顆硬碟可能有問題。模型還是用舊位置，沒有受影響")
+    shutil.copystat(src, part)
+    os.replace(part, dst)
+
+
+def _move_pass(st, final=False):
+    """把舊位置的內容補到新位置；已經搬過、沒有變的跳過。final時把舊位置已經沒有的也拿掉。"""
+    done, t0, last = 0, time.time(), 0.0
+    swap = [(a, b) for a, b in st["rows"]]
+    base = {"bytes": 0}
+
+    def tick(n):
+        nonlocal done, last
+        done += n
+        base["bytes"] += n
+        if _MOVE["stop"] and not final:
+            raise MoveStop
+        if time.time() - last > 1:
+            last = time.time()
+            st.update(done_bytes=done, speed=round(base["bytes"] / max(last - t0, 1)))
+            _move_save(st)
+    for a, b in st["rows"]:
+        os.makedirs(b, exist_ok=True)
+        seen = set()
+        for rel, kind, size, mtime in _move_walk(a):
+            seen.add(rel)
+            src, dst = os.path.join(a, rel), os.path.join(b, rel)
+            if kind == "dir":
+                os.makedirs(dst, mode=os.stat(src).st_mode & 0o777 | 0o700, exist_ok=True)
+                continue
+            if kind == "link":
+                want = _swap_path(os.readlink(src), swap)
+                if not os.path.islink(dst) or os.readlink(dst) != want:
+                    if os.path.lexists(dst):
+                        os.remove(dst)
+                    os.symlink(want, dst)
+                continue
+            try:
+                have = os.stat(dst)
+                if have.st_size == size and abs(have.st_mtime - mtime) <= 2:      # FAT系列的時間只記到兩秒
+                    done += size
+                    continue
+            except FileNotFoundError:
+                pass
+            st["file"] = rel
+            try:
+                _move_file(src, dst, tick)
+            except FileNotFoundError:
+                if os.path.exists(src):
+                    raise
+                seen.discard(rel)                   # 搬到一半被刪掉：不用搬了
+        if final:
+            for rel, kind, _, _ in list(_move_walk(b)):
+                if rel not in seen and kind != "dir":
+                    os.remove(os.path.join(b, rel))
+    st.update(done_bytes=done, file="")
+    _move_save(st)
+
+
+def _move_retext(st):
+    """Python環境與設定裡記著自己的完整位置：搬過去之後改成新的，不然還會去找舊位置。"""
+    pairs = [(a.encode(), b.encode()) for a, b in st["rows"]]
+    for _, b in st["rows"][1:]:
+        for rel, kind, size, _ in _move_walk(b):
+            name, where = os.path.basename(rel), os.path.basename(os.path.dirname(rel))
+            if kind != "file" or size > MOVE_TEXT_MAX or not (
+                    name.endswith((".cfg", ".pth", ".yaml", ".json")) or where in ("bin", "Scripts")):
+                continue
+            p = os.path.join(b, rel)
+            with open(p, "rb") as fh:
+                raw = fh.read()
+            if b"\0" in raw:
+                continue
+            new = raw
+            for x, y in pairs:
+                new = re.sub(re.escape(x) + rb"(?![\w.-])", lambda _m, y=y: y, new)
+            if new != raw:
+                with open(p, "wb") as fh:
+                    fh.write(new)
+
+
+def _move_apply(pairs, root):
+    paths_moved(pairs)
+    with REG_LOCK:
+        reg = registry()
+        m = reg["machine"]
+        m["gguf_root"] = root
+        for k in ("store_id", "store_path", "store_rel"):
+            m.pop(k, None)
+        save_json(REGISTRY, reg)
+    store_sync()
+
+
+def _move_restart(st):
+    """把剛剛停下來的開回去，並看它真的回得出話。"""
+    rows, slots = [], {s["id"]: s for s in registry()["slots"]}
+    for unit, name, sid in st.get("stopped") or []:
+        rc, _, err = sysctl(unit, "start")
+        ok, why = (rc == 0, err)
+        if ok and sid in slots and slots[sid].get("port"):
+            ok, why = wait_healthy(slots[sid], seconds=300)
+        rows.append({"name": name, "ok": bool(ok), "error": "" if ok else str(why or "")[:300]})
+    st.pop("stopped", None)
+    _move_save(st, restart=rows)
+
+
+def _move_switch(st, pairs, root, phase):
+    """真正切換：停掉用到的模型、補上最後的差異、改設定、開回來。st["phase"]在改設定之前都還是switching。"""
+    st["stopped"] = st.get("stopped") or _move_users(pairs, registry())
+    _move_save(st, phase="switching")
+    try:
+        for unit, _, _ in st["stopped"]:
+            sysctl(unit, "stop", timeout=120)
+        if phase == "switched":
+            _move_pass(st, final=True)
+            _move_retext(st)
+        _move_apply(pairs, root)
+        _move_save(st, phase=phase, switched_at=int(time.time()), error=None)
+    finally:
+        _move_restart(st)
+
+
+def _move_run():
+    st = move_state()
+    try:
+        if st["phase"] == "cleaning":
+            _move_clean(st)
+            return
+        if st["phase"] == "switching" and st.get("back"):
+            _move_back(st)
+            return
+        if st["phase"] in MOVE_ACTIVE:
+            if st["phase"] != "switching":
+                _move_save(st, phase="copying", error=None)
+                _move_pass(st)
+                while move_busy():
+                    if _MOVE["stop"]:
+                        raise MoveStop
+                    _move_save(st, phase="waiting", waiting=move_busy())
+                    time.sleep(2)
+            _move_switch(st, [tuple(p) for p in st["pairs"]], st["rows"][0][1], "switched")
+    except MoveStop:
+        _move_save(st, phase="paused")
+    except (MoveError, OSError) as ex:
+        why = str(ex) if isinstance(ex, MoveError) else _move_reason(ex, st)
+        if st.get("back") or st["phase"] in ("cleaning", "switched", "reverted"):      # 已經在新位置上：沒做完的是後面那一步，不是搬家本身
+            st["back"] = st["phase"] == "reverted" or (st["phase"] == "cleaning" and st.get("back"))
+            _move_save(st, phase="reverted" if st["back"] else "switched", error=f"這一步沒做完：{getattr(ex, 'strerror', None) or ex}")
+        else:
+            _move_save(st, phase="failed", error=why)
+
+
+def _move_reason(ex, st):
+    import errno
+    if ex.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)) or getattr(ex, "winerror", None) == 112:
+        return "新位置的硬碟滿了。清出空間後按「接著搬」，已經搬好的不用重來；模型還是用舊位置"
+    if not os.path.isdir(os.path.dirname(st["rows"][0][1])):
+        return "新位置的硬碟不見了，可能被拔掉。接回來後按「接著搬」；模型還是用舊位置"
+    return f"讀寫硬碟時出錯（{ex.strerror or ex}）。按「接著搬」再試一次；模型還是用舊位置"
+
+
+def _move_go():
+    with _MOVE_LOCK:
+        t = _MOVE["thread"]
+        if t and t.is_alive():
+            return False
+        _MOVE["stop"] = False
+        _MOVE["thread"] = threading.Thread(target=_move_run, daemon=True, name="store-move")
+        _MOVE["thread"].start()
+        return True
+
+
+def move_start(body):
+    if move_state()["phase"] not in ("none", "done"):
+        return 409, {"error": "上一次的搬家還沒有結束，先把它處理完"}
+    reg = registry()
+    code, plan = move_check(body.get("path"), reg)
+    if code != 200:
+        return code, plan
+    if not plan["ok"]:
+        return 409, {"error": plan["error"]}
+    rows = [(r["from"], r["to"]) for r in plan["rows"]]
+    _move_save({}, phase="copying", rows=rows, pairs=_move_pairs(rows, reg), raw=reg["machine"].get("gguf_root") or "",
+               total_bytes=plan["total_bytes"], done_bytes=0, at=int(time.time()), by=str(body.get("by") or "")[:64])
+    _move_go()
+    return 202, move_public()
+
+
+def _move_left(keep, drop):
+    """drop裡面、keep沒有的檔：刪掉就真的沒有了。"""
+    out = []
+    for (k, d) in zip(keep, drop):
+        for rel, kind, size, _ in _move_walk(d):
+            if kind != "file":
+                continue
+            other = os.path.join(k, rel)
+            same = os.path.isfile(other) and (size <= MOVE_TEXT_MAX or os.path.getsize(other) == size)
+            if not same:
+                out.append((os.path.join(d, rel), size))
+    return out
+
+
+def _move_sides(st):
+    """(留著的那一邊, 可以刪的那一邊)。"""
+    olds, news = [a for a, _ in st["rows"]], [b for _, b in st["rows"]]
+    return (olds, news) if st.get("back") else (news, olds)
+
+
+def _move_back(st):
+    olds = [a for a, _ in st["rows"]]
+    _move_switch(st, [(b, a) for a, b in st["rows"]], st.get("raw") or olds[0], "reverted")
+
+
+def _move_clean(st):
+    """刪掉不用的那一份。另一邊沒有的檔一律留著，不猜它能不能刪。"""
+    keep, drop = _move_sides(st)
+    left = {p for p, _ in _move_left(keep, drop)}
+    freed = 0
+    for d in drop:
+        for rel, kind, size, _ in list(_move_walk(d)):
+            p = os.path.join(d, rel)
+            if kind != "dir" and p not in left:
+                os.remove(p)
+                freed += size
+        mark = os.path.join(d, STORE_MARK)
+        if os.path.isfile(mark):
+            os.remove(mark)
+        for dp, _, _ in os.walk(d, topdown=False):
+            try:
+                os.rmdir(dp)
+            except OSError:
+                pass                                # 還有留著的檔，資料夾也留著
+    _move_save(st, phase="done", freed_gib=round(freed / GIB, 2), kept=len(left), kept_in=drop[0] if left else "")
+
+
+def move_act(act, body):
+    st = move_state()
+    phase = st["phase"]
+    if act == "pause":
+        if phase not in ("copying", "waiting"):
+            return 409, {"error": "現在這一步不能暫停"}
+        _MOVE["stop"] = True
+        return 200, {"ok": True}
+    if _MOVE["thread"] and _MOVE["thread"].is_alive():
+        return 409, {"error": "正在把模型開回來，等一下再按" if phase in ("switched", "reverted") else "還在搬，先按暫停"}
+    if act == "resume":
+        if phase not in ("paused", "failed"):
+            return 409, {"error": "沒有停下來的搬家可以接著做"}
+        _move_save(st, phase="copying", error=None)
+    elif act == "abandon":
+        if phase not in ("paused", "failed"):
+            return 409, {"error": "已經切換過去了，要回舊位置請按「改回舊位置」"}
+        if any(_under(gguf_root(), b) for _, b in st["rows"]):       # 切換到最後一步才失敗：設定已經指過去了，刪了就沒有模型可用
+            return 409, {"error": "設定已經改到新位置，不能刪掉它。請按「接著搬」把最後一步做完，再按「改回舊位置」"}
+        for _, b in st["rows"]:
+            shutil.rmtree(b, ignore_errors=True)
+        _move_save(st, phase="none")
+        return 200, {"ok": True}
+    elif act == "revert":
+        if phase != "switched":
+            return 409, {"error": "沒有可以改回去的搬家"}
+        if not all(os.path.isdir(a) for a, _ in st["rows"]):
+            return 409, {"error": "舊位置已經不在了，改不回去"}
+        if move_busy():
+            return 409, {"error": "、".join(move_busy()) + "，等它做完再改回去"}
+        extra = _move_left([a for a, _ in st["rows"]], [b for _, b in st["rows"]])
+        if extra and body.get("force") is not True:
+            return 409, {"error": f"搬過去之後新增了{len(extra)}個檔（{sum(s for _, s in extra) / GIB:.1f} GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來", "extra": len(extra)}
+        _move_save(st, phase="switching", back=True)
+    elif act == "clean":
+        if phase not in ("switched", "reverted"):
+            return 409, {"error": "現在沒有可以刪的舊資料"}
+        keep, drop = _move_sides(st)
+        if not _under(gguf_root(), keep[0]) or any(_under(gguf_root(), d) for d in drop):
+            return 409, {"error": "存放區後來又改過位置，不敢替你刪，請自己確認後再刪"}
+        if store_offline() or not all(os.path.isdir(k) for k in keep):
+            return 409, {"error": "現在用的那一份所在的硬碟沒接上，這時候刪掉另一份就沒有模型可用了。把硬碟接回來再刪"}
+        _move_save(st, phase="cleaning")
+    elif act == "dismiss":
+        if phase not in ("done", "switched", "reverted"):
+            return 409, {"error": "搬家還沒有結束"}
+        _move_save(st, phase="none")
+        return 200, {"ok": True}
+    else:
+        return 404, {"error": "找不到"}
+    _move_go()
+    return 202, move_public()
+
+
+def move_public():
+    st = move_state()
+    if st["phase"] == "none":
+        return {"phase": "none"}
+    out = {k: st.get(k) for k in ("phase", "done_bytes", "total_bytes", "speed", "file", "error", "waiting", "restart", "at", "switched_at",
+                                  "freed_gib", "kept", "kept_in", "back")}
+    out.update({"from": st["rows"][0][0], "to": st["rows"][0][1], "rows": [{"from": a, "to": b} for a, b in st["rows"]]})
+    return out
+
+
+def store_loop():
+    """外接硬碟插拔與回收筒到期：每十秒看一次硬碟在不在，每小時清一次過期的。"""
+    swept = 0.0
+    while True:
+        try:
+            store_sync()
+            if time.time() - swept > 3600 and not store_offline():
+                swept = time.time()
+                trash_sweep()
+        except Exception as ex:  # noqa: BLE001  這條掛了，硬碟插回來就認不出來
+            print("存放區檢查：", ex, file=sys.stderr)
+        time.sleep(STORE_EVERY)
 
 
 # ---- 下載（Hugging Face）
@@ -5726,8 +7071,9 @@ def downloads_list():
     with _DL_LOCK:
         rows = sorted(({k: v for k, v in j.items() if not k.startswith("_")} for j in _DL.values()),
                       key=lambda j: -j["created"])[:20]
+    away = store_offline()                          # 外接硬碟拔掉時檔案只是暫時看不到，不能寫「已刪除」
     for j in rows:
-        gone = _dl_gone(j) if j.get("state") == "done" else None
+        gone = _dl_gone(j) if j.get("state") == "done" and not away else None
         if gone:
             j["gone"] = gone                        # 下載完成後檔案被刪了（全部或一部分）：不能還寫「完成」
     return rows
@@ -5753,13 +7099,13 @@ def _dl_gone(j):
     return None if not missing else "all" if missing == len(files) else "some"
 
 
-def _hf_file_url(repo, path):
+def _hf_file_url(repo, path, rev="main", base=None):
     """Hugging Face 檔案網址。repo 已比對過格式、path 取自它自己的檔案清單；這裡再逐段編碼，
     任何字元都只能留在路徑裡，不能改到主機或查詢字串。"""
     if not HF_REPO_RX.fullmatch(repo) or ".." in path.split("/"):
         raise ValueError("Hugging Face 名稱或檔名不合法")
     q = urllib.parse.quote
-    return f"{hf_base()}/{q(repo, safe='/')}/resolve/main/{q(path, safe='/')}"
+    return f"{base or hf_base()}/{q(repo, safe='/')}/resolve/{q(rev, safe='')}/{q(path, safe='/')}"
 
 
 class _HFRedirect(urllib.request.HTTPRedirectHandler):
@@ -5805,7 +7151,7 @@ def _hf_get(url, token="", rng=None, timeout=30):
     if token and (_is_hf_host(url) or url.startswith(HF_BASE + "/")):
         h["Authorization"] = f"Bearer {token}"
     if rng:
-        h["Range"] = f"bytes={rng}-"
+        h["Range"] = f"bytes={rng}" if "-" in str(rng) else f"bytes={rng}-"
     return _HF_OPENER.open(urllib.request.Request(url, headers=h), timeout=timeout)
 
 
@@ -5817,15 +7163,332 @@ def _sha256_file(path):
     return h.hexdigest()
 
 
-def _hf_shas(repo, token=""):
-    """Hugging Face 公布的每個大檔 SHA-256（LFS 的 oid）。拿不到（鏡像沒有這支 API）就回空的，下載照常但不核對。"""
-    try:
-        with _hf_get(f"{hf_base()}/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token) as resp:
-            items = json.loads(resp.read(8 * 1024 * 1024) or b"[]")
-    except Exception:  # noqa: BLE001
-        return {}
-    return {x["path"]: x["lfs"]["oid"] for x in items if isinstance(x, dict) and isinstance(x.get("lfs"), dict)
-            and re.fullmatch(r"[0-9a-f]{64}", str(x["lfs"].get("oid") or ""))}
+def _hf_shas(repo, token="", rev=None):
+    """Hugging Face 公布的每個大檔 SHA-256（LFS 的 oid）。先問官方再問鏡像：內容從鏡像拿時，雜湊才不會也是鏡像說了算。
+    都拿不到就回空的，下載照常但不核對。"""
+    for base in dict.fromkeys(sorted((b for _, b in hf_bases(rev)), key=lambda b: b != HF_BASE)):
+        try:
+            with _hf_get(f"{base}/api/models/{urllib.parse.quote(repo, safe='/')}/tree/{urllib.parse.quote(rev or 'main', safe='')}?recursive=true", token, timeout=15) as resp:
+                items = json.loads(resp.read(8 * 1024 * 1024) or b"[]")
+            got = {x["path"]: x["lfs"]["oid"] for x in items if isinstance(x, dict) and isinstance(x.get("lfs"), dict)
+                   and re.fullmatch(r"[0-9a-f]{64}", str(x["lfs"].get("oid") or ""))}
+        except Exception:  # noqa: BLE001
+            continue
+        if got:
+            return got
+    return {}
+
+
+def hf_bases(rev=None):
+    """下載可以走的路線，照順序：主控台的內部鏡像、這台設定的鏡像、官方。群組沒有准許直接連 Hugging Face 時只留內部鏡像。
+    內部鏡像只放最新版，指定版本（rev）的不走它。"""
+    out = []
+    mb = mirror_base()
+    if mb and not rev:
+        out.append(("主控台的內部鏡像", mb))
+    srcs = (group_state().get("settings") or {}).get("sources") or ["huggingface"]
+    if "huggingface" in srcs or not mb:
+        own = registry()["machine"].get("hf_mirror")
+        if own:
+            out.append(("這台設定的鏡像", own))
+        out.append(("Hugging Face官方", HF_BASE))
+    return out
+
+
+def hf_json(path, token="", timeout=30, rev=None):
+    """問 Hugging Face 的 API，這條路線問不到就換下一條；全部不行丟最後一個錯誤。"""
+    last = OSError("這台的群組設定不准直接連Hugging Face")
+    for _, base in hf_bases(rev):
+        try:
+            with _hf_get(base + path, token, timeout=timeout) as resp:
+                return json.load(resp)
+        except PeerWait:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last
+
+
+def hf_routes(repo, path, token, rev=None):
+    """一個檔的每條路線：(名稱, 開連線的函式, 幾條線)。內部鏡像只開一條，整間教室一起拿時主控台才撐得住。"""
+    def opener(url):
+        def go(a, b):
+            return _hf_get(url, token, rng=f"{a}-{b}" if b is not None else (a or None), timeout=60)
+        return go
+    return [(name, opener(_hf_file_url(repo, path, rev or "main", base)), 1 if name == "主控台的內部鏡像" else DL_LINES) for name, base in hf_bases(rev)]
+
+
+# ---- 大檔下載：分好幾條連線、斷線自動重連、換路線、續傳
+DL_LINES = 4                                    # 同一個檔同時開幾條連線
+DL_SEG = 32 << 20                               # 一段多大
+DL_MULTI = 64 << 20                             # 這麼大以上才分線，小檔多開連線反而慢
+DL_RETRY = 4                                    # 同一條路線連續幾次沒有進度就換下一條
+DL_WAIT = 2                                     # 第一次重連前等幾秒，之後加倍，最多30秒
+DL_FLUSH = 10                                   # 隔幾秒把進度寫進硬碟
+
+
+class DlDisk(OSError):
+    """寫不進這台的硬碟：重連或換路線都沒有用。"""
+
+
+class DlWhole(Exception):
+    """對方不支援分段，只給整個檔。"""
+
+
+def dl_reason(ex):
+    """下載失敗的原因，講使用者看得懂、知道下一步的話。"""
+    if isinstance(ex, urllib.error.HTTPError):
+        return {401: "要登入才能下載，請填Hugging Face令牌", 403: "沒有權限，請先到模型頁面同意條款，再填Hugging Face令牌",
+                404: "那裡沒有這個檔", 429: "下載的人太多，被限制了"}.get(ex.code) or (
+                    f"對方的伺服器出錯（{ex.code}）" if ex.code >= 500 else f"對方拒絕（{ex.code}）")
+    why = getattr(ex, "reason", ex)
+    if isinstance(why, socket.gaierror):
+        return "找不到這個網站，請看這台有沒有連上網路"
+    if isinstance(why, ssl.SSLError):
+        return "對方的安全憑證驗不過，可能是公司或學校的防火牆擋在中間"
+    if isinstance(why, (TimeoutError, socket.timeout)):
+        return "等太久沒有回應"
+    if isinstance(why, ConnectionRefusedError):
+        return "對方拒絕連線"
+    if isinstance(why, (ConnectionError, http.client.HTTPException)):
+        return "連線中斷"
+    return str(why)[:160] or "連線中斷"
+
+
+class Pull:
+    """把一個檔下載到 part。每段下載到哪記在 part.map，斷線、取消、重開機之後只補缺的。
+    舊版留下的 part 沒有 map，一定是從頭連續的一段。"""
+
+    def __init__(self, part, size, sha="", stop=None, tick=None, note=None):
+        self.part, self.map, self.size, self.sha = part, part + ".map", size, sha or ""
+        self.stop, self.tick, self.note = stop or (lambda: False), tick or (lambda: None), note or (lambda **k: None)
+        self.lock, self.flock, self.saved, self.th = threading.Lock(), threading.Lock(), time.monotonic(), Throttle()
+        self.got = [0] * max(1, -(-size // DL_SEG))
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        if os.path.exists(self.map):
+            m = load_json(self.map, None)
+            m = m if isinstance(m, dict) else {}
+            rows = m.get("got")
+            if have and m.get("size") == size and m.get("seg") == DL_SEG and m.get("sha") == self.sha and isinstance(rows, list) \
+                    and len(rows) == len(self.got) and all(type(g) is int and 0 <= g <= self._len(i) for i, g in enumerate(rows)):
+                self.got = rows
+        elif have <= size:
+            for i in range(len(self.got)):
+                self.got[i] = min(self._len(i), max(0, have - i * DL_SEG))
+        self.total = sum(self.got)
+
+    def _len(self, i):
+        return min(DL_SEG, self.size - i * DL_SEG)
+
+    def reset(self):
+        with self.lock:
+            self.got, self.total = [0] * len(self.got), 0
+        self._save()
+
+    def _save(self):
+        """先讓檔案內容真的寫到硬碟才記進度：反過來的話，停電之後會以為那幾段已經有了。"""
+        with self.flock:
+            with self.lock:
+                rows = list(self.got)
+            if len(rows) < 2 and not os.path.exists(self.map):
+                return
+            try:
+                if os.path.exists(self.part):
+                    with open(self.part, "r+b") as fh:
+                        os.fsync(fh.fileno())
+                save_json(self.map, {"size": self.size, "seg": DL_SEG, "sha": self.sha, "got": rows})
+            except OSError as ex:
+                raise DlDisk(disk_reason(ex)) from ex
+
+    def _drain(self, resp, fh, a, b):
+        """把回應裡 a～b（不含 b）的內容寫進檔案同樣的位置。"""
+        while a < b:
+            if self.stop():
+                raise InterruptedError("已取消")
+            chunk = resp.read(min(1 << 20, b - a, self.th.chunk()))
+            if not chunk:
+                raise ConnectionError("連線中斷")
+            try:
+                fh.seek(a)
+                fh.write(chunk)
+            except OSError as ex:
+                raise DlDisk(disk_reason(ex)) from ex
+            with self.lock:
+                at, left = a, len(chunk)
+                while left:
+                    n = min(left, DL_SEG - at % DL_SEG)
+                    self.got[at // DL_SEG] += n
+                    at, left = at + n, left - n
+                self.total += len(chunk)
+                due = time.monotonic() - self.saved > DL_FLUSH
+                if due:
+                    self.saved = time.monotonic()
+            a += len(chunk)
+            self.tick()
+            if due:
+                self._save()
+            self.th.tick(len(chunk))
+
+    def _open(self, opener, a, b):
+        resp = opener(a, b)
+        if a or b is not None:
+            m = re.match(r"bytes (\d+)-", resp.headers.get("Content-Range") or f"bytes {a}-")
+            if resp.status != 206 or not m or int(m.group(1)) != a:
+                resp.close()
+                raise DlWhole()
+        return resp
+
+    def _single(self, opener):
+        with open(self.part, "r+b", buffering=0) as fh:
+            while self.total < self.size:
+                i = next(k for k, g in enumerate(self.got) if g < self._len(k))
+                a = i * DL_SEG + self.got[i]
+                nxt = next((k for k in range(i + 1, len(self.got)) if self.got[k]), None)
+                end = self.size if nxt is None else nxt * DL_SEG
+                with self._open(opener, a, None if nxt is None else end - 1) as resp:
+                    self._drain(resp, fh, a, end)
+
+    def _multi(self, opener, lines):
+        todo = iter([i for i, g in enumerate(self.got) if g < self._len(i)])
+        ready, errs = threading.Event(), []
+
+        def line(first):
+            try:
+                if not first:
+                    ready.wait()                 # 第一條確定對方支援分段，其他條才開
+                with open(self.part, "r+b", buffering=0) as fh:
+                    while not errs:
+                        if self.stop():
+                            raise InterruptedError("已取消")
+                        with self.lock:
+                            i = next(todo, None)
+                        if i is None:
+                            return
+                        a, b = i * DL_SEG + self.got[i], i * DL_SEG + self._len(i)
+                        with self._open(opener, a, b - 1) as resp:
+                            ready.set()
+                            self._drain(resp, fh, a, b)
+            except Exception as ex:  # noqa: BLE001
+                errs.append(ex)
+            finally:
+                ready.set()
+        ts = [threading.Thread(target=line, args=(k == 0,), daemon=True) for k in range(lines)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+        if errs:
+            raise next((e for e in errs if isinstance(e, (InterruptedError, DlDisk, PeerWait, DlWhole))), errs[0])
+
+    def _route(self, opener, lines):
+        fails = 0
+        while self.total < self.size:
+            before = self.total
+            try:
+                if lines > 1 and self.size >= DL_MULTI:
+                    self._multi(opener, lines)
+                else:
+                    self._single(opener)
+            except DlWhole:
+                self.reset()
+                lines = 1
+            except (InterruptedError, DlDisk, PeerWait):
+                raise
+            except (OSError, http.client.HTTPException) as ex:
+                if isinstance(ex, urllib.error.HTTPError) and 400 <= ex.code < 500 and ex.code not in (408, 429):
+                    raise
+                fails = 1 if self.total > before else fails + 1
+                if fails > DL_RETRY:
+                    raise
+                lines = max(1, lines // 2)
+                self.note(retry=fails, why=dl_reason(ex))
+                end = time.monotonic() + min(30, DL_WAIT * 2 ** (fails - 1))
+                while time.monotonic() < end:
+                    if self.stop():
+                        raise InterruptedError("已取消") from ex
+                    time.sleep(min(0.5, max(0.0, end - time.monotonic())))
+
+    def run(self, routes):
+        """照順序試每條路線，下載到齊才回。全部不行時丟 OSError，寫出每一條為什麼不行。"""
+        try:
+            if not os.path.exists(self.part):
+                open(self.part, "xb").close()
+            if not self.total:
+                os.truncate(self.part, 0)
+        except OSError as ex:
+            raise DlDisk(disk_reason(ex)) from ex
+        why = []
+        self._save()
+        try:
+            for name, opener, lines in routes:
+                if why and not self.sha and self.total:
+                    self.reset()                 # 沒有雜湊可以核對：兩個來源的內容不能接在一起
+                self.note(route=name, retry=0, why=None)
+                try:
+                    self._route(opener, lines)
+                    return
+                except (InterruptedError, DlDisk, PeerWait):
+                    raise
+                except (OSError, http.client.HTTPException) as ex:
+                    why.append(f"{name}：{dl_reason(ex)}")
+        finally:
+            if self.total < self.size:
+                self._save()
+        raise OSError("；".join(why) or "沒有可以下載的地方")
+
+    def finish(self):
+        if os.path.exists(self.map):
+            os.remove(self.map)
+
+
+def part_drop(out):
+    """刪掉一個檔的暫存與進度檔。回釋出幾個位元組。"""
+    freed = 0
+    for p in (out + ".part", out + ".part.map"):
+        if os.path.isfile(p):
+            freed += os.path.getsize(p)
+            os.remove(p)
+    return freed
+
+
+# ---- 硬碟格式與寫入失敗的原因
+FAT_TYPES = ("msdos", "vfat", "fat32", "fat", "fat16")
+FAT_MAX = (4 << 30) - 1
+
+
+def fs_type(path):
+    """這個位置的硬碟格式（小寫，例 apfs、exfat、msdos、ext4）；查不出來回空字串。"""
+    mnt = mount_of(path)
+    if OS == "linux":
+        return next((f[2] for f in (ln.split() for ln in reversed((load_text("/proc/mounts") or "").splitlines()))
+                     if len(f) > 2 and f[1].replace("\\040", " ") == mnt), "")
+    if OS == "darwin":
+        _, out, _ = sh(["/sbin/mount"], timeout=10)
+        m = re.search(rf" on {re.escape(mnt)} \((\w+)", out or "")
+        return m.group(1).lower() if m else ""
+    import ctypes
+    buf = ctypes.create_unicode_buffer(64)
+    ok = ctypes.windll.kernel32.GetVolumeInformationW(mnt, None, 0, None, None, None, buf, 64)
+    return buf.value.lower() if ok else ""
+
+
+def fs_limit_error(path, size):
+    """這顆硬碟的格式放不放得下這麼大的單一檔案；放不下回原因與怎麼辦。"""
+    if size <= FAT_MAX or fs_type(path) not in FAT_TYPES:
+        return None
+    return ("這顆硬碟是FAT32格式，單一檔案最多4 GB，放不下這個模型。請換一顆硬碟，"
+            "或把它重新格式化成exFAT（格式化會清掉裡面的資料，請先備份）")
+
+
+def disk_reason(ex):
+    import errno
+    if ex.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)) or getattr(ex, "winerror", None) == 112:
+        return "硬碟滿了，請先清出空間再按重試；已經下載的會接著用"
+    if ex.errno == errno.EFBIG or getattr(ex, "winerror", None) == 223:
+        return "這顆硬碟是FAT32格式，單一檔案最多4 GB，放不下這個模型。請換一顆硬碟，或把它重新格式化成exFAT（格式化會清掉裡面的資料，請先備份）"
+    if ex.errno in (errno.ENOENT, errno.EIO, errno.ENXIO, getattr(errno, "ENODEV", -1)):
+        return "寫不進硬碟：外接硬碟可能被拔掉了，接回來再按重試"
+    return f"寫不進硬碟：{explain_oserror(ex)}"
 
 
 def hf_files(repo, token=""):
@@ -5833,14 +7496,13 @@ def hf_files(repo, token=""):
     if not HF_REPO_RX.fullmatch(repo or ""):
         return 400, {"error": "名稱格式是「作者/模型」，例：unsloth/gemma-4-E4B-it-GGUF"}
     try:
-        with _hf_get(f"{hf_base()}/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token) as resp:
-            tree = json.load(resp)
+        tree = hf_json(f"/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token)
     except urllib.error.HTTPError as exc:
         msg = {401: "要登入才看得到（請貼 Hugging Face 權杖）", 403: "要先到 Hugging Face 頁面同意授權條款",
                404: "找不到這個 repo"}.get(exc.code, f"Hugging Face 回 {exc.code}")
         return 400, {"error": msg}
     except Exception as exc:  # noqa: BLE001
-        return 502, {"error": f"連不到 Hugging Face：{str(exc)[:120]}"}
+        return 502, {"error": f"連不到 Hugging Face：{dl_reason(exc)}"}
     files = [{"path": x["path"], "size": (x.get("lfs") or {}).get("size") or x.get("size") or 0}
              for x in tree if x.get("type") == "file" and x["path"].endswith(".gguf")]
     groups, mmproj = {}, []
@@ -5916,8 +7578,7 @@ def hf_profile(repo, token="", match=""):
     prof["cn_origin"] = prof.get("cn_origin") or any(c in repo.lower() for c in CN_ORIGIN)
     card = {}
     try:
-        with _hf_get(f"{hf_base()}/api/models/{urllib.parse.quote(repo, safe='/')}", token, timeout=20) as resp:
-            mi = json.load(resp)
+        mi = hf_json(f"/api/models/{urllib.parse.quote(repo, safe='/')}", token, timeout=20)
         lic = (mi.get("cardData") or {}).get("license") or next(
             (t.split(":", 1)[1] for t in mi.get("tags") or [] if t.startswith("license:")), None)
         card = {"license": lic if isinstance(lic, str) else None, "released": (mi.get("createdAt") or "")[:7] or None}
@@ -5934,12 +7595,10 @@ def hf_search(q, token=""):
     q = (q or "").strip()
     if not HF_SEARCH_RX.fullmatch(q):
         return 400, {"error": "關鍵字 1～80 字，只能有英數、空白與 . _ + - /"}
-    url = (f"{hf_base()}/api/models?search={urllib.parse.quote(q)}&filter=gguf&sort=downloads&direction=-1&limit=24")
     try:
-        with _hf_get(url, token, timeout=20) as resp:
-            rows = json.load(resp)
+        rows = hf_json(f"/api/models?search={urllib.parse.quote(q)}&filter=gguf&sort=downloads&direction=-1&limit=24", token, timeout=20)
     except Exception as exc:  # noqa: BLE001
-        return 502, {"error": f"連不到 Hugging Face：{str(exc)[:120]}"}
+        return 502, {"error": f"連不到 Hugging Face：{dl_reason(exc)}"}
     out = [{"repo": r.get("id") or r.get("modelId"), "downloads": r.get("downloads"), "likes": r.get("likes"),
             "updated": (r.get("lastModified") or r.get("createdAt") or "")[:10],
             "cn_origin": any(c in str(r.get("id") or "").lower() for c in CN_ORIGIN)}
@@ -5989,6 +7648,9 @@ def upload_status(folder, name):
 
 
 def upload_chunk(folder, name, offset, total, data):
+    err = store_guard()
+    if err:
+        return err
     try:
         d, final, part = _up_paths(folder, name)
     except ValueError as ex:
@@ -6092,7 +7754,7 @@ def relay_target(slot_id, sub, method):
     slot = _slot(slot_id)
     if not slot or not slot.get("unit"):
         return None, None, (404, "沒有這個欄位")
-    allowed = dict(RELAY_PATHS, **(RELAY_STRATA if slot.get("kind") in ("strata", "basalt") else {}))
+    allowed = dict(RELAY_PATHS, **(RELAY_STRATA if slot.get("kind") in THREE_DIALECTS else {}))
     hit = allowed.get(sub)
     if not hit or hit[0] != method:
         return None, None, (404, "這個欄位沒有這條 API")
@@ -6198,6 +7860,9 @@ def start_download(repo, stem, mmproj=None, token="", pin=None):
     if pin is not None and not (isinstance(pin, dict) and len(pin) <= 64 and all(
             isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in pin.items())):
         return 400, {"error": "指定的SHA-256格式不對"}
+    err = store_guard()
+    if err:
+        return err
     code, info = hf_files(repo, token)
     if code != 200:
         return code, info
@@ -6210,6 +7875,9 @@ def start_download(repo, stem, mmproj=None, token="", pin=None):
     need = pick["size_gib"] + (info["mmproj_sizes"].get(mmproj, 0) if mmproj else 0)
     if info["free_gib"] is not None and need + 10 >= info["free_gib"]:
         return 400, {"error": f"磁碟不夠：要 {round(need, 1)} GiB，存放區只剩 {info['free_gib']} GiB（另需保留 10 GiB）"}
+    err = fs_limit_error(gguf_root(), pick["size_gib"] * GIB) if len(pick["files"]) == 1 else None
+    if err:
+        return 400, {"error": err}
     owner, name = repo.split("/", 1)
     # 資料夾帶作者：alice/model-GGUF 與 bob/model-GGUF 同名檔案不能互相蓋掉或被誤認成已下載
     folder = _slug(f"{owner}--{name.removesuffix('-GGUF').removesuffix('-gguf')}")
@@ -6222,7 +7890,7 @@ def start_download(repo, stem, mmproj=None, token="", pin=None):
         files = pick["files"] + ([mmproj] if mmproj else [])
         _DL[jid] = {"id": jid, "repo": repo, "stem": stem, "folder": folder, "files": files, "dest": dest,
                     "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None,
-                    "_token": token, "_cancel": False, "_pin": pin or {}}
+                    "_token": token, "_cancel": False, "pin": pin or {}}
     threading.Thread(target=_download_job, args=(jid, dest), daemon=True).start()
     return 200, {"ok": True, "id": jid, "folder": folder, "size_gib": pick["size_gib"]}
 
@@ -6247,23 +7915,44 @@ def mmproj_repos(folder):
     return [f"{owner}/{name}-GGUF", f"{owner}/{name}", f"{owner}/{name}-gguf"]
 
 
-def start_mmproj_download(model_id, repo="", token=""):
-    """替一顆已下載、沒有看圖組件的模型補下載mmproj，放進它自己的資料夾；下次載入就會帶上。"""
+def mtp_best(choices):
+    """repo裡的MTP草稿檔挑一個：Q8最常見也夠準，沒有就挑最小的。沒有回None。"""
+    rows = [c for c in choices if MTP_RX.search(c["stem"]) and len(c["files"]) == 1]
+    return next((c for c in rows if (c["quant"] or "").upper() == "Q8_0"), None) or min(rows, key=lambda c: c["size_gib"], default=None)
+
+
+def _part_of(info, kind):
+    """(要下載的檔, GiB)。kind：mmproj看圖元件、mtp推測解碼的草稿檔。"""
+    if kind == "mtp":
+        c = mtp_best(info["choices"])
+        return (c["files"][0], c["size_gib"]) if c else (None, 0)
+    pick = mmproj_best(info["mmproj"])
+    return pick, info["mmproj_sizes"].get(pick, 0)
+
+
+def start_part_download(model_id, kind="mmproj", repo="", token=""):
+    """替一顆已下載的模型補下載配套的小檔（看圖元件或MTP草稿檔），放進它自己的資料夾；下次載入就會帶上。"""
+    label = {"mmproj": "看圖組件", "mtp": "MTP草稿檔"}.get(kind)
+    if not label:
+        return 400, {"error": "只能補看圖組件或MTP草稿檔"}
+    err = store_guard()
+    if err:
+        return err
     _, models, _ = scan_gguf()
     m = next((x for x in models if x["id"] == model_id), None)
     if not m:
         return 404, {"error": "存放區裡沒有這顆"}
-    if m.get("mmproj"):
-        return 400, {"error": "這顆已經有看圖組件了，重新載入就會帶上"}
+    if m.get("mmproj") if kind == "mmproj" else m.get("mtp"):
+        return 400, {"error": f"這顆已經有{label}了，重新載入就會帶上"}
     root = gguf_root()
     if m.get("external") or not m.get("folder") or os.path.normcase(os.path.realpath(m["dir"])) == os.path.normcase(os.path.realpath(root)):
-        return 400, {"error": "這顆不在存放區自己的資料夾裡：請把它的mmproj檔放進模型所在的資料夾，再重新載入"}
+        return 400, {"error": "這顆不在存放區自己的資料夾裡：請把它的" + label + "放進模型所在的資料夾，再重新載入"}
     try:
         dest = inside(root, m["folder"])
     except ValueError:
         return 400, {"error": "這顆模型的資料夾不在存放區裡"}
     cands = [repo] if repo else mmproj_repos(m["folder"])
-    pick, src, err = None, None, None
+    pick, need, src, err = None, 0, None, None
     for r in cands:
         if not HF_REPO_RX.fullmatch(r or ""):
             continue
@@ -6271,23 +7960,22 @@ def start_mmproj_download(model_id, repo="", token=""):
         if code != 200:
             err = info.get("error")
             continue
-        pick = mmproj_best(info["mmproj"])
+        pick, need = _part_of(info, kind)
         if pick:
             src = (r, info)
             break
     if not pick:
-        return 404, {"error": "在Hugging Face找不到這顆的看圖組件（mmproj）"
-                     + (f"：{err}" if err and "找不到" not in err else "") + "；這顆模型可能本來就不會看圖，或要另外找配套的mmproj檔"}
+        why = "這顆模型可能本來就不會看圖，或要另外找配套的mmproj檔" if kind == "mmproj" else "原作者可能沒有提供，可以改用n-gram加速"
+        return 404, {"error": f"在Hugging Face找不到這顆的{label}" + (f"：{err}" if err and "找不到" not in err else "") + "；" + why}
     r, info = src
-    need = info["mmproj_sizes"].get(pick, 0)
     if info["free_gib"] is not None and need + 2 >= info["free_gib"]:
-        return 400, {"error": f"磁碟不夠：看圖組件要 {round(need, 1)} GiB，存放區只剩 {info['free_gib']} GiB"}
+        return 400, {"error": f"磁碟不夠：{label}要 {round(need, 1)} GiB，存放區只剩 {info['free_gib']} GiB"}
     with _DL_LOCK:
         if any(j["state"] in ("running", "queued") for j in _DL.values()):
-            return 409, {"error": "已經有一個下載在進行，一次只下載一個，等它下完再補看圖組件"}
+            return 409, {"error": "已經有一個下載在進行，一次只下載一個，等它下完再補" + label}
         jid = secrets.token_hex(4)
         _DL[jid] = {"id": jid, "repo": r, "stem": os.path.basename(pick)[:-5], "folder": m["folder"], "files": [pick], "dest": dest,
-                    "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None, "mmproj_for": model_id,
+                    "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None, "part_for": model_id,
                     "_token": token, "_cancel": False}
     threading.Thread(target=_download_job, args=(jid, dest), daemon=True).start()
     return 200, {"ok": True, "id": jid, "repo": r, "file": os.path.basename(pick), "size_gib": round(need, 2)}
@@ -6327,7 +8015,7 @@ def _job_files(j, dest, mkdir=True):
     for f in j["files"]:
         if isinstance(f, list):
             repo, path, folder, name = f
-            d = inside(dest, folder)
+            d = inside(dest, folder) if folder else dest
             if mkdir:
                 os.makedirs(d, exist_ok=True)
             out.append((repo, path, inside(d, name)))
@@ -6336,81 +8024,113 @@ def _job_files(j, dest, mkdir=True):
     return out
 
 
+def _hf_size(routes):
+    """這個檔多大：問第一條答得出來的路線。"""
+    why = []
+    for name, opener, _ in routes:
+        try:
+            with opener(0, None) as resp:
+                size = int(resp.headers.get("Content-Length") or 0)
+            if size > 0:
+                return size
+            why.append(f"{name}：沒有說檔案多大")
+        except PeerWait:
+            raise
+        except (OSError, http.client.HTTPException) as ex:
+            why.append(f"{name}：{dl_reason(ex)}")
+    raise OSError("；".join(why))
+
+
 def _download_job(jid, dest):
     j = _DL[jid]
     j["state"] = "running"
     _dl_save()
     try:
-        files = _job_files(j, dest)
-        sizes = {}
-        for repo, f, _ in files:
-            with _hf_get(_hf_file_url(repo, f), j["_token"], timeout=60) as resp:
-                sizes[repo, f] = int(resp.headers.get("Content-Length") or 0)
+        files = [(repo, f, out, hf_routes(repo, f, j["_token"], j.get("rev"))) for repo, f, out in _job_files(j, dest)]
+        sizes = {(repo, f): _hf_size(routes) for repo, f, _, routes in files}
         j["total"] = sum(sizes.values())
+        err = fs_limit_error(dest, max(sizes.values(), default=0))
+        if err:
+            raise DlDisk(err)
         shas = {}
-        for repo in {r for r, _, _ in files}:
-            shas.update({(repo, k): v for k, v in _hf_shas(repo, j["_token"]).items()})
-        done_before = 0
-        samples = []
+        for repo in {r for r, _, _, _ in files}:
+            shas.update({(repo, k): v for k, v in _hf_shas(repo, j["_token"], j.get("rev")).items()})
+        done_before, samples, last = 0, [], [0.0, 0.0]
         j["file_count"] = len(files)
-        for i, (repo, f, out) in enumerate(files):
+        for i, (repo, f, out, routes) in enumerate(files):
             j["file_index"] = i
-            if os.path.exists(out) and os.path.getsize(out) == sizes[repo, f]:
-                done_before += sizes[repo, f]
+            size, name = sizes[repo, f], os.path.basename(f)
+            if os.path.exists(out) and os.path.getsize(out) == size:
+                done_before += size
                 j["done"] = done_before
                 continue
+            want = (j.get("pin") or {}).get(name) or j.get("sha256") or shas.get((repo, f))
             part = out + ".part"
-            have = os.path.getsize(part) if os.path.exists(part) else 0
-            with _hf_get(_hf_file_url(repo, f), j["_token"],
-                         rng=have if have else None, timeout=60) as resp:
-                mode = "ab" if have and resp.status == 206 else "wb"
-                if mode == "wb":
-                    have = 0
-                th = Throttle()
-                with open(part, mode) as fh:
-                    last = 0
-                    while True:
-                        if j["_cancel"]:
-                            raise InterruptedError("已取消")
-                        chunk = resp.read(th.chunk())
-                        if not chunk:
-                            break
-                        fh.write(chunk)
-                        th.tick(len(chunk))
-                        have += len(chunk)
-                        j["done"] = done_before + have
-                        if time.time() - last > 1:
-                            _dl_tick(j, samples)
-                        if time.time() - last > 5:
-                            _dl_save()
-                            last = time.time()
-            if os.path.getsize(part) != sizes[repo, f]:
-                raise IOError(f"{os.path.basename(f)} 大小不對（{os.path.getsize(part)}／{sizes[repo, f]}），可能連線中斷，重新下載會接續")
-            want = (j.get("_pin") or {}).get(os.path.basename(f)) or shas.get((repo, f))
+
+            def tick(before=done_before):
+                j["done"] = before + pull.total
+                now = time.time()
+                if now - last[0] > 1:
+                    last[0] = now
+                    _dl_tick(j, samples)
+                if now - last[1] > 5:
+                    last[1] = now
+                    _dl_save()
+            pull = Pull(part, size, want, lambda: j["_cancel"], tick, lambda **kw: j.update(kw))
+            pull.run(routes)
+            if os.path.getsize(part) != size:
+                raise OSError(f"{name} 大小不對（{os.path.getsize(part)}／{size}），請按重試")
             if want:
-                j["verifying"] = os.path.basename(f)
+                j["verifying"] = name
                 got = _sha256_file(part)
                 j.pop("verifying", None)
                 if not secrets.compare_digest(got, want):
-                    os.remove(part)               # 內容不對就不留：下次從頭下載
-                    raise IOError(f"{os.path.basename(f)} 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請重新下載")
-                j.setdefault("verified", []).append(os.path.basename(f))
+                    part_drop(out)
+                    raise OSError(f"{name} 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請按重試重新下載")
+                j.setdefault("verified", []).append(name)
+            pull.finish()
             os.replace(part, out)
             if want and _under(out, gguf_root()):
                 verified_mark(out, want)                  # 同群組互傳只送核對過的檔
-            done_before += sizes[repo, f]
+            done_before += size
+            j["done"] = done_before
         j["state"] = "done"
     except InterruptedError as exc:
         j["state"], j["error"] = "cancelled", str(exc)
     except PeerWait as exc:
         j["state"], j["error"], j["pending"] = "failed", str(exc)[:240], True     # 內部鏡像還在準備：群組下一輪再來
     except Exception as exc:  # noqa: BLE001
-        j["state"], j["error"] = "failed", str(exc)[:240]
+        j["state"], j["error"] = "failed", str(exc)[:400]
     finally:
         j["_token"] = ""                                   # 權杖只在下載期間放在記憶體
-        j["finished"] = int(time.time())
-        j["speed_bps"], j["eta_sec"] = 0, None
+        j.update(finished=int(time.time()), speed_bps=0, eta_sec=None, retry=0, why=None)
+        j.pop("verifying", None)
         _dl_save()
+
+
+def retry_download(jid, token=""):
+    """沒下載完的那一筆接著下載：同一批檔、同一個位置，已經有的部分不重來。"""
+    downloads_list()
+    err = store_guard()
+    if err:
+        return err
+    with _DL_LOCK:
+        j = _DL.get(jid)
+        if not j:
+            return 404, {"error": "沒有這筆下載紀錄"}
+        if j.get("state") not in ("failed", "cancelled", "interrupted") or not j.get("dest"):
+            return 409, {"error": "這筆不用重試：已經下載完，或還在下載"}
+        if any(x["state"] in ("running", "queued") for x in _DL.values()):
+            return 409, {"error": "已經有一個下載在進行，等它下完再重試"}
+        j.update(state="queued", error=None, finished=None, _token=str(token or ""), _cancel=False)
+        j.pop("pending", None)
+    try:
+        os.makedirs(j["dest"], exist_ok=True)
+    except OSError as ex:
+        j.update(state="failed", error=disk_reason(ex))
+        return 400, {"error": j["error"]}
+    threading.Thread(target=_download_job, args=(jid, j["dest"]), daemon=True).start()
+    return 200, {"ok": True, "id": jid}
 
 
 def cancel_download(jid):
@@ -6446,16 +8166,14 @@ def remove_download(jid):
         except (KeyError, ValueError, TypeError):
             outs = []
         for out in outs:
-            part = out + ".part"
-            if out not in busy and os.path.isfile(part):         # 另一筆正在下載同一個檔：它的暫存不能刪
-                freed += os.path.getsize(part)
-                os.remove(part)
+            if out not in busy:                            # 另一筆正在下載同一個檔：它的暫存不能刪
+                freed += part_drop(out)
     _dl_save()
     return 200, {"ok": True, "freed_gib": round(freed / GIB, 1)}
 
 
 def delete_model(model_id):
-    """刪除存放區裡的一顆 GGUF（不可復原）。有欄位正在用、或是 Strata 家族，都不准從這裡刪。"""
+    """刪除存放區裡的一顆 GGUF：先進資源回收筒。有欄位正在用、或是 Strata 家族，都不准從這裡刪。"""
     reg = registry()
     _, models, problems = scan_gguf(reg)
     m = next((x for x in models if x["id"] == model_id), None)
@@ -6479,26 +8197,22 @@ def delete_model(model_id):
             return 400, {"error": "路徑不在存放區內"}
         if os.path.dirname(full) != os.path.realpath(root):
             return 400, {"error": "只能刪存放區第一層的模型資料夾"}
-    removed, freed = [], 0
-    for f in os.listdir(full):
+    names, take, freed = os.listdir(full), [], 0
+    for f in names:
         low = f.lower()                                   # 跟掃描一樣不分大小寫（MODEL.GGUF 也列得出來，就要刪得掉）
-        base = f[:-5] if low.endswith(".gguf") else f[:-10] if low.endswith(".gguf.part") else None
-        if base is not None and SHARD_RX.sub("", base) == stem:
-            p = inside(full, f)
-            freed += os.path.getsize(p)
-            os.remove(p)
-            removed.append(f)
-    rest = [f for f in os.listdir(full) if f.lower().endswith(".gguf") and not is_mmproj(f)]
-    if not rest:
-        for f in os.listdir(full):
-            if is_mmproj(f) and f.lower().endswith(".gguf"):      # 只刪 mmproj 的 GGUF，同名的其他檔不動
-                p = inside(full, f)
-                freed += os.path.getsize(p)
-                os.remove(p)
-                removed.append(f)
-        if folder != "." and not os.listdir(full):
-            os.rmdir(full)
-    return 200, {"ok": True, "removed": removed, "freed_gib": round(freed / GIB, 1)}
+        cut = next((n for end, n in ((".gguf", 5), (".gguf.part", 10), (".gguf.part.map", 14)) if low.endswith(end)), None)
+        if cut and SHARD_RX.sub("", f[:-cut]) == stem:
+            if cut == 5:
+                take.append(f)
+            else:
+                freed += os.path.getsize(inside(full, f))
+                os.remove(inside(full, f))                # 沒下載完的半個檔沒有還原的價值
+    if not [f for f in names if f.lower().endswith(".gguf") and not is_mmproj(f) and f not in take]:
+        take += [f for f in names if is_mmproj(f) and f.lower().endswith(".gguf") and f not in take]      # 只刪 mmproj 的 GGUF，同名的其他檔不動
+    size, tid = trash_put("gguf", [inside(full, f) for f in take], model_id)
+    if folder != "." and not os.listdir(full):
+        os.rmdir(full)
+    return 200, {"ok": True, "removed": take, "freed_gib": round((freed + size) / GIB, 1), "trash": tid}
 
 
 # ---------------------------------------------------------------- 准入控制
@@ -6751,7 +8465,8 @@ def full_state():
                    "sd_cli": bool(sd_cli_exe(reg)),
                    "sd_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "sd",
                    "basalt": (basalt_installed(reg) or {}).get("tag"),
-                   "basalt_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == "basalt",
+                   **{k: (gate_installed(k, reg) or {}).get("tag") for k in GATE_KINDS}, "mlx_ok": gate_support("mlx", libc=None)["ok"],
+                   **{k + "_building": bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == k for k in SIDE_KINDS},
                    "warn": engine_warnings(reg), "auto_restart": auto_restart_on(reg)},
         "slots": slots,
         "profiles": reg["profiles"],
@@ -6783,7 +8498,12 @@ def do_control(slot_id, action, force=False):
     if action not in ("start", "stop", "restart"):
         return 400, {"error": f"不支援的動作：{action}"}
 
+    if move_state()["phase"] == "switching":
+        return 409, {"error": move_hold("/slot/x/start")}
     if action in ("start", "restart"):
+        gone = store_offline(reg)
+        if gone and str((slot_config(slot) or {}).get("_native") or "").startswith(os.path.dirname(gone) + os.sep):
+            return store_guard()
         verdict = admit(slot_id, reg)
         if not verdict["allow"] and not force:
             return 409, {"error": "擋下來了", "admit": verdict}
@@ -7067,9 +8787,21 @@ def build_prereqs(kind="llama", compiling=False):
     apt = {"git": "git", "cmake": "cmake", "C++ 編譯器": "build-essential"}
     missing = [apt[k] for k, ok in tools.items() if not ok]
     notes, backend, flags, env = [], "cpu", [], {}
+    want = accel()
     if gpu_override() == "cpu":
         notes.append("這台的設定指定只用CPU，編成只用CPU的版本")
-    elif has_nvidia():
+    elif OS == "darwin":
+        apt = {"git": "xcode-select --install", "cmake": "brew install cmake", "C++ 編譯器": "xcode-select --install"}
+        missing = list(dict.fromkeys(apt[k] for k, ok in tools.items() if not ok))
+        backend, flags = "metal", ["-DGGML_METAL=ON"]
+        notes.append("官方給Intel Mac的版本只用CPU；你指定了顯示卡，所以在這台編一份用Metal加速的（約10～30分鐘）")
+    elif want == "vulkan":
+        if _vulkan_ready():
+            backend, flags = "vulkan", [eng["vulkan"]]
+            notes.append("你指定用Vulkan加速，編成Vulkan版")
+        else:
+            notes.append(f"你指定用Vulkan加速，但這台沒有Vulkan開發套件，會編成只用CPU。請先執行：sudo apt install {VULKAN_APT}")
+    elif want == "cuda" or has_nvidia():
         nv = _nvcc()
         if nv:
             arch, why = cuda_arch(nv)
@@ -7113,7 +8845,8 @@ def build_prereqs(kind="llama", compiling=False):
                          f"sudo apt install {VULKAN_APT} mesa-vulkan-drivers")
     else:
         notes.append("沒有偵測到 GPU，編成只用 CPU")
-    return {"tools": tools, "missing": missing, "apt": ("sudo apt install " + " ".join(missing)) if missing else "",
+    install = " && ".join(missing) if OS == "darwin" else "sudo apt install " + " ".join(missing)
+    return {"tools": tools, "missing": missing, "apt": install if missing else "",
             "backend": backend, "flags": flags, "env": env, "notes": notes, "jobs": max(1, (os.cpu_count() or 2) // 2)}
 
 
@@ -7131,7 +8864,8 @@ def build_progress(kind="llama"):
 def build_status(kind="llama"):
     """打開編譯視窗時看一次：工具齊不齊、會用哪種加速、已經有哪些編好的執行檔。"""
     pre = build_prereqs(kind)
-    return {**build_progress(kind), "prereqs": {k: v for k, v in pre.items() if k != "env"},
+    now = "cpu" if gpu_override() == "cpu" else accel() or "auto"
+    return {**build_progress(kind), "accel": now, "accels": accel_choices() if kind == "llama" else [], "prereqs": {k: v for k, v in pre.items() if k != "env"},
             "installed": llama_candidates() if kind == "llama" else sd_candidates()}
 
 
@@ -7255,6 +8989,9 @@ def win_block_hint(ex):
     """被Windows的應用程式控制擋下（智慧型應用程式控制4551、群組原則1260）：講清楚是誰擋、現在能怎麼做。
     不叫人去裝不存在的東西：xConsole目前下載的是開源專案的官方引擎，沒有簽章版可以改裝。"""
     code = getattr(ex, "winerror", None)
+    if code in (225, 226):
+        return ("推理引擎被防毒軟體擋下或隔離了。請到防毒軟體的「保護歷程記錄」還原這個檔案並設成允許，再更新一次推理引擎；"
+                "公司或學校的電腦請先問資訊人員")
     if code in (4551, 1260):
         return ("被Windows的「智慧型應用程式控制」擋下：它只讓有數位簽章的程式執行，這個推理引擎是開源專案的官方版，沒有簽章，"
                 "所以在開著這項功能的電腦上目前無法執行。云碩正在改為提供簽章過的引擎；在那之前，要用就只能到"
@@ -7280,16 +9017,21 @@ PREBUILT_ALL = {
               ("win-cuda-13.x-arm64", "cudart-llama-bin-win-cuda-13.x-arm64.zip"),
               ("win-vulkan-arm64", None), ("win-cpu-arm64", None),
               ("macos-arm64", None), ("macos-x64", None),
-              ("ubuntu-cuda-13.x-arm64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-arm64.tar.gz")],
+              ("ubuntu-cuda-13.x-arm64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-arm64.tar.gz"),
+              ("ubuntu-cuda-13.x-x64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-x64.tar.gz"),
+              ("ubuntu-cuda-12.x-x64", "cudart-llama-{tag}-bin-ubuntu-cuda-12.x-x64.tar.gz")],
     "sd": [("macos-arm64", None), ("win-cuda12-x64", "cudart-sd-bin-win-cu12-x64.zip"),
            ("win-vulkan-x64", None), ("win-cpu-x64", None)],
 }
 
 
-# Linux 只有在實測過的顯示卡架構才用官方版。官方檔沒編進去的架構（例：Jetson AGX Thor 的 sm_110）照樣認得到顯示卡、
-# 載得進模型，到第一次運算才失敗，所以新增架構之前要先實機跑過。
+# ARM版Linux只有實測過的顯示卡架構才用官方版：官方檔沒編進去的架構（例：Jetson AGX Thor的sm_110）照樣認得到顯示卡、
+# 載得進模型，到第一次運算才失敗。一般PC（x64）的卡都在官方編譯的範圍內，裝好還會實算一次，算不動就改成在這台編譯。
 LINUX_CUDA_CAPS = {"12.1"}          # sm_121：DGX Spark（GB10）
 LINUX_CUDA_DRIVER = 580             # CUDA 13 要的最低驅動
+LINUX_CUDA12_DRIVER = 525           # CUDA 12 要的最低驅動
+LINUX_CUDA13_CAP = 7.5              # CUDA 13 不再支援更舊的架構（例：Tesla P100的sm_60），那些卡用CUDA 12
+LINUX_CUDA12_CAPS = (5.0, 9.0)      # CUDA 12 官方版編得到的架構；更新的卡只有CUDA 13版有
 LINUX_CUDA_GLIBC = (2, 38)          # 官方在 Ubuntu 24.04 編，更舊的系統載不進來
 
 
@@ -7297,19 +9039,28 @@ def linux_prebuilt_chain(kind):
     """Linux 可以用的官方預編譯版；不適用回 None（在這台編譯）。"""
     import platform
     ov = gpu_override()
-    if kind != "llama" or platform_machine() not in ("arm64", "aarch64") or ov == "cpu" \
-            or (isinstance(ov, dict) and ov.get("vendor") != "nvidia"):
+    a = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x64", "amd64": "x64"}.get(platform_machine())
+    if kind != "llama" or not a or ov == "cpu" or accel() == "vulkan" or (isinstance(ov, dict) and ov.get("vendor") != "nvidia"):
         return None
     glibc = re.match(r"(\d+)\.(\d+)", platform.libc_ver()[1])
     if glibc and tuple(map(int, glibc.groups())) < LINUX_CUDA_GLIBC:
         return None
     rc, out, _ = sh(["nvidia-smi", "--query-gpu=compute_cap,driver_version", "--format=csv,noheader"], timeout=15)
     cards = [re.fullmatch(r"(\d+\.\d+), *(\d+)[\d.]*", ln.strip()) for ln in out.splitlines() if ln.strip()] if rc == 0 else []
-    if not cards or not all(m and m.group(1) in LINUX_CUDA_CAPS and int(m.group(2)) >= LINUX_CUDA_DRIVER for m in cards):
+    if not cards or not all(cards):
         return None
-    variant = "ubuntu-cuda-13.x-arm64"
+    caps, drv = [float(m.group(1)) for m in cards], int(cards[0].group(2))
+    if a == "arm64":
+        cu = "13" if drv >= LINUX_CUDA_DRIVER and all(m.group(1) in LINUX_CUDA_CAPS for m in cards) else None
+    elif drv >= LINUX_CUDA_DRIVER and min(caps) >= LINUX_CUDA13_CAP:
+        cu = "13"
+    else:
+        cu = "12" if drv >= LINUX_CUDA12_DRIVER and all(LINUX_CUDA12_CAPS[0] <= c < LINUX_CUDA12_CAPS[1] for c in caps) else None
+    if not cu:
+        return None
+    variant = f"ubuntu-cuda-{cu}.x-{a}"
     return [(variant, dict(PREBUILT_ALL[kind])[variant],
-             f"NVIDIA 顯示卡（sm_{cards[0].group(1).replace('.', '')}），用 CUDA 13（驅動 {cards[0].group(2)}）")]
+             f"NVIDIA 顯示卡（sm_{cards[0].group(1).replace('.', '')}），用 CUDA {cu}（驅動 {drv}）")]
 
 
 def prebuilt_chain(kind="llama"):
@@ -7320,6 +9071,8 @@ def prebuilt_chain(kind="llama"):
     if OS == "darwin":
         if kind == "sd" and not arm:
             return [(None, None, "Intel Mac 沒有官方預編譯版")]
+        if not arm and isinstance(gpu_override(), dict):
+            return None                           # 官方的Intel Mac版沒有顯示卡加速，指定了顯示卡就在這台編一份有Metal的
         return [("macos-arm64", None, "Apple Silicon，用 Metal 加速")] if arm else [("macos-x64", None, "Intel Mac，只用 CPU")]
     if OS != "windows":
         return linux_prebuilt_chain(kind)
@@ -7331,9 +9084,12 @@ def prebuilt_chain(kind="llama"):
     ov = gpu_override()
     if ov == "cpu":
         return [(cpu[0], None, "這台的設定指定不用 GPU，只用 CPU")]
-    if isinstance(ov, dict) and ov.get("vendor") in ("amd", "intel"):
+    want = accel()
+    if want == "vulkan":
+        return [(vulkan[0], None, "你指定用Vulkan加速")]
+    if want != "cuda" and isinstance(ov, dict) and ov.get("vendor") in ("amd", "intel"):
         return [(vulkan[0], None, f"這台的設定指定 {ov['name']}，用 Vulkan 加速"), cpu]
-    if (isinstance(ov, dict) and ov.get("vendor") == "nvidia") or has_nvidia():   # 偵測失敗時，手動指定 NVIDIA 也要裝 CUDA 版
+    if want == "cuda" or (isinstance(ov, dict) and ov.get("vendor") == "nvidia") or has_nvidia():   # 偵測失敗時，手動指定 NVIDIA 也要裝 CUDA 版
         if kind == "sd":
             cuda = [("win-cuda12-x64", extra["win-cuda12-x64"], "NVIDIA 顯示卡，用 CUDA 12")]
         else:
@@ -7343,6 +9099,8 @@ def prebuilt_chain(kind="llama"):
             majors = (["13"] if drv >= 580 or arm else []) + ([] if arm else ["12"])   # CUDA 13 要 580 版以上的驅動
             cuda = [(f"win-cuda-{cu}.x-{a}", extra[f"win-cuda-{cu}.x-{a}"], f"NVIDIA 顯示卡，用 CUDA {cu}（驅動 {drv or '未知'}）")
                     for cu in majors]
+        if want == "cuda":
+            return [(v, x, why.replace("NVIDIA 顯示卡，用", "你指定用")) for v, x, why in cuda]
         return cuda + [(vulkan[0], None, "NVIDIA 顯示卡，用 Vulkan 加速"), cpu]
     if probe_win_adapters():
         return [(vulkan[0], None, "AMD／Intel 顯示卡，用 Vulkan 加速"), cpu]
@@ -7450,12 +9208,13 @@ def check_pins(d):
                         return None
                 continue
             if kind == "strata":
-                f = p["source"]
-                if not (re.fullmatch(STRATA_TAG_RX, p["tag"]) and re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"])
-                        and re.fullmatch(r"[0-9a-f]{40}", p["commit"]) and STRATA_REPO_RX.fullmatch(p.get("repo") or STRATA_REPO)
-                        and PIN_NAME_RX.fullmatch(f["name"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
-                        and isinstance(f["size"], int) and f["size"] > 0):
-                    return None
+                for c in [p] + ([p["next"]] if "next" in p else []):
+                    f = c["source"]
+                    if not (re.fullmatch(STRATA_TAG_RX, c["tag"]) and re.fullmatch(r"engines-[\w.-]{1,80}", c["mirror"])
+                            and re.fullmatch(r"[0-9a-f]{40}", c["commit"]) and STRATA_REPO_RX.fullmatch(c.get("repo") or STRATA_REPO)
+                            and PIN_NAME_RX.fullmatch(f["name"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
+                            and isinstance(f["size"], int) and f["size"] > 0):
+                        return None
                 continue
             if kind not in ENGINES or not re.fullmatch(ENGINES[kind]["tag_rx"], p["tag"]) \
                     or not re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"]) or not re.fullmatch(r"[0-9a-f]{40}", p.get("commit") or "0" * 40):
@@ -7472,6 +9231,14 @@ def check_pins(d):
         return None
 
 
+def bundled_pins():
+    try:
+        with open(PIN_FILE, encoding="utf-8") as fh:
+            return check_pins(json.load(fh))
+    except (OSError, ValueError):
+        return None
+
+
 def engine_pins():
     """云碩驗證過的固定版本：先取 GitHub 上 main 的最新清單（每次改動都經過 PR 與 CI），取不到再用隨附的那一份。
     回 (清單或 None, 來源)。"""
@@ -7483,12 +9250,38 @@ def engine_pins():
             return pins, "online"
     except (OSError, ValueError):
         pass
+    pins = bundled_pins()
+    return (pins, "bundled") if pins else (None, None)
+
+
+# Magnitude 與 MLX 的固定版本放在 strata 的 more 欄位：已出貨的代理看到不認得的最上層種類會整份清單不用，
+# 看到 strata 裡多出來的欄位只會略過。
+def check_gate_pin(kind, p):
+    """Magnitude 或 MLX 那一份的格式檢查。不對就只有那一套改用隨附的版本，不影響別的引擎。"""
     try:
-        with open(PIN_FILE, encoding="utf-8") as fh:
-            pins = check_pins(json.load(fh))
-        return (pins, "bundled") if pins else (None, None)
-    except (OSError, ValueError):
-        return None, None
+        if kind == "magnitude":
+            return bool(re.fullmatch(r"@magnitudedev/cli@\d+\.\d+\.\d+", p["tag"]) and re.fullmatch(r"engines-[\w.-]{1,80}", p["mirror"]) and p["assets"]
+                        and all(k in MAG_PLATS and PIN_NAME_RX.fullmatch(f["name"]) and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])
+                                and isinstance(f["size"], int) and f["size"] > 0 for k, f in p["assets"].items()))
+        return bool(kind == "mlx" and re.fullmatch(r"v\d+\.\d+\.\d+", p["tag"]) and re.fullmatch(r"3\.\d{1,2}", p["python"]) and "mlx-lm" in p["wheels"]
+                    and all(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}", n) and re.fullmatch(r"[0-9][\w.+!-]{0,40}", v)
+                            and shas and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in shas) for n, (v, shas) in p["wheels"].items()))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
+_GATE_PINS = {"at": 0.0, "pins": None}
+
+
+def gate_pin(kind):
+    """這套引擎的固定版本：線上清單有就用線上的，沒有或格式不對就用隨附的那一份。畫面會一直問，線上的一小時取一次。"""
+    if not _GATE_PINS["pins"] or time.time() - _GATE_PINS["at"] > 3600:
+        _GATE_PINS.update(at=time.time(), pins=engine_pins()[0] or {})
+    for pins in (_GATE_PINS["pins"], bundled_pins() or {}):
+        p = ((pins.get("strata") or {}).get("more") or {}).get(kind)
+        if p and check_gate_pin(kind, p):
+            return p
+    return None
 
 
 def pin_assets(kind, p, variant):
@@ -7514,8 +9307,15 @@ def _real_variant(kind, tag, name, variant):
     return name[len(f"llama-{tag}-bin-"):].rsplit(".zip", 1)[0].rsplit(".tar.gz", 1)[0]
 
 
-def resolve_prebuilt(kind="llama"):
+def tag_number(kind, tag):
+    """版本標籤的流水號（b13067 → 13067、master-596-90e87bc → 596）；格式不對回0。"""
+    m = re.fullmatch(ENGINES[kind]["tag_rx"], tag or "")
+    return int(m.group(1)) if m else 0
+
+
+def resolve_prebuilt(kind="llama", min_build=0):
     """照這台的順序（最快的在前）找第一個拿得到的版本；每一種先看云碩驗證過的固定版本，沒有才看官方最新版。
+    min_build：某顆模型至少要這一版（固定版本還沒跟上時，直接改看官方最新版）。
     回 (碼, {"tag","variant","asset","extra","why","source"}) 或 (碼, {"error"})。"""
     eng = ENGINES[kind]
     chain = prebuilt_chain(kind)
@@ -7527,6 +9327,8 @@ def resolve_prebuilt(kind="llama"):
     rels, gh_err = None, None
     for i, (variant, extra, why) in enumerate(chain):
         hit, source = pin_assets(kind, p, variant), "pinned"
+        if hit and tag_number(kind, hit[0]) < min_build:
+            hit = None
         if not hit:
             if rels is None:
                 try:
@@ -7534,13 +9336,16 @@ def resolve_prebuilt(kind="llama"):
                 except Exception as ex:  # noqa: BLE001
                     rels, gh_err = [], ex
             tag, a, x = pick_release(rels, variant, extra, kind)
-            hit, source = ((tag, a, x) if tag else None), "latest"
+            hit, source = ((tag, a, x) if tag and tag_number(kind, tag) >= min_build else None), "latest"
         if hit:
             tag, a, x = hit
             if i:
                 why = f"{chain[0][2]}，但目前拿不到這一種，改裝：{why}"
             return 200, {"tag": tag, "variant": _real_variant(kind, tag, a["name"], variant), "asset": a, "extra": x,
                          "why": why, "source": source}
+    if min_build:
+        why = f"連不到GitHub（{str(gh_err)[:120]}）" if gh_err else "官方還沒有發佈"
+        return 502, {"error": f"這顆模型要b{min_build}以上的{eng['name']}，云碩驗證過的版本還沒跟上，{why}。請稍後再試，或用「手動匯入安裝包」"}
     if gh_err and not p:
         return 502, {"error": f"連不到 GitHub 取 {eng['name']} 的版本清單（{str(gh_err)[:120]}）；這台要能連外，或用「手動匯入安裝包」"}
     return 502, {"error": f"云碩驗證過的版本與官方最新幾版都沒有這台能用的 {eng['name']}（試過：{'、'.join(v for v, _, _ in chain)}）；"
@@ -7576,7 +9381,7 @@ def _safe_extract(archive, dest):
             t.extractall(root, members=ok)
 
 
-def _fetch_from(url, asset, path, base_pct, span, note, stop=None):
+def _fetch_from(url, asset, path, base_pct, span, note, stop=None, proxy=""):
     """從一個來源下載到 path.part。part 還在就用 Range 從斷掉的位置接著下載。回整個檔的 sha256。"""
     h = hashlib.sha256()
     total = int(asset.get("size") or 0)
@@ -7593,10 +9398,7 @@ def _fetch_from(url, asset, path, base_pct, span, note, stop=None):
         return h.hexdigest()
     done, last = have, -1
     hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={have}-"} if have else {})}
-    # GitHub 加速字首（例 https://ghfast.top/）只用在下載安裝包；sha256 來自固定版本清單或 GitHub API，
-    # 所以就算加速站被動手腳，下載下來的檔對不上就不會裝
-    proxy = registry()["machine"].get("github_proxy") if urllib.parse.urlparse(url).hostname == "github.com" else ""
-    req = urllib.request.Request((proxy or "") + url, headers=hdr)
+    req = urllib.request.Request(proxy + url, headers=hdr)
     with urllib.request.urlopen(req, timeout=60) as resp:
         if have and resp.status != 206:   # 對方不支援續傳：從頭來
             h, done = hashlib.sha256(), 0
@@ -7620,6 +9422,25 @@ def _fetch_from(url, asset, path, base_pct, span, note, stop=None):
     return h.hexdigest()
 
 
+def _fetch_again(url, asset, path, base_pct, span, note, stop, proxy=""):
+    """下載到一半斷線就重連接著下；連續幾次沒有進度才放棄這個來源。對方明講沒有或不准的不重試。"""
+    part, size, fails = path + ".part", int(asset.get("size") or 0), 0
+    while True:
+        before = os.path.getsize(part) if os.path.exists(part) else 0
+        try:
+            got = _fetch_from(url, asset, path, base_pct, span, note, stop, proxy)
+            if size and os.path.getsize(part) < size:
+                raise ConnectionError("連線中斷")
+            return got
+        except (OSError, http.client.HTTPException) as ex:
+            have = os.path.getsize(part) if os.path.exists(part) else 0
+            fails = 1 if have > before else fails + 1
+            if isinstance(ex, urllib.error.HTTPError) or not have or fails > DL_RETRY:
+                raise
+            note(f"{asset['name']} 下載中斷（{dl_reason(ex)}），重新連線接著下載")
+            time.sleep(min(30, DL_WAIT * 2 ** (fails - 1)))
+
+
 def fetch_asset(asset, path, base_pct, span, note, stop=None):
     """下載並核對 sha256，對上了才改名成 path。依序試每個來源（云碩的備份、官方原檔）：
     連不上、檔案不在、內容對不上都換下一個；全部失敗才算失敗。"""
@@ -7627,14 +9448,19 @@ def fetch_asset(asset, path, base_pct, span, note, stop=None):
     if os.path.exists(path) and not os.path.exists(part):
         os.replace(path, part)             # 上次下載完、但後面的步驟失敗：重新核對一次就好，不必重下
     urls = asset.get("urls") or [asset["browser_download_url"]]
-    for i, url in enumerate(urls):
-        nxt = urllib.parse.urlparse(urls[i + 1]).netloc if i + 1 < len(urls) else None
+    # GitHub 加速字首（例 https://ghfast.top/）只用在下載安裝包；sha256 來自固定版本清單或 GitHub API，
+    # 所以就算加速站被動手腳，下載下來的檔對不上就不會裝。加速站壞掉或還沒同步時，改直接連 GitHub
+    proxy = registry()["machine"].get("github_proxy") or ""
+    tries = ([(u, proxy) for u in urls if urllib.parse.urlparse(u).hostname == "github.com"] if proxy else []) + [(u, "") for u in urls]
+    for i, (url, via) in enumerate(tries):
+        here = urllib.parse.urlparse(via or url).netloc
+        nxt = urllib.parse.urlparse(tries[i + 1][1] or tries[i + 1][0]).netloc if i + 1 < len(tries) else None
         try:
-            got = _fetch_from(url, asset, path, base_pct, span, note, stop)
+            got = _fetch_again(url, asset, path, base_pct, span, note, stop, via)
         except (OSError, http.client.HTTPException) as ex:
             if not nxt:
                 raise
-            note(f"{urllib.parse.urlparse(url).netloc} 下載不到 {asset['name']}（{str(ex)[:80]}），改從 {nxt} 下載")
+            note(f"{here} 下載不到 {asset['name']}（{str(ex)[:80]}），改從 {nxt} 下載")
             continue
         if "sha256:" + got == asset["digest"]:
             os.replace(part, path)
@@ -7642,7 +9468,7 @@ def fetch_asset(asset, path, base_pct, span, note, stop=None):
         os.remove(part)
         if not nxt:
             raise RuntimeError(f"{asset['name']} 的 sha256 跟官方公布的不一樣，已刪除，不安裝")
-        note(f"{urllib.parse.urlparse(url).netloc} 的 {asset['name']} 內容對不上 sha256，已刪除，改從 {nxt} 下載")
+        note(f"{here} 的 {asset['name']} 內容對不上 sha256，已刪除，改從 {nxt} 下載")
 
 
 def _unwrap(folder):
@@ -7844,9 +9670,9 @@ def use_cpu_engine():
     return code, {**out, "gpu_override": "cpu"}
 
 
-def start_prebuilt(kind="llama"):
+def start_prebuilt(kind="llama", min_build=0):
     eng = ENGINES[kind]
-    code, r = resolve_prebuilt(kind)
+    code, r = resolve_prebuilt(kind, min_build)
     if code != 200:
         return code, r
     tag, variant, asset, extra_a, why = r["tag"], r["variant"], r["asset"], r["extra"], r["why"]
@@ -7869,26 +9695,95 @@ def start_prebuilt(kind="llama"):
 
 
 # ---------------------------------------------------------------- Strata：安裝、啟動與換模型
-# Strata 只跑 Qwen3.8-Flash-Next 家族。安裝＝下載云碩固定版本的原始碼（engines.json 的 strata），以非互動方式跑它自己的
+# Strata只跑它認得的模型家族（STRATA_FAMILIES）。安裝＝下載云碩固定版本的原始碼（engines.json 的 strata），以非互動方式跑它自己的
 # setup（Linux／macOS：setup.sh；Windows：START-HERE.bat），再把欄位接上去。之後的啟停、換模型、准入與失敗還原
 # 走跟其他 Strata 欄位同一套流程（set_model、back_to_strata），服務跟 llama.cpp 共用欄位的埠。
 STRATA_REPO = "https://github.com/Niko1221/Strata"
 STRATA_TAG_RX = r"v(\d+)\.(\d+)\.(\d+)"
 STRATA_REPO_RX = re.compile(r"https://github\.com/[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,64}")
 STRATA_FILE = os.path.join(STATE_DIR, "strata-install.json")
-STRATA_FAMILIES = ("qwen", "swift", "coder", "unsloth")
 STRATA_VISION = ("gpu", "cpu", "yes", "no")
 STRATA_MODEL_RX = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}")
 STRATA_CFG_RX = re.compile(r"strata-[A-Za-z0-9_.-]{1,80}\.json")
 STRATA_CTX = (4096, 1048576)
-# 網頁上列出的大小：家族、全部放進記憶體要幾 GiB、下載量 GB（取自 Strata setup 的模型表）
-STRATA_SIZES = {
-    "IQ1_M": ("coder", 32, 58.4),
-    "IQ2_XS": ("qwen", 48, 68.0),
-    "IQ3_XXS": ("qwen", 60, 75.8),
-    "IQ3_S": ("qwen", 62, 83.6),
-    "UD-IQ4_XS": ("unsloth", 48, 93.7),
+# 網頁上列出的家族與大小。sizes：大小 →（整顆放進顯存加系統記憶體要幾GiB, 下載量GB），取自Strata自己的模型表。
+# cfg是setup幫這個家族的設定檔取名的前綴；file是權重檔名裡認得出這個家族的字；kv是每個token的對話記憶位元組，
+# 沒寫的照KV_BYTES；gpus是只支援哪幾家的顯示卡，沒寫就是都支援。
+STRATA_FAMILIES = {
+    "qwen": {"title": "Qwen3.8-Flash-Next", "by": "中國・阿里巴巴", "cfg": "", "file": "", "kv": None, "gpus": None,
+        "about": "原版，長文件與長對話最省記憶體", "sizes": {
+            "Q2_0": (48, 66.4), "IQ2_XS": (48, 68.0), "IQ3_XXS": (60, 75.8), "IQ3_S": (62, 83.6)}},
+    "coder": {"title": "Qwen3.8-Flash-Next Coder", "by": "中國・阿里巴巴", "cfg": "coder-", "file": "", "kv": None, "gpus": None,
+        "about": "只留寫程式、工具呼叫與看圖用的一半專家，記憶體最省", "sizes": {
+            "IQ1_M": (32, 58.4)}},
+    "unsloth": {"title": "Qwen3.8-Flash-Next（Unsloth）", "by": "中國・阿里巴巴", "cfg": "unsloth-", "file": "", "kv": None, "gpus": None,
+        "about": "同一個模型的其他壓縮版，從1-bit到8-bit都有", "sizes": {
+            "UD-IQ4_XS": (48, 93.7), "UD-Q4_K_XL": (48, 111.3), "UD-Q5_K_XL": (108, 158.3), "UD-Q6_K_XL": (118, 169.2),
+            "Q8_0": (136, 188.2), "UD-IQ1_M": (48, 68.0), "UD-Q2_0": (48, 70.5), "UD-IQ2_XS": (48, 75.8),
+            "UD-Q2_K_XL": (48, 79.6), "UD-IQ3_XXS": (48, 83.6), "UD-Q3_K_XL": (48, 89.5), "UD-IQ4_XS-v31": (48, 93.7)}},
+    "gyro": {"title": "Qwen3.8-Flash-Next（Gyro）", "by": "中國・阿里巴巴", "cfg": "gyro-", "file": "", "kv": None, "gpus": None,
+        "about": "壓得最小的版本，給記憶體少的電腦", "sizes": {
+            "Gyro-S": (28, 58.5), "Gyro-M": (35, 92.0)}},
+    "nvfp4": {"title": "Qwen3.8-Flash-Next（NVFP4）", "by": "中國・阿里巴巴", "cfg": "nvfp4-", "file": "", "kv": None, "gpus": ("nvidia",),
+        "about": "4-bit浮點版，RTX 50系列算得最快", "sizes": {
+            "NVFP4": (80, 128.0), "NVFP4-NVIDIA": (80, 128.0), "NVFP4-QAD": (80, 102.2)}},
+    "swift": {"title": "Swift 1.5", "by": "中國・阿里巴巴（UkisAI微調）", "cfg": "swift-", "file": "swift-qwen3.8", "kv": None, "gpus": None,
+        "about": "Qwen3.8-Flash-Next的微調版，想得比較短、回答比較快", "sizes": {
+            "IQ2_XS": (48, 68.0), "IQ3_XXS": (60, 75.8), "IQ3_S": (62, 83.6)}},
+    "qwen4-35b-a3b": {"title": "Qwen4-35B-A3B", "by": "中國・阿里巴巴", "cfg": "qwen4-35b-a3b-", "file": "qwen4-35b", "kv": 20480, "gpus": None,
+        "about": "35B，一次只用到3B，一般電腦就跑得快", "sizes": {
+            "Compact": (17, 28.1), "Balanced": (26, 37.7), "Ultra": (29, 40.9), "UD-Q4_K_XL": (26, 39.5),
+            "UD-IQ4_XS": (22, 34.9), "UD-IQ3_XXS": (19, 31.7), "UD-Q5_K_XL": (28, 46.1), "UD-Q6_K_XL": (31, 55.1),
+            "UD-Q8_K_XL": (41, 66.3), "UD-Q4_K_M": (25, 38.1), "GSQ-RCO-IQ2_S": (15, 36.0), "GSQ-RCO-Q2_K_XL": (16, 37.1),
+            "GSQ-RCO-IQ3_XXS": (17, 38.2), "GSQ-RCO-IQ3_S": (18, 39.3), "GSQ-RCO-IQ3_XXS-abliterated": (17, 38.2),
+            "GSQ-RCO-IQ2_S-abliterated": (15, 36.0), "UkisAI-GSQ-RCO-IQ2_S": (15, 36.0), "UkisAI-GSQ-RCO-Q2_K_XL": (16, 37.1),
+            "UkisAI-GSQ-RCO-IQ3_XXS": (17, 38.2), "UkisAI-GSQ-RCO-IQ3_S": (18, 39.3), "GSQ-RCO-Q3_K_XXS": (16, 37.1),
+            "GSQ-RCO-Q3_K": (18, 39.3), "GSQ-RCO-Q3_K_XL": (20, 41.4), "GSQ-RCO-Q4_K_S": (22, 43.6),
+            "AD-Uncensored-IQ2_XXS": (13, 24.0), "AD-Uncensored-IQ2_XS": (14, 25.1), "AD-Uncensored-IQ3_S": (21, 32.0),
+            "AD-Uncensored-IQ4_XS": (24, 38.9), "AD-Uncensored-Q4_K_M": (25, 40.8), "AD-Uncensored-Q5_K_M": (29, 44.6),
+            "AD-Uncensored-Q6_K": (33, 55.0), "AD-Uncensored-Q8_0": (38, 60.9), "GSQ-RCO-Q4_K_S-abliterated": (22, 43.7)}},
+    "qwen36": {"title": "Qwen3.6-35B-A3B", "by": "中國・阿里巴巴", "cfg": "qwen36-", "file": "qwen3.6-35b", "kv": None, "gpus": ("nvidia", "amd"),
+        "about": "35B，一次只用到3B", "sizes": {
+            "UD-Q4_K_XL": (32, 23.8), "UD-Q6_K_XL": (44, 33.5), "Q8_0": (52, 38.7)}},
+    "ornith": {"title": "Ornith-1.5-35B-A3B", "by": "Ornith AI", "cfg": "ornith-1.5-35b-a3b-", "file": "ornith", "kv": None, "gpus": ("nvidia", "amd"),
+        "about": "35B，一次只用到3B，架構跟Qwen3.6相同", "sizes": {
+            "Q4_K_M": (22, 22.6), "Q5_K_M": (26, 26.3), "Q6_K": (30, 30.1), "Q8_0": (38, 38.7)}},
+    "glimmer": {"title": "Muse-Glimmer 1.5 30B", "by": "美國・Meta", "cfg": "glimmer-", "file": "glimmer", "kv": 32768, "gpus": None,
+        "about": "30B，可看圖，整顆放進顯示卡最快", "sizes": {
+            "GSQ-RCO-IQ2_XS": (14, 14.7), "GSQ-RCO-IQ2_S": (14, 15.5), "GSQ-RCO-IQ3_XXS": (15, 16.3),
+            "GSQ-RCO-IQ3_S": (16, 17.1), "NVFP4": (19, 20.1), "UD-Q4_K_XL": (18, 19.4), "UD-IQ4_XS": (18, 19.4),
+            "UD-Q5_K_XL": (24, 25.5), "UD-Q6_K_XL": (28, 29.9), "Q8_0": (31, 33.3), "BF16": (55, 59.4), "UD-Q5_K_L": (22, 23.5),
+            "UD-Q5_K_M": (21, 22.9), "UD-Q3_K_XL": (17, 17.8), "UD-IQ3_M": (16, 17.1), "UD-IQ3_XXS": (16, 16.8),
+            "UD-Q2_K_XL": (15, 16.1), "UD-IQ2_M": (15, 16.0), "UD-IQ2_XS": (14, 15.2), "UD-IQ2_XXS": (14, 14.4),
+            "INT4-Q4_K": (18, 19.4), "GSQ-RCO-CHiPS-IQ2_XS": (14, 14.7), "GSQ-RCO-CHiPS-IQ2_S": (14, 15.5),
+            "GSQ-RCO-CHiPS-IQ3_XXS": (15, 16.3), "GSQ-RCO-CHiPS-IQ3_S": (16, 17.1), "CHiPS-NVFP4": (19, 20.1),
+            "CHiPS-UD-Q4_K_XL": (18, 19.4), "CHiPS-UD-IQ4_XS": (18, 19.4), "CHiPS-UD-Q5_K_XL": (24, 25.5),
+            "CHiPS-UD-Q6_K_XL": (28, 29.9), "CHiPS-Q8_0": (31, 33.3), "CHiPS-BF16": (55, 59.4), "CHiPS-UD-Q5_K_L": (22, 23.5),
+            "CHiPS-UD-Q5_K_M": (21, 22.9), "CHiPS-UD-Q3_K_XL": (17, 17.8), "CHiPS-UD-IQ3_M": (16, 17.1),
+            "CHiPS-UD-IQ3_XXS": (16, 16.8), "CHiPS-UD-Q2_K_XL": (15, 16.1), "CHiPS-UD-IQ2_M": (15, 16.0),
+            "CHiPS-UD-IQ2_XS": (14, 15.2), "CHiPS-UD-IQ2_XXS": (14, 14.4)}},
+    "inkling-2-mini": {"title": "Inkling-2-Mini", "by": "美國・Thinking Machines", "cfg": "inkling-2-mini-", "file": "inkling-2-mini", "kv": 32768, "gpus": None,
+        "about": "26B，一次只用到3.4B，記憶體需求最小", "sizes": {
+            "SQ-20": (21, 20.8), "SQ-15": (16, 15.8), "SQ-10": (12, 11.9), "GSQ-RCO-IQ3_S": (13, 12.9),
+            "UD-Q4_K_XL": (19, 19.1)}},
+    "nemochonk": {"title": "NemoChonk-Nano-95B-A7B", "by": "法國・Mistral AI", "cfg": "nemochonk-", "file": "nemochonk", "kv": 5120, "gpus": None,
+        "about": "95B，一次只用到7B，可看圖", "sizes": {
+            "GSQ-RCO-IQ3_S": (38, 42.8), "GSQ-RCO-IQ3_XXS": (35, 39.8), "GSQ-RCO-IQ2_S": (32, 36.9),
+            "GSQ-RCO-IQ2_XS": (29, 33.9), "GSQ-RCO-IQ2_XXS": (27, 31.0), "Ultra": (48, 53.5), "Compact": (36, 41.0),
+            "CHiPS-Ultra": (48, 53.5), "CHiPS-Compact": (36, 41.0)}},
+    "hy4-flash": {"title": "Hy4.1-Flash", "by": "中國・騰訊", "cfg": "hy4-flash-", "file": "hy4", "kv": 34700, "gpus": None,
+        "about": "220B，一次只用到12B，要很多記憶體與硬碟", "sizes": {
+            "GSQ-RCO-IQ2_XXS": (48, 171.1), "GSQ-RCO-IQ2_S": (64, 180.8), "GSQ-RCO-Q2_K_XL": (64, 185.6),
+            "GSQ-RCO-Q3_K_S": (80, 195.4), "IQ2_CH": (64, 126.1), "IQ2_AH": (80, 135.0), "Q4_K_M": (128, 168.4),
+            "IQ2_M": (64, 91.9), "IQ3_XXS": (64, 100.5), "IQ3_S": (64, 107.9), "IQ4_XS": (96, 122.6)}},
+    "ling-3.2-air": {"title": "Ling-3.2-Air", "by": "中國・螞蟻集團", "cfg": "ling-3.2-air-", "file": "ling-3.2-air", "kv": 16128, "gpus": None,
+        "about": "大型模型，可看圖，只有一種大小", "sizes": {
+            "SQ-96": (83, 87.7)}},
+    "deepseek41": {"title": "DeepSeek-V4.1-Flash", "by": "中國・DeepSeek", "cfg": "deepseek-v4.1-flash-", "file": "deepseek-v4.1", "kv": 32768, "gpus": None,
+        "about": "大型模型，下載量最大，要97 GiB以上記憶體", "sizes": {
+            "GSQ-RCO-IQ1_S": (97, 223.5), "GSQ-RCO-IQ1_M": (113, 240.7), "GSQ-RCO-IQ2_XXS": (130, 258.4)}},
 }
+STRATA_FREE_RX = re.compile(r"uncensored|abliterated|CHiPS", re.I)     # 拿掉拒答訓練的版本，畫面要標出來
 STRATA_RESERVE_GB = 5.0            # 作業系統自己要留的，跟 Strata setup 算推薦時扣的一樣
 PAGEFILE_HINT = ("Windows 的分頁檔太小，Strata 配置專家快取時要不到記憶體。請到「設定 → 系統 → 系統資訊 → 進階系統設定 → "
                  "效能的設定 → 進階 → 虛擬記憶體的變更」，把系統磁碟的分頁檔改成「系統管理大小」（或至少 {gb} GB），"
@@ -7897,7 +9792,7 @@ PAGEFILE_RX = re.compile(r"Windows commit limit|ExpertCache.*cudaMalloc|cudaMall
 
 
 def engine_name(kind):
-    return {"strata": "Strata", "basalt": "Basalt"}.get(kind) or ENGINES[kind]["name"]
+    return {"strata": "Strata", "basalt": "Basalt", "magnitude": "Magnitude", "mlx": "MLX"}.get(kind) or ENGINES[kind]["name"]
 
 
 def mask_keys(text):
@@ -7911,18 +9806,55 @@ def strata_root(reg=None):
     return expand(reg["machine"].get("strata_root") or os.path.join(os.path.dirname(gguf_root(reg)), "strata"))
 
 
+def strata_family(native, raw=None):
+    """從設定檔或權重檔名認出家族；認不出來的都是Qwen3.8-Flash-Next（它的檔名因壓縮的人而異）。"""
+    fam = (raw or {}).get("base_family")
+    if fam in STRATA_FAMILIES:
+        return fam
+    low = os.path.basename(native or "").lower()
+    return next((k for k, f in STRATA_FAMILIES.items() if f["file"] and f["file"] in low), "qwen")
+
+
+def strata_origin(native, raw=None):
+    """給畫面標產地用：{"vendor", "cn_origin", "arch"}。"""
+    f = STRATA_FAMILIES[strata_family(native, raw)]
+    return {"vendor": f["by"].split("・")[-1], "cn_origin": f["by"].startswith("中國"), "arch": f["title"]}
+
+
+def strata_builds(term):
+    """Strata的terminal資料夾裡裝好的每一顆：setup寫的設定檔，對回家族與大小（自備的檔另記來源）。"""
+    names = {f"strata-{f['cfg']}{m}.json".lower(): (k, m) for k, f in STRATA_FAMILIES.items() for m in f["sizes"]}
+    out = []
+    for f in sorted(os.listdir(term)) if os.path.isdir(term) else []:
+        if not STRATA_CFG_RX.fullmatch(f):
+            continue
+        raw = load_json(os.path.join(term, f), None)
+        native = strata_arg(raw, STRATA_NATIVE) if isinstance(raw, dict) else None
+        if not native:
+            continue
+        fam, model = (raw.get("base_family"), raw.get("base_model")) if raw.get("custom") else names.get(f.lower(), (None, None))
+        out.append({"cfg": os.path.join(term, f), "raw": raw, "native": native, "pack": strata_arg(raw, ("--pack",)) or os.path.join(term, f),
+                    "family": fam, "model": model,
+                    "own": {"path": raw.get("custom_source"), "label": raw.get("display_name")} if raw.get("custom") else None})
+    return out
+
+
+def strata_tag(cfg_path):
+    """這個欄位的Strata是哪一版；手動裝的資料夾名稱不一定帶版本，認不出來回None。"""
+    m = re.search(r"[\\/]Strata-(\d+\.\d+\.\d+)[\\/]", cfg_path or "")
+    return "v" + m.group(1) if m else None
+
+
 def strata_pin():
-    """云碩驗證過的 Strata 版本（engines.json 的 strata）：{"tag","commit","repo","asset"}；沒有就 None。"""
+    """云碩驗證過的 Strata 版本（engines.json 的 strata）：{"tag","commit","repo","asset"}；沒有就 None。
+    外層那一版留給已經出貨、不認得新家族設定檔的代理；看得懂新版的代理用next那一版。"""
     pins, _ = engine_pins()
     p = (pins or {}).get("strata")
     if not p:                                   # 線上清單還是沒有 Strata 的舊版：用隨附的那一份
-        try:
-            with open(PIN_FILE, encoding="utf-8") as fh:
-                p = (check_pins(json.load(fh)) or {}).get("strata")
-        except (OSError, ValueError):
-            p = None
+        p = (bundled_pins() or {}).get("strata")
     if not p:
         return None
+    p = {**p, **(p.get("next") or {})}
     s, repo = p["source"], p.get("repo") or STRATA_REPO
     urls = [f"https://github.com/{XC_REPO}/releases/download/{p['mirror']}/{s['name']}",
             f"{repo}/archive/refs/tags/{p['tag']}.tar.gz"]
@@ -7953,17 +9885,19 @@ def strata_memory(reg=None, gpus=None):
 
 
 def strata_pick(ram, vram):
-    """依 RAM＋顯存挑預設大小。只是推薦，每一種都能選。
+    """依 RAM＋顯存挑預設的（家族, 大小）。只是推薦，每一種都能選。
     96 GB 以上：獨立顯卡又有 80 GB 以上系統記憶體的，專家整份放得進記憶體，挑 4-bit 的 UD-IQ4_XS，其餘挑 IQ3_S；
-    64 GB：IQ3_XXS；48 GB：IQ2_XS；再小只剩 Coder（一半專家）。級距比標示的少 2 GB，作業系統回報的總量會少一點。"""
+    64 GB：IQ3_XXS；48 GB：IQ2_XS；32 GB：Coder（一半專家）；再小挑Inkling。級距比標示的少 2 GB，作業系統回報的總量會少一點。"""
     total = ram + vram
     if total >= 94:
-        return "UD-IQ4_XS" if vram and ram >= 80 else "IQ3_S"
+        return ("unsloth", "UD-IQ4_XS") if vram and ram >= 80 else ("qwen", "IQ3_S")
     if total >= 62:
-        return "IQ3_XXS"
+        return "qwen", "IQ3_XXS"
     if total >= 46:
-        return "IQ2_XS"
-    return "IQ1_M"
+        return "qwen", "IQ2_XS"
+    if total >= 30:
+        return "coder", "IQ1_M"
+    return "inkling-2-mini", "SQ-15" if total >= 22 else "SQ-10"
 
 
 def strata_vision_default(gpus):
@@ -7996,11 +9930,11 @@ def win_commit():
         return None
 
 
-def strata_commit_check(model, ram, vram, commit):
+def strata_commit_check(need_gib, ram, vram, commit):
     """Windows：這顆要放進系統記憶體的量，認可上限還剩不剩得下。回 None（夠）或要講給人聽的話。"""
-    if not commit or model not in STRATA_SIZES:
+    if not commit:
         return None
-    need = max(8.0, STRATA_SIZES[model][1] - vram * 0.9) + 8.0
+    need = max(8.0, need_gib - vram * 0.9) + 8.0
     if commit[1] >= need:
         return None
     return PAGEFILE_HINT.format(gb=int(need - commit[1] + commit[0] - ram + 1))
@@ -8016,17 +9950,52 @@ def strata_recommend():
     pin = strata_pin()
     root = strata_root(reg)
     free_gib, _ = disk_free(root if os.path.isdir(root) else HOME)
-    sizes = []
-    for model, (fam, need, dl) in STRATA_SIZES.items():
-        fits = have >= need
-        sizes.append({"family": fam, "model": model, "ram_gib": need, "download_gib": round(dl * 1e9 / GIB, 1), "recommended": model == pick,
-                      "note": None if fits else "這台記憶體放不下整份專家，回答時會一直從硬碟讀，會慢很多",
-                      "pagefile": strata_commit_check(model, ram, vram, commit)})
+    vendors = {g.get("vendor") for g in gpus}
+    families, sizes = [], []
+    for fam, f in STRATA_FAMILIES.items():
+        only = f["gpus"]
+        families.append({"id": fam, "title": f["title"], "vendor": f["by"].split("・")[-1], "cn_origin": f["by"].startswith("中國"), "about": f["about"],
+                         "gpu_note": f"這個家族只支援{'、'.join({'nvidia': 'NVIDIA', 'amd': 'AMD'}[v] for v in only)}的顯示卡，這台沒有"
+                         if only and not vendors & set(only) else None})
+        for model, (need, dl) in f["sizes"].items():
+            sizes.append({"family": fam, "model": model, "ram_gib": need, "download_gib": round(dl * 1e9 / GIB, 1),
+                          "recommended": (fam, model) == pick, "free": bool(STRATA_FREE_RX.search(model)),
+                          "note": None if have >= need else "這台記憶體放不下整個模型，回答時會一直從硬碟讀，會慢很多",
+                          "pagefile": strata_commit_check(need, ram, vram, commit)})
     slots = [{"id": s["id"], "kind": s.get("kind") or "empty", "model": s.get("model"),
               "ok": s.get("kind") != "strata" or bool(s.get("strata_managed"))} for s in reg["slots"]]
-    return 200, {"ram_gib": ram, "vram_gib": vram, "pick": pick, "sizes": sizes, "vision": strata_vision_default(gpus),
+    return 200, {"ram_gib": ram, "vram_gib": vram, "pick": pick, "families": families, "sizes": sizes, "own_files": strata_own_files(reg),
+                 "updates": strata_updates(reg, pin), "vision": strata_vision_default(gpus),
                  "root": root, "free_gib": free_gib, "tag": pin["tag"] if pin else None, "commit_gib": commit, "os": OS,
                  "context": 131072, "slots": slots, "install": strata_install_status()}
+
+
+def strata_own_files(reg):
+    """存放區與其他模型資料夾裡，看檔名像是Strata跑得動的檔。只是給人挑，能不能跑由Strata自己的掃描判斷。"""
+    words = ("flash-next", *(f["file"] for f in STRATA_FAMILIES.values() if f["file"]))
+    out = []
+    for base in (gguf_root(reg), *model_dirs(reg)):
+        for _, d in _walk_dirs(base, 3) if os.path.isdir(base) else []:
+            for f in sorted(os.listdir(d)):
+                low = f.lower()
+                first = SHARD_RX.search(f[:-5]) if low.endswith(".gguf") else None
+                if low.endswith((".gguf", ".strata")) and any(w in low for w in words) and not low.startswith(("mmproj", "mtp", "dflash")) \
+                        and (not first or int(first.group(1)) == 1):
+                    out.append(os.path.join(d, f))
+    return out[:200]
+
+
+def strata_updates(reg, pin):
+    """xConsole裝的Strata欄位裡，版本比清單舊的：[{"slot", "from", "to"}]。"""
+    def num(t):
+        return tuple(int(x) for x in t.lstrip("v").split("."))
+    out = []
+    for sl in reg["slots"]:
+        e = sl if sl.get("kind") == "strata" else (sl.get("engines") or {}).get("strata") or {}
+        tag = strata_tag(e.get("config")) if sl.get("strata_managed") else None
+        if tag and pin and num(tag) < num(pin["tag"]):
+            out.append({"slot": sl["id"], "from": tag, "to": pin["tag"], "active": sl.get("kind") == "strata"})
+    return out
 
 
 def strata_set_arg(cfg, flag, value):
@@ -8043,7 +10012,35 @@ def strata_set_arg(cfg, flag, value):
 def strata_vision(cfg):
     """這份設定有沒有開看圖。"""
     args = (cfg or {}).get("args") or []
-    return bool((cfg or {}).get("vision")) or "--vision" in args or "--vision-shard" in args
+    if strata_arg(cfg, ("--vision",)) == "off":
+        return False
+    return bool((cfg or {}).get("vision")) or any(f in args for f in ("--vision", "--vision-shard", "--mmproj")) \
+        or any(v for k, v in (cfg or {}).items() if k.endswith(("_vision", "_mmproj")))
+
+
+STRATA_NO_VISION = "_xc_images_off"
+
+
+def strata_set_vision(cfg, on):
+    """看圖元件載不載。關掉時把相關的設定與參數整組收起來放在設定檔裡，再打開時原樣放回去。"""
+    kept = cfg.pop(STRATA_NO_VISION, None)
+    if kept:
+        cfg.update(kept["keys"])
+        cfg["args"] = [*(cfg.get("args") or []), *kept["args"]]
+    if on or not strata_vision(cfg):
+        return
+    args, rest, gone = list(cfg.get("args") or []), [], []
+    while args:
+        part = [args.pop(0)]
+        if part[0] in ("--vision", "--vision-shard", "--mmproj"):
+            if args and not str(args[0]).startswith("--"):
+                part.append(args.pop(0))
+            gone += part
+        else:
+            rest += part
+    keys = {k: cfg.pop(k) for k in list(cfg) if k == "vision" or k.endswith(("_vision", "_mmproj"))}
+    cfg["args"] = rest
+    cfg[STRATA_NO_VISION] = {"keys": keys, "args": gone}
 
 
 def strata_launch(cfg_path):
@@ -8111,11 +10108,19 @@ def strata_progress():
 
 def _strata_options(body, reg):
     """檢查網頁送來的安裝選項，回 (選項, None) 或 (None, 錯誤)。"""
-    fam, model = body.get("family"), str(body.get("model") or "")
-    if fam not in STRATA_FAMILIES:
+    fam, model, own = body.get("family"), str(body.get("model") or ""), None
+    if body.get("path"):
+        real, err = _place_ok(body["path"], False, known_model_dirs())
+        if err:
+            return None, err
+        if not (os.path.isdir(real) or os.path.isfile(real) and real.lower().endswith((".gguf", ".strata"))):
+            return None, f"找不到 {real}，或它不是 .gguf／.strata 檔"
+        label = re.sub(r"[\x00-\x1f<>]", "", str(body.get("label") or "")).strip()[:60]
+        fam, model, own = None, "", {"path": real, "label": label or os.path.basename(real).rsplit(".", 1)[0]}
+    elif fam not in STRATA_FAMILIES:
         return None, f"family 只能是 {'、'.join(STRATA_FAMILIES)}"
-    if not STRATA_MODEL_RX.fullmatch(model):
-        return None, "model 格式不對"
+    elif model not in STRATA_FAMILIES[fam]["sizes"]:
+        return None, f"{STRATA_FAMILIES[fam]['title']}沒有 {model[:40]} 這個大小"
     try:
         ctx = int(body.get("context") or 131072)
     except (TypeError, ValueError):
@@ -8136,7 +10141,36 @@ def _strata_options(body, reg):
             return None, "這個欄位跑的是另外手動裝的 Strata，xConsole 不改它；請選「新增欄位」"
         if slot.get("kind") not in (None, *GEN_KINDS):
             return None, "這個欄位是登記進來的服務，不能換成 Strata"
-    return {"family": fam, "model": model, "context": ctx, "vision": vision, "target": target}, None
+    return {"family": fam, "model": model, "context": ctx, "vision": vision, "target": target, "own": own}, None
+
+
+def start_strata_update(body):
+    """把一個欄位的Strata換成清單上的版本：同一顆模型、同樣的上下文與看圖，模型檔不重新下載。
+    舊版留著，新版起不來就換回去；同一份Strata裡其他裝好的模型也一起帶到新版。"""
+    reg = registry()
+    sid = str((body or {}).get("slot") or "")
+    up = next((u for u in strata_updates(reg, strata_pin()) if u["slot"] == sid), None)
+    if not up:
+        return 400, {"error": "這個欄位的Strata已經是最新版，或不是xConsole裝的"}
+    if not up["active"]:
+        return 400, {"error": "這個欄位現在跑的是別的引擎，先切回Strata再更新"}
+    slot = next(s for s in reg["slots"] if s["id"] == sid)
+    cfg = load_json(slot["config"], {}) or {}
+    native = strata_arg(cfg, STRATA_NATIVE) or ""
+    builds = [b for b in strata_builds(os.path.dirname(slot["config"])) if b["family"] in STRATA_FAMILIES and b["model"]]
+    cur = next((b for b in builds if os.path.realpath(b["native"]) == os.path.realpath(native)), None)
+    if not cur:
+        return 400, {"error": "認不出這個欄位現在跑的是哪一種大小，請按「安裝 Strata」重新選一次"}
+
+    def opts(b):
+        vis = b["raw"].get("vision")
+        on = strata_vision(b["raw"])
+        return {"family": b["family"], "model": b["model"], "own": b["own"],
+                "vision": "no" if not on else "yes" if OS == "darwin" else
+                ("gpu" if vis.get("gpu") else "cpu") if isinstance(vis, dict) else strata_vision_default(probe_gpus())}
+    ctx = int(strata_arg(cfg, STRATA_CTX_FLAGS, 131072))
+    return _strata_begin(reg, {**opts(cur), "context": ctx, "target": sid, "update_from": up["from"],
+                               "others": [{**opts(b), "context": ctx} for b in builds if b is not cur]}, 0.0)
 
 
 def start_strata_install(body):
@@ -8144,6 +10178,11 @@ def start_strata_install(body):
     opts, err = _strata_options(body or {}, reg)
     if err:
         return 400, {"error": err}
+    need = 0.0 if opts["own"] else STRATA_FAMILIES[opts["family"]]["sizes"][opts["model"]][1] * 1e9 / GIB
+    return _strata_begin(reg, opts, need)
+
+
+def _strata_begin(reg, opts, need):
     src_override = os.environ.get("XCONSOLE_STRATA_SRC")       # 測試：用本機的 Strata 原始碼樹，不下載
     pin = strata_pin()
     if not pin and not src_override:
@@ -8154,11 +10193,10 @@ def start_strata_install(body):
         os.makedirs(root, exist_ok=True)
     except OSError as ex:
         return 400, {"error": f"建立不了 Strata 的安裝資料夾 {root}：{explain_oserror(ex)}"}
-    need = STRATA_SIZES.get(opts["model"], ("", 0, 70.0))[2] * 1e9 / GIB
-    have = dir_size_gib(os.path.join(root, "Strata-data", "models"), opts["model"].lower())
+    have = dir_size_gib(os.path.join(root, "Strata-data", "models"), opts["model"].lower()) if need else 0.0
     free_gib, _ = disk_free(root)
     if free_gib is not None and free_gib + have < need + 5:
-        return 400, {"error": f"{root} 所在的磁碟只剩 {free_gib:.0f} GiB，這顆要下載約 {need:.0f} GiB；"
+        return 400, {"error": f"{root} 所在的磁碟只剩 {free_gib:.0f} GiB，這次要下載約 {max(need, 5):.0f} GiB；"
                               "請清出空間，或到「這台的設定」把 Strata 安裝位置改到別的磁碟"}
     with _BUILD_LOCK:
         if _BUILD.get("thread_alive"):
@@ -8235,10 +10273,58 @@ def strata_setup_argv(opts):
     """非互動跑 Strata 自己的 setup。--no-start：裝完不要自己起服務，由 xConsole 接上欄位後再起。
     不在指令列帶金鑰：指令列看得到（ps、工作管理員），金鑰由 xConsole 之後寫進設定檔。"""
     args = ["--yes", "--no-start", "--no-browser", "--output", "jsonl", "--family", opts["family"],
-            "--model", opts["model"], "--context", str(opts["context"]), "--vision", opts["vision"]]
+            "--model", opts["model"], "--context", str(opts["context"]), "--vision", opts["vision"], *opts.get("own_args", [])]
+    return strata_setup_cmd(args)
+
+
+def strata_setup_cmd(args):
     if OS == "windows":
         return ["cmd.exe", "/d", "/c", "START-HERE.bat", *args]
     return own_scope(["/bin/sh", "setup.sh", *args])
+
+
+def strata_child_env():
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
+    env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    return env
+
+
+def strata_scan_own(st, note):
+    """自備的模型檔：用Strata自己的掃描認出家族、大小與缺的配件，填回安裝選項。掃描只讀檔，不改也不搬。"""
+    term = os.path.join(st["src"], "terminal")
+    env, own = strata_child_env(), st["own"]
+    if not strata_python(term):                      # 掃描要用Strata自己的Python環境，先讓setup把它建好
+        subprocess.run(strata_setup_cmd(["--help"]), cwd=st["src"], stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=900)
+    py = strata_python(term)
+    if not py:
+        raise RuntimeError("建立不了Strata的Python環境。請管理者在這台執行 sudo apt install python3-venv，再按「繼續安裝」")
+    p = subprocess.run([py, "strata.py", "scan", own["path"], "--output", "json"], cwd=term, stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=900)
+    try:
+        got = json.loads(p.stdout)
+    except ValueError:
+        raise RuntimeError(f"掃描 {own['path']} 失敗：{(p.stderr or p.stdout).strip()[-200:]}") from None
+    if got.get("choices"):
+        raise RuntimeError("這個資料夾裡有好幾組模型，請直接選其中一個檔：" + "、".join(got["choices"][:5]))
+    builds = [b for b in got.get("builds") or [] if b.get("family") in STRATA_FAMILIES]
+    b = next((x for x in builds if x.get("can_start")), None)
+    if not b:
+        # Qwen4微調版常常只附主檔：共用的對照檔由Strata的安裝程式自己補，不算缺檔
+        b = next((x for x in builds if x.get("custom") and x["family"] == "qwen4-35b-a3b" and not x.get("missing")), None)
+        if b:
+            note(f"這顆只有主檔，會另外下載Qwen4共用的對照檔（約{QWEN4_TABLE['size'] / GIB:.0f} GiB）")
+    if not b:
+        lack = [m.get("name") for x in builds for m in x.get("missing") or []]
+        raise RuntimeError(f"還缺這些檔，放在同一個資料夾再試：{'、'.join(lack[:5])}" if lack else
+                           "Strata認不出這個檔，它只跑清單裡那些家族的模型：" + "；".join(got.get("problems") or [])[:300])
+    st.update(family=b["family"], model=b["model"])
+    args = ["--gguf-dir", own["path"] if b.get("custom") or b["family"] in ("inkling-2-mini", "nemochonk") else got["folder"]]
+    if b.get("custom"):
+        args += ["--custom-label", own["label"]]
+    if b["family"] == "qwen4-35b-a3b":
+        args += [x for f in b.get("files") or [] if f["role"] in ("shard1", "shard2") for x in ("--gguf-file", f"{f['role']}={f['path']}")]
+    st["own_args"] = args
+    note(f"認出來了：{b.get('title')}，檔案留在原來的位置")
 
 
 def strata_event(st, ev, note):
@@ -8264,8 +10350,7 @@ def strata_event(st, ev, note):
 
 
 def _strata_setup(st, note, save):
-    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
-    env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    env = strata_child_env()
     kw = ({"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True})
     with open(st["log"], "ab") as errlog:
         p = subprocess.Popen(strata_setup_argv(st), cwd=st["src"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -8323,7 +10408,11 @@ def _strata_run(st, src_override=None):
         _strata_fetch_source(st, src_override, note)
         if _BUILD["cancel"]:
             raise RuntimeError("已取消")
-        st["phase"] = "下載模型與引擎"
+        if st.get("own"):
+            st["phase"] = "辨認你的模型檔"
+            save()
+            strata_scan_own(st, note)
+        st["phase"] = "準備新版引擎" if st.get("update_from") else "下載模型與引擎"
         save()
         rc = _strata_setup(st, note, save)
         if _BUILD["cancel"]:
@@ -8336,9 +10425,26 @@ def _strata_run(st, src_override=None):
         code, out = strata_attach(st, st["run_config"])
         if code != 200:
             raise RuntimeError(out.get("error") or "接上欄位失敗")
-        st.update(state="done", phase="完成", slot=out["slot"], model=out.get("model"),
+        st.update(slot=out["slot"], model=out.get("model"),
                   api_model_name=out.get("api_model_name"), port=out.get("port"))
         note(f"完成：欄位 {out['slot']} 已改用 Strata（{out.get('model')}）")
+        for i, other in enumerate(st.get("others") or [], 1):
+            if _BUILD["cancel"]:
+                break
+            st["phase"] = f"把其他裝好的模型帶到新版（{i}/{len(st['others'])}）"
+            save()
+            sub = {**other, "src": st["src"], "log": st["log"]}
+            try:
+                if sub.get("own"):
+                    strata_scan_own(sub, note)
+                ok = _strata_setup(sub, note, save) == 0
+            except (RuntimeError, OSError, subprocess.SubprocessError) as ex:
+                note(str(ex))
+                ok = False
+            if not ok:
+                st["warnings"] = (st.get("warnings") or [])[-4:] + [f"{other['model'] or other['own']['label']} 沒有帶到新版，要用時重新安裝一次"]
+        strata_lock_cfgs(os.path.join(st["src"], "terminal"))
+        st.update(state="done", phase="完成")
         if out.get("auto_key"):
             note("已自動配一把直連金鑰，別台電腦要帶金鑰才連得進來；要用時到「API串接」頁重新產生一把")
     except Exception as ex:  # noqa: BLE001
@@ -8366,7 +10472,7 @@ def strata_managed_cfg(base, slot, sid, context, reg):
     cfg = json.loads(json.dumps(base))
     old = slot_config(slot) or {}
     prev = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in GEN_KINDS else {}
-    if slot.get("kind") in ("llama", "basalt"):
+    if slot.get("kind") in FILE_KINDS:
         key = llama_key(prev)
     elif slot.get("kind") == "strata":
         key = _first_key(prev.get("api_key"))
@@ -8386,8 +10492,14 @@ def strata_managed_cfg(base, slot, sid, context, reg):
         cfg["max_tokens"] = prev["max_tokens"]
     if slot.get("api_model_name"):
         cfg["model_name"] = slot["api_model_name"]
-    strata_set_arg(cfg, "--max-context", context)
+    strata_set_arg(cfg, strata_ctx_flag(cfg), context)
     return cfg
+
+
+def strata_lock_cfgs(term):
+    for f in os.listdir(term):
+        if STRATA_CFG_RX.fullmatch(f) or f.startswith("xconsole-"):
+            os.chmod(os.path.join(term, f), 0o600)        # setup 寫成 664，設定檔可能帶著金鑰
 
 
 def strata_attach(st, run_config):
@@ -8397,14 +10509,12 @@ def strata_attach(st, run_config):
     rc_path = os.path.realpath(run_config)
     if os.path.dirname(rc_path) != term or not STRATA_CFG_RX.fullmatch(os.path.basename(rc_path)):
         return 500, {"error": f"setup 回報的設定檔不在這次安裝的資料夾裡：{run_config}"}
-    for f in os.listdir(term):
-        if STRATA_CFG_RX.fullmatch(f) or f.startswith("xconsole-"):
-            os.chmod(os.path.join(term, f), 0o600)        # setup 寫成 664，設定檔可能帶著金鑰
+    strata_lock_cfgs(term)
     base = load_json(rc_path, None)
-    args = (base or {}).get("args") or []
-    if "--pack" not in args[:-1] or "--native" not in args[:-1]:
-        return 500, {"error": "setup 寫的設定檔裡沒有 --pack／--native，無法接上欄位"}
-    pack, native = args[args.index("--pack") + 1], args[args.index("--native") + 1]
+    native = strata_arg(base, STRATA_NATIVE)
+    if not native:
+        return 500, {"error": "setup 寫的設定檔裡沒有模型檔的位置，無法接上欄位"}
+    pack = strata_arg(base, ("--pack",)) or rc_path
     with REG_LOCK:
         reg = registry()
         if st["target"] == "new":
@@ -8452,7 +10562,7 @@ def strata_attach(st, run_config):
         else:
             put(old)
 
-    if old.get("kind") in ("llama", "basalt"):
+    if old.get("kind") in FILE_KINDS:
         put({**old, **strata_fields, "engines": {**(old.get("engines") or {}), "strata": {"unit": unit, "config": cfg_path}}})
         code, out = back_to_strata(sid, pack, native)
         if code != 200:                      # back_to_strata 已經換回原本的引擎；只要把這次加的欄位資訊拿掉
@@ -8461,10 +10571,19 @@ def strata_attach(st, run_config):
     else:
         put({**old, **strata_fields, "kind": "strata", "unit": unit, "config": cfg_path, "port": mc["port"]})
         sysctl(unit, "enable", timeout=30)
-        # 原本就是這個欄位的 Strata：換模型失敗時 set_model 會自己換回原本那顆；新欄位與空欄位沒有原本的可換回
-        code, out = set_model(sid, pack, native, revert=old.get("kind") == "strata")
+        # 同一份 Strata：換模型失敗時 set_model 會自己換回原本那顆；新欄位、空欄位與換版本的，原本的不在這個資料夾裡
+        moved = old.get("kind") == "strata" and os.path.realpath(old["config"]) != os.path.realpath(cfg_path)
+        code, out = set_model(sid, pack, native, revert=old.get("kind") == "strata" and not moved)
         if code != 200:
-            if old.get("kind") != "strata":
+            if moved:
+                put(old)
+                ensure_strata_unit(sid, old["config"])
+                sysctl(unit, "reset-failed", timeout=20)
+                sysctl(unit, "restart")
+                back_ok, _ = wait_healthy(old, seconds=900)
+                out = {**out, "reverted": True, "restored_ok": back_ok, "error": (out.get("error") or "新版起不來") + "；已換回原本的版本"
+                       + ("" if back_ok else "，但它還沒起來，請查記錄")}
+            elif old.get("kind") != "strata":
                 undo()
             return code, out
     return 200, {"slot": sid, "model": out.get("model"), "api_model_name": out.get("api_model_name"), "port": mc["port"],
@@ -8476,7 +10595,6 @@ def strata_attach(st, run_config):
 # 版本釘在程式裡而不放 engines.json：舊版代理看到不認得的引擎會整份清單不用，連 llama.cpp 都拿不到新版。
 # 欄位的設定檔跟 llama.cpp 欄位用同一組鍵（埠、名稱、金鑰檔），啟動時才轉成 Basalt 自己的格式，
 # API 串接、金鑰與區網設定因此走同一條路。
-BASALT_FILE = os.path.join(STATE_DIR, "basalt-install.json")
 BASALT_BUILDS = {
     "basalt": {"tag": "v0.12.0", "name": "Basalt", "base": "https://github.com/jesdga95/basalt/releases/download/v0.12.0/", "assets": {
         "linux-x86_64": ("basalt-v0.12.0-linux-x64.tar.gz", 88526560, "c8366c300cf896b3bf5221b9a15a52dae27735c1429af51ae7b4712e5f948244"),
@@ -8499,7 +10617,11 @@ BASALT_CUBLAS = {
                         "a5ecda39bcd7b39cf376cf4c7fce69582c5fc0196c2edd9be3c2243d8cd42f45"),
 }
 BASALT_CUBLAS_RX = re.compile(r"(?:.*/)?(libcublas(?:Lt)?\.so\.13)\.[\d.]+|(?:.*/)?(cublas(?:Lt)?64_13\.dll)")
-BASALT_UV_WIN_ARM = ("uv-aarch64-pc-windows-msvc.zip", 15906291, "c01879cbb34ff21add63abe9a3ff44ce164eebf630b559b9a0fc3776604a86b9")
+# 對口型用不到、只有這裡的引擎要的平台
+UV_MORE = {
+    "windows-aarch64": ("uv-aarch64-pc-windows-msvc.zip", 15906291, "c01879cbb34ff21add63abe9a3ff44ce164eebf630b559b9a0fc3776604a86b9"),
+    "darwin-aarch64": ("uv-aarch64-apple-darwin.tar.gz", 14775736, "9e859ab62a9ad9a37ad8f33bb6982fd1529f1d6cd166355b77eb30fec703a5e5"),
+}
 BASALT_INSTALL_GIB = 6.0           # 程式、cuBLAS（解壓前後都要放）、Python 環境
 BASALT_OVER_GIB, BASALT_VISION_GIB = 1.5, 2.0      # 權重與 KV 以外的固定用量、開看圖時多占的量
 BASALT_KV_RX = re.compile(r"fp16|fp8|int8|nvfp4")
@@ -8615,15 +10737,7 @@ def basalt_support(cards=None, plat=None, libc=...):
 
 
 def basalt_installed(reg=None):
-    """裝好的那一份：{"dir","variant","tag"}，沒有就 None。同時有好幾版時取最後裝的。"""
-    base = os.path.join(basalt_root(reg), "engine")
-    found = []
-    for d in (os.listdir(base) if os.path.isdir(base) else []):
-        ok = os.path.join(base, d, ".xc-ok")
-        meta = load_json(ok, None)
-        if meta:
-            found.append((os.path.getmtime(ok), {"dir": os.path.join(base, d), "variant": meta.get("variant"), "tag": meta.get("tag")}))
-    return max(found, key=lambda x: x[0])[1] if found else None
+    return engine_installed(basalt_root(reg))
 
 
 def basalt_cmd(folder):
@@ -8726,7 +10840,7 @@ def _basalt_cublas(archive, dest):
         raise RuntimeError("cuBLAS的壓縮檔裡找不到需要的兩個函式庫，來源的檔案結構可能改了")
 
 
-def _basalt_step(st, argv, env, note, cwd=None):
+def _install_step(argv, env, note, cwd=None):
     """跑一個安裝步驟；取消時把整棵行程樹停掉。回 (結束碼, 輸出)。"""
     kw = {"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True}
     with tempfile.TemporaryFile() as out:
@@ -8743,11 +10857,11 @@ def _basalt_step(st, argv, env, note, cwd=None):
     return rc, text
 
 
-def _basalt_uv(root, note):
+def _engine_uv(root, note):
     uv = os.path.join(root, "tools", "uv" + EXE)
     if os.path.isfile(uv):
         return uv
-    name, size, sha = LIP_UV.get(_lip_plat()) or BASALT_UV_WIN_ARM
+    name, size, sha = {**LIP_UV, **UV_MORE}[_lip_plat()]
     arc, tmp = os.path.join(root, "download", name), os.path.join(root, "tools", ".uv")
     fetch_asset({"name": name, "size": size, "digest": "sha256:" + sha, "browser_download_url": LIP_UV_BASE + name}, arc, 0, 1, note)
     shutil.rmtree(tmp, ignore_errors=True)
@@ -8760,9 +10874,9 @@ def _basalt_uv(root, note):
     return uv
 
 
-def basalt_doctor(folder, env, note=lambda _t: None, st=None):
+def basalt_doctor(folder, env, note=lambda _t: None):
     """問 Basalt 自己：驅動、顯示卡、cuBLAS、Python 環境齊不齊。回 (可以用嗎, 沒過的項目的說明)。"""
-    rc, text = _basalt_step(st or {}, [*basalt_cmd(folder), "doctor", "--json"], env, note, cwd=folder)
+    rc, text = _install_step([*basalt_cmd(folder), "doctor", "--json"], env, note, cwd=folder)
     try:
         d = json.loads(text[text.index("{"):text.rindex("}") + 1])
     except ValueError:
@@ -8783,27 +10897,95 @@ def start_basalt_install():
         os.makedirs(root, exist_ok=True)
     except OSError as ex:
         return 400, {"error": f"建立不了資料夾{root}：{explain_oserror(ex)}"}
+    return _start_install("basalt", root, BASALT_INSTALL_GIB, {"variant": sup["variant"], "tag": build["tag"]},
+                          f"{sup['variant']}-{build['tag'].lstrip('v')}", _basalt_make)
+
+
+def _basalt_make(st, part, dest, note, phase):
+    build, plat, root, dl = BASALT_BUILDS[st["variant"]], _lip_plat(), st["root"], os.path.join(st["root"], "download")
+    if os.environ.get("XCONSOLE_BASALT_SRC"):
+        shutil.copytree(os.environ["XCONSOLE_BASALT_SRC"], part)
+        _place(part, dest)
+    else:
+        phase("下載Basalt程式")
+        name, size, sha = build["assets"][plat]
+        arc = os.path.join(dl, name)
+        fetch_asset({"name": name, "size": size, "digest": "sha256:" + sha, "browser_download_url": build["base"] + name}, arc, 0, 10, note)
+        phase("下載NVIDIA計算函式庫（cuBLAS）")
+        path, csize, csha = BASALT_CUBLAS[plat]
+        carc = os.path.join(dl, os.path.basename(path))
+        fetch_asset({"name": os.path.basename(path), "size": csize, "digest": "sha256:" + csha,
+                     "browser_download_url": BASALT_CUBLAS_BASE + path}, carc, 10, 70, note)
+        phase("解壓縮")
+        _unpack_into(arc, part)
+        _basalt_cublas(carc, os.path.join(part, "bin" if OS == "windows" else "cublas"))
+        if OS == "windows":
+            win_crt_fill(os.path.join(part, "bin"))
+        phase("準備Python環境")
+        # 環境裡記的是絕對路徑：先搬到最後的位置再建，建好之後就不能再搬
+        _place(part, dest)
+        rc, text = _install_step([_engine_uv(root, note), "sync", "--frozen", "--no-dev", "--project", dest], {**basalt_env(dest), **_uv_env(root)}, note, cwd=dest)
+        if rc != 0:
+            raise RuntimeError("Python環境建不起來：" + (text.strip().splitlines() or [f"結束碼{rc}"])[-1][:240])
+    phase("檢查能不能用")
+    ok, why = basalt_doctor(dest, basalt_env(dest), note)
+    if not ok:
+        raise RuntimeError(f"裝好了，但Basalt自己的檢查沒過：{why}")
+    return {"variant": st["variant"]}
+
+
+def _place(part, dest):
+    """換上新的那一份；到這一步才刪同版本的舊檔，下載失敗時原本能用的還在。"""
+    shutil.rmtree(dest, ignore_errors=True)
+    move_dir(part, dest)
+
+
+def _unpack_into(arc, part):
+    """解開引擎的壓縮檔放到part；bin底下的檔只給自己讀、寫、執行。"""
+    tmp = part + ".x"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    _safe_extract(arc, tmp)
+    move_dir(_unwrap(tmp), part)
+    shutil.rmtree(tmp, ignore_errors=True)
+    for f in os.listdir(os.path.join(part, "bin")) if OS != "windows" else []:
+        os.chmod(os.path.join(part, "bin", f), 0o700)
+
+
+def _uv_env(root):
+    return {"UV_PYTHON_INSTALL_DIR": os.path.join(root, "tools", "python"), "UV_CACHE_DIR": os.path.join(root, "tools", "cache"),
+            "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed", "UV_HTTP_TIMEOUT": "300"}
+
+
+def _install_file(kind):
+    return os.path.join(STATE_DIR, f"{kind}-install.json")
+
+
+def _start_install(kind, root, need_gib, st, name, make):
+    """一鍵安裝引擎的共同骨架（Basalt、Magnitude、MLX）：一次裝一套、檢查空間、背景執行、進度寫進檔案。
+    make(st, part, dest, note, phase) 把程式放到dest並確認能用，回要記下來的資料；name是engine底下的資料夾名稱。"""
+    title = engine_name(kind)
     free_gib, _ = disk_free(root)
-    if free_gib is not None and free_gib < BASALT_INSTALL_GIB:
-        return 400, {"error": f"{root}所在的磁碟只剩{free_gib:.0f} GiB，安裝Basalt要先有{BASALT_INSTALL_GIB:.0f} GiB；請清出空間，或把存放區換到別的磁碟"}
+    if free_gib is not None and free_gib < need_gib:
+        return 400, {"error": f"{root}所在的磁碟只剩{free_gib:.0f} GiB，安裝{title}要先有{need_gib:.0f} GiB；請清出空間，或把存放區換到別的磁碟"}
     with _BUILD_LOCK:
         if _BUILD.get("thread_alive"):
             k = _BUILD.get("kind")
-            return 409, {"error": "Basalt已經在安裝了" if k == "basalt" else f"這台正在安裝{engine_name(k)}，等它裝完再裝"}
+            return 409, {"error": f"{title}已經在安裝了" if k == kind else f"這台正在安裝{engine_name(k)}，等它裝完再裝"}
         os.makedirs(ENGINE_DIR, mode=0o700, exist_ok=True)
-        log = engine_file("build", "-basalt-install.log")
+        log = engine_file("build", f"-{kind}-install.log")
         open(log, "w").close()
-        st = {"state": "running", "phase": "準備", "variant": sup["variant"], "tag": build["tag"], "root": root, "log": log, "started": time.time()}
-        save_json(BASALT_FILE, st)
-        _BUILD.update(cancel=False, thread_alive=True, kind="basalt", proc=None)
-    threading.Thread(target=_basalt_run, args=(st,), daemon=True).start()
-    return 200, {"ok": True, "tag": build["tag"], "variant": sup["variant"]}
+        st = {"state": "running", "phase": "準備", **st, "root": root, "log": log, "started": time.time()}
+        save_json(_install_file(kind), st)
+        _BUILD.update(cancel=False, thread_alive=True, kind=kind, proc=None)
+    threading.Thread(target=_install_run, args=(kind, st, name, make), daemon=True).start()
+    return 200, {"ok": True, **{k: st[k] for k in ("tag", "variant") if k in st}}
 
 
-def cancel_basalt_install():
+def cancel_engine_install(kind):
     with _BUILD_LOCK:
-        if not (_BUILD.get("thread_alive") and _BUILD.get("kind") == "basalt"):
-            return 409, {"error": "目前沒有在安裝Basalt"}
+        if not (_BUILD.get("thread_alive") and _BUILD.get("kind") == kind):
+            return 409, {"error": f"目前沒有在安裝{engine_name(kind)}"}
         _BUILD["cancel"] = True
         p = _BUILD.get("proc")
     if p and p.poll() is None:
@@ -8811,7 +10993,7 @@ def cancel_basalt_install():
     return 200, {"ok": True}
 
 
-def _basalt_run(st):
+def _install_run(kind, st, name, make):
     def note(text):
         with open(st["log"], "a", encoding="utf-8") as fh:
             fh.write(mask_keys(str(text)) + "\n")
@@ -8820,85 +11002,62 @@ def _basalt_run(st):
         if _BUILD["cancel"]:
             raise RuntimeError("已取消；再按「安裝」會從斷掉的地方接著下載")
         st["phase"] = text
-        save_json(BASALT_FILE, st)
+        save_json(_install_file(kind), st)
         note(text)
-    root, build, plat = st["root"], BASALT_BUILDS[st["variant"]], _lip_plat()
-    dest = os.path.join(root, "engine", f"{st['variant']}-{st['tag'].lstrip('v')}")
-    part, dl, src = dest + ".part", os.path.join(root, "download"), os.environ.get("XCONSOLE_BASALT_SRC")
+    root = st["root"]
+    dest = os.path.join(root, "engine", name)
+    part, dl = dest + ".part", os.path.join(root, "download")
     try:
         for d in (dl, os.path.join(root, "tools"), os.path.join(root, "models"), os.path.dirname(dest)):
             os.makedirs(d, exist_ok=True)
         shutil.rmtree(part, ignore_errors=True)
-        if src:
-            shutil.copytree(src, part)
-        else:
-            phase("下載Basalt程式")
-            name, size, sha = build["assets"][plat]
-            arc = os.path.join(dl, name)
-            fetch_asset({"name": name, "size": size, "digest": "sha256:" + sha, "browser_download_url": build["base"] + name}, arc, 0, 10, note)
-            phase("下載NVIDIA計算函式庫（cuBLAS）")
-            path, csize, csha = BASALT_CUBLAS[plat]
-            carc = os.path.join(dl, os.path.basename(path))
-            fetch_asset({"name": os.path.basename(path), "size": csize, "digest": "sha256:" + csha,
-                         "browser_download_url": BASALT_CUBLAS_BASE + path}, carc, 10, 70, note)
-            phase("解壓縮")
-            tmp = part + ".x"
-            shutil.rmtree(tmp, ignore_errors=True)
-            os.makedirs(tmp)
-            _safe_extract(arc, tmp)
-            move_dir(_unwrap(tmp), part)
-            shutil.rmtree(tmp, ignore_errors=True)
-            _basalt_cublas(carc, os.path.join(part, "bin" if OS == "windows" else "cublas"))
-            if OS != "windows":
-                for f in os.listdir(os.path.join(part, "bin")):
-                    os.chmod(os.path.join(part, "bin", f), 0o700)
-            else:
-                win_crt_fill(os.path.join(part, "bin"))
-            phase("準備Python環境")
-            uv = _basalt_uv(root, note)
-            env = {**basalt_env(part), "UV_PYTHON_INSTALL_DIR": os.path.join(root, "tools", "python"), "UV_CACHE_DIR": os.path.join(root, "tools", "cache"),
-                   "UV_NO_CONFIG": "1", "UV_PYTHON_PREFERENCE": "only-managed", "UV_HTTP_TIMEOUT": "300"}
-            # 環境裡記的是絕對路徑：先搬到最後的位置再建，建好之後就不能再搬
-            shutil.rmtree(dest, ignore_errors=True)
-            move_dir(part, dest)
-            part = dest
-            rc, text = _basalt_step(st, [uv, "sync", "--frozen", "--no-dev", "--project", dest], env, note, cwd=dest)
-            if rc != 0:
-                raise RuntimeError("Python環境建不起來：" + (text.strip().splitlines() or [f"結束碼{rc}"])[-1][:240])
-        phase("檢查能不能用")
-        if src:
-            shutil.rmtree(dest, ignore_errors=True)
-            move_dir(part, dest)
-        ok, why = basalt_doctor(dest, basalt_env(dest), note, st)
-        if not ok:
-            raise RuntimeError(f"裝好了，但Basalt自己的檢查沒過：{why}")
-        save_json(os.path.join(dest, ".xc-ok"), {"variant": st["variant"], "tag": st["tag"], "at": int(time.time())})
+        meta = make(st, part, dest, note, phase)
+        save_json(os.path.join(dest, ".xc-ok"), {**meta, "tag": st["tag"], "at": int(time.time())})
         # 舊版留到新版確認能用才刪；正在跑的那份在 Windows 刪不掉，下次安裝再清
         for d in os.listdir(os.path.dirname(dest)):
             if os.path.join(os.path.dirname(dest), d) != dest:
                 shutil.rmtree(os.path.join(os.path.dirname(dest), d), ignore_errors=True)
         shutil.rmtree(dl, ignore_errors=True)
         st.update(state="done", phase="完成")
-        note("完成：Basalt可以用了，接著下載一顆模型")
+        note(f"完成：{engine_name(kind)}可以用了，接著" + ("選一顆模型" if kind == "magnitude" else "下載一顆模型"))
     except Exception as ex:  # noqa: BLE001
         if not os.path.exists(os.path.join(dest, ".xc-ok")):
             shutil.rmtree(dest, ignore_errors=True)
-        shutil.rmtree(dest + ".part", ignore_errors=True)
+        shutil.rmtree(part, ignore_errors=True)
         st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:600])
         note(f"沒有完成：{ex}" if isinstance(ex, RuntimeError) else traceback.format_exc())
     st["ended"] = time.time()
-    save_json(BASALT_FILE, st)
+    save_json(_install_file(kind), st)
     with _BUILD_LOCK:
         _BUILD.update(thread_alive=False, proc=None)
+
+
+def install_state(kind):
+    """安裝進度：狀態、百分比、記錄最後幾行。代理重啟過就標成中斷。"""
+    st = load_json(_install_file(kind), None) or {"state": "none"}
+    if st.get("state") == "running" and not (_BUILD.get("thread_alive") and _BUILD.get("kind") == kind):
+        st.update(state="interrupted", error="代理重新啟動過，安裝中斷了；再按「安裝」會從斷掉的地方接著下載")
+        save_json(_install_file(kind), st)
+    tail = [mask_keys(x) for x in tail_lines(st["log"], 40)] if st.get("log") and os.path.exists(st["log"]) else []
+    pct = next((int(m.group(1)) for x in reversed(tail) if (m := re.match(r"\[\s*(\d+)%\]", x))), None)
+    return {**{k: v for k, v in st.items() if k != "root"}, "pct": pct, "log_tail": tail}
+
+
+def engine_installed(root):
+    """root底下裝好的那一份：{"dir","tag",…}，沒有就None。同時有好幾版時取最後裝的。"""
+    base = os.path.join(root, "engine")
+    found = []
+    for d in (os.listdir(base) if os.path.isdir(base) else []):
+        ok = os.path.join(base, d, ".xc-ok")
+        meta = load_json(ok, None)
+        if meta:
+            found.append((os.path.getmtime(ok), {**meta, "dir": os.path.join(base, d)}))
+    return max(found, key=lambda x: x[0])[1] if found else None
 
 
 def basalt_status():
     """推理引擎頁與執行頁要的全部資料：能不能用、裝了哪一版、可下載與已下載的模型、安裝進度。"""
     reg = registry()
-    st = load_json(BASALT_FILE, None) or {"state": "none"}
-    if st.get("state") == "running" and not (_BUILD.get("thread_alive") and _BUILD.get("kind") == "basalt"):
-        st.update(state="interrupted", error="代理重新啟動過，安裝中斷了；再按「安裝」會從斷掉的地方接著下載")
-        save_json(BASALT_FILE, st)
     sup, inst = basalt_support(), basalt_installed(reg)
     have = {m["id"]: m for m in basalt_models(reg)}
     mm, fl = reg["machine"].get("memory_model", "discrete"), floors(reg["machine"])
@@ -8912,13 +11071,11 @@ def basalt_status():
                      "job": {k: jobs[name].get(k) for k in ("id", "state", "done", "total", "error")} if name in jobs else None})
     rows += [{**m, "downloaded": True, "plans": basalt_plans(m, sup, mm, fl) if sup["ok"] else None, "job": None}
              for n, m in have.items() if not any(r["id"] == n for r in rows)]
-    tail = [mask_keys(x) for x in tail_lines(st["log"], 40)] if st.get("log") and os.path.exists(st["log"]) else []
-    pct = next((int(m.group(1)) for x in reversed(tail) if (m := re.match(r"\[\s*(\d+)%\]", x))), None)
     build = BASALT_BUILDS[sup["variant"]] if sup.get("variant") else BASALT_BUILDS["basalt"]
     free_gib, _ = disk_free(basalt_root(reg) if os.path.isdir(basalt_root(reg)) else HOME)
     return 200, {"support": sup, "installed": inst, "latest": build["tag"], "update": bool(inst and sup["ok"] and (inst["tag"], inst["variant"]) != (build["tag"], sup["variant"])),
                  "root": basalt_root(reg), "free_gib": free_gib, "models": rows,
-                 "install": {**{k: v for k, v in st.items() if k != "root"}, "pct": pct, "log_tail": tail}}
+                 "install": install_state("basalt")}
 
 
 def start_basalt_download(name, token=""):
@@ -8952,8 +11109,8 @@ def delete_basalt_model(name):
         return 404, {"error": "沒有這顆Basalt模型"}
     if basalt_users().get(os.path.abspath(m["path"])):
         return 409, {"error": "有欄位正在使用這顆，先換成別的模型再刪"}
-    os.remove(m["path"])
-    return 200, {"ok": True, "freed_gib": m["size_gib"]}
+    _, tid = trash_put("basalt", [m["path"]], name)
+    return 200, {"ok": True, "freed_gib": m["size_gib"], "trash": tid}
 
 
 def basalt_library(reg, loads):
@@ -9022,36 +11179,152 @@ def basalt_launch(cfg_path):
     return argv, basalt_env(inst["dir"]), inst["dir"]
 
 
-def launch_basalt(cfg_path):
-    argv, env, cwd = basalt_launch(cfg_path)
-    os.chdir(cwd)
+def exec_engine(launch, cfg_path):
+    """systemd服務的進入點：exec成引擎本人。"""
+    argv, env, cwd = launch(cfg_path)
+    if cwd:
+        os.chdir(cwd)
     os.execve(argv[0], argv, env)
 
 
-def basalt_unit(slot_id):
+def side_unit(slot_id, kind):
+    """Basalt、Magnitude、MLX 各用自己的服務名稱，欄位換引擎時新舊兩個服務才不會混在一起。"""
     if not SAFE_ID_RX.fullmatch(slot_id or ""):
         raise ValueError("欄位 id 不合法")
-    return f"xc-{slot_id}-basalt.service"
+    return f"xc-{slot_id}-{kind}.service"
 
 
-def ensure_basalt_unit(slot_id, cfg_path):
-    unit, log = basalt_unit(slot_id), engine_file(slot_id, "-basalt.log")
+def ensure_side_unit(slot_id, kind, cfg_path):
+    unit, log = side_unit(slot_id, kind), engine_file(slot_id, f"-{kind}.log")
     if not SYSTEMD:
-        SUP.define(unit, cfg_path, log, kind="basalt")
+        SUP.define(unit, cfg_path, log, kind=kind)
         return unit
     # 結束碼 78＝設定跑不了（例：放不下），重開幾次都一樣，不要一直重啟
-    write_user_unit(unit, f"[Unit]\nDescription=xConsole 欄位 {slot_id}：Basalt\nAfter=network.target\n\n"
+    write_user_unit(unit, f"[Unit]\nDescription=xConsole 欄位 {slot_id}：{engine_name(kind)}\nAfter=network.target\n\n"
                           f"[Service]\nType=simple\nEnvironment=\"HOME={HOME}\"\n"
-                          f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-basalt {cfg_path}\n"
+                          f"ExecStart={sys.executable} {os.path.abspath(__file__)} --launch-{kind} {cfg_path}\n"
                           f"Restart={'on-failure' if auto_restart_on() else 'no'}\nRestartPreventExitStatus=78\nRestartSec=10\nTimeoutStopSec=60\n"
                           f"StandardOutput=append:{log}\nStandardError=inherit\n\n[Install]\nWantedBy=default.target\n")
     return unit
 
 
-def basalt_fail_hint(text):
+def engine_fail_hint(text):
     """記錄裡最後一行像錯誤的話；沒有就取最後一行。"""
     lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
-    return mask_keys(next((ln for ln in reversed(lines) if re.search(r"error|refus|cannot|failed|out of memory", ln, re.I)), lines[-1] if lines else ""))[:240]
+    return mask_keys(next((ln for ln in reversed(lines) if re.search(r"error|refus|cannot|failed|out of memory|錯誤", ln, re.I)), lines[-1] if lines else ""))[:240]
+
+
+def _swap_open(reg, slot, cards, lan, thinking):
+    """換引擎前先記下欄位現在的樣子，並決定要沿用什麼（埠、金鑰、區網、思考模式）。"""
+    cfg, alive = slot_config(slot) or {}, _alive(slot)
+    if cfg.get("embedding"):
+        cfg = {**cfg, "max_context": None}                # 嵌入模型的長度對聊天模型沒有意義
+    reclaim = _usage_reclaim(json.loads(json.dumps(slot))) if slot.get("unit") and alive else (0.0, 0.0)
+    raw = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in GEN_KINDS else {}
+    key = _first_key(raw.get("api_key")) if slot.get("kind") == "strata" else llama_key(raw) if raw else ""
+    if lan is not None:
+        host = "0.0.0.0" if lan else "127.0.0.1"
+    elif DESKTOP_AGENT and not raw.get("lan_chosen"):
+        host = "127.0.0.1"
+    else:
+        host = raw.get("host") or "0.0.0.0"
+    auto_key = new_api_key() if host != "127.0.0.1" and not key else None      # 這幾套引擎沒有金鑰就不對區網開放
+    return {"cfg": cfg, "alive": alive, "enabled": unit_enabled(slot["unit"]) if slot.get("unit") else False, "raw": raw,
+            "reclaim": reclaim, "back": card_split(reclaim[0], slot.get("gpu_ids"), cards),
+            "port": cfg.get("port") or slot.get("port") or _free_port(reg), "host": host, "key": auto_key or key, "auto_key": auto_key,
+            "lan_chosen": lan is not None or bool(raw.get("lan_chosen")),
+            "thinking": thinking or (raw.get("reasoning") if slot.get("kind") in FILE_KINDS else None) or ("off" if DESKTOP_AGENT else "auto")}
+
+
+def _swap_result(sw, kind, m, raw):
+    return {"ok": True, "engine": kind, "model": m["name"], "quant": m["quant"], "api_model_name": raw["alias"], "port": int(sw["port"]),
+            "ctx": raw["ctx"], "switched_engine": sw["old_kind"] not in (None, kind), "gpus": raw["gpus"], "thinking": sw["thinking"],
+            "lan": sw["host"] != "127.0.0.1", **({"api_key": sw["auto_key"]} if sw["auto_key"] else {})}
+
+
+def _swap_run(slot, sw, kind, m, raw, more, force, limit):
+    """把欄位換到 kind 這個引擎：寫設定、准入、停舊的、起新的、等它好；任何一步失敗就整組換回原本的設定。
+    回 (准入結果, None) 或 (None, (狀態碼, 內容))。"""
+    slot_id, old, old_unit, old_alive = slot["id"], json.loads(json.dumps(slot)), slot.get("unit"), sw["alive"]
+    sw["old_kind"], port, reclaim = old.get("kind"), int(sw["port"]), sw["reclaim"]
+    cfg_path = engine_file(slot_id, f"-{kind}.json")
+    prev_cfg, prev_key = load_json(cfg_path, None), load_text(engine_file(slot_id, ".key"))
+    raw.update(host=sw["host"], port=port, api_key_file=write_llama_key(slot_id, sw["key"]),
+               **({"reasoning": sw["thinking"]} if sw["thinking"] != "auto" else {}), **({"lan_chosen": True} if sw["lan_chosen"] else {}))
+    save_json(cfg_path, raw)
+    os.chmod(cfg_path, 0o600)
+    unit, log = ensure_side_unit(slot_id, kind, cfg_path), engine_file(slot_id, f"-{kind}.log")
+    _load_begin(slot_id, m["path"], log, unit, port)
+    engines = dict(slot.get("engines") or {})
+    if slot.get("kind") == "strata":
+        engines["strata"] = {"unit": old_unit, "config": slot.get("config")}
+
+    def put(fields):
+        with REG_LOCK:
+            r = registry()
+            for sl in r["slots"]:
+                if sl["id"] == slot_id:
+                    sl.clear()
+                    sl.update(fields)
+            save_json(REGISTRY, r)
+
+    def undo(msg, code=500, extra=None, restart_old=True):
+        if old_unit != unit:
+            sysctl(unit, "stop")
+            sysctl(unit, "disable", timeout=30)
+        elif not old_alive:
+            sysctl(unit, "stop")
+        if prev_cfg is not None:
+            save_json(cfg_path, prev_cfg)
+        write_llama_key(slot_id, (prev_key or "").strip())
+        put(old)
+        back_ok = True
+        if old_unit and sw["enabled"]:
+            sysctl(old_unit, "enable", timeout=30)
+        if old_unit and old_alive and restart_old:
+            sysctl(old_unit, "reset-failed", timeout=20)
+            sysctl(old_unit, "restart")
+            back_ok, _ = wait_healthy(old, seconds=600)
+        _load_end(slot_id, False, msg)
+        return None, (code, {"error": msg + ("，已換回原本的設定" if old_unit else "，欄位維持空的") + ("" if back_ok else "，但原本的服務還沒起來，請查記錄"),
+                             "reverted": True, "restored_ok": back_ok, **(extra or {})})
+
+    fields = {k: v for k, v in old.items() if k not in ("gpu_ids", "cpu_moe", "actual", "quant")}
+    put({**fields, "kind": kind, "unit": unit, "config": cfg_path, "engines": engines, "port": port, "log": log,
+         "model": m["name"], "quant": m["quant"], **more})
+    other = old_unit and old_unit != unit and old_alive
+    verdict = admit(slot_id, extra_free=reclaim if other else None, reclaim_cards=sw["back"])
+    if not verdict["allow"] and not force:
+        return undo("記憶體不夠", 409, {"admit": verdict}, restart_old=False)
+
+    used = gpu_used_gib()
+    if old_unit and old_alive:
+        sysctl(old_unit, "stop")
+    if old_unit and old_unit != unit and sw["enabled"]:
+        sysctl(old_unit, "disable", timeout=30)
+    if old_alive:
+        wait_vram_released(used, reclaim[0])
+    sysctl(unit, "reset-failed", timeout=20)
+    sysctl(unit, "enable", timeout=30)
+    _load_mark(slot_id)
+    sysctl(unit, "restart")
+    t0 = time.time()
+    ok, why = wait_healthy(_slot(slot_id), seconds=limit)
+    if not ok:
+        with _LOAD_LOCK:
+            hint = engine_fail_hint(_load_log(dict(_LOAD.get(slot_id) or {})))
+        return undo(f"{m['name']}載不起來（{why}{'；' + hint if hint else ''}）")
+    record_load(m["path"], time.time() - t0, kind)
+    with REG_LOCK:
+        r = registry()
+        for sl in r["slots"]:
+            if sl["id"] == slot_id:
+                sl.pop("api_last_test", None)
+        r["measure"].pop(slot_id, None)
+        save_json(REGISTRY, r)
+    _load_end(slot_id, True)
+    watchdog_clear(slot_id)
+    return verdict, None
 
 
 def set_basalt_model(slot_id, name, ctx=None, force=False, gpus=..., thinking=None, lan=None, kv=None, vision=None, parallel=None):
@@ -9082,27 +11355,12 @@ def set_basalt_model(slot_id, name, ctx=None, force=False, gpus=..., thinking=No
     sel = [str(c) for c in want or [] if str(c) in usable]
     if want and len(sel) != 1:
         return 400, {"error": "Basalt一次用一張卡，請只選一張支援的顯示卡"}
-    old, old_unit, old_cfg = json.loads(json.dumps(slot)), slot.get("unit"), slot_config(slot) or {}
-    old_alive, old_enabled = _alive(slot), unit_enabled(slot["unit"]) if slot.get("unit") else False
-    reclaim = _usage_reclaim(old) if old_unit and old_alive else (0.0, 0.0)
-    back = card_split(reclaim[0], old.get("gpu_ids"), cards)
+    sw = _swap_open(reg, slot, cards, lan, thinking)
+    if not sw["port"]:
+        return 500, {"error": "找不到可用的埠"}
+    raw0, old_cfg, reclaim, back = sw["raw"], sw["cfg"], sw["reclaim"], sw["back"]
     if not sel and cards:
         sel = [str(max((c for c in cards if str(c["id"]) in usable), key=lambda c: c["free_gib"] + back.get(str(c["id"]), 0), default=cards[0])["id"])]
-    port = old_cfg.get("port") or slot.get("port") or _free_port(reg)
-    if not port:
-        return 500, {"error": "找不到可用的埠"}
-
-    raw0 = (load_json(slot["config"], {}) or {}) if slot.get("config") and slot.get("kind") in GEN_KINDS else {}
-    key = _first_key(raw0.get("api_key")) if slot.get("kind") == "strata" else llama_key(raw0) if raw0 else ""
-    if lan is not None:
-        host = "0.0.0.0" if lan else "127.0.0.1"
-    elif DESKTOP_AGENT and not raw0.get("lan_chosen"):
-        host = "127.0.0.1"
-    else:
-        host = raw0.get("host") or "0.0.0.0"
-    auto_key = new_api_key() if host != "127.0.0.1" and not key else None      # Basalt 沒有金鑰就不肯對區網開放
-    key = auto_key or key
-    thinking = thinking or (raw0.get("reasoning") if slot.get("kind") in ("llama", "basalt") else None) or ("off" if DESKTOP_AGENT else "auto")
     kv = basalt_kv(m, kv or (raw0.get("kv") if slot.get("kind") == "basalt" else None))
     par = int(parallel or old_cfg.get("parallel") or 1)
     if vision is None:
@@ -9131,93 +11389,949 @@ def set_basalt_model(slot_id, name, ctx=None, force=False, gpus=..., thinking=No
         return 409, {"error": text, "admit": {"allow": False, "reasons": [text], "warnings": [], "kv_note": None, "pools": {}}}
 
     alias = slot.get("api_model_name") or _slug(name[:-len(".basalt")])
-    cfg_path = engine_file(slot_id, "-basalt.json")
-    prev_cfg, prev_key = load_json(cfg_path, None), load_text(engine_file(slot_id, ".key"))
-    raw = {"engine": "basalt", "model": m["path"], "size": os.path.getsize(m["path"]), "host": host, "port": int(port), "ctx": ctx, "kv": kv,
-           "parallel": par, "alias": alias, "gpus": sel, "vision": vision, "api_key_file": write_llama_key(slot_id, key),
-           **({"reasoning": thinking} if thinking != "auto" else {}), **({"lan_chosen": True} if lan is not None or raw0.get("lan_chosen") else {})}
-    save_json(cfg_path, raw)
-    os.chmod(cfg_path, 0o600)
-    unit, log = ensure_basalt_unit(slot_id, cfg_path), engine_file(slot_id, "-basalt.log")
-    _load_begin(slot_id, m["path"], log, unit, int(port))
-    engines = dict(slot.get("engines") or {})
-    if slot.get("kind") == "strata":
-        engines["strata"] = {"unit": old_unit, "config": slot.get("config")}
-
-    def put(fields):
-        with REG_LOCK:
-            r = registry()
-            for sl in r["slots"]:
-                if sl["id"] == slot_id:
-                    sl.clear()
-                    sl.update(fields)
-            save_json(REGISTRY, r)
-
-    def undo(msg, code=500, extra=None, restart_old=True):
-        if old_unit != unit:
-            sysctl(unit, "stop")
-            sysctl(unit, "disable", timeout=30)
-        elif not old_alive:
-            sysctl(unit, "stop")
-        if prev_cfg is not None:
-            save_json(cfg_path, prev_cfg)
-        write_llama_key(slot_id, (prev_key or "").strip())
-        put(old)
-        back_ok = True
-        if old_unit and old_enabled:
-            sysctl(old_unit, "enable", timeout=30)
-        if old_unit and old_alive and restart_old:
-            sysctl(old_unit, "reset-failed", timeout=20)
-            sysctl(old_unit, "restart")
-            back_ok, _ = wait_healthy(old, seconds=600)
-        _load_end(slot_id, False, msg)
-        return code, {"error": msg + ("，已換回原本的設定" if old_unit else "，欄位維持空的") + ("" if back_ok else "，但原本的服務還沒起來，請查記錄"),
-                      "reverted": True, "restored_ok": back_ok, **(extra or {})}
-
-    fields = {k: v for k, v in old.items() if k not in ("gpu_ids", "cpu_moe", "actual", "quant")}
-    put({**fields, "kind": "basalt", "unit": unit, "config": cfg_path, "engines": engines, "port": int(port), "log": log,
-         "est_vram_gib": lay["vram"], "est_ram_gib": lay["ram"], "caps": model_caps(old, {"vision": vision, "thinking": True}),
-         "model": m["name"], "quant": m["quant"], **({"gpu_ids": sel} if sel and len(cards) > 1 else {})})
-    other = old_unit and old_unit != unit and old_alive
-    verdict = admit(slot_id, extra_free=reclaim if other else None, reclaim_cards=back)
-    if not verdict["allow"] and not force:
-        return undo("記憶體不夠", 409, {"admit": verdict}, restart_old=False)
-
-    used = gpu_used_gib()
-    if old_unit and old_alive:
-        sysctl(old_unit, "stop")
-    if old_unit and old_unit != unit and old_enabled:
-        sysctl(old_unit, "disable", timeout=30)
-    if old_alive:
-        wait_vram_released(used, reclaim[0])
-    sysctl(unit, "reset-failed", timeout=20)
-    sysctl(unit, "enable", timeout=30)
-    _load_mark(slot_id)
-    sysctl(unit, "restart")
-    t0 = time.time()
-    ok, why = wait_healthy(_slot(slot_id), seconds=1800)
-    if not ok:
-        with _LOAD_LOCK:
-            hint = basalt_fail_hint(_load_log(dict(_LOAD.get(slot_id) or {})))
-        return undo(f"{m['name']}載不起來（{why}{'；' + hint if hint else ''}）")
-    record_load(m["path"], time.time() - t0)
-    with REG_LOCK:
-        r = registry()
-        for sl in r["slots"]:
-            if sl["id"] == slot_id:
-                sl.pop("api_last_test", None)
-        r["measure"].pop(slot_id, None)
-        save_json(REGISTRY, r)
-    _load_end(slot_id, True)
-    watchdog_clear(slot_id)
-    return 200, {"ok": True, "engine": "basalt", "model": m["name"], "quant": m["quant"], "api_model_name": alias, "port": int(port), "ctx": ctx,
-                 "switched_engine": old.get("kind") not in (None, "basalt"), "kv": kv, "vision": vision, "gpus": sel, "spill_gib": lay["spill"],
-                 "thinking": thinking, "lan": host != "127.0.0.1", "est_vram_gib": lay["vram"], "kv_gib": round(kv_gib(m, kv, ctx, par), 2),
-                 **({"api_key": auto_key} if auto_key else {}), "warnings": (verdict.get("warnings") or []) + notes}
+    raw = {"engine": "basalt", "model": m["path"], "size": os.path.getsize(m["path"]), "ctx": ctx, "kv": kv,
+           "parallel": par, "alias": alias, "gpus": sel, "vision": vision}
+    verdict, err = _swap_run(slot, sw, "basalt", m, raw, {
+        "est_vram_gib": lay["vram"], "est_ram_gib": lay["ram"], "caps": model_caps(slot, {"vision": vision, "thinking": True}),
+        **({"gpu_ids": sel} if sel and len(cards) > 1 else {})}, force, 1800)
+    if err:
+        return err
+    return 200, {**_swap_result(sw, "basalt", m, raw), "kv": kv, "vision": vision, "spill_gib": lay["spill"],
+                 "est_vram_gib": lay["vram"], "kv_gib": round(kv_gib(m, kv, ctx, par), 2), "warnings": (verdict.get("warnings") or []) + notes}
 
 
 def kv_gib(m, kv, ctx, par=1):
     return m["kv_bpt"][kv] * ctx * par / GIB
+
+
+# ---------------------------------------------------------------- Magnitude 與 MLX：閘口、安裝、模型、啟動
+# 兩套引擎本身都不適合直接對外：MLX 沒有金鑰，而且請求裡寫別的模型名稱就會去載那一顆；Magnitude 的同一個埠還有
+# 下載、刪檔、改設定的管理 API。所以引擎只聽 127.0.0.1 的隨機埠，由代理自己的閘口站在欄位的埠上：
+# 驗金鑰、只放行對話用的幾條路徑、模型名稱與網址圖片由閘口決定，引擎那一層不必信任請求內容。
+MAG_REPO = "https://github.com/magnitudedev/magnitude"
+MAG_PLATS = {"darwin-aarch64": "darwin-arm64", "darwin-x86_64": "darwin-x64", "linux-aarch64": "linux-arm64-gnu", "linux-x86_64": "linux-x64-gnu",
+             "windows-aarch64": "windows-arm64-msvc", "windows-x86_64": "windows-x64-msvc"}
+# 它認得的 GGUF 架構（同一架構裡也可能有它不支援的設定，那種要等引擎自己說）
+MAG_ARCHS = {"llama", "qwen35", "qwen35moe", "qwen4exp", "gemma4", "lfm2", "lfm2moe", "lfm3", "nemotron_h_moe", "muse-glimmer", "inkling2",
+             "inkling2_loop", "deepseek41", "glm5-next", "ergo", "nemochonk", "mistral5"}
+MAG_OVER_GIB = 0.5                 # 比 llama.cpp 的估法多占的固定用量
+MAG_MEASURE_GIB = 4.0              # 第一次在一台機器上載入時，它會先量顯示卡的速度，這段期間多占的系統記憶體
+MAG_STAGES = {"queued": "準備中，第一次要先量這台的速度，會久一點", "preparing": "準備模型", "initializing": "啟動模型", "loading_weights": "讀取模型", "finalizing": "快好了",
+              "compiling": "正在替這台的顯示卡編譯，第一次要好幾分鐘，之後會快很多", "optimizing": "正在替這台的顯示卡調整，第一次要好幾分鐘，之後會快很多"}
+MLX_PY = "3.12"
+MLX_OVER_GIB = 1.5                 # 權重與 KV 以外的固定用量
+MLX_MAX_TOKENS = 8192              # 請求沒寫上限時最多生成多少（引擎自己的預設是512，回答會斷在一半）
+MLX_EXT = (".safetensors", ".json", ".jinja", ".txt", ".model", ".tiktoken")       # 只抓資料檔；.py 一律不抓
+GATE_ALT = "一般的GGUF模型照樣可以用llama.cpp在這台跑"
+GATE_INSTALL_GIB = {"magnitude": 1.5, "mlx": 2.5}
+# (repo名稱, 版本, 位元組, 名稱, 國家・廠商, 授權, 說明)；照非中國來源在前、由小到大排，第一個是建議的起點
+MLX_MODELS = [
+    ("granite-4.0-h-1b-4bit", "a5a21e23f01a461f501dcd2b7a34c9efc6fba6a6", 833194668, "Granite 4.0 H 1B", "美國・IBM", "Apache-2.0", "最小，8 GB記憶體的Mac也跑得動，先拿它試"),
+    ("SmolLM3-3B-4bit", "d3a7e0594d6642dbcfb7d149bed8b0bdf49f95ce", 1747378363, "SmolLM3 3B", "美國・Hugging Face", "Apache-2.0", "小而快，英文較強"),
+    ("granite-4.1-3b-4bit", "b1b476b5a17c46b7d6cd663b4a8ed44b66720aef", 2134388914, "Granite 4.1 3B", "美國・IBM", "Apache-2.0", "一般問答與摘要"),
+    ("Ministral-3-3B-Instruct-2512-4bit", "a962dcb09eee4169c890e544c9eb938f1113fdee", 2779150244, "Ministral 3 3B", "法國・Mistral AI", "Apache-2.0", "8 GB記憶體可用，多語言"),
+    ("gemma-4-12B-it-4bit", "73bcf09092aa277861d5a191b989b666f7f32e8f", 6773371194, "Gemma 4 12B", "美國・Google", "Apache-2.0", "繁體中文好，建議16 GB以上"),
+    ("gpt-oss-20b-MXFP4-Q8", "773a7da77e569019bb0fd17a554b263738d669a3", 12104215835, "gpt-oss 20B", "美國・OpenAI", "Apache-2.0", "推理型，建議24 GB以上"),
+    ("gemma-4-26b-a4b-it-4bit", "0d77464eeb233a2da68ebf9d7dc4edaac7db956d", 15373586252, "Gemma 4 26B A4B", "美國・Google", "Apache-2.0", "回答快、繁體中文好，建議32 GB以上"),
+    ("NVIDIA-Nemotron-3.5-Lightning-30B-A3B-4bit", "55ac8c89261109b36c04371cd3f479a4594208c8", 17792581692, "Nemotron 3.5 Lightning 30B A3B", "美國・NVIDIA",
+     "OpenMDW-1.1", "長文件，建議32 GB以上"),
+    ("Muse-Glimmer-1.5-30B-MLX-4bit", "1ede117ae1ba2dc0b9fa8bc840bf5bd809d6b607", 19542740241, "Muse Glimmer 1.5 30B", "美國・Meta", "Apache-2.0", "長文件，建議36 GB以上"),
+    ("Qwen3.8-27B-4bit", "b935172e4bb5dcd0543774a34748fb92422e3027", 16074308726, "Qwen3.8 27B", "中國・阿里巴巴", "Apache-2.0", "程式與工具呼叫，建議32 GB以上"),
+]
+MLX_OWNER = "mlx-community"
+# 在引擎自己的環境裡執行：代理關掉時跟著結束、超過上下文就拒絕、每個請求印一行用量。引擎沒有這三樣的設定可以用
+MLX_BOOT = '''
+import os, sys, threading, time
+
+def follow_parent():
+    while sys.stdin.buffer.read(4096):
+        pass
+    os._exit(0)
+
+threading.Thread(target=follow_parent, daemon=True).start()
+import mlx_lm.server as server
+
+limit = int(sys.argv.pop(1))
+generator = server.ResponseGenerator
+tokenize, generate = generator._tokenize, generator.generate
+
+def checked_tokenize(self, tokenizer, request, args):
+    out = tokenize(self, tokenizer, request, args)
+    used = len(out[0])
+    if used >= limit:
+        raise ValueError(f"XC_CTX {used} {limit}")
+    args.max_tokens = min(args.max_tokens, limit - used)
+    return out
+
+def logged_generate(self, request, args, progress_callback=None):
+    start = time.perf_counter()
+    context, items = generate(self, request, args, progress_callback)
+
+    def run():
+        count, first = 0, None
+        try:
+            for item in items:
+                count += 1
+                first = first or time.perf_counter()
+                yield item
+        finally:
+            if count:
+                end, prompt, cached = time.perf_counter(), len(context.prompt), max(0, context.prompt_cache_count)
+                read = first - start
+                print(f"[server] request prompt {prompt} cached {cached} output {count} prompt_read {read * 1000:.1f} ms total {(end - start) * 1000:.1f} ms "
+                      f"prefill {(prompt - cached) / max(read, 1e-6):.1f} tok/s decode {(count - 1) / max(end - first, 1e-6):.1f} tok/s", flush=True)
+    return context, run()
+
+generator._tokenize, generator.generate = checked_tokenize, logged_generate
+server.APIHandler.log_message = lambda *_: None
+server.main()
+'''
+
+
+def gate_root(kind, reg=None):
+    return os.path.join(os.path.dirname(gguf_root(reg or registry())), kind)
+
+
+def gate_installed(kind, reg=None):
+    return engine_installed(gate_root(kind, reg))
+
+
+@functools.lru_cache(maxsize=1)
+def macos_version():
+    return tuple(int(x) for x in re.findall(r"\d+", sh(["sw_vers", "-productVersion"], timeout=10)[1])[:2]) if OS == "darwin" else ()
+
+
+def gate_support(kind, plat=None, mac=None, libc=...):
+    """這台能不能用。回 {"ok","reason","alternative"}；不能用時 reason 是給人看的一句話。"""
+    plat = plat or _lip_plat() or ""
+    mac = macos_version() if mac is None else mac
+    libc = glibc_version() if libc is ... else libc
+    if kind == "mlx":
+        why = "MLX是蘋果替自家晶片做的引擎，只能在蘋果晶片（M1以後）的Mac上跑" if plat != "darwin-aarch64" \
+            else "MLX要macOS 14以上，請先更新系統" if mac and mac < (14, 0) else ""
+    else:
+        why = f"Magnitude沒有提供這個系統的版本（{plat or OS}）" if plat not in MAG_PLATS \
+            else "Magnitude要macOS 15以上，請先更新系統" if plat.startswith("darwin") and mac and mac < (15, 0) \
+            else f"這台的系統函式庫（glibc {libc[0]}.{libc[1]}）太舊，要2.35以上，也就是Ubuntu 22.04或更新的版本" \
+            if plat.startswith("linux") and libc and libc < (2, 35) else ""
+    return {"ok": not why, "reason": why, "alternative": GATE_ALT if why else ""}
+
+
+def magnitude_url(pin, name):
+    return f"{MAG_REPO}/releases/download/{urllib.parse.quote(pin['tag'], safe='')}/{name}"
+
+
+def start_gate_install(kind):
+    sup, pin, root = gate_support(kind), gate_pin(kind), gate_root(kind)
+    if not sup["ok"]:
+        return 400, {"error": sup["reason"], "alternative": sup["alternative"]}
+    if not pin or (kind == "magnitude" and _lip_plat() not in pin["assets"]):
+        return 400, {"error": f"{engine_name(kind)}的版本清單裡沒有這台能用的版本，請先更新xConsole"}
+    try:
+        os.makedirs(root, exist_ok=True)
+    except OSError as ex:
+        return 400, {"error": f"建立不了資料夾{root}：{explain_oserror(ex)}"}
+    tag = pin["tag"].rsplit("@", 1)[-1].lstrip("v")
+    return _start_install(kind, root, GATE_INSTALL_GIB[kind], {"tag": tag}, f"{kind}-{tag}",
+                          functools.partial(_magnitude_make if kind == "magnitude" else _mlx_make, pin))
+
+
+def _magnitude_make(pin, _st, part, dest, note, phase):
+    src = os.environ.get("XCONSOLE_MAGNITUDE_SRC")                     # 測試：用本機的假程式，不下載
+    if src:
+        shutil.copytree(src, part)
+    else:
+        phase("下載Magnitude推理服務")
+        f = pin["assets"][_lip_plat()]
+        arc = os.path.join(os.path.dirname(os.path.dirname(dest)), "download", f["name"])
+        fetch_asset({"name": f["name"], "size": f["size"], "digest": "sha256:" + f["sha256"],
+                     "urls": [f"https://github.com/{XC_REPO}/releases/download/{pin['mirror']}/{f['name']}", magnitude_url(pin, f["name"])]}, arc, 0, 90, note)
+        phase("解壓縮")
+        _unpack_into(arc, part)
+    _place(part, dest)
+    phase("檢查能不能用")
+    exe, env = magnitude_cmd(dest), magnitude_env(dest)
+    rc, text = _install_step([*exe, "version", "--json"], env, note)
+    try:
+        build = json.loads(text[text.index("{"):text.rindex("}") + 1])["native_build"]
+    except (ValueError, KeyError, TypeError):
+        raise RuntimeError("裝好了，但程式起不來：" + (win_exit_hint(rc) or (text.strip().splitlines() or [f"結束碼{rc}"])[-1][:200])) from None
+    save_json(os.path.join(dest, "installation.json"), {"schemaVersion": 1, "nativeBuild": build})
+    rc, text = _install_step([*exe, "doctor"], env, note)
+    if rc != 0:
+        raise RuntimeError("裝好了，但Magnitude自己的檢查沒過：" + (text.strip().splitlines() or [f"結束碼{rc}"])[-1][:240])
+    return {}
+
+
+def _mlx_make(pin, st, part, dest, note, phase):
+    src = os.environ.get("XCONSOLE_MLX_SRC")                           # 測試：用本機的假環境，不下載
+    if src:
+        shutil.copytree(src, part)
+        _place(part, dest)
+    else:
+        phase("準備Python環境")
+        uv, env = _engine_uv(st["root"], note), {**_clean_env(st["root"]), **_uv_env(st["root"])}
+        os.makedirs(part)
+        reqs = os.path.join(part, "requirements.txt")
+        with open(reqs, "w", encoding="utf-8") as fh:
+            fh.writelines(f"{n}=={v} " + " ".join("--hash=sha256:" + h for h in shas) + "\n" for n, (v, shas) in pin["wheels"].items())
+        _place(part, dest)                                            # 環境裡記的是絕對路徑，要在最後的位置上建
+        venv, reqs = os.path.join(dest, "venv"), os.path.join(dest, "requirements.txt")
+        for title, argv in (("準備Python環境", [uv, "venv", "--python", pin["python"], venv]),
+                            ("下載並安裝MLX", [uv, "pip", "install", "--python", os.path.join(venv, "bin", "python"), "--require-hashes", "--no-deps",
+                                            "--only-binary", ":all:", "-r", reqs])):
+            phase(title)
+            rc, text = _install_step(argv, env, note)
+            if rc != 0:
+                raise RuntimeError(f"{title}沒有完成：" + (text.strip().splitlines() or [f"結束碼{rc}"])[-1][:240])
+    phase("檢查能不能用")
+    rc, text = _install_step([*mlx_cmd(dest), "-c", "import json,pkgutil,mlx.core,mlx_lm.server,mlx_lm.utils as u,mlx_lm.models as m;"
+                                                    "print(json.dumps(sorted({x.name for x in pkgutil.iter_modules(m.__path__)}|set(u.MODEL_REMAPPING))))"],
+                             _clean_env(st["root"]), note)
+    try:
+        archs = json.loads(text[text.rindex("["):])
+    except ValueError:
+        raise RuntimeError("裝好了，但程式起不來：" + (text.strip().splitlines() or [f"結束碼{rc}"])[-1][:240]) from None
+    return {"archs": archs}
+
+
+def _clean_env(root):
+    """引擎不繼承代理的環境：使用者自己設的Hugging Face權杖、Python路徑、遙測設定都不該跟進去；HOME指到引擎自己的資料夾。"""
+    home = os.path.join(root, "home")
+    os.makedirs(home, mode=0o700, exist_ok=True)
+    keep = ("PATH", "TMPDIR", "TMP", "TEMP", "LANG", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "LD_LIBRARY_PATH", "XDG_RUNTIME_DIR",
+            "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE")
+    env = {k: v for k, v in os.environ.items() if k.upper() in keep}
+    env.update(HOME=home, PYTHONUTF8="1")
+    if OS == "windows":
+        env.update(USERPROFILE=home, LOCALAPPDATA=home, APPDATA=home)
+    return env
+
+
+def magnitude_cmd(folder):
+    return [os.path.join(folder, "bin", "magnitude-inference" + EXE)]
+
+
+def magnitude_env(folder, token=""):
+    """它沒有離線開關，載入時會去Hugging Face查模型資料：把對外的代理伺服器指到不存在的埠，連不出去也照樣能載能用。"""
+    off = "http://127.0.0.1:9"
+    env = {**_clean_env(os.path.dirname(os.path.dirname(folder))), "HTTPS_PROXY": off, "HTTP_PROXY": off, "ALL_PROXY": off,
+           "NO_PROXY": "127.0.0.1,localhost", "RUST_LOG": "warn", "DO_NOT_TRACK": "1"}
+    if token:
+        env["MAGNITUDE_ICN_AUTH_TOKEN"] = token                       # 上游只收環境變數或命令列；這把每次啟動重產，只在本機有效
+    return env
+
+
+def mlx_cmd(folder):
+    return [os.path.join(folder, "venv", "bin", "python"), "-I", "-u", "-X", "utf8"]
+
+
+def magnitude_ctx(top, want):
+    """它只收固定幾階的上下文：4096、8192起每一階與一階半，以及模型的最長值。取不超過want的最大一階。"""
+    steps = [4096] + [x for k in range(13, 31) for x in (1 << k, 3 << (k - 1))]
+    return max([x for x in [*steps, top] if x <= min(want, top)], default=min(4096, top))
+
+
+def magnitude_model_check(m):
+    """這顆GGUF能不能交給Magnitude：{"ok","reason"}。"""
+    if m.get("embedding"):
+        return {"ok": False, "reason": "這顆是知識庫用的嵌入模型，不會對話，請用llama.cpp跑"}
+    if m.get("arch") == "llama" and m.get("tied"):
+        return {"ok": False, "reason": "Magnitude還不支援輸入與輸出共用權重的Llama模型（例：Llama 3.2的1B、3B），請用llama.cpp跑"}
+    if (m.get("arch") or "") in MAG_ARCHS:
+        return {"ok": True, "reason": ""}
+    return {"ok": False, "reason": f"Magnitude還不支援這種模型（{m.get('arch') or '認不出架構'}），請用llama.cpp跑"}
+
+
+def mlx_dir(reg=None):
+    return os.path.join(gate_root("mlx", reg), "models")
+
+
+def mlx_profile(cfg):
+    """從config.json算每個token的KV、最長上下文與能不能跑的線索。"""
+    c = cfg.get("text_config") or cfg
+
+    def n(*keys):
+        return next((int(c[k]) for k in keys if isinstance(c.get(k), (int, float)) and c[k] > 0), 0)
+    layers, heads = n("num_hidden_layers", "n_layer", "n_layers"), n("num_attention_heads", "n_head")
+    dim = n("head_dim") or (n("hidden_size", "n_embd", "d_model") // heads if heads else 0)
+    per = 2 * 2 * (n("num_key_value_heads") or heads) * dim          # K與V、各用16位元
+    kinds = [str(x) for x in c.get("layer_types") or []]
+    if len(kinds) != layers:
+        kinds = ["full"] * layers
+    swa = sum("sliding" in x for x in kinds) if n("sliding_window") else 0
+    full = sum(not re.search(r"mamba|recurrent|linear|ssm|conv", x) for x in kinds) - swa
+    return {"arch": str(cfg.get("model_type") or ""), "ctx_train": n("max_position_embeddings", "n_positions", "seq_length") or 32768, "layers": layers,
+            "kv_full_bpt": per * full, "kv_swa_bpt": per * swa, "swa_window": n("sliding_window") if swa else 0,
+            "quant_bits": (cfg.get("quantization") or {}).get("bits"), "custom_code": bool(cfg.get("model_file"))}
+
+
+def mlx_model_check(prof, inst):
+    if prof["custom_code"]:
+        return {"ok": False, "reason": "這顆要執行模型附帶的程式才能跑，為了安全不支援"}
+    arch = prof["arch"].lower().replace("-", "_")
+    if inst and arch and arch not in {a.lower().replace("-", "_") for a in inst.get("archs") or []}:
+        return {"ok": False, "reason": f"這一版MLX還不支援這種模型（{prof['arch']}）"}
+    return {"ok": bool(arch), "reason": "" if arch else "config.json裡沒有寫模型架構，認不出來"}
+
+
+def mlx_models(reg=None):
+    """MLX資料夾裡的模型。config.json最後才下載，有它才算下載完成；沒下載完的也列出來，才刪得掉。"""
+    d, inst, out = mlx_dir(reg), gate_installed("mlx", reg), []
+    rows = {r[0].lower(): r for r in MLX_MODELS}
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        path = os.path.join(d, f)
+        if f.startswith(".") or not os.path.isdir(path) or os.path.islink(path):
+            continue
+        meta, cfg = load_json(os.path.join(path, ".xc-model.json"), {}) or {}, load_json(os.path.join(path, "config.json"), None)
+        row = rows.get(f.split("--", 1)[-1]) if meta.get("repo", "").startswith(MLX_OWNER + "/") else None
+        size = sum(os.path.getsize(os.path.join(path, x)) for x in os.listdir(path) if x.endswith(".safetensors"))
+        prof = mlx_profile(cfg) if isinstance(cfg, dict) else None
+        name = row[3] if row else (meta.get("repo") or f).split("/")[-1]
+        bits = (prof or {}).get("quant_bits")
+        out.append({"engine": "mlx", "id": f, "path": path, "name": name, "quant": f"{bits}bit" if bits else None, "repo": meta.get("repo"),
+                    "by": row[4] if row else None, "license": row[5] if row else meta.get("license"), "about": row[6] if row else "自己選的模型",
+                    "size_gib": round(size / GIB, 1), "complete": bool(prof and size), "cn_origin": any(c in f"{f} {name}".lower() for c in CN_ORIGIN),
+                    **(prof or {}), "check": mlx_model_check(prof, inst) if prof else {"ok": False, "reason": "還沒下載完"}})
+    return out
+
+
+def gate_model_info(raw):
+    """欄位設定指的那顆模型的規格；檔案不見了回空的。"""
+    if raw.get("engine") == "mlx":
+        cfg = load_json(os.path.join(raw.get("model") or "", "config.json"), None)
+        return mlx_profile(cfg) if isinstance(cfg, dict) else {}
+    return _profile_cached(raw.get("model") or "") or {}
+
+
+def gate_config(path):
+    """欄位設定 → 跟其他引擎同一組鍵（上下文、KV、埠、名稱），准入與畫面共用。"""
+    raw = load_json(path, None)
+    if not raw:
+        return None
+    ctx, prof = int(raw.get("ctx") or 32768), gate_model_info(raw)
+    return {"max_context": ctx, "kv": "f16", "kv_grow": False, "parallel": int(raw.get("parallel") or 1),
+            "expert_cache": None, "resident_budget_gib": 0.0, "fit_max_tokens": True, "port": raw.get("port"), "model_name": raw.get("alias"),
+            "exe": None, "kv_bytes_per_cell": int(kv_per_token(prof, ctx)) or None, "_native": raw.get("model"), "_pack": None, "engine": raw.get("engine"),
+            "thinking": raw.get("reasoning") or "auto", "vision": bool(raw.get("vision")), "lan": raw.get("host") != "127.0.0.1"}
+
+
+def gate_est(kind, m, machine, ctx, reg=None):
+    """權重與固定用量要多少（GiB，KV 由 admit 另計）。"""
+    if kind == "mlx":
+        return {"vram": round(m["size_gib"] + MLX_OVER_GIB, 1), "ram": 1.0}
+    est = llama_est(m, machine, ctx)
+    first = not os.path.exists(os.path.join(gate_root(kind, reg), "cache", ".xc-measured"))
+    return {"vram": round(est["vram"] + MAG_OVER_GIB, 1), "ram": round(est["ram"] + (MAG_MEASURE_GIB if first else 0), 1)}
+
+
+def gate_plans(kind, m, reg, p=None):
+    """執行頁的試算：每種上下文放不放得下（照整台的容量，不是現在剩多少）。一次算很多顆時把p帶進來，不必每顆量一次硬體。"""
+    machine, mm, fl = reg["machine"], reg["machine"].get("memory_model", "discrete"), floors(reg["machine"])
+    p = p or pools(reg, hardware())
+    unified, out = mm == "unified_single", []
+    cap = (p.get("unified") or p.get("vram") or {}).get("total_gib") or p["ram"]["total_gib"]
+    for c in [x for x in (4096, *RUN_CTX, 262144) if x <= m["ctx_train"]]:
+        est = gate_est(kind, m, machine, c, reg)
+        need = round(est["vram"] + llama_kv_gib(m, c), 1)
+        limit = (p.get("unified") or {}).get("gpu_limit_gib")
+        ok = need + (est["ram"] + fl["ram"] if unified else fl["vram"]) <= cap and not (limit and need > limit)
+        out.append({"ctx": c, "ok": ok, "vram_gib": need, "ram_gib": est["ram"], "spill_gib": 0.0})
+    return {"f16": out}
+
+
+def mlx_library(reg, loads, in_use):
+    """模型庫與執行頁的MLX清單：已下載的，加上每種上下文的試算。"""
+    speeds, rows = reg.get("speed") or {}, mlx_models(reg)
+    p = pools(reg, hardware()) if rows else None
+    for m in rows:
+        key = os.path.abspath(m["path"])
+        m.update(in_use=in_use.get(key), load_sec=loads.get(key), measured_tok_s=(speeds.get(key) or {}).get("tok_s"),
+                 plans=gate_plans("mlx", m, reg, p) if m["complete"] else None)
+    return rows
+
+
+def gate_status(kind):
+    """推理引擎頁與模型庫要的資料：能不能用、裝了哪一版、安裝進度；MLX另外列可下載的模型。"""
+    reg, pin, sup = registry(), gate_pin(kind), gate_support(kind)
+    inst, root = gate_installed(kind, reg), gate_root(kind, reg)
+    latest = pin["tag"].rsplit("@", 1)[-1].lstrip("v") if pin else None
+    free_gib, _ = disk_free(root if os.path.isdir(root) else HOME)
+    out = {"support": sup, "installed": {"tag": inst["tag"]} if inst else None, "latest": latest, "update": bool(inst and sup["ok"] and latest and inst["tag"] != latest),
+           "root": root, "free_gib": free_gib, "install": install_state(kind)}
+    if kind == "mlx":
+        have = {m["id"]: m for m in mlx_library(reg, {}, {})}
+        jobs = {j["folder"]: {k: j.get(k) for k in ("id", "state", "done", "total", "error", "repo")} for j in downloads_list() if j.get("mlx")}
+        p = pools(reg, hardware())
+        rows = [{"engine": "mlx", "id": mlx_folder(f"{MLX_OWNER}/{r[0]}"), "repo": f"{MLX_OWNER}/{r[0]}", "name": r[3], "by": r[4], "license": r[5], "about": r[6],
+                 "size_gib": round(r[2] / GIB, 1), "cn_origin": r[4].startswith("中國"), "complete": False,
+                 "fits": gate_plans("mlx", {"size_gib": r[2] / GIB, "ctx_train": 4096}, reg, p)["f16"][0]["ok"]} for r in MLX_MODELS]
+        rows = [have.get(r["id"]) or r for r in rows] + [m for i, m in have.items() if not any(r["id"] == i for r in rows)]
+        out["models"] = [{**m, "listed": bool(m.get("by")), "job": jobs.get(m["id"])} for m in rows]
+    return 200, out
+
+
+def mlx_folder(repo):
+    owner, name = repo.split("/", 1)
+    return _slug(f"{owner}--{name}")
+
+
+def mlx_repo(repo, token=""):
+    """看一個Hugging Face模型能不能用MLX跑：鎖定目前的版本，只列資料檔，讀config.json。"""
+    if not HF_REPO_RX.fullmatch(repo or ""):
+        return 400, {"error": "名稱格式是「作者/模型」，例：mlx-community/granite-4.0-h-1b-4bit"}
+    base = f"/api/models/{urllib.parse.quote(repo, safe='/')}"
+    try:
+        info = hf_json(base, token, rev="main")
+        rev = str(info.get("sha") or "")
+        if not re.fullmatch(r"[0-9a-f]{40}", rev):
+            return 502, {"error": "Hugging Face沒有回這個模型的版本，晚一點再試"}
+        pinned = next((r[1] for r in MLX_MODELS if f"{MLX_OWNER}/{r[0]}" == repo), rev)
+        tree = hf_json(f"{base}/tree/{pinned}?recursive=true", token, rev=pinned)
+        files = [(x["path"], int((x.get("lfs") or {}).get("size") or x.get("size") or 0)) for x in tree
+                 if x.get("type") == "file" and "/" not in x["path"] and x["path"].endswith(MLX_EXT)]
+        if "config.json" not in dict(files) or not any(p.endswith(".safetensors") for p, _ in files):
+            return 400, {"error": "這個repo沒有MLX能用的檔案（要有config.json與.safetensors）；GGUF的模型請到「llama.cpp」那一區下載"}
+        cfg = hf_json(f"/{urllib.parse.quote(repo, safe='/')}/resolve/{pinned}/config.json", token, rev=pinned)
+    except urllib.error.HTTPError as exc:
+        return 400, {"error": {401: "要登入才看得到，或沒有這個repo（請貼Hugging Face權杖）", 403: "要先到Hugging Face頁面同意授權條款",
+                               404: "找不到這個repo"}.get(exc.code, f"Hugging Face回{exc.code}")}
+    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as exc:
+        return 502, {"error": f"連不到Hugging Face：{str(exc)[:120]}"}
+    if not isinstance(cfg, dict):
+        return 400, {"error": "這個repo的config.json不是模型設定"}
+    prof, reg, size = mlx_profile(cfg), registry(), sum(n for _, n in files)
+    m = {**prof, "size_gib": round(size / GIB, 1)}
+    row = next((r for r in MLX_MODELS if f"{MLX_OWNER}/{r[0]}" == repo), None)
+    lic = (info.get("cardData") or {}).get("license") if isinstance(info.get("cardData"), dict) else None
+    return 200, {"repo": repo, "revision": pinned, "id": mlx_folder(repo), "name": repo.split("/")[1], "size_gib": m["size_gib"], "arch": prof["arch"],
+                 "ctx_train": prof["ctx_train"], "license": row[5] if row else str(lic)[:60] if lic else None, "check": mlx_model_check(prof, gate_installed("mlx", reg)),
+                 "cn_origin": any(c in repo.lower() for c in CN_ORIGIN), "plans": gate_plans("mlx", m, reg), "_files": files, "_bytes": size}
+
+
+def start_mlx_download(repo, token=""):
+    """下載一顆MLX模型的資料夾。走跟 GGUF 同一條下載（續傳、核對 SHA-256、一次一個），版本鎖在查到的那個commit。"""
+    err = store_guard()
+    if err:
+        return err
+    code, info = mlx_repo(repo, token)
+    if code != 200:
+        return code, info
+    if not info["check"]["ok"]:
+        return 400, {"error": info["check"]["reason"]}
+    folder = info["id"]
+    os.makedirs(mlx_dir(), exist_ok=True)
+    dest = inside(mlx_dir(), folder)
+    have = sum(os.path.getsize(os.path.join(dest, f)) for f in os.listdir(dest)) if os.path.isdir(dest) else 0
+    if os.path.exists(os.path.join(dest, "config.json")):
+        return 400, {"error": "這顆已經下載過了"}
+    need, (free_gib, _) = max(0, info["_bytes"] - have) / GIB, disk_free(mlx_dir())
+    if free_gib is not None and need + 10 >= free_gib:
+        return 400, {"error": f"磁碟不夠：還要{need:.1f} GiB，只剩{free_gib:.0f} GiB（另外保留10 GiB）"}
+    with _DL_LOCK:
+        if any(j["state"] in ("running", "queued") for j in _DL.values()):
+            return 409, {"error": "已經有一個下載在進行，一次只下載一個，避免把網路與磁碟塞滿"}
+        old = (load_json(os.path.join(dest, ".xc-model.json"), None) or {}).get("revision")
+        if old and old != info["revision"]:
+            shutil.rmtree(dest, ignore_errors=True)                    # 上次沒下載完的是另一版：兩版的分片不能混在一起
+        os.makedirs(dest, exist_ok=True)
+        save_json(os.path.join(dest, ".xc-model.json"), {k: info[k] for k in ("repo", "revision", "license")})
+        jid = secrets.token_hex(4)
+        files = sorted((p for p, _ in info["_files"]), key=lambda p: p == "config.json")
+        _DL[jid] = {"id": jid, "repo": repo, "rev": info["revision"], "stem": info["name"], "folder": folder, "files": files, "dest": dest,
+                    "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None, "mlx": True, "_token": token, "_cancel": False}
+    threading.Thread(target=_download_job, args=(jid, dest), daemon=True).start()
+    return 200, {"ok": True, "id": jid, "folder": folder, "size_gib": info["size_gib"]}
+
+
+def delete_mlx_model(name):
+    m = next((x for x in mlx_models() if x["id"] == name), None)
+    if not m:
+        return 404, {"error": "沒有這顆MLX模型"}
+    if any(s.get("kind") == "mlx" and os.path.abspath((slot_config(s) or {}).get("_native") or "") == os.path.abspath(m["path"]) for s in registry()["slots"]):
+        return 409, {"error": "有欄位正在使用這顆，先換成別的模型再刪"}
+    if any(j["state"] in ("running", "queued") and j.get("folder") == name and j.get("mlx") for j in _DL.values()):
+        return 409, {"error": "還在下載，先按取消"}
+    path, tid = inside(mlx_dir(), name), None
+    if m["complete"]:                                                 # 沒下載完的留著也還原不出能用的模型
+        _, tid = trash_put("mlx", [os.path.join(path, f) for f in sorted(os.listdir(path)) if os.path.isfile(os.path.join(path, f))], m["name"])
+    shutil.rmtree(path)
+    return 200, {"ok": True, "freed_gib": m["size_gib"], "trash": tid}
+
+
+def set_side_model(slot, raw, ctx, force=False):
+    """同一顆模型、同樣的設定重新放一次（改上下文、還原時用）。"""
+    sid, kind, path = slot["id"], slot["kind"], raw.get("model") or ""
+    if kind == "basalt":
+        return set_basalt_model(sid, os.path.basename(path), ctx, force=force)
+    if kind == "mlx":
+        return set_gate_model(sid, kind, os.path.basename(path), ctx, force=force, thinking=raw.get("reasoning") or "auto")
+    m = next((x for x in scan_gguf()[1] if os.path.abspath(x["path"]) == os.path.abspath(path)), None)
+    return set_gate_model(sid, kind, m["id"], ctx, force=force, thinking=raw.get("reasoning") or "auto") if m \
+        else (400, {"error": "原本的模型檔不見了"})
+
+
+def set_gate_model(slot_id, kind, name, ctx=None, force=False, gpus=..., thinking=None, lan=None):
+    """把欄位換成Magnitude（沿用存放區的GGUF）或MLX跑的一顆模型；任何一步失敗就整組換回原本的設定。"""
+    reg, title = registry(), engine_name(kind)
+    slot = next((x for x in reg["slots"] if x["id"] == slot_id), None)
+    if not slot:
+        return 404, {"error": f"沒有這個欄位：{slot_id}"}
+    if not SAFE_ID_RX.fullmatch(slot_id) or slot.get("kind") not in (None, *GEN_KINDS) or (slot.get("unit") and not slot.get("kind")):
+        return 400, {"error": f"這個欄位跑的不是語言模型引擎，不能換成{title}"}
+    if thinking not in (None, "auto", "on", "off") or not isinstance(lan, (bool, type(None))) \
+            or not (ctx is None or isinstance(ctx, int) and not isinstance(ctx, bool) and ctx > 0):
+        return 400, {"error": "執行設定的格式不對"}
+    if not gate_installed(kind, reg):
+        return 400, {"error": f"這台還沒安裝{title}，請先到「推理引擎」安裝"}
+    m = next((x for x in (mlx_models(reg) if kind == "mlx" else scan_gguf(reg)[1]) if x["id"] == name), None)
+    if not m:
+        return 400, {"error": "這顆不在這台的模型清單裡，請先下載"}
+    chk = m["check"] if kind == "mlx" else magnitude_model_check(m)
+    if not chk["ok"]:
+        return 400, {"error": f"{m['name']}：{chk['reason']}"}
+    cards = pools(reg, hardware())["gpus"]
+    want, err = pick_gpus(slot.get("gpu_ids") if gpus is ... else gpus, cards)
+    if err:
+        return 400, {"error": err}
+    if want and not has_nvidia():
+        if gpus is not ...:
+            return 400, {"error": f"{title}只有NVIDIA顯示卡能指定用哪幾張，請改回自動"}
+        want = None
+    sw = _swap_open(reg, slot, cards, lan, thinking)
+    if not sw["port"]:
+        return 500, {"error": "找不到可用的埠"}
+    top = int(m.get("ctx_train") or 32768)
+    ctx = max(2048, min(int(ctx or sw["cfg"].get("max_context") or 32768), top))
+    if kind == "magnitude":
+        ctx = magnitude_ctx(top, ctx)
+    vision = kind == "magnitude" and bool(m.get("vision"))
+    est = gate_est(kind, m, reg["machine"], ctx, reg)
+    raw = {"engine": kind, "model": m["path"], "ctx": ctx, "parallel": 1, "gpus": want or [], "vision": vision,
+           "alias": slot.get("api_model_name") or _slug(f"{m['name']}-{m['quant']}" if m.get("quant") else m["name"]),
+           **({"max_tokens": sw["raw"]["max_tokens"]} if isinstance(sw["raw"].get("max_tokens"), int) else {})}
+    verdict, err = _swap_run(slot, sw, kind, m, raw, {
+        "est_vram_gib": est["vram"], "est_ram_gib": est["ram"], "caps": model_caps(slot, {"vision": vision, "thinking": bool(m.get("thinking"))}),
+        **({"gpu_ids": want} if want else {})}, force, 3600)
+    if err:
+        return err
+    if kind == "magnitude":
+        open(os.path.join(gate_root(kind, reg), "cache", ".xc-measured"), "w").close()
+    return 200, {**_swap_result(sw, kind, m, raw), "vision": vision, "est_vram_gib": est["vram"], "kv_gib": round(llama_kv_gib(m, ctx), 2),
+                 "warnings": verdict.get("warnings") or []}
+
+
+def gate_launch(cfg_path):
+    """服務怎麼起：(argv, env, cwd)。起的是代理自己的閘口，引擎由閘口帶起來。"""
+    raw = load_json(cfg_path, None)
+    if not raw:
+        raise ValueError(f"讀不到 {cfg_path}")
+    if not gate_installed(raw["engine"]):
+        raise ValueError(f"{engine_name(raw['engine'])}還沒安裝，或安裝的資料夾不見了；請到「推理引擎」重新安裝")
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
+    return [sys.executable, "-u", os.path.abspath(__file__), f"--launch-{raw['engine']}", cfg_path, "--home", HOME], env, None
+
+
+def _loopback_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+GATE_PATHS = {"magnitude": {"/v1/chat/completions": "/v1/chat/completions", "/v1/responses": "/v1/responses", "/v1/messages": "/anthropic/v1/messages"},
+              "mlx": {"/v1/chat/completions": "/v1/chat/completions", "/v1/completions": "/v1/completions"}}
+GATE_BODY_MAX = 64 << 20
+GATE_THINK_KEYS = ("enable_thinking", "reasoning", "reasoning_effort", "thinking")
+GATE_MODEL_RX = re.compile(rb'(?<!\\)"model"(\s*:\s*)"(?:[^"\\]|\\.)*"')
+GATE_CTX_RX = re.compile(r"XC_CTX (\d+) (\d+)|prompt is too long: (\d+) tokens\D+(\d+)-token")
+
+
+class GateRefuse(Exception):
+    """請求不收：code是HTTP狀態碼，訊息給人看。"""
+
+    def __init__(self, code, msg):
+        super().__init__(msg)
+        self.code = code
+
+
+GATE_MEDIA_RX = re.compile(r"image|video|audio|file|document|screenshot")
+GATE_URL_KEYS = ("image_url", "file_url", "video_url", "audio_url")
+
+
+def gate_nodes(talk):
+    """對話內容裡每一層的物件。工具呼叫的引數是模型寫的資料，引擎不會照著去抓，不往裡看。"""
+    todo = [talk]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, list):
+            todo += x
+        elif isinstance(x, dict):
+            yield x
+            call = str(x.get("type") or "").endswith("tool_use")
+            todo += [v for k, v in x.items() if k != "arguments" and not (call and k == "input")]
+
+
+def gate_is_media(x):
+    return bool(GATE_MEDIA_RX.search(str(x.get("type") or "")) or x.keys() & set(GATE_URL_KEYS))
+
+
+def gate_remote_media(talk):
+    """對話內容裡有沒有用網址指定的圖片或檔案。引擎會自己去抓那個網址，等於讓外人指使這台去連內網。"""
+    for x in gate_nodes(talk):
+        if gate_is_media(x) or x.get("type") == "url":
+            for v in (x.get(k) for k in (*GATE_URL_KEYS, "url", "source", "file")):
+                for url in (v.get("url"), v.get("file")) if isinstance(v, dict) else (v,):
+                    if isinstance(url, str) and not url.startswith("data:"):
+                        return True
+        if x.get("type") != "text" and any(re.match(r"\s*[\w+.-]+://", v) for v in (x.get("data"), x.get("file_data")) if isinstance(v, str)):
+            return True
+    return False
+
+
+def gate_body(kind, path, raw, model, body):
+    """請求送進引擎前改成由閘口決定的樣子。不收的丟GateRefuse。"""
+    if not isinstance(body, dict):
+        raise GateRefuse(400, "請求內容要是JSON物件")
+    talk = [body.get(k) for k in ("messages", "input", "system", "prompt")]
+    if gate_remote_media(talk):
+        raise GateRefuse(400, "圖片與檔案請直接附在請求裡（data:開頭），不接受網址")
+    tools = body.get("tools") if isinstance(body.get("tools"), list) else []
+    if body.get("mcp_servers") or any(isinstance(t, dict) and "server_url" in t for t in tools):
+        raise GateRefuse(400, "不能叫引擎自己去連別的工具服務（MCP），請由你的程式呼叫工具再把結果送進來")
+    if kind == "mlx" and any(map(gate_is_media, gate_nodes(talk))):
+        raise GateRefuse(400, "MLX引擎目前只能處理文字；要看圖請改用llama.cpp跑有看圖能力的模型")
+    out = {k: v for k, v in body.items() if k not in ("adapters", "draft_model", "num_draft_tokens")}
+    out["model"] = model
+    if path == "/v1/chat/completions":
+        extra = body.get("chat_template_kwargs") if isinstance(body.get("chat_template_kwargs"), dict) else {}
+        if raw.get("reasoning") in ("on", "off") and not any(k in body or k in extra for k in GATE_THINK_KEYS):
+            out["chat_template_kwargs"] = {**extra, "enable_thinking": raw["reasoning"] == "on"}
+        if raw.get("max_tokens") and body.get("max_tokens") is None and body.get("max_completion_tokens") is None:
+            out["max_tokens"] = raw["max_tokens"]
+    return out
+
+
+def gate_usage(obj, seen):
+    """從回應（整包或串流的一段）撿出用量與它自己量的速度，累積到seen。三種格式的欄位名稱不同。"""
+    for src in (obj, obj.get("response"), obj.get("message")):
+        u = src.get("usage") if isinstance(src, dict) else None
+        if not isinstance(u, dict):
+            continue
+        det = u.get("prompt_tokens_details") or u.get("input_tokens_details") or {}
+        cached = det.get("cached_tokens") or u.get("cache_read_input_tokens") or 0
+        prompt = u.get("prompt_tokens") or (u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
+        for k, v in (("prompt", prompt), ("cached", cached), ("output", u.get("completion_tokens") or u.get("output_tokens") or 0)):
+            if isinstance(v, int):
+                seen[k] = max(seen.get(k, 0), v)
+    if isinstance(obj.get("timings"), dict):
+        seen["timings"] = obj["timings"]
+
+
+def gate_log_line(seen, t0, first, end):
+    """跟Basalt同一種格式的用量紀錄，計數與速度都從記錄檔撿。速度優先用引擎自己量的，沒有就照第一個字與最後一個字的時間算。"""
+    p, c, n, t = seen.get("prompt", 0), seen.get("cached", 0), seen.get("output", 0), seen.get("timings") or {}
+    read = (first or end) - t0
+    pre = t.get("prompt_per_second") if t else (p - c) / read if first and read > 0 else 0
+    dec = t.get("predicted_per_second") if t else (n - 1) / (end - first) if first and n > 1 and end > first else 0
+    return (f"[server] request prompt {p} cached {c} output {n} prompt_read {read * 1000:.1f} ms total {(end - t0) * 1000:.1f} ms "
+            f"prefill {float(pre or 0):.1f} tok/s decode {float(dec or 0):.1f} tok/s")
+
+
+class Gate:
+    """一個欄位的閘口：帶起引擎、等模型載好、把對外的請求轉進去。引擎結束，閘口就跟著用同一個結束碼結束。"""
+
+    def __init__(self, raw, slot_id):
+        self.raw, self.kind, self.slot_id = raw, raw["engine"], slot_id
+        self.key, self.port, self.token = llama_key(raw), _loopback_port(), secrets.token_urlsafe(32)
+        self.root, self.folder = gate_root(self.kind), (gate_installed(self.kind) or {}).get("dir")
+        self.loaded, self.percent, self.stage, self.child, self.model = False, None, "啟動引擎", None, "default_model"
+        self.dying = threading.Lock()
+
+    def command(self):
+        model, ctx = self.raw["model"], int(self.raw["ctx"])
+        if self.kind == "mlx":
+            prof = gate_model_info(self.raw)
+            env = {**_clean_env(self.root), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "DO_NOT_TRACK": "1"}
+            # 沒有上限的話它會留十份對話的KV、同時跑三十二個請求，遠超過准入時算的量
+            return [*mlx_cmd(self.folder), "-c", MLX_BOOT, str(ctx), "--model", model, "--host", "127.0.0.1", "--port", str(self.port),
+                    "--allowed-origins", "http://127.0.0.1", "--log-level", "WARNING", "--max-tokens", str(min(MLX_MAX_TOKENS, ctx)), "--decode-concurrency", "1", "--prompt-concurrency", "1",
+                    "--prompt-cache-bytes", str(max(1 << 28, int(kv_per_token(prof, ctx) * ctx)))], env
+        cfg = engine_file(self.slot_id, "-magnitude-native.json")
+        save_json(cfg, self.folder_config())
+        for d in ("store", "cache"):
+            os.makedirs(os.path.join(self.root, d), exist_ok=True)
+        env = {**magnitude_env(self.folder, self.token), **(visible_env(self.raw.get("gpus"), True) if self.raw.get("gpus") else {})}
+        return [*magnitude_cmd(self.folder), "serve", "--bind", f"127.0.0.1:{self.port}", "--exit-on-stdin-eof",
+                "--model-store", os.path.join(self.root, "store"), "--cache-root", os.path.join(self.root, "cache"), "--local-models-config", cfg,
+                "--installation", os.path.join(self.folder, "installation.json"), "--model-idle-timeout-minutes", "never"], env
+
+    def folder_config(self, contexts=()):
+        return {"roots": [{"kind": "Folder", "path": os.path.dirname(self.raw["model"]), "enabled": True}], "added": [], "hidden": [], "drafters": [],
+                "contexts": list(contexts), "sampling": [], "vision": []}
+
+    def die(self, code, msg=""):
+        self.dying.acquire()                                       # 只有第一個原因算數：收掉引擎會讓等它的那條也來報「自己結束了」
+        if msg:
+            print(f"[xConsole] 錯誤：{msg}", flush=True)
+        if self.child and self.child.poll() is None:
+            self.child.terminate()
+            try:
+                self.child.wait(15)
+            except subprocess.TimeoutExpired:
+                self.child.kill()
+        os._exit(code)
+
+    def ask(self, method, path, body=None, timeout=30):
+        """問自己帶起來的引擎：(狀態碼, JSON或None)。"""
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
+        try:
+            conn.request(method, path, json.dumps(body).encode() if body is not None else None,
+                         {"Content-Type": "application/json", "Authorization": f"Bearer {self.token}"})
+            resp = conn.getresponse()
+            text = resp.read()
+            return resp.status, json.loads(text) if text.strip() else None
+        except (OSError, ValueError, http.client.HTTPException):
+            return 0, None
+        finally:
+            conn.close()
+
+    def wait_up(self, limit=300):
+        end = time.time() + limit
+        while time.time() < end:
+            if self.ask("GET", "/health", timeout=5)[0] == 200:
+                return
+            time.sleep(0.5)
+        self.die(1, "引擎啟動後一直沒有回應")
+
+    def prepare(self):
+        try:
+            self.wait_up()
+            (self.prepare_mlx if self.kind == "mlx" else self.prepare_magnitude)()
+        except Exception as ex:  # noqa: BLE001
+            self.die(1, f"載入時出了問題：{ex}")
+        self.loaded, self.percent, self.stage = True, 100.0, ""
+        print("[xConsole] 模型載好了", flush=True)
+
+    def prepare_mlx(self):
+        self.stage = "讀取模型"
+        total = sum(os.path.getsize(os.path.join(self.raw["model"], f)) for f in os.listdir(self.raw["model"]) if f.endswith(".safetensors"))
+        done = threading.Event()
+
+        def watch():
+            while not done.wait(1):
+                self.percent = round(min(99.0, 100.0 * proc_rss_gib(self.child.pid) * GIB / total), 1) if total else None
+        threading.Thread(target=watch, daemon=True).start()
+        # 它的 /health 在讀權重之前就回正常，真的生得出一個字才算載好
+        code, out = self.ask("POST", "/v1/chat/completions", {"model": self.model, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1}, 3600)
+        done.set()
+        if code != 200:
+            self.die(78, self.error_text(out) or "模型載不起來")
+
+    def prepare_magnitude(self):
+        self.stage, want, end, mid = "讀取模型清單", os.path.realpath(self.raw["model"]), time.time() + 600, None
+        while mid is None:
+            _, got = self.ask("GET", "/api/v1/local-models")
+            for m in (got or {}).get("models") or []:
+                if any(os.path.realpath(str(f.get("path"))) == want for f in m.get("files") or []):
+                    mid = m.get("modelId") or m.get("id")
+            if mid is None and ((got or {}).get("reconciliationComplete") or time.time() > end):
+                self.die(78, "Magnitude認不出這個模型檔")
+            if mid is None:
+                time.sleep(0.5)
+        self.model = mid
+        code, out = self.ask("PUT", "/api/v1/local-models/configuration",
+                             self.folder_config([{"modelId": mid, "context": {"_tag": "Fixed", "tokens": int(self.raw["ctx"])}}]))
+        if code not in (200, 204):
+            self.die(78, self.error_text(out) or "上下文長度設定不進去")
+        box = []
+        t = threading.Thread(target=lambda: box.append(self.ask("POST", "/api/v1/instances", {"modelId": mid}, 3600)), daemon=True)
+        t.start()
+        while t.is_alive():
+            t.join(1)
+            _, got = self.ask("GET", "/api/v1/instances", timeout=5)
+            rows = got if isinstance(got, list) else (got or {}).get("instances") or []
+            life = next((x.get("lifecycle") or {} for x in rows if x.get("modelId") == mid), {})
+            if life.get("stage"):
+                self.stage = MAG_STAGES.get(life["stage"], "載入中")
+                self.percent = round(min(99.0, 100.0 * life["fraction"]), 1) if isinstance(life.get("fraction"), (int, float)) else None
+        code, out = box[0]
+        if code == 422:
+            self.die(78, f"Magnitude跑不了這顆模型，請改用llama.cpp（{self.error_text(out)}）")
+        if code not in (200, 201) or ((out or {}).get("lifecycle") or {}).get("_tag") != "Ready":
+            self.die(78, self.error_text(out) or "模型載不起來")
+
+    @staticmethod
+    def error_text(obj):
+        err = (obj or {}).get("error") if isinstance(obj, dict) else None
+        text = str(err.get("message") or err.get("code") or "") if isinstance(err, dict) else str(err or (obj or {}).get("message") or "") if isinstance(obj, dict) else ""
+        m = GATE_CTX_RX.search(text)
+        if not m:
+            return mask_keys(text)[:400]
+        used, limit = (int(x) for x in m.groups() if x)
+        return f"這次的內容有{used:,}個字詞（token），超過上下文長度{limit:,}；請縮短內容，或把上下文調大"
+
+    def run(self):
+        host = self.raw.get("host") or "127.0.0.1"
+        if host != "127.0.0.1" and not self.key:
+            self.die(78, "開放給區網一定要有金鑰")
+        if not self.folder:
+            self.die(78, f"{engine_name(self.kind)}還沒安裝")
+        argv, env = self.command()
+        # Magnitude要自己帶一個行程群組才肯跟著上層結束；閘口收到停止時會親自停它
+        kw = {"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True}
+        srv = _GateServer((host, int(self.raw["port"])), functools.partial(_GateHandler, self))
+        self.child = subprocess.Popen(argv, stdin=subprocess.PIPE, env=env, cwd=self.root, **kw)
+        import signal
+        signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=self.die, args=(0,), daemon=True).start())
+        threading.Thread(target=lambda: self.die(self.child.wait() or 1, "引擎自己結束了"), daemon=True).start()
+        threading.Thread(target=self.prepare, daemon=True).start()
+        srv.serve_forever()
+
+
+class _GateServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = OS != "windows"          # Windows的這個選項會讓別的程式也綁得上同一個埠
+
+
+class _GateHandler(BaseHTTPRequestHandler):
+    timeout = 120
+
+    def __init__(self, gate, *a):
+        self.gate = gate
+        super().__init__(*a)
+
+    def log_message(self, *_a):
+        pass
+
+    def reply(self, code, obj):
+        data = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def refuse(self, code, msg):
+        self.reply(code, {"error": {"message": msg, "type": "invalid_request_error" if code < 500 else "server_error", "code": code}})
+
+    def allowed(self):
+        g = self.gate
+        if not g.key:
+            # 沒有金鑰只給這台自己用；別的網站把自己的網域指到127.0.0.1也會連得到，所以還要看主機名稱
+            host = re.sub(r":\d+$", "", self.headers.get("Host") or "").lower()
+            if host in ("127.0.0.1", "localhost"):
+                return True
+            self.refuse(403, "這個服務只給這台電腦自己用")
+            return False
+        auth = self.headers.get("Authorization") or ""
+        got = auth[7:].strip() if auth[:7].lower() == "bearer " else self.headers.get("x-api-key") or ""
+        if hmac.compare_digest(got.encode("utf-8", "replace"), g.key.encode()):
+            return True
+        self.refuse(401, "金鑰不對，或沒有帶金鑰")
+        return False
+
+    def do_GET(self):  # noqa: N802
+        g, path = self.gate, urllib.parse.urlsplit(self.path).path.rstrip("/")
+        if path == "/health":
+            return self.reply(200 if g.loaded else 503, {"status": "ok" if g.loaded else "loading", "loaded": g.loaded, "percent": g.percent, "stage": g.stage})
+        if not self.allowed():
+            return None
+        if path == "/v1/models":
+            return self.reply(200, {"object": "list", "data": [{"id": g.raw["alias"], "object": "model", "owned_by": "xconsole", "meta": {"n_ctx": int(g.raw["ctx"])},
+                                                                "architecture": {"input_modalities": ["text", "image"] if g.raw.get("vision") else ["text"]}}]})
+        return self.refuse(404, "沒有這條路徑")
+
+    def do_POST(self):  # noqa: N802
+        g, path = self.gate, urllib.parse.urlsplit(self.path).path.rstrip("/")
+        size = self.headers.get("Content-Length") or ""
+        # 先把小的內容讀完再回拒絕，不然連線會被重設，對方看不到原因；大的等驗過金鑰才讀
+        data = self.rfile.read(int(size)) if size.isdigit() and int(size) <= 1 << 20 else None
+        if not self.allowed():
+            return None
+        target = GATE_PATHS[g.kind].get(path)
+        try:
+            if not target:
+                raise GateRefuse(404, "這個引擎沒有這條API")
+            if not size.isdigit() or int(size) > GATE_BODY_MAX:
+                raise GateRefuse(413 if size.isdigit() else 411, "請求太大，或沒有寫長度")
+            if "json" not in (self.headers.get("Content-Type") or ""):
+                raise GateRefuse(415, "Content-Type要是application/json")
+            if not g.loaded:
+                raise GateRefuse(503, "模型還在載入，請稍後再試")
+            try:
+                body = json.loads(self.rfile.read(int(size)) if data is None else data)
+            except (ValueError, RecursionError):
+                raise GateRefuse(400, "請求內容不是JSON") from None
+            body = gate_body(g.kind, path, g.raw, g.model, body)
+        except GateRefuse as ex:
+            return self.refuse(ex.code, str(ex))
+        conn = http.client.HTTPConnection("127.0.0.1", g.port, timeout=3600)
+        try:
+            self.relay(conn, target, body)
+        except (OSError, http.client.HTTPException):
+            self.close_connection = True                       # 使用者關掉頁面，或引擎斷線：連線一關，引擎就停止生成
+        finally:
+            conn.close()
+        return None
+
+    def relay(self, conn, target, body):
+        g, t0, first, seen = self.gate, time.time(), None, {}
+        conn.request("POST", target, json.dumps(body).encode(), {"Content-Type": "application/json", "Authorization": f"Bearer {g.token}"})
+        resp = conn.getresponse()
+        alias = json.dumps(g.raw["alias"]).encode()
+
+        def rename(data):
+            return GATE_MODEL_RX.sub(lambda m: b'"model"' + m.group(1) + alias, data, count=1)
+        if resp.status >= 400:
+            try:
+                text = Gate.error_text(json.loads(resp.read(1 << 20)))
+            except ValueError:
+                text = ""
+            # MLX 把處理請求時的任何錯誤都回成404，用戶端會以為是網址錯了
+            return self.refuse(400 if resp.status == 404 else resp.status, text or f"引擎回了{resp.status}")
+        ctype = resp.headers.get("Content-Type") or "application/json"
+        self.send_response(resp.status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if "text/event-stream" not in ctype:
+            data = rename(resp.read())
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            self.count(data, seen)
+        else:
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            for line in resp:
+                if line.startswith(b"data:"):
+                    line = rename(line)
+                    if b'"usage"' in line or b'"timings"' in line:
+                        self.count(line[5:], seen)
+                    first = first or time.time()
+                self.wfile.write(line)
+                if line in (b"\n", b"\r\n"):
+                    self.wfile.flush()
+        if g.kind == "magnitude" and seen:                     # MLX 由它自己那一層印，這裡不重複算
+            print(gate_log_line(seen, t0, first, time.time()), flush=True)
+        return None
+
+    @staticmethod
+    def count(data, seen):
+        try:
+            obj = json.loads(data)
+        except ValueError:
+            return
+        if isinstance(obj, dict):
+            gate_usage(obj, seen)
+
+
+def run_gate(cfg_path):
+    """服務的進入點：這個行程就是閘口。"""
+    raw = load_json(cfg_path, None)
+    if not raw or raw.get("engine") not in GATE_KINDS:
+        sys.exit(f"讀不到設定檔 {cfg_path}")
+    Gate(raw, os.path.basename(cfg_path)[:-len(f"-{raw['engine']}.json")]).run()
 
 
 # ---- 手動匯入安裝包：不能連外的機器，把官方的壓縮檔（或自己編好的）從瀏覽器送上來裝
@@ -9431,7 +12545,7 @@ def pick_build_ref(refs, pin, tag_rx):
     return refs[max(refs)]
 
 
-def _compile_plan(kind):
+def _compile_plan(kind, min_build=0):
     """在這台編譯之前要備齊的：編譯工具、要編哪一版、記憶體夠開幾個並行。回 (200, (工作狀態, 編譯設定)) 或 (碼, {"error"})。"""
     eng = ENGINES[kind]
     pre = build_prereqs(kind, compiling=True)
@@ -9441,7 +12555,8 @@ def _compile_plan(kind):
     refs = parse_tag_refs(out, eng["tag_rx"])
     if rc != 0 or not refs:
         return 502, {"error": f"連不到 GitHub 取 {eng['name']} 的版本清單；這台要能連外，或把編好的 {eng['target']} 複製進來"}
-    tag, commit = pick_build_ref(refs, ((engine_pins()[0] or {}).get(kind)), eng["tag_rx"])
+    pin = (engine_pins()[0] or {}).get(kind)
+    tag, commit = pick_build_ref(refs, None if pin and tag_number(kind, pin["tag"]) < min_build else pin, eng["tag_rx"])
     # 編譯很吃記憶體（每個並行約 1.5 GiB）：照系統記憶體扣掉底線後的餘裕決定並行數，連一個都放不下就不編。
     # 統一記憶體機邊跑大模型邊編譯，可能把整台拖死，這正是這套系統要防的事
     ram = ram_pool()
@@ -9455,11 +12570,11 @@ def _compile_plan(kind):
                   "dest": inside(HOME, eng["dir"].format(tag)), "jobs": jobs}, pre)
 
 
-def start_build(kind="llama"):
-    if OS != "linux":
-        return start_prebuilt(kind)
+def start_build(kind="llama", min_build=0):
+    if OS == "windows" or (OS == "darwin" and prebuilt_chain(kind)):
+        return start_prebuilt(kind, min_build)
     if prebuilt_chain(kind):
-        code, r = start_prebuilt(kind)
+        code, r = start_prebuilt(kind, min_build)
         if code != 502:                     # 502：清單與官方都拿不到這一種，改在這台編譯
             return code, r
     eng = ENGINES[kind]
@@ -9467,7 +12582,7 @@ def start_build(kind="llama"):
         if _BUILD.get("thread_alive"):
             return 409, {"error": "已經在編譯了" if _BUILD.get("kind") == kind
                          else f"這台正在編譯 {engine_name(_BUILD['kind'])}，等它編完再編（同時編兩個會把記憶體吃光）"}
-        code, r = _compile_plan(kind)
+        code, r = _compile_plan(kind, min_build)
         if code != 200:
             return code, r
         st, pre = r
@@ -9615,7 +12730,7 @@ def _mounts():
         out = []
         for line in (load_text("/proc/mounts") or "").splitlines():
             f = line.split()
-            if len(f) >= 3 and f[2] in ("ext4", "xfs", "btrfs", "f2fs"):
+            if len(f) >= 3 and f[2] in ("ext4", "xfs", "btrfs", "f2fs", "exfat", "vfat", "ntfs", "ntfs3", "fuseblk"):
                 mnt = f[1].replace("\\040", " ")
                 if not mnt.startswith(("/boot", "/snap")):
                     out.append((mnt, f[0]))
@@ -9630,7 +12745,7 @@ def _mounts():
     out = []
     for letter in "CDEFGHIJKLMNOPQRSTUVWXYZ":
         root = f"{letter}:\\"
-        if os.path.isdir(root) and ctypes.windll.kernel32.GetDriveTypeW(root) == 3:      # 3＝固定磁碟，不列光碟、USB、網路磁碟
+        if os.path.isdir(root) and ctypes.windll.kernel32.GetDriveTypeW(root) in (2, 3):      # 固定磁碟與隨身碟、外接硬碟；不列光碟、網路磁碟
             out.append((root, root))
     return out
 
@@ -9651,7 +12766,7 @@ def storage_choices():
         under_home = mnt in ("/", HOME[:3]) or HOME.startswith(mnt.rstrip("/\\") + os.sep)
         path = os.path.join(HOME, "models", "gguf") if under_home else os.path.join(mnt, "models", "gguf")
         out.append({"mount": mnt, "device": dev, "total_gib": total, "free_gib": free,
-                    "hdd": disk_is_hdd(mnt, dev), "path": path,
+                    "hdd": disk_is_hdd(mnt, dev), "path": path, "external": is_external(mnt), "fat": fs_type(mnt) in FAT_TYPES,
                     "writable": os.access(path if os.path.isdir(path) else mnt, os.W_OK)})
     return sorted(out, key=lambda x: (x["hdd"] is True, -x["free_gib"]))
 
@@ -9696,7 +12811,7 @@ def machine_info():
                      "model_dirs": model_dirs(reg),
                      "bandwidth_gbs": m.get("bandwidth_gbs"), "ram_bandwidth_gbs": m.get("ram_bandwidth_gbs"),
                      "sd_cli": m.get("sd_cli") or "", "agent_enabled": bool(m.get("agent_enabled")),
-                     "gpu_override": m.get("gpu_override"), "hf_mirror": m.get("hf_mirror") or "",
+                     "gpu_override": m.get("gpu_override"), "hf_mirror": m.get("hf_mirror") or "", "accel": accel(m) or "auto",
                      "github_proxy": m.get("github_proxy") or "", "desktop_enabled": bool(m.get("desktop_enabled"))},
         # 只回「怎麼操作」與不能用的原因；桌面小幫手的埠與權杖絕不出這台
         "desktop": (lambda r: {"how": r[0], "why": r[1] if r[0] is None else None})(desktop_route()),
@@ -9709,7 +12824,7 @@ def machine_info():
         "detect": {"memory_model": sug, "why": why, "hostname": socket.gethostname(),
                    "gpus": [{"id": g["id"], "name": g.get("name"), "vram_gib": round((g.get("vram_total") or 0) / GIB, 1)}
                             for g in gpus],
-                   "ram_gib": round(mem_stats()["total"] / GIB, 1), "os": OS},
+                   "ram_gib": round(mem_stats()["total"] / GIB, 1), "os": OS, "displays": mac_displays()},
         "storage": storage_choices(),
         "llama": llama_candidates(),
         "sd": sd_candidates(),
@@ -9837,6 +12952,8 @@ def model_dir_suggestions(reg=None):
             except OSError:
                 continue
             linked |= {os.path.normcase(os.path.realpath(os.path.join(full, f))) for f in names if f.lower().endswith(".gguf")}
+    # 搬家留著的那一份是同一批檔，加進來會變成兩份
+    moved = [x for row in move_state().get("rows") or [] for x in row]
     out = []
     for d in known_model_dirs():
         real = os.path.realpath(d)
@@ -9844,7 +12961,7 @@ def model_dir_suggestions(reg=None):
                 or any(_under(real, x) for x in model_dirs(reg)) or check_model_dir(real)[1]:
             continue
         n, size = 0, 0
-        for _, full in _walk_dirs(real, 3, [gguf_root(reg), sd_root(reg), *model_dirs(reg)]):
+        for _, full in _walk_dirs(real, 3, [gguf_root(reg), sd_root(reg), *model_dirs(reg), *moved]):
             try:
                 for f in os.listdir(full):
                     fp = os.path.join(full, f)
@@ -10201,9 +13318,12 @@ def delete_slot(sid):
                 os.remove(f)
                 removed.append(os.path.basename(f))
         sh(["systemctl", "--user", "daemon-reload"], timeout=30)
-    if os.path.exists(engine_file(sid, "-basalt.json")):
-        sysctl(basalt_unit(sid), "disable", timeout=30)
-        for f in (inside(unit_dir(), basalt_unit(sid)), *(engine_file(sid, x) for x in ("-basalt.json", "-basalt-native.json", "-basalt.log", ".key"))):
+    for k in SIDE_KINDS:
+        if not os.path.exists(engine_file(sid, f"-{k}.json")):
+            continue
+        sysctl(side_unit(sid, k), "disable", timeout=30)
+        for f in (inside(unit_dir(), side_unit(sid, k)), engine_file(sid, ".key"),
+                  *(engine_file(sid, f"-{k}{x}") for x in (".json", "-native.json", ".log"))):
             if os.path.exists(f):
                 os.remove(f)
                 removed.append(os.path.basename(f))
@@ -10255,6 +13375,7 @@ AGENT_FOLDER_RX = re.compile(r"[^\W_][\w .-]{0,62}[\w-]|[^\W_]")
 AGENT_READ_MAX = 1 << 20
 AGENT_WRITE_MAX = 2 << 20
 AGENT_DOC_MAX = 15 << 20           # PDF、Office檔原樣交給主控台抽字的上限（跟對話附件一樣）
+AGENT_PART_MAX = 4 * 1024 * 1024
 AGENT_SCAN_MAX = 64 << 20          # 分段讀時為了數總行數最多掃這麼多，再大的檔回「總行數不明」，不讓一次讀檔卡住代理
 AGENT_LINES_MAX = 5000
 AGENT_OUT_MAX = 32 * 1024
@@ -11357,9 +14478,10 @@ def _agent_lines(fh, start, count):
     return b"".join(got), len(got), total, cut
 
 
-def agent_read(folder, rel, start=None, lines=None, raw=False):
+def agent_read(folder, rel, start=None, lines=None, raw=False, offset=None, length=None):
     """讀工作資料夾裡的檔案。
     raw：原檔以base64回，PDF、Office檔由主控台的獨立行程抽字（不可信的文件不在代理行程裡解析）。
+    raw加offset／length：只回那一段，大檔下載到手機時分段拿，不必一次放進記憶體。
     start／lines：從第start行起讀lines行，另回總行數與後面還有沒有；兩個都沒給就照舊回前1 MB。"""
     if not agent_enabled():
         return _agent_off()
@@ -11372,6 +14494,16 @@ def agent_read(folder, rel, start=None, lines=None, raw=False):
     if not os.path.isfile(full):
         return 404, {"error": f"沒有這個檔案：{rel}"}
     size = os.path.getsize(full)
+    if raw and offset is not None:
+        try:
+            at, n = int(offset), int(length or AGENT_PART_MAX)
+        except (TypeError, ValueError):
+            return 400, {"error": "offset與length要是整數"}
+        if at < 0 or not 0 < n <= AGENT_PART_MAX:
+            return 400, {"error": "offset或length超出範圍"}
+        with open(full, "rb") as fh:
+            fh.seek(at)
+            return 200, {"path": rel, "size": size, "offset": at, "b64": base64.b64encode(fh.read(n)).decode()}
     if raw:
         if size > AGENT_DOC_MAX:
             return 413, {"error": f"{rel}有{size / 1048576:.1f} MB，文件最大15 MB"}
@@ -13457,8 +16589,8 @@ def sd_lora_delete(name):
         return 404, {"error": "沒有這個LoRA"}
     if any(j["state"] == "running" and any(lr.get("name") == name for lr in j.get("loras") or []) for j in sd_jobs_list()):
         return 409, {"error": "正在產生的那一件用到這個LoRA，等它產完再刪"}
-    os.remove(inside(sd_lora_dir(), hit["file"]))
-    return 200, {"ok": True, "freed_gib": hit["size_gib"]}
+    _, tid = trash_put("sd", [inside(sd_lora_dir(), hit["file"])], f"LoRA　{name}")
+    return 200, {"ok": True, "freed_gib": hit["size_gib"], "trash": tid}
 
 
 def sd_pick_loras(raw, reg=None):
@@ -13524,6 +16656,9 @@ def sd_upload_status(kind, name):
 
 def sd_upload_chunk(kind, name, offset, total, data):
     """分塊收檔，續傳規則同GGUF上傳；最後一塊到齊才看檔頭、改成正式檔名。"""
+    err = store_guard()
+    if err:
+        return err
     try:
         d, final, part = _sd_up_paths(kind, name)
     except ValueError as ex:
@@ -13735,19 +16870,21 @@ def hf_tree(repo, token=""):
     if not HF_REPO_RX.fullmatch(repo or ""):
         return 400, {"error": "名稱格式是「作者/模型」"}
     try:
-        with _hf_get(f"{hf_base()}/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token) as resp:
-            tree = json.load(resp)
+        tree = hf_json(f"/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token)
     except urllib.error.HTTPError as exc:
         msg = {401: "要登入才看得到（請貼 Hugging Face 權杖）", 403: "要先到 Hugging Face 頁面同意授權條款",
                404: "找不到這個 repo"}.get(exc.code, f"Hugging Face 回 {exc.code}")
         return 400, {"error": f"{repo}：{msg}"}
     except Exception as exc:  # noqa: BLE001
-        return 502, {"error": f"連不到 Hugging Face：{str(exc)[:120]}"}
+        return 502, {"error": f"連不到 Hugging Face：{dl_reason(exc)}"}
     return 200, {"repo": repo, "files": [{"path": x["path"], "size": (x.get("lfs") or {}).get("size") or x.get("size") or 0}
                                          for x in tree if x.get("type") == "file"]}
 
 
 def sd_download(spec, token=""):
+    err = store_guard()
+    if err:
+        return err
     spec, err = sd_check_spec(spec)
     if err:
         return 400, {"error": err}
@@ -13832,20 +16969,15 @@ def sd_delete(mid, keep_files=False):
         if not m:
             return 404, {"error": "沒有這顆"}
         keep = {(p["folder"], p["file"]) for o in rows.values() for p in o["parts"]}
-        freed, removed = 0, []
-        for p in m["parts"]:
-            if keep_files or (p["folder"], p["file"]) in keep:
-                continue
-            for f in (_sd_path(root, p), _sd_path(root, p) + ".part"):
-                if os.path.isfile(f):
-                    freed += os.path.getsize(f)
-                    os.remove(f)
-                    removed.append(p["file"])
-            d = inside(root, p["folder"])
+        gone = [] if keep_files else [p for p in m["parts"] if (p["folder"], p["file"]) not in keep]
+        freed = sum(part_drop(_sd_path(root, p)) for p in gone)
+        take = [p for p in gone if os.path.isfile(_sd_path(root, p))]
+        size, tid = trash_put("sd", list(dict.fromkeys(_sd_path(root, p) for p in take)), m["title"], {mid: m})
+        for d in {inside(root, p["folder"]) for p in gone}:
             if os.path.isdir(d) and not os.listdir(d):
                 os.rmdir(d)
         _sd_save(rows, reg)
-    return 200, {"ok": True, "removed": removed, "freed_gib": round(freed / GIB, 1)}
+    return 200, {"ok": True, "removed": [p["file"] for p in take], "freed_gib": round((freed + size) / GIB, 1), "trash": tid}
 
 
 def sd_need(m, w, h, frames=1, extra=0.0):
@@ -15445,16 +18577,12 @@ def lip_delete_variant(body):
     if any(j.get("kind") == "lipsync" and j["state"] == "running" for j in sd_jobs_list()):
         return 409, {"error": "正在產對口型影片，等它完成或取消"}
     root = lip_root()
-    freed = 0
-    for f in LIP_VARIANTS[v]:
-        p = _lip_path(root, f[0])
-        for x in (p, p + ".part"):
-            if os.path.isfile(x):
-                freed += os.path.getsize(x)
-                os.remove(x)
+    files = [_lip_path(root, f[0]) for f in LIP_VARIANTS[v]]
+    freed = sum(part_drop(p) for p in files)
+    size, tid = trash_put("lipsync", [p for p in files if os.path.isfile(p)], f"對口型　{v}")
     if _lip_prefs(root).get("variant") == v:
         save_json(os.path.join(root, "prefs.json"), {**_lip_prefs(root), "variant": None})
-    return 200, {"ok": True, "freed_gib": round(freed / GIB, 1)}
+    return 200, {"ok": True, "freed_gib": round((freed + size) / GIB, 1), "trash": tid}
 
 
 class _LipCancel(Exception):
@@ -15465,31 +18593,36 @@ def _lip_fetch(job, url, dest, size, want, hf):
     """下載一個檔：.part接續（Range）、每塊看一次取消、完成後核對雜湊才改名；對不上就刪掉，不留半個壞檔。"""
     part = dest + ".part"
     os.makedirs(os.path.dirname(dest), mode=0o700, exist_ok=True)
-    have = os.path.getsize(part) if os.path.isfile(part) else 0
-    if have > size:
-        os.remove(part)
-        have = 0
-    if have < size:
-        if hf:
-            resp = _hf_get(url, "", have or None, 60)
-        else:
-            hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={have}-"} if have else {})}
-            resp = urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=60)
-        with resp:
-            if have and getattr(resp, "status", 200) != 206:
-                have = 0                                   # 伺服器不支援接續：從頭來
-            with open(part, "ab" if have else "wb") as fh:
-                while True:
-                    if job["_cancel"]:
-                        raise _LipCancel()
-                    chunk = resp.read(1 << 20)
-                    if not chunk:
-                        break
-                    fh.write(chunk)
-                    job["done_bytes"] += len(chunk)
-                    _lip_tick(job)
-    if os.path.getsize(part) != size:
-        raise RuntimeError(f"{os.path.basename(dest)}下載不完整（{os.path.getsize(part)}／{size}位元組），重新按準備會接著下載")
+    def opener(u):
+        def go(a, b):
+            rng = f"{a}-{'' if b is None else b}" if a or b is not None else None
+            if hf:
+                return _hf_get(u, "", rng, 60)
+            hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={rng}"} if rng else {})}
+            return urllib.request.urlopen(urllib.request.Request(u, headers=hdr), timeout=60)
+        return go
+    own = next((b for _, b in hf_bases() if url.startswith(b + "/")), None) if hf else None
+    if own and "/resolve/" in url:
+        routes = [(name, opener(b + url[len(own):]), 1 if b == GROUP_MIRROR["base"] else DL_LINES) for name, b in hf_bases()]
+    else:
+        routes = [(urllib.parse.urlparse(url).hostname or "", opener(url), DL_LINES if not hf else 1)]
+    seen = [0]
+
+    def tick():
+        job["done_bytes"] += pull.total - seen[0]
+        seen[0] = pull.total
+        _lip_tick(job)
+    pull = Pull(part, size, str(want), lambda: job["_cancel"], tick)
+    seen[0] = pull.total
+    try:
+        pull.run(routes)
+    except InterruptedError:
+        raise _LipCancel() from None
+    except DlDisk:
+        raise
+    except OSError as ex:
+        raise OSError(f"{os.path.basename(dest)}下載不完整：{ex}。重新按準備會接著下載") from ex
+    pull.finish()
     phase, job["phase"] = job["phase"], "verify"
     if not _lip_hash_ok(part, want):
         os.remove(part)
@@ -16522,6 +19655,9 @@ def voice_delete(body):
             return 409, {"error": "正在準備，等它完成或取消"}
         if any(j["state"] in ("running", "queued") and (part == "env" or part in j.get("parts", [])) for j in _voice_rows()):
             return 409, {"error": "有工作正在用它，等做完或取消再刪"}
+        for p in [part] if part != "env" else list(VOICE_PARTS):
+            files = [os.path.join(b, f) for b, _, fs in os.walk(_lip_path(root, f"parts/{p}")) for f in fs]
+            trash_put("voice", [f for f in files if os.path.isfile(f) and not os.path.islink(f)], f"語音　{p}")
         for d in ((f"parts/{part}", f"parts/{part}.tmp") if part != "env" else ("env", "parts")):
             shutil.rmtree(_lip_path(root, d), ignore_errors=True)
     return 200, {"ok": True}
@@ -16896,6 +20032,7 @@ def _voice_drop_inputs(j):
 
 
 def _voice_run(j):
+    """做一件；結果先放在end，清理與大小都好了才一次寫回，畫面看到「完成」時檔案已經就緒。"""
     root, d = voice_root(), _voice_dir(j["id"])
     try:
         verdict = voice_admit(j["task"], {**j["prm"]}) if not j["_cancel"] else {"allow": True}
@@ -16908,21 +20045,21 @@ def _voice_run(j):
             rc, killed = _voice_once(j, root, False)
         out = os.path.join(d, "out")
         if killed:
-            j.update(state="cancelled" if killed == "已取消" else "failed", error=killed)
+            end = {"state": "cancelled" if killed == "已取消" else "failed", "error": killed}
         elif rc or not os.path.isfile(os.path.join(out, "result.json")):
             tail = [x for x in tail_lines(os.path.join(d, "run.log"), 12) if x.strip() and not x.startswith("@@XC ")]
-            j.update(state="failed", error=j.get("_error") or ("沒做成：" + (tail[-1][-240:] if tail else f"結束碼{rc}，沒有任何輸出")))
+            end = {"state": "failed", "error": j.get("_error") or ("沒做成：" + (tail[-1][-240:] if tail else f"結束碼{rc}，沒有任何輸出"))}
         else:
-            j.update(state="done", pct=100.0, files=[f for f in j["files"] if os.path.isfile(os.path.join(out, f))])
             os.remove(os.path.join(d, "run.log"))
             if j["input"]:
                 _voice_drop_inputs(j)
+            end = {"state": "done", "pct": 100.0, "files": [f for f in j["files"] if os.path.isfile(os.path.join(out, f))]}
     except Exception as ex:  # noqa: BLE001
-        j.update(state="failed", error=(explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400])
+        end = {"state": "failed", "error": (explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:400]}
     shutil.rmtree(os.path.join(d, "work"), ignore_errors=True)
     for k in ("_error", "text", "at", "of"):
         j.pop(k, None)
-    j.update(ended=int(time.time()), eta=None, bytes=_voice_size(d))
+    j.update(**end, ended=int(time.time()), eta=None, bytes=_voice_size(d))
     if j.get("_gone"):
         shutil.rmtree(d, ignore_errors=True)
     _voice_save()
@@ -17483,13 +20620,21 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*apikey_info(m.group(1)))
         if path == "/library":
             return self._send(200, library())
+        if path == "/library/move":
+            return self._send(200, move_public())
+        if path == "/library/trash":
+            return self._send(200, trash_list())
         if path == "/machine":
             return self._send(200, machine_info())
         m = re.fullmatch(r"/(llama|sd)/build(/progress)?", path)
         if m:
             return self._send(200, (build_progress if m.group(2) else build_status)(m.group(1)))
+        if path == "/engine/leftover":
+            return self._send(200, {"items": leftover_engines()})
         if path == "/basalt":
             return self._send(*basalt_status())
+        if path in ("/magnitude", "/mlx"):
+            return self._send(*gate_status(path[1:]))
         if path == "/strata/install":
             return self._send(*strata_recommend())
         if path == "/strata/install/progress":
@@ -17562,9 +20707,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*desktop_call("GET", "/desktop/screenshot", timeout=60))
         if path == "/llama/args":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            opts = {k: (q.get(k) or [""])[0] for k in ("ctx", "fa", "kv", "spec") if q.get(k)}
-            if opts.get("ctx") and not opts["ctx"].isdigit():
-                return self._send(400, {"error": "上下文要是數字"})
+            opts = {k: q[k][0] for k in ("ctx", "fa", "kv", "spec", "parallel") if q.get(k)}
+            if any(opts.get(k) and not opts[k].isdigit() for k in ("ctx", "parallel")):
+                return self._send(400, {"error": "上下文與請求數要是數字"})
+            opts.update({k: q[k][0] == "true" for k in ("vision", "mmap") if q.get(k)},
+                        **({"parallel": min(MAX_PARALLEL, max(1, int(opts["parallel"])))} if opts.get("parallel") else {}))
             return self._send(*llama_args_get((q.get("model") or [""])[0], opts))
         if path == "/library/browse":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
@@ -17581,6 +20728,9 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0].rstrip("/") or "/"
         if not self._auth():
             return None
+        hold = move_hold(path)
+        if hold:
+            return self._send(409, {"error": hold, "moving": True})
         if path == "/comfyui" or path.startswith("/comfyui/"):
             return self._comfy_proxy()
         if safety_disabled() and re.fullmatch(r"/library/upload|/(llama|sd)/import|/sd/upload", path):
@@ -17662,6 +20812,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*set_run_prefs(body))
         if path == "/llama/safe/reset":
             return self._send(*safe_reset(str(body.get("model") or "")))
+        if path == "/llama/params/reset":
+            if group_lock("profile"):
+                return self._send(423, dict(GROUP_LOCKED))
+            return self._send(*reset_params(str(body.get("model") or ""), every=body.get("all") is True))
+        if path == "/engine/leftover/stop":
+            return self._send(*stop_leftover(body.get("pid")))
+        if path == "/library/table":
+            return self._send(*fix_qwen4_table(str(body.get("model") or "")))
+        if path == "/engine/accel":
+            return self._send(*set_accel(body.get("accel")))
         if path == "/engine/cpu":
             return self._send(*use_cpu_engine())
         m = re.fullmatch(r"/admit/([\w.-]+)", path)
@@ -17692,8 +20852,9 @@ class Handler(BaseHTTPRequestHandler):
                 gp = (group_state().get("active") or {}).get("profile") or {}
                 body["ctx"] = gp.get("ctx")
                 body["thinking"] = None if gp.get("thinking") is None else ("on" if gp["thinking"] else "off")
-                body["fa"] = body["kv"] = body["spec"] = None          # 效能選項沿用這顆模型上次的設定
-            if body.get("engine") == "llama":
+                body["parallel"] = gp.get("parallel")
+                body.update(dict.fromkeys(("fa", "kv", "spec", "vision", "mmap")))     # 效能選項沿用這顆模型上次的設定
+            if body.get("engine") in ("llama", "magnitude"):
                 gm = next((x for x in scan_gguf()[1] if x["id"] == str(body.get("model") or "")), None)
                 if gm and not group_allowed(gm["path"]):
                     return self._send(403, {"error": "這顆不在群組「只准用的模型」清單裡"})
@@ -17706,15 +20867,21 @@ class Handler(BaseHTTPRequestHandler):
                                             allow_disk=body.get("allow_disk") is True,
                                             thinking=body.get("thinking"), lan=body.get("lan"),
                                             fa=body.get("fa"), kv=body.get("kv"), spec=body.get("spec"),
+                                            vision=body.get("vision"), mmap=body.get("mmap"), parallel=body.get("parallel"),
                                             **({"gpus": body.get("gpus")} if "gpus" in body else {}))
             elif body.get("engine") == "basalt":
                 code, out = set_basalt_model(sid, str(body.get("model") or ""), body.get("ctx"), force=force, thinking=body.get("thinking"),
                                              lan=body.get("lan"), kv=body.get("kv"), vision=body.get("vision"),
                                              **({"gpus": body.get("gpus")} if "gpus" in body else {}))
-            elif cur.get("kind") in ("llama", "basalt"):
-                code, out = back_to_strata(sid, body.get("pack") or "", body.get("native") or "", force=force)
+            elif body.get("engine") in GATE_KINDS:
+                code, out = set_gate_model(sid, body["engine"], str(body.get("model") or ""), body.get("ctx"), force=force, thinking=body.get("thinking"),
+                                           lan=body.get("lan"), **({"gpus": body.get("gpus")} if "gpus" in body else {}))
+            elif cur.get("kind") in FILE_KINDS:
+                code, out = back_to_strata(sid, body.get("pack") or "", body.get("native") or "", force=force, ctx=body.get("ctx"), lan=body.get("lan"),
+                                           vision=body.get("vision"))
             else:
-                code, out = set_model(sid, body.get("pack") or "", body.get("native") or "", force=force)
+                code, out = set_model(sid, body.get("pack") or "", body.get("native") or "", force=force, ctx=body.get("ctx"), lan=body.get("lan"),
+                                      vision=body.get("vision"))
             return self._send(code, out)
         if path in ("/library/hf", "/library/hf/profile"):
             repo, tok = str(body.get("repo") or "").strip(), str(body.get("token") or "")
@@ -17729,8 +20896,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/library/upload/cancel":
             return self._send(*upload_cancel(str(body.get("folder") or ""), str(body.get("name") or "")))
         if path == "/library/mmproj":
-            return self._send(*start_mmproj_download(str(body.get("model") or ""), str(body.get("repo") or "").strip(),
-                                                     str(body.get("token") or "")))
+            return self._send(*start_part_download(str(body.get("model") or ""), str(body.get("kind") or "mmproj"),
+                                                   str(body.get("repo") or "").strip(), str(body.get("token") or "")))
         if path == "/library/download":
             return self._send(*start_download(str(body.get("repo") or "").strip(), str(body.get("stem") or ""),
                                               body.get("mmproj") or None, str(body.get("token") or ""), body.get("sha256")))
@@ -17740,6 +20907,22 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/library/download/([0-9a-f]{8})/remove", path)
         if m:
             return self._send(*remove_download(m.group(1)))
+        m = re.fullmatch(r"/library/download/([0-9a-f]{8})/retry", path)
+        if m:
+            return self._send(*retry_download(m.group(1), str(body.get("token") or "")))
+        if path == "/library/move/check":
+            return self._send(*move_check(body.get("path")))
+        if path == "/library/move":
+            return self._send(*move_start(body))
+        m = re.fullmatch(r"/library/move/(pause|resume|abandon|revert|clean|dismiss)", path)
+        if m:
+            return self._send(*move_act(m.group(1), body))
+        if path == "/library/trash/restore":
+            return self._send(*trash_restore(body.get("id")))
+        if path == "/library/trash/purge":
+            return self._send(*trash_purge(body))
+        if path == "/library/trash/days":
+            return self._send(*trash_days_set(body))
         if path == "/library/dirs":
             return self._send(*set_model_dirs(body))
         if path == "/comfy/scan":
@@ -17801,7 +20984,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*agent_list(body.get("folder"), body.get("path") or ""))
         if path == "/agent/fs/read":
             return self._send(*agent_read(body.get("folder"), body.get("path"), body.get("start"), body.get("lines"),
-                                          body.get("raw") is True))
+                                          body.get("raw") is True, body.get("offset"), body.get("length")))
         if path == "/agent/fs/edit":
             return self._send(*agent_edit(body.get("folder"), body.get("path"), body.get("old"), body.get("new"),
                                           body.get("replace_all") is True))
@@ -17833,17 +21016,32 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*add_slot(body))
         m = re.fullmatch(r"/(llama|sd)/build(/cancel)?", path)
         if m:
-            return self._send(*(cancel_build if m.group(2) else start_build)(m.group(1)))
+            if m.group(2):
+                return self._send(*cancel_build(m.group(1)))
+            want = body.get("min_build")
+            return self._send(*start_build(m.group(1), want if type(want) is int and 0 < want < 10 ** 6 else 0))
         if path == "/basalt/install":
             return self._send(*start_basalt_install())
         if path == "/basalt/install/cancel":
-            return self._send(*cancel_basalt_install())
+            return self._send(*cancel_engine_install("basalt"))
         if path == "/basalt/download":
             return self._send(*start_basalt_download(str(body.get("model") or ""), str(body.get("token") or "")))
         if path == "/basalt/delete":
             return self._send(*delete_basalt_model(str(body.get("model") or "")))
+        m = re.fullmatch(r"/(magnitude|mlx)/install(/cancel)?", path)
+        if m:
+            return self._send(*(cancel_engine_install if m.group(2) else start_gate_install)(m.group(1)))
+        if path == "/mlx/check":
+            code, out = mlx_repo(str(body.get("repo") or "").strip(), str(body.get("token") or ""))
+            return self._send(code, {k: v for k, v in out.items() if not k.startswith("_")})
+        if path == "/mlx/download":
+            return self._send(*start_mlx_download(str(body.get("repo") or "").strip(), str(body.get("token") or "")))
+        if path == "/mlx/delete":
+            return self._send(*delete_mlx_model(str(body.get("model") or "")))
         if path == "/strata/install":
             return self._send(*start_strata_install(body))
+        if path == "/strata/update":
+            return self._send(*start_strata_update(body))
         if path == "/strata/install/cancel":
             return self._send(*cancel_strata_install())
         if path == "/comfy/bundle/install":
@@ -19338,7 +22536,7 @@ def llama_precheck(slot_id, m, ctx=None, parallel=None):
 
 
 def _slot_snapshot(sl):
-    snap = {"slot": json.loads(json.dumps(sl)), "llama": None, "strata": None, "basalt": None}
+    snap = {"slot": json.loads(json.dumps(sl)), "llama": None, "strata": None, "basalt": None, "gate": None}
     if sl.get("kind") == "llama" and sl.get("config"):
         raw = load_json(sl["config"], {}) or {}
         snap["llama"] = {"path": os.path.abspath(raw.get("model") or ""), "ctx": raw.get("ctx"), "parallel": raw.get("parallel"),
@@ -19350,6 +22548,8 @@ def _slot_snapshot(sl):
         raw = load_json(sl["config"], {}) or {}
         snap["basalt"] = {"name": os.path.basename(raw.get("model") or ""), "ctx": raw.get("ctx"), "kv": raw.get("kv"), "vision": bool(raw.get("vision")),
                           "thinking": raw.get("reasoning"), "parallel": raw.get("parallel")}
+    elif sl.get("kind") in GATE_KINDS and sl.get("config"):
+        snap["gate"] = load_json(sl["config"], {}) or {}
     return snap
 
 
@@ -19366,7 +22566,9 @@ def _slot_restore(sid, snap):
         b = snap["basalt"]
         code, _ = set_basalt_model(sid, b["name"], b["ctx"], kv=b["kv"], vision=b["vision"], thinking=b["thinking"], parallel=b["parallel"])
         return code == 200
-    if snap["strata"] and (_slot(sid) or {}).get("kind") == "llama":
+    if snap["gate"]:
+        return set_side_model({"id": sid, "kind": snap["slot"]["kind"]}, snap["gate"], snap["gate"].get("ctx"))[0] == 200
+    if snap["strata"] and (_slot(sid) or {}).get("kind") in FILE_KINDS:
         code, _ = back_to_strata(sid, snap["strata"]["pack"], snap["strata"]["native"])
         return code == 200
     do_control(sid, "stop")                   # 原本是空的欄位：停掉新起的服務，登錄檔換回原樣
@@ -19893,7 +23095,7 @@ SAFETY_ID_RX = re.compile(r"[0-9a-f]{24}")
 DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admin": True}
 # 停用中仍然可以做的：停止、看狀態類的檢查、接收群組設定（存起來，恢復後才套用）、更新代理、改這台的設定
 DISABLED_OK = re.compile(r"/safety|/chats/clear/[0-9a-f]{24}|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/(update|rollback|app)|/machine"
-                         r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs)|/comfy/scan"
+                         r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs|trash/(restore|purge|days))|/comfy/scan"
                          r"|/library/download/[0-9a-f]{8}/(cancel|remove)|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
                          r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/lipsync/(setup/cancel|delete)|/voice/(setup/cancel|delete|cancel|remove|ref/delete)|/sd/upload/(status|cancel)|/agent/(exec/(cancel|status|stop)|browser/close|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
 
@@ -19974,6 +23176,8 @@ def _wipe(opts):
     out["logs"] = logs
     if opts.get("models"):
         out["models"] = _empty(gguf_root(reg)) + _empty(sd_root(reg))     # 只刪 xConsole 自己的存放區，其他程式的模型資料夾不動
+        for r in trash_roots().values():
+            _empty(os.path.join(r, TRASH_DIR))
     return out
 
 
@@ -20483,19 +23687,21 @@ class Throttle:
     """下載迴圈每讀一塊就 tick：超過限速就睡到平均速度降回來。每 5 秒重看一次限速（時段開始或結束時馬上跟著變）。"""
 
     def __init__(self):
-        self.cap, self.t0, self.n = rate_cap(), time.monotonic(), 0
+        self.cap, self.t0, self.n, self.lock = rate_cap(), time.monotonic(), 0, threading.Lock()
 
     def chunk(self):
         return min(8 << 20, max(64 << 10, self.cap // 4)) if self.cap else 8 << 20
 
     def tick(self, n):
-        self.n += n
-        elapsed = time.monotonic() - self.t0
-        if elapsed > 5:
-            self.cap, self.t0, self.n = rate_cap(), time.monotonic(), 0
-            return
-        if self.cap and self.n / self.cap > elapsed:
-            time.sleep(self.n / self.cap - elapsed)
+        with self.lock:                          # 分線下載時每條線共用同一個限速
+            self.n += n
+            elapsed = time.monotonic() - self.t0
+            if elapsed > 5:
+                self.cap, self.t0, self.n = rate_cap(), time.monotonic(), 0
+                return
+            wait = self.n / self.cap - elapsed if self.cap else 0
+        if wait > 0:
+            time.sleep(wait)
 
 # ---- 工作站互傳（清單 #12）
 # 同群組的機器互相傳模型檔，省下對外頻寬。送的那台另開一個只給互傳用的埠：只收同網段、只讀存放區裡核對過 sha256 的檔，
@@ -21185,6 +24391,9 @@ def main():
     threading.Thread(target=disk_watchdog, daemon=True).start()       # 用硬碟執行的模型：系統記憶體快被吃光就停掉
     threading.Thread(target=resume_loop, daemon=True).start()         # 使用者優先卸載的模型：記憶體夠了自動開回來
     threading.Thread(target=gen_watch, daemon=True).start()           # 每 5 分鐘真的生 1 個 token，抓「清單回得來但算不出來」
+    threading.Thread(target=store_loop, daemon=True).start()          # 外接硬碟插拔、回收筒到期
+    if move_state()["phase"] in MOVE_ACTIVE:
+        _move_go()                                                     # 搬到一半關機的，接著搬
     threading.Thread(target=crash_watch, daemon=True).start()         # 模型行程意外退出：記原因、照開關重啟、顯示卡出錯退兼容模式
     GROUP_WAKE.set()    # 沒有 agent-link.json 就只是每 5 秒看一次
     if "--user-channel" in sys.argv[:-1]:
@@ -21201,7 +24410,9 @@ if __name__ == "__main__":
     elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-strata":
         launch_strata(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-basalt":
-        launch_basalt(sys.argv[2])
+        exec_engine(basalt_launch, sys.argv[2])
+    elif len(sys.argv) >= 3 and sys.argv[1] in ("--launch-magnitude", "--launch-mlx"):
+        run_gate(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "--launch-comfyui":
         launch_comfyui(sys.argv[2])
     elif "--desktop-helper" in sys.argv:

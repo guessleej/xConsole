@@ -3,8 +3,11 @@
 # - Windows on ARM（RTX Spark、高通Snapdragon筆電）：xConsole_<版本>_windows-arm64-setup.exe，同上。檔名不能用Tauri預設的
 #   _arm64-setup.exe：已經裝出去的x64版更新時會把它當成自己的安裝檔
 # - xConsole_<版本>_arm64-setup.exe：內容就是x64版，只給還沒有ARM原生版時就裝在ARM筆電上的舊版線上更新用（它們只認這個檔名）
-# - macOS：xConsole_<版本>_aarch64.dmg
-# - Linux：.AppImage 與 .deb
+# - xConsole_<版本>_windows-<x64|arm64>-offline.exe：同一個安裝檔，多附了WebView2，給不能上網的電腦。檔名不能以-setup.exe結尾：
+#   裝出去的每一版都用那個結尾認自己的更新檔
+# - xConsole_<版本>_windows-<x64|arm64>-portable.zip：免安裝版，解壓縮就能用，資料放在旁邊的data
+# - macOS：xConsole_<版本>_aarch64.dmg。有設Apple憑證就簽章，打正式版標籤時再送公證；沒有就照舊打包，SIGNING-STATUS.txt寫明未簽章
+# - Linux：.AppImage 與 .deb，在Ubuntu 22.04的容器裡建，22.04與之後的版本都能用
 # 每個平台都在自己的機器上建（Python 相依有編譯過的套件）；Windows 再實際靜默安裝、啟動、確認主控台起得來。
 # 打 v 開頭的標籤時，把安裝檔附到同一個正式版。
 name: desktop
@@ -39,18 +42,13 @@ jobs:
             bundles: app,dmg
           - os: ubuntu-24.04
             bundles: appimage,deb
-    # 三個平台都留在 GitHub 代管機器：Linux 這一項要 sudo apt 裝 WebKitGTK 等 200 多個系統套件（會連帶升級 .50 的 glib、sqlite）
-    # 加上 Rust 工具鏈，不適合在跑正式服務的 .50 上做；macOS、Windows 本來就不能在 .50 跑
+    # 三個平台都留在 GitHub 代管機器：Linux 這一項要在容器裡裝 WebKitGTK 等 200 多個套件再編譯，加上 Rust 工具鏈，
+    # 不適合在跑正式服務的 .50 上做；macOS、Windows 本來就不能在 .50 跑
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12' }
-      - name: Linux 建置相依（WebKitGTK、系統匣）
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
       - name: 版本號跟 VERSION 一致
         shell: bash
         run: |
@@ -103,6 +101,34 @@ jobs:
           $bad = Get-ChildItem desktop\build\payload -Recurse -Include *.exe,*.dll,*.pyd | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -ne 'Valid' }
           if ($bad) { $bad | Select-Object -First 10 | ForEach-Object { Write-Host "沒簽到：$($_.FullName)" }; throw "還有 $($bad.Count) 個檔沒有有效簽章" }
           Write-Host '內附的執行檔與DLL全部有有效簽章' 
+      - name: macOS簽章（有設Apple憑證才簽；內附的Python要先簽，公證會逐個檔檢查）
+        if: runner.os == 'macOS'
+        env:
+          P12_B64: ${{ secrets.APPLE_SIGN_P12_BASE64 }}
+          P12_PW: ${{ secrets.APPLE_SIGN_P12_PASSWORD }}
+          API_KEY_B64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          API_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          if [ -z "$P12_B64" ]; then echo '沒有設Apple憑證（APPLE_SIGN_P12_BASE64），這次的安裝檔不簽章、不公證'; exit 0; fi
+          kc="$RUNNER_TEMP/sign.keychain-db"; pw=$(openssl rand -hex 24)
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 7200 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          (umask 077; printf '%s' "$P12_B64" | base64 -d > "$RUNNER_TEMP/sign.p12")
+          security import "$RUNNER_TEMP/sign.p12" -k "$kc" -P "$P12_PW" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/sign.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" login.keychain-db
+          id=$(security find-identity -v -p codesigning "$kc" | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -1)
+          [ -n "$id" ] || { echo '憑證不是「Developer ID Application」，簽了Mac也不會放行'; exit 1; }
+          python desktop/scripts/sign_macos.py desktop/build/payload "$id"
+          echo "APPLE_SIGNING_IDENTITY=$id" >> "$GITHUB_ENV"
+          # 公證要等蘋果的服務幾分鐘，只有正式版才送
+          if [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ] && [ -n "$API_KEY_B64" ]; then
+            (umask 077; printf '%s' "$API_KEY_B64" | base64 -d > "$RUNNER_TEMP/notary.p8")
+            { echo "APPLE_API_KEY=$API_KEY_ID"; echo "APPLE_API_ISSUER=$API_ISSUER"; echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/notary.p8"; } >> "$GITHUB_ENV"
+          fi
       - name: Windows執行環境包（伺服器版安裝與「加一台機器」用：不必先裝Python、不必連pypi.org）
         if: runner.os == 'Windows' && runner.arch == 'X64'
         shell: bash
@@ -114,7 +140,9 @@ jobs:
           SIGN_CONFIG: ${{ steps.sign.outputs.config }}
         run: |
           rustup default stable
-          if [ -n "$SIGN_CONFIG" ]; then
+          if [ "$RUNNER_OS" = Linux ]; then
+            ../scripts/build_linux.sh
+          elif [ -n "$SIGN_CONFIG" ]; then
             npx --yes "$TAURI_CLI" build --bundles ${{ matrix.bundles }} --config "$SIGN_CONFIG"
           else
             npx --yes "$TAURI_CLI" build --bundles ${{ matrix.bundles }}
@@ -127,8 +155,76 @@ jobs:
           find "$B" -maxdepth 2 -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} dist/ \;
           for f in dist/*_arm64-setup.exe; do [ -e "$f" ] && mv "$f" "${f%_arm64-setup.exe}_windows-arm64-setup.exe"; done
           ls -la dist
+      - name: Windows：不能上網的電腦用的安裝檔（附WebView2）與免安裝版
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          SIGN_CONFIG: ${{ steps.sign.outputs.config }}
+          THUMB: ${{ steps.sign.outputs.thumbprint }}
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim(); $arch = $env:RUNNER_ARCH.ToLower()
+          Push-Location desktop\src-tauri
+          $conf = @('--config', 'tauri.offline.conf.json'); if ($env:SIGN_CONFIG) { $conf += @('--config', $env:SIGN_CONFIG) }
+          npx --yes $env:TAURI_CLI bundle --bundles nsis @conf
+          if ($LASTEXITCODE) { throw '建附WebView2的安裝檔失敗' }
+          Pop-Location
+          # 打包工具從微軟下載WebView2的離線安裝程式，它自己不核對：包進去的那一份要有微軟的有效簽章才放行
+          $wv = Get-ChildItem desktop\src-tauri\target, (Join-Path $env:LOCALAPPDATA 'tauri') -Recurse -Filter 'MicrosoftEdgeWebView2RuntimeInstaller*.exe' -EA SilentlyContinue
+          if (-not $wv) { throw '找不到包進去的WebView2安裝程式，沒辦法核對' }
+          foreach ($f in $wv) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') { throw "WebView2安裝程式的簽章不對：$($s.Status) $($s.SignerCertificate.Subject)" }
+            Write-Host "WebView2安裝程式 $([math]::Round($f.Length / 1MB)) MB，簽章有效：$($s.SignerCertificate.Subject)"
+          }
+          $made = Get-ChildItem desktop\src-tauri\target\release\bundle\nsis\*-setup.exe | Select-Object -First 1
+          $off = "dist\xConsole_${v}_windows-$arch-offline.exe"
+          Copy-Item $made.FullName $off
+          $plain = (Get-ChildItem dist\*-setup.exe | Select-Object -First 1).Length
+          if ((Get-Item $off).Length -lt $plain + 50MB) { throw '附WebView2的安裝檔沒有比較大，應該沒包進去' }
+          $exe = 'desktop\src-tauri\target\release\xConsole.exe'
+          if ($env:THUMB -and (Get-AuthenticodeSignature $exe).Status -ne 'Valid') {
+            $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+            & $st.FullName sign /sha1 $env:THUMB /fd sha256 /tr http://timestamp.digicert.com /td sha256 $exe
+            if ($LASTEXITCODE) { throw '免安裝版的執行檔簽章失敗' }
+          }
+          python desktop\scripts\pack_portable.py $exe dist $arch
+          if ($LASTEXITCODE) { throw '免安裝版打包失敗' }
+          Get-ChildItem dist
+      - name: Linux：裝在乾淨的Ubuntu 22.04上，少了任何程式庫就不放行
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" -e DEBIAN_FRONTEND=noninteractive ubuntu:22.04 bash -euo pipefail -c '
+            apt-get update -qq
+            cp /dist/*.deb /tmp/x.deb
+            apt-get install -y -qq --no-install-recommends /tmp/x.deb >/dev/null
+            exe=$(command -v xConsole)
+            if ldd "$exe" | grep "not found"; then exit 1; fi
+            py=$(find /usr/lib -path "*payload/python/bin/python3" | head -1)
+            "$py" -E -s -c "import cryptography, pypdf, sqlite3, ssl; print(\"Ubuntu 22.04：程式與內附的Python都開得起來\")"'
+      - name: 簽章狀態（沒有簽章的要寫清楚，使用者第一次打開會被系統擋一下）
+        shell: bash
+        env:
+          WIN_SIGNED: ${{ steps.sign.outputs.thumbprint != '' }}
+        run: |
+          f="dist/SIGNING-${{ matrix.os }}.txt"
+          case "$RUNNER_OS" in
+            macOS)
+              app=desktop/src-tauri/target/release/bundle/macos/xConsole.app
+              if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then s='未簽章、未公證。第一次打開要到「系統設定 › 隱私權與安全性」按「仍要打開」'
+              else
+                codesign --verify --deep --strict "$app"
+                if [ -n "${APPLE_API_KEY:-}" ]; then xcrun stapler validate "$app"; spctl -a -vv "$app"; s='已簽章、已通過Apple公證'; else s='已簽章、未公證'; fi
+              fi ;;
+            Windows) if [ "$WIN_SIGNED" = true ]; then s='已簽章'; else s='未簽章。第一次打開會出現「Windows已保護您的電腦」，按「其他資訊 › 仍要執行」'; fi ;;
+            *) s='Linux安裝檔不簽章，請核對SHA256SUMS-desktop' ;;
+          esac
+          echo "${{ matrix.os }}：$s" | tee "$f" >> "$GITHUB_STEP_SUMMARY"
+          cat "$f"
+      - name: 算雜湊
+        shell: bash
+        run: |
           # Windows 的 Git Bash 沒有 shasum：用 Python 算，三個平台同一套
-          python -c "import hashlib,os,sys; [print(hashlib.sha256(open(os.path.join('dist',f),'rb').read()).hexdigest()+'  '+f) for f in sorted(os.listdir('dist'))]" | tee "SHA256SUMS-${{ matrix.os }}"
+          python -c "import hashlib,os,sys; [print(hashlib.sha256(open(os.path.join('dist',f),'rb').read()).hexdigest()+'  '+f) for f in sorted(os.listdir('dist')) if not f.startswith('SIGNING-')]" | tee "SHA256SUMS-${{ matrix.os }}"
           mv "SHA256SUMS-${{ matrix.os }}" dist/
       - name: Windows：用微軟 Defender 實際掃描安裝檔與裝好的程式（被判有問題就不放行）
         if: runner.os == 'Windows'
@@ -151,7 +247,7 @@ jobs:
           $new = Wait-Defender; if ($new) { $st = $new }
           Write-Host "Defender 病毒碼 $($st.AntivirusSignatureVersion)"
           $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-          foreach ($f in Get-ChildItem dist\*.exe) {
+          foreach ($f in Get-ChildItem dist\*.exe, dist\*-portable.zip) {
             # 更新病毒碼後Defender服務會重啟十幾秒，這時掃描工具回CmdTool: Failed with hr = …，回傳碼也是2，
             # 那不是掃到威脅：等服務回來再掃
             foreach ($try in 1..12) {
@@ -265,6 +361,31 @@ jobs:
           Start-Process $un -ArgumentList '/S' -Wait
           if (Test-Path $exe) { throw '解除安裝後程式還在' }
           Write-Host '解除安裝 OK'
+          # 附WebView2的那一份：裝得起來，裝完的程式跟一般版一樣
+          $off = Get-ChildItem dist\*-offline.exe | Select-Object -First 1
+          $r = Start-Process $off.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($r.ExitCode -or -not (Test-Path $exe)) { throw "附WebView2的安裝檔裝不起來（$($r.ExitCode)）" }
+          Start-Process $un -ArgumentList '/S' -Wait
+          Write-Host '附WebView2的安裝檔 OK'
+      - name: Windows：免安裝版解壓縮就能開，資料只寫在自己的資料夾
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $user = Join-Path $env:LOCALAPPDATA 'tw.xcloudinfo.xconsole'
+          Remove-Item $user -Recurse -Force -EA SilentlyContinue
+          $dir = Join-Path $env:RUNNER_TEMP '免安裝 測試'
+          Expand-Archive (Get-ChildItem dist\*-portable.zip | Select-Object -First 1).FullName $dir
+          $top = (Get-ChildItem $dir -Directory | Select-Object -First 1).FullName
+          $p = Start-Process (Join-Path $top 'xConsole.exe') -ArgumentList '--hidden' -PassThru
+          $log = Join-Path $top 'data\.xconsole\console.log'
+          $ok = $false
+          foreach ($i in 1..90) { Start-Sleep 2; if ((Test-Path $log) -and (Select-String -Path $log -Pattern '桌面版：視窗走' -Quiet)) { $ok = $true; break } }
+          Get-Content $log -EA SilentlyContinue | Select-Object -Last 20
+          Stop-Process -Id $p.Id -Force -EA SilentlyContinue
+          Start-Sleep 6
+          if (-not $ok) { throw '免安裝版沒有起來' }
+          if (Test-Path (Join-Path $user '.xconsole')) { throw '免安裝版把資料寫到使用者資料夾了' }
+          Write-Host '免安裝版 OK'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: xconsole-desktop-${{ matrix.os }}
@@ -300,6 +421,7 @@ jobs:
           for i in $(seq 1 30); do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 10; done
           # Windows 產生的清單是 CRLF，不統一的話 sha256sum -c 會認不得檔名
           cat dist/SHA256SUMS-* | tr -d '\r' > SHA256SUMS-desktop && rm dist/SHA256SUMS-* && mv SHA256SUMS-desktop dist/
+          cat dist/SIGNING-*.txt | tr -d '\r' > SIGNING-STATUS.txt && rm dist/SIGNING-*.txt && mv SIGNING-STATUS.txt dist/
           # 舊版在ARM筆電上只認_arm64-setup.exe，舊的x64版也會收這個檔名：放x64版的內容，兩種電腦抓到都裝得起來
           x64="xConsole_${GITHUB_REF_NAME#v}_x64-setup.exe"
           old_arm="${x64%_x64-setup.exe}_arm64-setup.exe"

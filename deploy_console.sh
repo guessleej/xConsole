@@ -11,7 +11,7 @@ NODES=("$@")
 
 echo "=== 傳送主控台程式 ==="
 bash "$XS" "$HOST_ALIAS" 'mkdir -p $HOME/xconsole/static'
-for f in xconsole_server.py tls.py agentlink.py userchan.py mirror.py issues.py linkcert.py activation.py groups.py joincodes.py modules.py winrt.py gateway.py store.py report.py recommend.py extract.py knowledge.py chats.py chattools.py websearch.py chatbackup.py cmdfloor.py studioapi.py remake.py comfy.py sdremote.py voice.py voice_runner.py voice_requirements.json computer.py agentskills.py agentteam.py agent_library.json updater.py schedules.py mcphub.py mcprt.py catalog_default.json sd_catalog_default.json; do
+for f in xconsole_server.py tls.py agentlink.py userchan.py mirror.py issues.py linkcert.py activation.py groups.py joincodes.py modules.py winrt.py gateway.py providers.py datadir.py store.py report.py recommend.py extract.py knowledge.py chats.py chattools.py websearch.py chatbackup.py cmdfloor.py studioapi.py remake.py comfy.py sdremote.py voice.py voice_runner.py voice_requirements.json computer.py agentskills.py agentteam.py agent_library.json updater.py schedules.py qr.py phone.py remote.py telegrambot.py mcphub.py mcprt.py catalog_default.json sd_catalog_default.json; do
   PUT="$HERE/console/$f" DST="/home/xcloud/xconsole/$f" bash "$XS" "$HOST_ALIAS" --scp
 done
 # 整個 static 都送：只列檔名會漏掉新加的檔（pages.js 就差點被漏掉）

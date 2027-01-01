@@ -106,10 +106,11 @@ def _open(url, timeout, allow=ip_ok):
         raise FetchError(f"連不到{host}：{type(exc).__name__}") from exc
 
 
-def request_bytes(method, url, payload=None, headers=None, timeout=20, allow=ip_ok, limit=256 * 1024):
-    """送一個請求，回 (狀態碼, 回應本文前limit位元組)。位址檢查、憑證驗證、不跟轉址都跟讀網頁同一套。"""
+def request_bytes(method, url, payload=None, headers=None, timeout=20, allow=ip_ok, limit=256 * 1024, data=None):
+    """送一個請求，回 (狀態碼, 回應本文前limit位元組)。位址檢查、憑證驗證、不跟轉址都跟讀網頁同一套。
+    data：本文已經是位元組（上傳檔案），Content-Type由headers給。"""
     conn, host, path = _connect(url, timeout, allow)
-    body = json.dumps(payload, ensure_ascii=False).encode() if payload is not None else None
+    body = data if data is not None else json.dumps(payload, ensure_ascii=False).encode() if payload is not None else None
     try:
         conn.request(method, path, body=body, headers={"User-Agent": UA, "Accept": "application/json",
                                                        **({"Content-Type": "application/json"} if body is not None else {}), **(headers or {})})
