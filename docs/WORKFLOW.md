@@ -33,7 +33,7 @@
    一般Agent、一位專家，或一個團隊（主持人分工 → 各自查資料與寫稿 → 審查 → 合成一份）。按「交給Agent」，它自己規劃、建檔、寫程式、跑指令；
    寫檔、改檔、每條指令、送出表單、下載檔案都要人按允許。做完可以接著交代、匯出紀錄；右側的任務清單照工作資料夾分組。
    切到別的功能再回來，打到一半的字、選好的選項與看到的位置都還在，任務在主控台照跑。
-   **專家、團隊、技能**的動線：Agent → 2 專家與技能 → 看內建的 → 複製一份改成自己的，或按「請模型幫忙改」把指示寫清楚 → 存檔 → 回Agent任務挑它。
+   **專家、團隊、技能**的動線：Agent → 2 挑幫手與技能 → 看內建的 → 複製一份改成自己的，或按「請模型幫忙改」把指示寫清楚 → 存檔 → 回Agent任務挑它。
    內建技能包按一下就裝好；管理員裝的大家都能用，一般使用者裝的與自己寫的只有自己看得到。
    要看網頁或檢查自己做的網頁時，Agent用這台已經有的Edge或Chrome在背景開，不會動到你的滑鼠。
    對話頁的「操作電腦」：看得懂圖的模型看這台的螢幕、控制滑鼠鍵盤，每一步預設先問（管理者要先在這台的設定打開）；
@@ -58,7 +58,7 @@
 | 工作台 | 工作台、這台機器（多台時）、監測。不到幾頁，不放左側，在頁首切換 |
 | 模型 | 總覽 → 1 裝推理引擎 → 2 下載模型（推薦模型、搜尋 Hugging Face）→ 3 啟動模型（執行模型、已安裝的模型）→ 4 給其他程式用（API 串接）；進階：角色欄位、存放區 |
 | 對話 | 對話、知識庫 |
-| Agent | 1 交代工作（Agent任務）→ 2 專家與技能（專家與團隊、技能）→ 3 定時做（定時任務） |
+| Agent | 1 交代工作（Agent任務）→ 2 挑幫手與技能（專家與團隊、技能）→ 3 排定時間做（定時任務） |
 | 創作 | 1 準備模型 → 2 畫圖（畫圖、畫布）→ 3 做語音（語音轉文字、文字轉語音、複製聲音、分離與去雜音，在頁首切換）→ 4 做影片（生成影片、對口型影片、仿拍影片）。語音排在影片前面，因為對口型要先有聲音 |
 | 設定 | 總覽 → 1 加入機器（機器、群組）→ 2 設好安全（金鑰與授權、HTTPS 與憑證、帳號與安全）→ 3 開帳號 → 4 接外部服務（第三方 API、MCP服務）→ 5 日常維護（版本與更新、問題回報、使用報告、記錄）；進階：內部鏡像、品牌與外觀、企業版模組 |
 
@@ -173,13 +173,13 @@
 23. **專家、團隊與範本**：`GET /api/agent/library` → `{templates, cats, roles, teams, tools, limits, manage}`（內建、共用、自己的合在一起，`scope: builtin|shared|mine`）；
     `POST /api/agent/roles/save {id?, name, desc, cat, prompt, tools, shared}`、`.../roles/{id}/delete`、`.../teams/save {id?, name, desc, members, lead, reviewer, calls, minutes, tokens, shared}`、
     `.../teams/{id}/delete`（共用的只限管理員，別人的回404）；`POST /api/agent/roles/improve {node, model, prompt, want}` → `{prompt}`。
-    開任務多收 `role` 或 `team`（擇一）；任務多回 `who`（交給誰）、`team`（成員與各自用掉的額度）；紀錄每一筆多 `by`（哪位成員）。
+    開任務多收 `role` 或 `team`（擇一）；任務多回 `who: {kind: role|team, id, name, scope?}`（交給誰；內建的帶 `scope: builtin`）；紀錄每一筆多 `by`（哪位成員）。
 24. **背景指令**：代理 `POST /agent/exec/start {folder, cmd, tag}` → `{id}`、`.../status {id, wait}`、`.../stop {id}`；`/agent/exec/cancel {tag}` 整棵收掉。
     主控台 `POST /api/agent/tasks/{id}/bg {bg, act: show|stop}`。任務多回 `bg: [{id, command, state, code, started}]`。
 25. **背景瀏覽器**：代理 `GET /agent/browser/status` → `{available, name, why}`、`POST /agent/browser/(open|read|click|type|key|scroll|back|shot|download|close)`；
     要核准時回 `{need: submit|download|local, token, ask}`，同一動作帶 `token` 再送一次才會做。
-26. **任務匯出**：`GET /api/agent/tasks/{id}/export` 與 `GET /api/agent/export?node=&folder=`（整個資料夾），回Markdown檔；只有自己的。
-27. **技能**：`GET /api/agent/skills` 多 `packs`（內建技能包，`installed`）；`POST /api/agent/skills/packs {ids}`、`POST /api/agent/skills/write {id?, name, description, content, shared}`。
+26. **任務匯出**：`GET /api/agent/tasks/{id}/export` 與 `GET /api/agent/export?node=&folder=`（整個資料夾），回 `{text}`，由網頁存成Markdown檔；只有自己的。
+27. **技能**：`GET /api/agent/skills` 多 `packs`（內建技能包，`installed`）；`POST /api/agent/skills/packs {ids, shared}`、`POST /api/agent/skills/write {id?, name, description, content, shared}`。
     管理員裝的與 `shared` 的大家都能用，其他只有自己看得到。
 28. **操作電腦**：動作多 `open_app {app}`；這台的人3秒內動過滑鼠鍵盤時，代理回409 `{user_active, wait}`，主控台等他停手再重新截圖。
 13. **取樣參數**：本機對話（`/api/node/{n}/chat/{s}`）與助理（`/api/assistant` 的 `sampling`）收 `temperature` 0～2、`top_p` 0～1、
