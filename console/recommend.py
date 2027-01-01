@@ -777,7 +777,7 @@ SD_MAX_SECS = 20
 SD_REGIONS = ("US", "EU", "GB", "KR")
 # 畫圖引擎版本：sd.cpp 正式版標籤 master-<編號>-<commit>，新架構從某一版才讀得懂
 SD_BUILD_MAX = 1_000_000
-SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w*?|BF16|F16|F32|FP16|FP8\w*)\.(?:gguf|safetensors|sft)$", re.I)
+SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w{0,24}|BF16|F16|F32|FP16|FP8\w{0,24})\.(?:gguf|safetensors|sft)$", re.I)
 SAFE_PATH_RX = re.compile(r"[\w.+-]+(?:/[\w.+-]+)*")
 
 
