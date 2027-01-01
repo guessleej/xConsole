@@ -422,8 +422,9 @@ def switch(admin, adm):
             check("對外網址只收https、不帶路徑", False, bad)
     check("對外網址只收https、不帶路徑", True)
     admin("/api/phone/settings", {"url": "https://ai.example.edu.tw:8443/"})
-    check("填了對外網址：QR碼預設用它", admin("/api/phone/pair/start", {})[1]["url"].startswith("https://ai.example.edu.tw:8443/phone.html#"))
-    check("  網址只能從清單選", admin("/api/phone/pair/start", {"url": "https://evil.example.com"})[1]["url"].startswith("https://ai.example.edu.tw:8443/"))
+    page = "https://ai.example.edu.tw:8443/phone.html"
+    check("填了對外網址：QR碼預設用它", admin("/api/phone/pair/start", {})[1]["url"].partition("#")[0] == page)
+    check("  網址只能從清單選", admin("/api/phone/pair/start", {"url": "https://evil.example.com"})[1]["url"].partition("#")[0] == page)
     admin("/api/phone/settings", {"url": "", "phone": False})
     r = adm("home")
     check("管理者關掉手機連線：全部斷開，也不能再配對", r.get("http") == 403 and r.get("off") and admin("/api/phone/pair/start", {})[0] == 403, r)
