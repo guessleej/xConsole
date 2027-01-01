@@ -935,7 +935,9 @@ function voParts(c) {
     body.appendChild(tr);
   });
   tb.appendChild(body);
-  d.appendChild(tb);
+  const scroll = el("div", "vo-table");
+  scroll.appendChild(tb);
+  d.appendChild(scroll);
   d.appendChild(el("p", "small muted", "執行時另外用到開源的語音套件（sherpa-onnx、faster-whisper、ONNX Runtime等），安裝時從官方套件庫下載並核對檔案。"));
   c.parts.replaceChildren(d);
 }

@@ -100,7 +100,7 @@ def content(h, call, node, jid, rest, query, user, admin):
         return h._json(code, out)
     mime = {"srt": "application/x-subrip", "vtt": "text/vtt", "txt": "text/plain"}[arg]
     # Windows記事本與舊播放器要有BOM才認得是UTF-8；VTT的規格不需要
-    return h._send(200, (("\ufeff" if arg != "vtt" else "") + out["text"]).encode("utf-8"), f"{mime}; charset=utf-8",
+    return h._send(200, (("\ufeff" if arg != "vtt" else "") + str(out.get("text") or "")).encode("utf-8"), f"{mime}; charset=utf-8",
                    {"Content-Disposition": _attach(f"{_name(out.get('title'), '逐字稿')}.{arg}")})
 
 

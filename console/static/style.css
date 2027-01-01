@@ -1795,6 +1795,8 @@ textarea.vo-text { min-height: 150px; max-height: 300px; }
 .vo-more > summary { cursor: pointer; font-weight: 700; }
 .vo-more[open] > summary { margin-bottom: 10px; }
 .vo-more .chip { margin-right: 6px; }
+.vo-table { max-height: 340px; overflow: auto; }
+.vo-job .chip, .vo-more .chip { white-space: nowrap; }
 @media (max-width: 760px) {
   .vo-tabs { flex-wrap: nowrap; }
   .vo-tabs button { padding: 4px 7px; font-size: 14px; }
