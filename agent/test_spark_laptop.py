@@ -121,9 +121,11 @@ case("  舊的 x64 版：可能收到的兩個檔都不是 ARM 原生版", [n fo
 if sys.platform != "win32":                   # 那一步在 Linux 上跑，Windows 的 bash 不一定能用
     with open(os.path.join(os.path.dirname(HERE), ".github", "workflows", "desktop.yml"), encoding="utf-8") as fh:
         step = fh.read().split("- name: 等正式版建好再附上")[1]
+    # Windows 上的 Python 寫出來的清單是 CRLF
+    win_sums = "".join(f"{hashlib.sha256(d).hexdigest()}  {n}\r\n" for n, d in ((X64_EXE, b"x64"), (ARM_EXE, b"arm"))).encode()
     with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(os.path.join(tmp, "dist"))
-        for name, data in (("SHA256SUMS-windows", b""), (X64_EXE, b"x64"), (ARM_EXE, b"arm")):
+        for name, data in (("SHA256SUMS-windows", win_sums), (X64_EXE, b"x64"), (ARM_EXE, b"arm")):
             with open(os.path.join(tmp, "dist", name), "wb") as fh:
                 fh.write(data)
         script = "gh() { :; }\nsha256sum() { command sha256sum \"$@\" 2>/dev/null || shasum -a 256 \"$@\"; }\n" + step.split("run: |", 1)[1]
@@ -131,9 +133,17 @@ if sys.platform != "win32":                   # 那一步在 Linux 上跑，Wind
                            env={**os.environ, "GITHUB_REF_NAME": "v2099.1.1", "GITHUB_REPOSITORY": "o/r"})
         made = os.path.join(tmp, "dist", OLD_EXE)
         data = open(made, "rb").read() if os.path.exists(made) else None
-        sums = open(os.path.join(tmp, "dist", "SHA256SUMS-desktop"), encoding="utf-8").read()
+        sums = open(os.path.join(tmp, "dist", "SHA256SUMS-desktop"), "rb").read().decode()
+        with open(os.path.join(tmp, "dist", X64_EXE), "wb") as fh:
+            fh.write(b"broken")
+        with open(os.path.join(tmp, "dist", "SHA256SUMS-windows"), "wb") as fh:
+            fh.write(win_sums)
+        bad = subprocess.run(["bash", "-e", "-c", "gh() { echo \"gh $*\"; }\n" + script.split("\n", 1)[1]], cwd=tmp, capture_output=True, text=True,
+                             env={**os.environ, "GITHUB_REF_NAME": "v2099.1.1", "GITHUB_REPOSITORY": "o/r"})
     case("發版流程：多附的那一份內容是 x64 版", (r.returncode, data), (0, b"x64"))
     case("  也列進 SHA256SUMS-desktop", f"{hashlib.sha256(b'x64').hexdigest()}  {OLD_EXE}" in sums)
+    case("  清單的換行統一，Mac 與 Linux 都能直接拿來核對", ("\r" in sums, len(sums.splitlines())), (False, 3))
+    case("  檔案跟清單對不上就不上架", (bad.returncode != 0, "release upload" in bad.stdout), (True, False))
 
 print("\n全部通過" if OK else "\n有項目失敗")
 sys.exit(0 if OK else 1)
