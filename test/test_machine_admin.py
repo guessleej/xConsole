@@ -290,8 +290,10 @@ def main():
 
         # ---- 4c. 編譯 llama.cpp：狀態查得到、沒在編時取消回 409（實際編譯另在有 CUDA 的機器實測）
         st, b = co("GET", "/api/node/agent-a/llama/build")
-        check("編譯視窗讀得到工具檢查與加速方式", st == 200 and set(b["prereqs"]["tools"]) == {"git", "cmake", "C++ 編譯器"}
-              and b["prereqs"]["backend"] in ("cuda", "hip", "cpu") and "env" not in b["prereqs"], b.get("prereqs"))
+        pre = b.get("prereqs") or {}            # 有NVIDIA卡的Linux裝官方版，不必檢查編譯工具
+        check("編譯視窗讀得到工具檢查與加速方式", st == 200 and "env" not in pre and (
+            pre.get("backend", "").startswith("ubuntu-cuda-") if pre.get("mode") == "prebuilt"
+            else set(pre.get("tools") or ()) == {"git", "cmake", "C++ 編譯器"} and pre.get("backend") in ("cuda", "hip", "cpu")), pre)
         st, d = co("GET", "/api/node/agent-a/llama/build/progress")
         check("編譯進度查得到（還沒編過）", st == 200 and d["running"] is False, d)
         st, d = co("POST", "/api/node/agent-a/llama/build/cancel", {})
