@@ -1,6 +1,6 @@
 # xConsole模型主控台威脅模型（STRIDE）
 
-> 版本：v3.12　日期：2027/01/02　依據：SECURITY_PLAN v1.2第4節邊界清單
+> 版本：v3.13　日期：2027/01/02　依據：SECURITY_PLAN v1.2第4節邊界清單
 > 每條跨邊界的資料流至少分析一次STRIDE；每個威脅對應一個控制措施與ASVS條號；沒有控制措施的列進第6節缺口清單。
 > 「狀態」欄的「已測」代表 `test/security/test_security.py` 或 `test/test_api_integration.py` 有對應的測試項；
 > 第3b～3d節（2026/11新增）的「已測」對應 `agent/test_agent_mode.py`、`console/test_agent_tasks.py`、`console/test_providers.py`、`console/test_preview.py`、`console/test_e2e_features.py`。

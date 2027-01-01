@@ -579,7 +579,7 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `console/test_voice.py` | 任何機器 | 33 | 語音的路由與權限：未登入、別人的工作、一般使用者不能安裝、管理員看不到別人的標題、複製聲音的同意寫進操作紀錄、聲音檔分段讀取 |
 | `console/test_voice_runner.py` | 裝了語音套件的機器跑45項，其他機器跳過聲音的部分 | 45 | 執行端：分句、字幕、說話者對應、繁簡與標點、解碼擋播放清單、語速 |
 | `console/test_phone.py` | 任何機器（要 cryptography） | 60 | 手機連線的協定：配對碼一次有效與過期、核對數字、加密、重送與截斷、撤銷、連線數量上限、QR碼編碼 |
-| `console/test_phone_api.py` | 任何機器（要 cryptography） | 83 | 手機能做的事：白名單、別人的工作與對話看不到、核准只認那一次、邊寫邊出現、傳檔、看畫面、停用帳號與改密碼後失效 |
+| `console/test_phone_api.py` | 任何機器（要 cryptography） | 84 | 手機能做的事：白名單、別人的工作與對話看不到、核准只認那一次、邊寫邊出現、傳檔、看畫面、停用帳號與改密碼後失效 |
 | `console/test_telegrambot.py` | 任何機器（要 cryptography） | 57 | Telegram機器人（本機假伺服器）：綁定、陌生人與群組不回應、核准按鈕一次有效、傳檔、權杖不外洩、關機期間的訊息不執行 |
 | `agent/test_platform.py` | Linux／macOS／Windows | 32 | 硬體讀數、代理自己看管模型服務（帶起來、掛了重開、停掉、代理重開後認回、起不來停在失敗） |
 | `test/e2e_install.py` | 裝好的機器 | 16 | 經網頁 API 走完：登入 → 確認架構 → 推薦 → 裝推理引擎 → 下載模型 → 換上 → 問一句話 → 停掉 |
