@@ -22,6 +22,14 @@ const el = (tag, cls, text) => {
 // 受群組管理的機器：外部API白名單外的服務不給選（清單 #24）
 const usableProviders = (r) => (r.items || []).filter((p) => !p.blocked);
 
+// 一個服務給人選的模型：管理者勾了哪些就列哪些，預設的那個一定在最前面
+function provPicks(p) {
+  const rows = p.models || [];
+  const first = rows.find((m) => m.id === p.default_model) || (p.default_model ? { id: p.default_model, label: "" } : null);
+  return [...(first ? [first] : []), ...rows.filter((m) => m !== first)];
+}
+const provName = (p, id) => `${p.name}・${(p.models || []).find((m) => m.id === id)?.label || id || ""}`;
+
 // 欄位的稱呼：角色＋層級；沒有層級就只寫角色，不留一個懸空的「・」
 const slotName = (s) => [s.role, s.tier].filter(Boolean).join("・");
 

@@ -92,10 +92,17 @@ async function whyCut(t, since) {
   return "";
 }
 
+// 第三方服務對重複的前文有快取價：這一次有多少是從快取讀的
+function cacheText(u) {
+  const hit = u?.prompt_tokens_details?.cached_tokens ?? u?.prompt_cache_hit_tokens;
+  return hit && u.prompt_tokens ? `快取命中${Math.round((hit / u.prompt_tokens) * 100)}%` : null;
+}
+
 function provTarget(p, model) {
   const mod = model || p.default_model || "";
   return { key: `prov:${p.id}` + (model && model !== p.default_model ? `|${encodeURIComponent(model)}` : ""), group: "第三方 API",
-    label: `${p.name}・${mod}`, prov: p, model: mod, local: false, url: `/api/providers/${p.id}/chat`, cn: p.cn_origin, origin: originText({ ...p, model: mod }), ctx: 32768 };
+    label: provName(p, mod), prov: p, model: mod, local: false, url: `/api/providers/${p.id}/chat`, cn: p.cn_origin, origin: originText({ ...p, model: mod }),
+    ctx: (p.models || []).find((m) => m.id === mod)?.ctx || 32768 };
 }
 
 // 看圖：欄位標了「看圖」，而且沒有因為兼容模式第4級以上被拿掉看圖元件
@@ -111,11 +118,11 @@ function chatTargets2(want) {
       vision: slotVision(s), local: true, url: `/api/node/${n.id}/chat/${s.id}`,
       think: thinkOptions(s), thinkDefault: s.config?.thinking !== "off",
       ctx: s.config?.max_context || null })));
-  (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push(provTarget(p)));
+  (S.providers || []).filter((p) => p.key_set).forEach((p) => provPicks(p).forEach((m) => out.push(provTarget(p, m.id))));
   // 存著的對話用的是第三方的另一個模型：清單還沒抓回來也先放進去，不要被換回預設模型
   const mt = String(want || "").match(/^prov:([0-9a-f]{12})\|(.+)$/);
   const p = mt && (S.providers || []).find((x) => x.id === mt[1] && x.key_set);
-  if (p) { try { out.push(provTarget(p, decodeURIComponent(mt[2]))); } catch (_) { /* 網址編碼壞掉就用預設模型 */ } }
+  if (p && !p.models?.length) { try { out.push(provTarget(p, decodeURIComponent(mt[2]))); } catch (_) { /* 網址編碼壞掉就用預設模型 */ } }
   return out;
 }
 
@@ -919,8 +926,8 @@ async function viewChat() {
   });
   if (!targets.length) { const o = el("option", null, "（還沒有載入對話模型：可以直接畫圖、做影片）"); o.value = ""; sel.appendChild(o); sel.disabled = true; }
   sel.value = cur.target;
-  // 第三方API：把它提供的其他模型也列出來，直接切換（每家最多30個），不必回設定頁改預設模型
-  targets.filter((t) => t.prov && t.model === t.prov.default_model).forEach((t0) => {
+  // 第三方API沒有勾選過模型的：把它提供的其他模型也列出來（每家最多30個），不必回設定頁改預設模型
+  targets.filter((t) => t.prov && !t.prov.models?.length && t.model === t.prov.default_model).forEach((t0) => {
     provModels(t0.prov).then((ids) => {
       const more = ids.filter((id) => id !== t0.prov.default_model);
       if (!more.length || !sel.isConnected) return;
@@ -1341,13 +1348,14 @@ async function viewChat() {
             `${fmt((performance.now() - t0) / 1000, 1)} 秒`].filter(Boolean).join("・") });
         return;
       }
-      let ask = more ? onward() : history, sp = 0, wrote = 0;
+      let ask = more ? onward() : history, sp = 0, wrote = 0, lastUsage = null;
       for (let round = 0; ; round++) {
         const had = reply.content;
         const r = await streamInto(t, { messages: ask, stream: true, ...sampleBody(cur, t), ...thinkBody(t), ...(t.prov ? { model: t.model } : {}) }, reply, paint, signal);
         if (had) reply.content = joinOver(had, reply.content.slice(had.length));
         sp = r.timings?.predicted_per_second || 0;
         wrote += r.usage?.completion_tokens || 0;
+        lastUsage = r.usage || lastUsage;
         if (r.noThink && !S.thinkNo?.[t.key]) {
           S.thinkNo = { ...(S.thinkNo || {}), [t.key]: true };
           syncThink();
@@ -1366,7 +1374,7 @@ async function viewChat() {
         if (t.local) S.lastTps = { ...(S.lastTps || {}), [`${t.n.id}:${t.s.id}`]: sp };
       }
       reply.stat = [wrote ? `${wrote} tokens` : null, `${fmt((performance.now() - t0) / 1000, 1)} 秒`,
-        sp ? `${fmt(sp, 1)} tok/s` : null].filter(Boolean).join("・");
+        sp ? `${fmt(sp, 1)} tok/s` : null, cacheText(lastUsage)].filter(Boolean).join("・");
     } catch (ex) {
       if (ex.name === "AbortError") Object.assign(reply, { stat: "已停止", ...(reply.content ? { cut: "stopped" } : {}) });
       else {

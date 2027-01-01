@@ -1574,7 +1574,8 @@ function openFolderBrowser(n, done, opts = {}) {
 // Agent能用的模型：這台正在跑的對話模型，加上設好金鑰的第三方服務
 function agentModels(n) {
   const out = llmSlots(n).filter((s) => s.busy && s.unit && s.port).map((s) => [`slot:${n.id}:${s.id}`, `${s.model || s.role}（本機）`]);
-  (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push([`prov:${p.id}`, `${p.name}・${p.default_model || ""}（${originText(p)}）`]));
+  (S.providers || []).filter((p) => p.key_set).forEach((p) => provPicks(p).forEach((m) =>
+    out.push([`prov:${p.id}:${encodeURIComponent(m.id)}`, `${provName(p, m.id)}（${originText({ ...p, model: m.id })}）`])));
   return out;
 }
 
@@ -2202,7 +2203,7 @@ async function viewAgent() {
     if (!mSel.value) { toast("先到「模型 › 執行模型」啟動一顆，或在設定加第三方 API", "bad"); return; }
     if (!fSel.value) { toast("先選一個工作資料夾（沒有就按「新增資料夾」）", "bad"); return; }
     const [kind, a, b] = mSel.value.split(":");
-    const model = kind === "slot" ? { kind: "local", node: a, slot: b } : { kind: "provider", id: a };
+    const model = kind === "slot" ? { kind: "local", node: a, slot: b } : { kind: "provider", id: a, model: decodeURIComponent(b) };
     const follow = canFollow();
     let files = [];
     if (att.length) {
@@ -2517,7 +2518,7 @@ function settingsEngine(wrap) {
 
 async function settingsProviders(wrap) {
   settingsSearch(wrap);
-  const c = card("第三方 API", "本機模型放不下、或要用更強的模型時，接 OpenAI 相容的雲端服務；對話與 Agent 裡可以切換本機或這些服務");
+  const c = card("第三方 API", "本機模型放不下、或要用更強的模型時，接雲端服務；對話、Agent與定時任務裡可以切換本機或這些服務");
   wrap.appendChild(c);
   const head = c.querySelector(".card-head");
   head.appendChild(el("span", "spacer"));
@@ -2544,6 +2545,12 @@ async function settingsProviders(wrap) {
     t.appendChild(originChips(p));
     if (p.blocked) t.append(" ", el("span", "chip bad", "群組不允許"));
     t.appendChild(el("div", "small muted mono", `${p.base_url}・${p.default_model || "未設預設模型"}・金鑰${p.key_set ? "已設定" : "未設定"}`));
+    if (p.models.length) t.appendChild(el("div", "small muted", `可以選的模型：${provPicks(p).map((m) => m.label || m.id).join("、")}`));
+    if (p.usage) {
+      const u = p.usage;
+      t.appendChild(el("div", "small muted", `近30天用了${int(u.requests)}次，讀入${int(u.input)} token，輸出${int(u.output)} token`));
+      if (u.input) t.appendChild(el("div", "small muted", `快取命中率${Math.round((u.cached / u.input) * 100)}%：重複的前文由對方從快取讀，費用比較低`));
+    }
     if (p.blocked) t.appendChild(el("div", "small muted", p.blocked));
     const ed = el("button", "btn sm", "編輯");
     ed.onclick = () => openProvider(r.presets || [], p);
@@ -2562,6 +2569,59 @@ async function settingsProviders(wrap) {
   add.onclick = () => openProvider(r.presets || [], null);
 }
 
+// 抓到的模型要用哪些：打勾、改顯示名稱、填一次最多回多長。沒抓過清單就只列存著的
+function provModelPicker(saved) {
+  const box = el("div", "prov-picks");
+  const find = textInput("", "找模型");
+  find.setAttribute("aria-label", "找模型");
+  const list = el("div", "prov-pick-list");
+  const count = el("div", "small muted");
+  let rows = [];
+  const tally = () => {
+    const n = rows.filter((r) => r.on.checked).length;
+    count.textContent = n ? `勾了${n}個，對話、Agent與定時任務只列這幾個` : "都沒勾＝不限制，這個服務的模型都可以選";
+  };
+  const show = () => {
+    const q = find.value.trim().toLowerCase();
+    rows.forEach((r) => { r.row.hidden = !!q && !`${r.id} ${r.name.value}`.toLowerCase().includes(q); });
+  };
+  find.oninput = (_e) => show();
+  const load = (models, chosen) => {
+    const mine = new Map(chosen.map((m) => [m.id, m]));
+    const all = [...chosen.map((m) => ({ ...models.find((x) => x.id === m.id), ...m })), ...models.filter((m) => !mine.has(m.id))];
+    list.textContent = "";
+    rows = all.map((m) => {
+      const row = el("div", "prov-pick");
+      const on = el("input");
+      on.type = "checkbox";
+      on.checked = mine.has(m.id);
+      on.onchange = (_e) => tally();
+      const lab = el("label", "prov-pick-id");
+      lab.append(on, el("span", "mono", m.id));
+      lab.appendChild(el("span", "small muted", originText(m)));
+      const name = textInput(m.label || "", "顯示名稱");
+      name.maxLength = 60;
+      name.setAttribute("aria-label", `${m.id}的顯示名稱`);
+      const out = numInput(m.out ?? "", "照對方");
+      out.step = "1";
+      out.setAttribute("aria-label", `${m.id}一次最多回幾個token`);
+      const cap = el("label", "prov-pick-out small muted", "最多回");
+      cap.append(out, document.createTextNode("token"));
+      row.append(lab, name, cap);
+      list.appendChild(row);
+      return { id: m.id, ctx: m.ctx, row, on, name, out };
+    });
+    box.hidden = !rows.length;
+    find.hidden = rows.length < 8;
+    show();
+    tally();
+  };
+  box.append(el("label", "field", "要給大家選的模型"), find, list, count);
+  load([], saved);
+  return { box, load, value: () => rows.filter((r) => r.on.checked).map((r) => ({ id: r.id, label: r.name.value.trim(),
+    ...(r.ctx ? { ctx: r.ctx } : {}), ...(Number(r.out.value) > 0 ? { out: Math.round(Number(r.out.value)) } : {}) })) };
+}
+
 function openProvider(presets, p) {
   const d = el("div");
   const fPre = selectInput(presets.map((x) => [x.key, x.name]), presets[0]?.key);
@@ -2573,7 +2633,9 @@ function openProvider(presets, p) {
   fKey.autocomplete = "off";
   fKey.placeholder = p?.key_set ? "已設定；留空＝不更改" : "貼上 API Key";
   const fModel = textInput(p?.default_model || "");
+  const fProto = selectInput([["openai", "OpenAI相容（大部分服務）"], ["anthropic", "Anthropic原生（Claude）"]], p?.protocol || "openai");
   const listB = el("button", "btn sm", "取得模型清單");
+  const picks = provModelPicker(p?.models || []);
   const hint = el("p", "small muted");
   const applyPreset = () => {
     const x = presets.find((y) => y.key === fPre.value);
@@ -2581,6 +2643,8 @@ function openProvider(presets, p) {
     fName.value = x.name;
     fUrl.value = x.base_url || "";
     fModel.value = x.default_model || "";
+    fProto.value = x.protocol || "openai";
+    picks.load(x.models || [], x.models || []);
     hint.textContent = x.note || "";
   };
   fPre.onchange = (_e) => { applyPreset(); };
@@ -2610,14 +2674,16 @@ function openProvider(presets, p) {
     fClearCa.type = "checkbox";
     caClear.append(fClearCa, document.createTextNode(" 清除已匯入的 CA 憑證"));
   }
-  d.append(...(p ? [] : [fieldBox("服務商", fPre)]), fieldBox("名稱", fName), fieldBox("網址（OpenAI 相容）", fUrl, "要 https；只有內網位址可以用 http"),
-    fieldBox("API Key", fKey), mRow, caRow, ...(fClearCa ? [caClear] : []), hint);
+  d.append(...(p ? [] : [fieldBox("服務商", fPre)]), fieldBox("名稱", fName), fieldBox("網址", fUrl, "要 https；只有內網位址可以用 http"),
+    fieldBox("協定", fProto, "對方文件寫「OpenAI compatible」就選第一種；接Claude選第二種，才用得到快取與思考強度"),
+    fieldBox("API Key", fKey), mRow, picks.box, caRow, ...(fClearCa ? [caClear] : []), hint);
   const err = el("div");
   d.appendChild(err);
   const ov = modal({ title: p ? `編輯 ${p.name}` : "新增第三方 API", bodyNode: d, hasInput: true });
   const save = async () => {
     const r = await api("/api/providers/save", { method: "POST", body: { ...(p ? { id: p.id } : {}), name: fName.value.trim(),
       base_url: fUrl.value.trim(), api_key: fKey.value, default_model: fModel.value.trim(),
+      protocol: fProto.value, models: picks.value(),
       ...(fCa.value.trim() ? { ca_pem: fCa.value } : {}), ...(fClearCa?.checked ? { clear_ca: true } : {}) } });
     fKey.value = "";
     fCa.value = "";
@@ -2648,7 +2714,8 @@ function openProvider(presets, p) {
       d.appendChild(dl);
       fModel.setAttribute("list", "prov-models");
       if (!fModel.value && m.models?.length) fModel.value = m.models[0].id;
-      hint.textContent = `金鑰可用（${m.ms} 毫秒），有 ${(m.models || []).length} 個模型可選；點「預設模型」欄就會列出來。`;
+      picks.load(m.models || [], picks.value());
+      hint.textContent = `金鑰可用（${m.ms} 毫秒），有 ${(m.models || []).length} 個模型可選；點「預設模型」欄就會列出來，要給大家選的在下面打勾。`;
     } catch (ex) { errNote(err, ex.message); }
   };
   formButton(ov, "儲存", "primary", async () => {

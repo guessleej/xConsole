@@ -76,6 +76,7 @@ import modules  # noqa: E402
 import activation  # noqa: E402
 import winrt  # noqa: E402
 import gateway  # noqa: E402
+import providers  # noqa: E402
 from store import Store  # noqa: E402
 
 # Windows 以 SYSTEM 帳號開機自啟時沒有一般的家目錄：安裝程式用 --home 指到 C:\ProgramData\xConsole
@@ -3641,8 +3642,12 @@ PROVIDER_PRESETS = [
      "note": "金鑰在 platform.openai.com 的 API keys 頁產生"},
     {"key": "gemini", "name": "Google Gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
      "default_model": "", "note": "Gemini 的 OpenAI 相容端點；金鑰在 Google AI Studio 產生"},
-    {"key": "anthropic", "name": "Anthropic Claude", "base_url": "https://api.anthropic.com/v1", "default_model": "",
-     "note": "Anthropic 的 OpenAI 相容端點；金鑰在 console.anthropic.com 產生"},
+    {"key": "anthropic", "name": "Anthropic Claude", "base_url": "https://api.anthropic.com/v1", "default_model": "claude-opus-5-6",
+     "protocol": "anthropic", "models": [
+         {"id": "claude-opus-5-6", "label": "Claude Opus 5.6", "ctx": 1000000, "out": 128000},
+         {"id": "claude-sonnet-5-6", "label": "Claude Sonnet 5.6", "ctx": 1000000, "out": 128000},
+         {"id": "claude-haiku-5-5", "label": "Claude Haiku 5.5", "ctx": 1000000, "out": 128000}],
+     "note": "走Anthropic原生的協定，重複的前文會用快取，比較省；金鑰在 platform.claude.com 產生"},
     {"key": "mistral", "name": "Mistral", "base_url": "https://api.mistral.ai/v1", "default_model": "",
      "note": "金鑰在 console.mistral.ai 產生"},
     {"key": "custom", "name": "自訂（OpenAI 相容）", "base_url": "", "default_model": "",
@@ -3773,9 +3778,7 @@ def provider_open(prov, method, path, body=None, timeout=60):
     h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
          "User-Agent": "xconsole", "Host": u.netloc}
     if key:
-        h["Authorization"] = f"Bearer {key}"
-        if (u.hostname or "") == "api.anthropic.com" or (u.hostname or "").endswith(".anthropic.com"):
-            h.update({"x-api-key": key, "anthropic-version": "2023-06-01"})   # 模型清單走它原生的 API
+        h.update(providers.auth_headers(prov, u.hostname or "", key))
     try:
         conn.request(method, (u.path or "").rstrip("/") + path,
                      body=json.dumps(body).encode() if body is not None else None, headers=h)
@@ -4205,7 +4208,7 @@ MODULES = modules.Modules(_ModCore, os.path.dirname(os.path.abspath(__file__)))
 
 
 def provider_public(p, pol=None):
-    return {"id": p["id"], "name": p["name"], "base_url": p["base_url"], "default_model": p.get("default_model") or "",
+    return {"protocol": providers.protocol(p), "models": providers.stored_models(p), "id": p["id"], "name": p["name"], "base_url": p["base_url"], "default_model": p.get("default_model") or "",
             "blocked": provider_blocked(urlparse(p["base_url"]).hostname, pol) if pol else None,
             "key_set": bool(p.get("api_key")), "ca_set": bool(p.get("ca_pem")),
             "cn_origin": cn_origin_host(urlparse(p["base_url"]).hostname, p.get("default_model")),
@@ -4233,6 +4236,13 @@ def provider_save(body):
     model = str((body.get("default_model") if "default_model" in body else (cur or {}).get("default_model")) or "").strip()
     if not PROVIDER_MODEL_RX.fullmatch(model):
         return 400, {"error": "預設模型名稱只能用英數與 . _ : / @ + -，最多 120 字"}, None
+    proto = str((body.get("protocol") if "protocol" in body else (cur or {}).get("protocol")) or "openai")
+    if proto not in providers.PROTOCOLS:
+        return 400, {"error": "協定只能選OpenAI相容或Anthropic原生"}, None
+    try:
+        models = providers.clean_models(body["models"]) if "models" in body else providers.stored_models(cur or {})
+    except ValueError as exc:
+        return 400, {"error": str(exc)}, None
     key_in = body.get("api_key")
     key_in = "" if key_in is None else str(key_in).strip()
     if key_in and (len(key_in) > 512 or re.search(r"[\s\x00-\x1f]", key_in)):
@@ -4252,11 +4262,11 @@ def provider_save(body):
             return 400, {"error": "CA 憑證讀不出來：" + "；".join(r.get("errors") or [])}, None
         ca = pem.decode()
     row = {"id": pid or secrets.token_hex(6), "name": name, "base_url": url, "api_key": sealed,
-           "default_model": model, "ca_pem": ca}
+           "default_model": model, "ca_pem": ca, "protocol": proto, "models": json.dumps(models, ensure_ascii=False) if models else ""}
     STORE.provider_put(row)
     saved = STORE.provider_get(row["id"])
     return 200, {"ok": True, "provider": provider_public(saved)}, {
-        "name": name, "base_url": url, "default_model": model, "credential": key_change, "new": not cur,
+        "name": name, "base_url": url, "default_model": model, "credential": key_change, "new": not cur, "protocol": proto, "models": len(models),
         "ca": bool(ca), "cn_origin": provider_public(saved)["cn_origin"]}
 
 
@@ -5525,6 +5535,8 @@ def provider_chat_request(prov, body):
     model = str(body.get("model") or prov.get("default_model") or "").strip()
     if not model or not PROVIDER_MODEL_RX.fullmatch(model):
         return None, "請先選模型（這筆第三方 API 沒有設預設模型）"
+    if not providers.allowed(prov, model):
+        return None, f"管理者沒有勾選 {model}，請換一個模型"
     req = {"model": model, "messages": msgs, "stream": bool(body.get("stream", True))}
     if req["stream"]:
         req["stream_options"] = {"include_usage": True}
@@ -5548,6 +5560,7 @@ def provider_chat_request(prov, body):
 # 一個小網站就要四五十步，本機模型寫一個大檔一步就要好幾分鐘，40步、30分鐘做不完一般專案
 AGENT_MAX_STEPS = 150
 AGENT_MAX_SEC = 7200
+AGENT_OUT_PROVIDER = 32000          # 供應商收得下時，Agent一次回覆放寬到這麼長
 AGENT_OUT_TOKENS = 8192              # 一次回覆的上限：4096只夠寫三百行左右的檔案；第三方API不收就退回AGENT_OUT_MIN
 AGENT_OUT_MIN = 4096
 AGENT_CTX_API = 240000               # 第三方API的上下文預算（字數）：多半有128K token以上
@@ -6688,15 +6701,22 @@ def node_chat_open(node_id, slot, body):
 def provider_post(prov, req, level=None):
     """送一次第三方的對話請求。回 (連線, 回應, 金鑰, 對方說的錯誤或"", 思考強度有沒有被拿掉)。
     有的相容端點不認stream_options或思考的參數：拿掉再送一次，不讓整則失敗。"""
-    added = chats.provider_think(urlparse(prov["base_url"]).hostname, level, req) if level else []
+    top = providers.clamp(prov, req)
+    if providers.protocol(prov) == "anthropic":
+        req = providers.to_native(req, level if level in chats.THINK_LEVELS else None, top)
+        added = [k for k in ("thinking", "output_config") if k in req]
+    else:
+        added = chats.provider_think(urlparse(prov["base_url"]).hostname, level, req) if level else []
     dropped = False
     while True:
-        conn, resp, key = provider_open(prov, "POST", "/chat/completions", req, timeout=600)
+        conn, resp, key = provider_open(prov, "POST", providers.chat_path(prov), req, timeout=600)
         if resp.status != 400:
             return conn, resp, key, "", dropped
         err = _provider_err(resp, key)
         if req.get("stream_options") and ("stream_options" in err or "include_usage" in err):
             req.pop("stream_options")
+        elif "max_completion_tokens" in err and "max_tokens" in req:
+            req["max_completion_tokens"] = req.pop("max_tokens")      # OpenAI較新的模型只收新的欄位名稱
         elif added and chats.THINK_REJECT_RX.search(err):
             for k in added:
                 req.pop(k, None)
@@ -6704,6 +6724,23 @@ def provider_post(prov, req, level=None):
         else:
             return conn, resp, key, err, dropped
         conn.close()
+
+
+def provider_lines(prov, resp):
+    """串流的每一行，一律是OpenAI格式；收完記用量。"""
+    lines = _stream_lines(resp)
+    if providers.protocol(prov) == "anthropic":
+        lines = providers.native_lines(lines)
+    return providers.metered(lines, lambda u: STORE.provider_used(prov["id"], *(u or (0, 0, 0))))
+
+
+def provider_reply(prov, raw):
+    """一次回完的內容，一律換成OpenAI格式並記用量。不是JSON丟ValueError。"""
+    out = json.loads(raw or b"{}")
+    if providers.protocol(prov) == "anthropic" and isinstance(out, dict):
+        out = providers.from_native(out)
+    STORE.provider_used(prov["id"], *(providers.usage_of(out) or (0, 0, 0)))
+    return out
 
 
 def agent_chat_open(m, body):
@@ -6717,6 +6754,11 @@ def agent_chat_open(m, body):
     level = body.pop("think_level", None)
     if not body["model"]:
         return 400, {"error": "這筆第三方API沒有設預設模型"}, None, _noop
+    if not providers.allowed(prov, body["model"]):
+        return 400, {"error": f"管理者沒有勾選 {body['model']}，請換一個模型"}, None, _noop
+    top = providers.model_info(prov, body["model"]).get("out")
+    if top:                                          # 知道對方的上限就放寬：思考也算在這個長度裡，太短會寫到一半被切
+        body["max_tokens"] = max(body.get("max_tokens") or 0, min(top, AGENT_OUT_PROVIDER))
     if body.get("stream"):
         body["stream_options"] = {"include_usage": True}
     try:
@@ -6732,7 +6774,7 @@ def agent_chat_open(m, body):
         finally:
             conn.close()
     if "event-stream" in (resp.getheader("Content-Type") or ""):
-        return 200, None, _stream_lines(resp), conn.close
+        return 200, None, provider_lines(prov, resp), conn.close
     try:
         raw = resp.read(NODE_REPLY_MAX + 1)
     finally:
@@ -6740,7 +6782,7 @@ def agent_chat_open(m, body):
     if len(raw) > NODE_REPLY_MAX:
         return 502, {"error": "對方回應太大"}, None, _noop
     try:
-        return 200, json.loads(raw or b"{}"), None, _noop
+        return 200, provider_reply(prov, raw), None, _noop
     except ValueError:
         return 502, {"error": "對方回的不是JSON（網址可能不是OpenAI相容的API）"}, None, _noop
 
@@ -8621,7 +8663,7 @@ class Handler(BaseHTTPRequestHandler):
             if "event-stream" not in (resp.getheader("Content-Type") or "") or not req["stream"]:
                 raw = resp.read(NODE_REPLY_MAX)
                 try:
-                    return self._json(200, json.loads(raw or b"{}"))
+                    return self._json(200, provider_reply(prov, raw))
                 except ValueError:
                     return self._json(502, {"error": "對方回的不是 JSON"})
             self.send_response(200)
@@ -8633,15 +8675,15 @@ class Handler(BaseHTTPRequestHandler):
             self._sec_headers()
             self.end_headers()
             self.close_connection = True
+            lines = provider_lines(prov, resp)
             try:
-                while True:
-                    line = resp.readline(1 << 20)
-                    if not line:
-                        break
+                for line in lines:
                     self.wfile.write(line)
                     self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):
                 pass
+            finally:
+                lines.close()
             return None
         finally:
             conn.close()
@@ -9382,7 +9424,9 @@ class Handler(BaseHTTPRequestHandler):
             if not self.is_admin:                    # 第三方 API 用的是單位付費的金鑰：只有管理員能用
                 return self._json(200, {"items": [], "presets": []})
             pol = provider_policy()
-            return self._json(200, {"items": [provider_public(p, pol) for p in STORE.provider_list()],
+            used = STORE.provider_usage() if self.is_admin else {}
+            return self._json(200, {"items": [{**provider_public(p, pol), **({"usage": used.get(p["id"])} if self.is_admin else {})}
+                                              for p in STORE.provider_list()],
                                     "presets": PROVIDER_PRESETS, "allowed": pol[0], "policy_error": pol[1]})
         m = re.fullmatch(r"/api/node/([\w.-]+)/recommend", path)
         if m:
@@ -10120,14 +10164,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._audit("provider.delete", pid, True, {"name": prov["name"], "base_url": prov["base_url"]})
                 return self._json(200, {"ok": True})
             t0 = time.time()
-            code, out = provider_json(prov, "GET", "/models", timeout=30)
-            ids = [str(x.get("id")) for x in (out.get("data") or []) if isinstance(x, dict) and x.get("id")] if code == 200 else []
+            code, out = provider_json(prov, "GET", providers.models_path(prov), timeout=30)
+            ids = providers.read_models(out) if code == 200 else []
             self._audit("provider.models", pid, code == 200, {"count": len(ids), "message": out.get("error")})
             if code != 200:
                 return self._json(code, out)
             return self._json(200, {"ok": True, "ms": int((time.time() - t0) * 1000),
-                                    "models": [{"id": i, "cn_origin": any(c in i.lower() for c in recommend.CN_ORIGIN)}
-                                               for i in sorted(ids)][:500]})
+                                    "models": [{**m, "cn_origin": any(c in m["id"].lower() for c in recommend.CN_ORIGIN)} for m in ids]})
         # ---- Agent：工作資料夾與任務
         m = re.fullmatch(r"/api/node/([\w.-]+)/llama/args", path)
         if m:

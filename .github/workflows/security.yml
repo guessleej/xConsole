@@ -74,6 +74,14 @@ jobs:
         run: python agent/test_monitor.py
       - name: 內部鏡像與下載限速（代理權杖、sha256、續傳、驗主控台憑證、時段）
         run: cd console && python test_mirror.py
+      - name: 下載（分線、斷線重連、換路線、壞檔重抓、資源回收筒、外接硬碟認回）
+        run: cd agent && python test_downloads.py
+      - name: 模型庫轉送（權限、只轉認得的欄位、令牌不進記錄）
+        run: cd console && python test_library_routes.py
+      - name: 第三方API（金鑰加密、格式退讓）
+        run: cd console && python test_providers.py
+      - name: 第三方API原生協定（格式轉換、勾選模型、輸出上限、快取用量）
+        run: cd console && python test_provider_native.py
       - name: 混合機型自動挑版本（機型分類、挑量化、放不下的替代、依機型覆寫）
         run: cd console && python test_hwplan.py
       - name: 推理引擎一次編譯分發（主控台收包核對sha256、同機型只讓一台編、從主控台安裝）
