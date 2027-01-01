@@ -66,7 +66,7 @@ function sdCanvas(n, rec, redraw, toRec) {
   const ready = [...local, ...(rec.remote || []).map(sdRemoteModel)];
   if (!ready.length) {
     const c = card("畫布");
-    c.appendChild(rec.sd_cli ? sdNoModel(n, rec, "image", redraw, toRec) : el("p", "note warn", isAdmin() ? "這台還沒安裝畫圖引擎，請到表單模式按「一鍵安裝」。" : "這台還沒安裝畫圖引擎，請找管理員安裝。"));
+    c.appendChild(rec.sd_cli ? sdNoModel(n, rec, "image", redraw, toRec) : el("p", "note warn", isAdmin() ? "這台還沒安裝畫圖引擎，請到「畫圖」按「一鍵安裝」。" : "這台還沒安裝畫圖引擎，請找管理員安裝。"));
     root.appendChild(c);
     return root;
   }

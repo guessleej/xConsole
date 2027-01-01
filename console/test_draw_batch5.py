@@ -345,7 +345,7 @@ def ui():
     rm = canvas[canvas.index("const remove = (ids) =>"):canvas.index("const viewer = (it) =>")]
     check("  移除只刪畫布上的副本與自己上傳的暫存，不刪作品檔", 'cvBlob("del"' in rm and "api(" not in rm and "/delete" not in canvas, rm[:200])
     check("  頁面CSP不准fetch Blob網址：畫布不用fetch讀圖", "fetch(" not in canvas)
-    check("  記住上次用表單還是畫布", 'lsSet("xc.sdMode"' in open(os.path.join(HERE, "static", "pages.js"), encoding="utf-8").read())
+    check("  記住上次用表單還是畫布", 'lsSet("xc.sdMode"' in open(os.path.join(HERE, "static", "shell.js"), encoding="utf-8").read())
     js = sizes + cv + pick + r"""
 const out = {};
 out.img1k = imgDims("16:9", "1K"); out.img2k = imgDims("1:1", "2K"); out.img4k = imgDims("1:1", "4K");

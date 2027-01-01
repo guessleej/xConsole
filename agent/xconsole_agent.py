@@ -3554,7 +3554,7 @@ def engine_too_old(exe, arch):
     have = llama_build_no(exe, out + err) if rc == 0 else 0
     if not have or have >= need:
         return ""
-    return f"這顆模型要 llama.cpp b{need} 以上，這台是 b{have}；請先到「設定」更新推理引擎再換"
+    return f"這顆模型要 llama.cpp b{need} 以上，這台是 b{have}；請先到「模型 › 推理引擎」更新再換"
 
 
 def is_mmproj(name):
@@ -7058,7 +7058,7 @@ WIN_EXIT = {
     0xC0000135: "缺少系統元件（Visual C++執行階段或顯示卡驅動附的DLL）。xConsole會自動補Visual C++執行階段；"
                 "還是不行的話，多半是顯示卡驅動沒裝好，請到顯示卡廠商網站裝最新驅動",
     0xC0000139: "系統元件的版本太舊（找不到需要的函式）。請執行Windows Update，並更新顯示卡驅動",
-    0xC000001D: "這顆CPU不支援引擎用到的指令集。請到「設定 → 推理引擎」改裝CPU相容版",
+    0xC000001D: "這顆CPU不支援引擎用到的指令集。請到「模型 → 推理引擎」改裝CPU相容版",
     0xC0000005: "引擎啟動時記憶體存取錯誤，多半是顯示卡驅動太舊。請更新顯示卡驅動後再試",
 }
 
@@ -12232,7 +12232,7 @@ def sd_generate(body):
     build = sd_cli_build(exe)
     if sd_engine_old(m.get("min_build"), build):
         return 409, {"error": f"這顆要畫圖引擎master-{m['min_build']}以上才讀得懂，這台裝的是master-{build}；"
-                              "請管理員到「設定 › 推理引擎」按「更新畫圖引擎」"}
+                              "請管理員到「模型 › 推理引擎」按「更新畫圖引擎」"}
     for p in m["parts"]:
         if p["role"] in ("model", "diffusion", "high_noise") and p["file"].lower().endswith(".gguf"):
             try:

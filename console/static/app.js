@@ -4,7 +4,7 @@
 
 const S = {
   fleet: null,      // 最近一次彙整結果
-  view: "home",     // 頂層見 NAV；另有 node:<id>、api:<node>:<slot>、apis 等子頁
+  view: "home",     // 有哪些頁見 shell.js；另有 group:<id>、node:<id>、api:<node>:<slot> 這些子頁
   sub: null,        // 子頁
   busy: new Set(),  // 正在動作中的欄位，避免重複點
   timer: null,
@@ -359,37 +359,6 @@ function imeGuard(input, onEnter, opts = {}) {
 
 /* ---------------------------------------------------------------- 捲動漸入 */
 
-// 自動更新換畫面前，新舊兩邊都拿掉進場動畫：只清舊的，結構變了被整塊換上的新卡片會從透明重新淡入一次
-function noMotion(...roots) {
-  roots.forEach((r) => [r, ...r.querySelectorAll(".rv, .in")].forEach((x) => x.classList.remove("rv", "in", "d1", "d2", "d3", "d4")));
-}
-
-function reveal(root) {
-  const items = root.querySelectorAll(".rv:not(.in)");
-  if (!items.length) return;
-  // 自動更新的重畫不播進場動畫：每 15 秒整頁從透明、下移 26px 重新淡入一次，畫面就會一直閃。
-  // 動畫只留給使用者自己切頁的那一次。
-  if (S.quiet) { items.forEach((n) => n.classList.remove("rv", "d1", "d2", "d3", "d4")); return; }
-  const showAll = () => items.forEach((n) => n.classList.add("in"));
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
-    }, { rootMargin: "0px 0px -8% 0px" });
-    items.forEach((n) => io.observe(n));
-  }
-  // 三秒後「無條件」全部放行。
-  // 不可以寫成「IO 沒回呼才放行」—— IO 一掛上就會對所有目標回呼一次（含不在畫面內的），
-  // 旗標馬上變 true，備援永遠不會執行，沒捲到的區塊就永遠停在 opacity:0。實際踩到過。
-  setTimeout(showAll, 3000);
-  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-  const check = () => items.forEach((n) => {
-    if (n.getBoundingClientRect().top < vh * 0.95) n.classList.add("in");
-  });
-  check();
-  window.addEventListener("scroll", check, { passive: true, capture: true });
-  window.addEventListener("resize", check, { passive: true });
-}
-
 /* ---------------------------------------------------------------- 導覽 */
 
 function groups() {
@@ -401,109 +370,12 @@ function groups() {
   return g;
 }
 
-// 頂層照使用者的動線排（見 docs/WORKFLOW.md）：看這台 → 準備模型 → 啟動 → 用（對話、Agent、畫圖、影片）
-// → 管理（最後）。機群管理（機器清單、加機器、記錄）收進設定；全站共用頂列右側的「目前這台機器」。
-const NAV = [["home", "概覽"], ["models", "模型"], ["run", "執行"], ["chat", "對話"], ["agent", "Agent"],
-  ["image", "畫圖"], ["video", "影片"], ["settings", "設定"]];
-// 一般使用者（學生、老師）：只放用得到的；模型、執行、設定都是管理員的事
-const USER_NAV = [["chat", "對話"], ["agent", "Agent"], ["image", "畫圖"], ["video", "影片"], ["mykeys", "API 金鑰"], ["account", "我的帳號"]];
-// 維運與檢視（老師、值班人員）：看自己負責群組的機器、維運能換模型與套用群組設定；加機器、帳號、引擎、憑證都是管理員的事
-// 設定只有兩個分頁：群組、我的帳號
-const OPS_NAV = [["home", "概覽"], ["run", "執行"], ["chat", "對話"], ["agent", "Agent"], ["image", "畫圖"], ["video", "影片"],
-  ["mykeys", "API 金鑰"], ["settings", "設定"]];
 const myRole = () => S.me?.role || "admin";
 const isAdmin = () => myRole() === "admin";
 // 受管的系統代理（學校或公司統一裝的）：這台只能看狀態、對話，換模型與設定由那邊的主控台管，代理也會拒絕
 const managedNode = () => !!(S.fleet?.nodes || []).find((n) => n.id === S.node)?.managed;
 const MANAGED_NOTE = "這台由學校或公司統一管理：在這裡可以看狀態、對話、看已安裝的模型；換模型、改設定請洽管理者。";
 const canOperate = () => (isAdmin() || myRole() === "operator") && !managedNode();
-const navItems = () => (isAdmin() ? NAV : myRole() === "user" ? USER_NAV : OPS_NAV);
-
-// 頂列放不下（窄螢幕、日文等較長的分頁名）就把分頁收進漢堡，不讓整頁往右溢出
-function fitTopbar() {
-  const t = $("#topbar"), row = t && t.querySelector(".topbar-row.one");
-  if (!row) return;
-  t.classList.remove("tight");
-  t.classList.toggle("tight", row.scrollWidth > row.clientWidth + 1);
-}
-window.addEventListener("resize", fitTopbar, { passive: true });
-if (window.ResizeObserver && $("#nav")) new ResizeObserver(fitTopbar).observe($("#nav"));
-
-function renderNav() {
-  const nav = $("#nav");
-  const sub = $("#subnav");
-  nav.textContent = "";
-  sub.textContent = "";
-  const items = navItems();
-  const v = S.view;
-  const active = topOf(v);
-  // 「執行」旁的小圓點：這台有模型在跑就亮，載入中改成忙碌的樣子；不用進執行頁就知道
-  const rsNow = llmSlots(curNode()).filter((s) => s.unit && s.busy);
-  const dotCls = rsNow.some((s) => s.state === "activating") ? "run-dot busy" : rsNow.length ? "run-dot" : "";
-  items.forEach(([key, label]) => {
-    const b = el("button", null, label);
-    if (key === active) b.setAttribute("aria-current", "true");
-    if (key === "run" && dotCls) {
-      const d = el("span", "nav-dot " + dotCls);
-      d.title = dotCls.includes("busy") ? "模型載入中" : "有模型在跑";
-      b.appendChild(d);
-    }
-    b.onclick = () => { closeMobileNav(); go(key); };
-    nav.appendChild(b);
-  });
-  renderNodePick();
-  fitTopbar();
-  const subBtn = (label, view, on, fn) => {
-    const b = el("button", null, label);
-    if (on) b.setAttribute("aria-current", "true");
-    b.onclick = fn || (() => go(view));
-    sub.appendChild(b);
-  };
-  const cur = curNode();
-  // 第二列：概覽在多台時可切「這台／全部機器」；監測（每2秒的即時數字）一律在這裡
-  if (active === "home") {
-    const many = (S.fleet.nodes || []).length > 1 || v.startsWith("group:");
-    if (many) subBtn("群組總覽", "home", v !== "monitor" && (homeAll() || v.startsWith("group:")), () => { S.homeAll = true; go("home"); });
-    subBtn(many ? "這台" : "概覽", "home", v !== "monitor" && !homeAll() && !v.startsWith("group:"), () => { S.homeAll = false; go("home"); });
-    if (cur) subBtn("監測", "monitor", v === "monitor");
-  }
-  // 第二列：執行（日常）→ 角色欄位（一台跑好幾個模型時才需要）→ API 串接（給 IDE）
-  // 第二列：Agent（交代一件事）→ 定時任務（到時間自動做）
-  if (active === "agent") {
-    subBtn("Agent任務", "agent", v === "agent");
-    subBtn("定時任務", "schedule", v === "schedule");
-  }
-  if (active === "run" && cur && isAdmin()) {
-    subBtn("執行模型", "run", v === "run");
-    subBtn("角色欄位", "node:" + cur.id, v.startsWith("node:"));
-    subBtn("API 串接", "apis", v === "apis" || v.startsWith("api:"));
-    if (v === "apis" || v.startsWith("api:")) {
-      (cur.state?.slots || []).filter(isApiSlot).forEach((s) => subBtn(s.role, `api:${cur.id}:${s.id}`, v === `api:${cur.id}:${s.id}`));
-    }
-  }
-  // 第二列：設定頁的分頁（依管理者實際的先後；記錄與帳號在後、品牌只在交機時設一次放最後）
-  if (active === "settings") {
-    const tabs = settingsTabs();
-    const curTab = tabs.some(([k]) => k === S.settingsTab) ? S.settingsTab : tabs[0][0];
-    tabs.forEach(([key, label]) => {
-      subBtn(label, "settings", (v === "logs" ? "logs" : curTab) === key,
-        () => { S.settingsTab = key; go("settings"); });
-    });
-  }
-  // 手機版：漢堡選單裡放同一組導覽
-  const mnav = $("#mnav-list");
-  if (mnav) {
-    mnav.textContent = "";
-    items.forEach(([key, label]) => {
-      const b = el("button", null, label);
-      if (key === active) b.setAttribute("aria-current", "true");
-      b.onclick = () => { closeMobileNav(); go(key); };
-      mnav.appendChild(b);
-    });
-  }
-}
-
-function closeMobileNav() { const m = $("#mnav"); if (m) m.hidden = true; }
 
 function go(view) {
   if (view === "overview") view = "home";
@@ -515,7 +387,13 @@ function go(view) {
   if (view.startsWith("api:")) setNode(view.split(":")[1]);
   S.view = view;
   render();
+  pushHash();
   window.scrollTo({ top: 0, behavior: "instant" });
+  // 進場動畫只在使用者自己切頁時播一次，自動更新不會再播
+  const main = $("#main");
+  main.classList.add("ui-enter");
+  clearTimeout(S.enterTimer);
+  S.enterTimer = setTimeout(() => main.classList.remove("ui-enter"), 900);
 }
 
 /* ---------------------------------------------------------------- 共用片段 */
@@ -619,7 +497,7 @@ function slotCard(node, s, unified) {
     return c;
   }
 
-  const c = el("div", "slot rv");
+  const c = el("div", "slot");
   const top = el("div", "slot-top");
   const broken = s.gen?.ok === false;      // 模型清單回得來，但實際請它生字回錯誤
   const dot = el("span", "dot" + (broken ? " bad" : s.state === "active" ? " on"
@@ -945,20 +823,17 @@ async function viewLibPage() {
   main.textContent = "";
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
-  const head = el("div", "page-head");
-  head.appendChild(el("h1", null, "模型"));
-  head.appendChild(el("span", "small muted", scope[0].name));
-  head.appendChild(el("span", "spacer"));
-  const imp = el("button", "btn sm", "匯入本機 GGUF");
-  head.appendChild(imp);
-  wrap.appendChild(head);
-  loading(head.appendChild(el("div")));
+  const wait = el("section", "card");
+  loading(wait);
+  wrap.appendChild(wait);
 
   const libs = await Promise.all(scope.filter((n) => n.online).map((n) =>
     api(`/api/node/${n.id}/library`).then((lib) => ({ n, lib }), (ex) => ({ n, err: ex.message }))));
   if (S.view !== v) return;
-  head.lastChild.remove();
+  wait.remove();
   const ok = libs.filter((x) => x.lib);
+  ok.forEach(({ n, lib }) => noteLib(n, lib));
+  const imp = el("button", "btn sm", "匯入本機 GGUF");
   imp.onclick = () => {
     if (!ok.length) return;
     const d = el("div", "stack");
@@ -968,7 +843,7 @@ async function viewLibPage() {
   };
   const down = [...scope.filter((n) => !n.online).map((n) => `${n.name}：${n.error || "連不上代理"}`),
     ...libs.filter((x) => x.err).map((x) => `${x.n.name}：${x.err}`)];
-  down.forEach((t) => head.appendChild(el("p", "note bad", t)));
+  down.forEach((t) => wrap.appendChild(el("p", "note bad", t)));
   if (!ok.length) return;
 
   const models = ok.flatMap(({ n, lib }) => [...(lib.strata || []), ...(lib.gguf || [])].map((m) => ({ ...m, node: n })));
@@ -980,19 +855,13 @@ async function viewLibPage() {
     watchLibJobs(v, jc, jobs);
   }
   ok.forEach(({ n, lib }) => { const f = foundDirsNote(n, lib); if (f) wrap.appendChild(f); });
-  const tabs = el("div", "tabbar lib-tabs");
-  wrap.append(tabs, body);
+  wrap.appendChild(body);
 
-  // 分頁只重畫下面那一塊，不重新向各機要資料
-  function paint(tab) {
-    S.libTab = tab;
-    tabs.textContent = "";
-    [["rec", "推薦模型"], ["installed", `已安裝（${models.length}）`], ["sd", "畫圖與影片模型"], ["hf", "搜尋 Hugging Face"], ["store", "存放區"]].forEach(([k, label]) => {
-      const b = el("button", null, label);
-      if (k === tab) b.setAttribute("aria-current", "true");
-      b.onclick = () => paint(k);
-      tabs.appendChild(b);
-    });
+  // 換到同一份資料的另一頁時只重畫這一塊，不重新向各機要資料
+  function paint() {
+    if (!body.isConnected) return false;
+    const tab = pageOf();
+    headActs(tab === "sd" ? null : imp);
     body.textContent = "";
     if (tab === "rec") libRec(body, ok, only, v);
     else if (tab === "sd") libSd(body, ok, only, v);
@@ -1003,13 +872,13 @@ async function viewLibPage() {
       const sdNote = el("p", "small muted");
       const sdBtn = el("button", "linkbtn", "手動組一顆不在清單上的畫圖／影片模型");
       sdBtn.onclick = () => openSdManual((ok.find((x) => x.n.id === only) || ok[0]).n);
-      sdNote.append("已經有 GGUF 檔案就按右上「匯入本機 GGUF」。畫圖與影片模型請到「畫圖與影片模型」分頁一鍵下載（主體、文字編碼器、VAE 一起）。", sdBtn);
+      sdNote.append("已經有 GGUF 檔案就按右上「匯入本機 GGUF」。畫圖與影片模型請到「創作 › 畫圖與影片模型」一鍵下載（主體、文字編碼器、VAE 一起）。", sdBtn);
       body.appendChild(sdNote);
     } else body.appendChild(libStoreCard(ok));
-    reveal(body);
+    return true;
   }
-  paint(["rec", "installed", "sd", "hf", "store"].includes(S.libTab) ? S.libTab : "rec");
-  reveal(main);
+  S.libPaint = paint;
+  paint();
 }
 
 async function libRec(body, ok, only, v) {
@@ -1034,7 +903,6 @@ async function libRec(body, ok, only, v) {
   holder.textContent = "";
   const n = S.fleet.nodes.find((x) => x.id === pickN.n.id) || pickN.n;
   holder.append(recList(n, rec, pickN.lib, { after: viewLib }));     // 硬體卡在概覽，模型頁直接是清單
-  reveal(holder);
 }
 
 // 開啟位置：網頁版顯示完整路徑可複製；那台有桌面時（單機版、有人登入）可以直接用檔案總管打開
@@ -1153,9 +1021,9 @@ function libStoreCard(ok) {
   ok.forEach(({ n, lib }) => {
     const tr = el("tr");
     tr.appendChild(el("td", null, n.name));
-    tr.appendChild(el("td", "mono", lib.root));
+    tr.appendChild(el("td", "mono break", lib.root));
     tr.appendChild(el("td", "num", `${fmt(lib.free_gib, 0)} / ${fmt(lib.total_gib, 0)} GiB`));
-    tr.appendChild(el("td", "small" + (lib.hdd ? " bad-t" : ""), lib.hdd === true ? "機械硬碟（載入慢）" : lib.hdd === false ? "固態硬碟" : "—"));
+    tr.appendChild(el("td", "small nowrap" + (lib.hdd ? " bad-t" : ""), lib.hdd === true ? "機械硬碟（載入慢）" : lib.hdd === false ? "固態硬碟" : "—"));
     const tdl = el("td", lib.llama_server ? "small" : "small bad-t", lib.llama_server ? "找得到" : "找不到 llama-server，GGUF 還不能啟動");
     if (!lib.llama_server) {
       const b = el("button", "btn sm primary", "一鍵安裝");
@@ -1258,7 +1126,7 @@ function foundDirsNote(n, lib) {
   };
   const no = el("button", "btn sm", "不用");
   no.onclick = () => { found.forEach((x) => lsSet(`xc-dirhide:${n.id}:${x.path}`, "1")); w.remove(); };
-  row.append(b, no, el("span", "small muted", "之後也可以在「存放區」分頁加入或移出"));
+  row.append(b, no, el("span", "small muted", "之後也可以到「模型 › 存放區」加入或移出"));
   w.appendChild(row);
   return w;
 }
@@ -1412,7 +1280,7 @@ function libDownloadCard(ok, only) {
     tb.appendChild(tbody);
     sb.appendChild(tb);
     choices.appendChild(sb);
-    choices.appendChild(el("p", "assume", "等級與速度依這台的記憶體與頻寬估算；深色＝放顯示卡、淺色＝放系統記憶體、灰色＝放硬碟（最慢）。實際載入前還會再做一次記憶體試算。"));
+    choices.appendChild(el("p", "assume", "等級與速度依這台的記憶體與頻寬估算；藍色＝放顯示卡、綠色＝放系統記憶體、灰色＝放硬碟（最慢）。實際載入前還會再做一次記憶體試算。"));
   };
   return dc;
 }
@@ -1452,27 +1320,6 @@ function libManualCard(ok) {
   draw();
   c.appendChild(body);
   return c;
-}
-
-// 「換上」：挑這台可以換模型的欄位。只有一格就直接打開換模型，多格先問放哪一格。
-function libSwapIn(n, m) {
-  // GGUF：Strata 與 llama.cpp 欄位都換得進去，空欄位也可以放；Strata 的模型只能進留有 Strata 設定的欄位
-  const slots = (n.state?.slots || []).filter((s) => m.engine === "llama"
-    ? s.kind === "strata" || s.kind === "llama" || !s.unit
-    : s.kind === "strata" || (s.kind === "llama" && s.has_strata));
-  if (!slots.length) { toast(`${n.name} 沒有可以換模型的欄位`, "bad"); return; }
-  if (slots.length === 1) { openSwap(n, slots[0], m.id); return; }
-  const d = el("div");
-  d.appendChild(el("p", "small muted", `要把 ${m.name}${m.quant ? " " + m.quant : ""} 放進 ${n.name} 的哪一格？`));
-  const list = el("div", "pick-list");
-  let ov;
-  slots.forEach((s) => {
-    const b = el("button", "btn", `${slotName(s)}　${s.unit ? (s.model || s.unit) : "空欄位"}`);
-    b.onclick = () => { ov.remove(); openSwap(n, s, m.id); };
-    list.appendChild(b);
-  });
-  d.appendChild(list);
-  ov = modal({ title: "換上到哪個欄位", bodyNode: d });
 }
 
 const jobActive = (j) => j.state === "running" || j.state === "queued";
@@ -1884,11 +1731,11 @@ const cpuOnlyPools = (p) => p?.memory_model === "discrete" && !p.vram?.total_gib
 function hwCard(n, rec) {
   const st = n.state;
   const cap = rec.capacity;
-  const c = el("section", "card hw rv");
+  const c = el("section", "card hw");
   const left = el("div", "hw-main");
   left.appendChild(el("h2", null, capHeadline(cap)));
   left.appendChild(el("p", "small muted", capNote(cap)));
-  if (mmUnsure(n)) {
+  if (mmUnsure(n) && S.view !== "home") {                  // 工作台的通知已經寫了同一件事
     const w = el("div", "note warn");
     w.appendChild(document.createTextNode(`記憶體架構還沒確認：現在照「${MEM_LABEL[st.pools.memory_model]}」算，`
       + `偵測建議是「${MEM_LABEL[st.chip.suggest]}」。架構不對，推薦與載入前的試算都會不準。`));
@@ -2092,7 +1939,7 @@ function recFeatured(n, it, lib, ctx) {
 function recDownload(n, it, p, mm, ctx) {
   const d = el("div");
   d.appendChild(el("p", null, `把 ${it.title} ${p.quant || ""}（${fmt(p.size_gib)} GiB${mm ? `，含看圖用的元件 ${fmt(mm.gib)} GiB` : ""}）下載到 ${n.name}？`));
-  d.appendChild(el("p", "small muted", `${p.place}，預估約 ${p.tok_s != null ? fmt(p.tok_s, 0) + " tok/s" : "（速度未知）"}。下載在背景進行，中斷了再按一次會接續；完成後在清單上按「執行」，或到「執行」頁按「啟動模型」。`));
+  d.appendChild(el("p", "small muted", `${p.place}，預估約 ${p.tok_s != null ? fmt(p.tok_s, 0) + " tok/s" : "（速度未知）"}。下載在背景進行，中斷了再按一次會接續；完成後在清單上按「執行」，或到「模型 › 執行模型」按「啟動模型」。`));
   modal({ title: "下載模型", bodyNode: d, confirmText: "開始下載", onConfirm: async () => {
     try {
       await api(`/api/node/${n.id}/library/download`, { method: "POST", body: { repo: it.repo, stem: p.stem, mmproj: mm?.path || null } });
@@ -2106,7 +1953,7 @@ function recDownload(n, it, p, mm, ctx) {
 // 推薦清單（模型庫的「推薦模型」分頁）：一排篩選（適合我的電腦／全部／對話／程式設計／看圖／推理），下面一列一顆。
 // 「適合我的電腦」只列流暢與能跑的；「全部」連很慢、跑不動的也列（寫原因），排在後面
 function recList(n, rec, lib, ctx) {
-  const c = el("div", "rec-wrap rv");
+  const c = el("div", "rec-wrap");
   const bar = el("div", "chip-row");
   const list = el("div", "rec-list");
   const uses = [["fit", "適合我的電腦"], ["all", "全部"], ["chat", "對話"], ["code", "程式設計"], ["vision", "看圖"], ["reason", "推理"]];
@@ -2148,7 +1995,6 @@ function recList(n, rec, lib, ctx) {
 // 精簡版（總覽）：硬體卡＋前三名
 function recTop(n, rec, lib, ctx) {
   const c = card("為這台機器推薦");
-  c.classList.add("rv");
   const head = c.querySelector(".card-head");
   head.appendChild(el("span", "spacer"));
   const all = el("button", "btn sm", "全部模型");
@@ -2157,7 +2003,7 @@ function recTop(n, rec, lib, ctx) {
   const top = rec.top.map((r) => rec.items.find((x) => x.repo === r)).filter(Boolean);
   const feat = rec.items.find((x) => x.repo === rec.featured);
   if (feat) c.appendChild(recFeatured(n, feat, lib, ctx));
-  top.filter((it) => it !== feat).forEach((it) => c.appendChild(recRow(n, it, lib, { ...ctx, compact: true })));
+  top.filter((it) => it !== feat).slice(0, window.innerWidth > 640 ? 3 : 1).forEach((it) => c.appendChild(recRow(n, it, lib, { ...ctx, compact: true })));
   if (!top.length && !feat) c.appendChild(el("p", "small muted", "推薦清單裡沒有這台放得下的模型。"));
   return c;
 }
@@ -2390,7 +2236,7 @@ async function getSdRec(nid, fresh) {
 }
 
 // 畫圖／影片模型分頁：說明＋「自己組一顆」、還沒裝引擎時一條「先安裝畫圖 / 影片引擎」，
-// 下面分「畫圖模型」「影片模型」兩區，每一顆都列（跑不動的也列、寫原因），已下載的直接「去畫圖／去產影片」
+// 下面切換「畫圖模型」「影片模型」，每一顆都列（跑不動的也列、寫原因），已下載的直接「去畫圖／去產影片」
 async function libSd(body, ok, only, v) {
   const pickN = only ? ok[0] : ok.find((x) => x.n.id === S.recNode) || ok[0];
   if (ok.length > 1 && !only) {
@@ -2429,7 +2275,7 @@ async function libSd(body, ok, only, v) {
   holder.appendChild(intro);
 
   if (!rec.sd_cli || rec.building) {
-    const eng = el("div", "sd-engine rv");
+    const eng = el("div", "sd-engine");
     const t = el("div");
     t.append(el("b", null, rec.building ? "正在安裝畫圖 / 影片引擎…" : "先安裝畫圖 / 影片引擎"),
       el("div", "small muted", "第一次使用要下載 stable-diffusion.cpp（依這台的顯示卡挑版本），畫圖和影片共用，以後不用再裝。"));
@@ -2438,19 +2284,25 @@ async function libSd(body, ok, only, v) {
     eng.append(t, el("span", "spacer"), go1);
     holder.appendChild(eng);
   }
-  [["image", "畫圖模型"], ["video", "影片模型"]].forEach(([kind, label]) => {
-    const items = rec.items.filter((x) => x.kind === kind).sort((a, b) => a.order - b.order);
-    if (!items.length) return;
-    holder.appendChild(el("h3", "sd-sec", label));
-    const list = el("div", "rec-list sd-list");
-    items.forEach((it) => list.appendChild(sdRow(n, rec, it, redraw, (id) => toGen(id, kind))));
-    holder.appendChild(list);
+  const seg = el("div", "tabbar"), list = el("div", "rec-list sd-list");
+  const show = (kind) => {
+    S.sdKind = kind;
+    [...seg.children].forEach((b) => { if (b.dataset.k === kind) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+    list.replaceChildren(...rec.items.filter((x) => x.kind === kind).sort((a, b) => a.order - b.order)
+      .map((it) => sdRow(n, rec, it, redraw, (id) => toGen(id, kind))));
+  };
+  [["image", "畫圖模型"], ["video", "影片模型"]].forEach(([k, label]) => {
+    const b = el("button", null, `${label}（${rec.items.filter((x) => x.kind === k).length}）`);
+    b.dataset.k = k;
+    b.onclick = () => show(k);
+    seg.appendChild(b);
   });
+  holder.append(seg, list);
+  show(S.sdKind || "image");
   const own = rec.models.filter((m) => !rec.items.some((it) => it.plans.some((p) => p.installed_id === m.id)));
   if (own.length) holder.appendChild(sdMine(n, { ...rec, models: own }, redraw));
   holder.appendChild(el("p", "small muted", "「要約」＝所有權重加上產圖時的計算緩衝（以清單的預設尺寸計）。擴散模型吃的是算力不是頻寬，速度不估算，"
     + "產過一次後顯示這台的實測。標「中國來源」的模型（含文字編碼器、VAE）政府案不得使用。"));
-  reveal(holder);
 }
 
 const sdMeasured = (m) => m ? `實測：${m.w}×${m.h}${m.frames > 1 ? `、${m.frames} 格` : ""}、${m.steps} 步 ${fmt(m.secs, 0)} 秒，最高用 ${fmt(m.peak_gib)} GiB` : "";
@@ -2599,7 +2451,6 @@ function sdModelDownload(n, rec, it, p, redraw) {
 
 function sdMine(n, rec, redraw) {
   const c = card("已下載的畫圖與影片模型", rec.models.length ? `${rec.models.length} 顆` : "");
-  c.classList.add("rv");
   if (!rec.models.length) { c.appendChild(el("p", "small muted", "還沒有。到「推薦模型」挑一顆下載。")); return c; }
   const tb = el("table", "api-table");
   tb.innerHTML = "<thead><tr><th>名稱</th><th>種類</th><th class='num'>大小</th><th>狀態</th><th>實測</th><th></th></tr></thead>";
@@ -2927,9 +2778,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
   const ready = rec.sd_cli ? rec.models.filter((m) => m.ready && (!kind || m.kind === kind)) : [];
   const choices = [...ready, ...(kind === "video" ? [] : (rec.remote || []).map(sdRemoteModel))];
   const left = card("產生", rec.sd_cli ? "" : "還沒安裝畫圖引擎");
-  left.classList.add("rv");
   const right = card("結果");
-  right.classList.add("rv");
   wrap.append(left, right);
   const out = el("div", "sd-out");
   right.append(out);
@@ -3063,7 +2912,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
     const old = !!m?.engine_old;
     go.disabled = gate.busy || !gate.admit || need || old;
     goWhy.hidden = !need && !old;
-    if (old) goWhy.textContent = "這台的畫圖引擎太舊，讀不懂這顆：請管理員到「設定 › 推理引擎」按「更新畫圖引擎」";
+    if (old) goWhy.textContent = "這台的畫圖引擎太舊，讀不懂這顆：請管理員到「模型 › 推理引擎」按「更新畫圖引擎」";
     else if (need) goWhy.textContent = m.edit === "only" ? "這顆只能改圖：先選一張要修改的圖片" : refMode(m) ? "這顆要先選至少一張參考圖" : "這顆要先選一張圖片當第一格畫面";
   };
   const setBusy = (on) => { gate.busy = on; syncGo(); };
@@ -3574,7 +3423,7 @@ function sdWall(n, kind, opts) {
   const f = S.sdWallF[n.id] = { tab: kind || "image", page: 0, q: "", range: "all", ...(S.sdWallF[n.id] || {}) };
   if (kind) f.tab = kind;
   const c = card("作品");
-  c.classList.add("rv", "sd-wall");
+  c.classList.add("sd-wall");
   const tabs = el("div", "tabbar");
   const q = el("input");
   q.type = "search";
@@ -4018,7 +3867,7 @@ function applyTheme() {
   document.documentElement.setAttribute("data-theme", p === "system" ? (darkQuery?.matches ? "dark" : "light") : p);
 }
 function zoomPref() { try { const z = parseFloat(localStorage.getItem(ZOOM_KEY)); return ZOOMS.some(([v]) => v === z) ? z : 1; } catch (_) { return 1; } }
-function applyZoom() { const z = zoomPref(); document.documentElement.style.zoom = z === 1 ? "" : String(z); }
+function applyZoom() { const z = zoomPref(); document.documentElement.style.zoom = z === 1 ? "" : String(z); document.documentElement.style.setProperty("--z", String(z)); }
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   else document.documentElement.requestFullscreen?.().catch((ex) => toast(`這個瀏覽器不讓網頁切全螢幕：${ex.message}`, "bad"));
@@ -4448,7 +4297,6 @@ async function openSdManual(n) {
     ov.remove();
     if (S.sdRec) delete S.sdRec[n.id];
     S.libTab = "sd";
-    S.sdSub = "mine";
     viewLib();
   });
 }
@@ -4678,7 +4526,7 @@ function apiExamples(node, info, gwUrl) {
 function apiSteps(info) {
   const t = info.last_test;
   const steps = [
-    { t: "確認服務在跑", why: "IDE 打過來要有人接；沒在跑就先到機器頁啟動或換模型",
+    { t: "確認服務在跑", why: "IDE 打過來要有人接；沒在跑就先到「模型 › 執行模型」啟動",
       done: !!info.online, need: "（服務沒有回應）" },
     { t: "確認網址、模型名稱與上下文", why: "這三個要原封不動填進 IDE；上下文不夠，IDE 一輪的提示就送不出去",
       done: !!info.online && !!info.model_name && (info.served || []).some((m) => m.id === info.model_name) },
@@ -4905,7 +4753,7 @@ function viewApis() {
   wrap.appendChild(gatewayCard(list));
   const c = card("各格的 API", "每一格的模型名稱、上下文與直連網址；改設定、實測、看工具設定範例按右邊的按鈕");
   if (!list.length) {
-    c.appendChild(el("p", "note", "目前沒有提供 API 的模型欄位。先到機器頁啟動或換上一顆文字模型。"));
+    c.appendChild(el("p", "note", "目前沒有提供 API 的模型。先到「模型 › 執行模型」啟動一顆文字模型。"));
     wrap.appendChild(c);
     return;
   }
@@ -5233,83 +5081,15 @@ function showNewKey(k, why) {
 /* ---------------------------------------------------------------- 畫面 */
 
 function viewOverview() {
-  const main = $("#main");
-  const nodes = S.fleet.nodes;
-  const online = nodes.filter((n) => n.online);
-  let slotsOn = 0, slotsTotal = 0, vram = 0, vramTotal = 0;
-  online.forEach((n) => {
-    const st = n.state;
-    slotsOn += st.slots.filter((s) => s.busy).length;
-    slotsTotal += st.slots.filter((s) => s.unit).length;
-    const p = st.pools.vram || st.pools.unified;
-    if (p) { vram += p.used_gib || 0; vramTotal += p.total_gib || 0; }
-  });
-
-  const hero = el("section", "hero");
-  hero.appendChild(el("div", "hero-glow"));
-  const hw = el("div", "wrap");
-  hw.appendChild(el("h1", null, "機群模型主控台"));
-  hw.appendChild(el("p", null,
-    "哪台機器上開了哪個模型、還剩多少記憶體、能不能再開 —— 不用再自己記。"));
-  const tiles = el("div", "tiles");
-  const tile = (k, v, s) => {
-    const t = el("div", "tile");
-    t.appendChild(el("div", "k", k));
-    t.appendChild(el("div", "v", v));
-    if (s) t.appendChild(el("div", "s", s));
-    return t;
-  };
-  tiles.appendChild(tile("機器在線", `${online.length} / ${nodes.length}`,
-    nodes.length === online.length ? "全部連得上" : "有機器連不上代理"));
-  const rs = nodes.filter((n) => n.ready);
-  if (rs.length) tiles.appendChild(tile("就緒", `${rs.filter((n) => n.ready.code === "ready").length} / ${rs.length}`, "已套用群組設定、在線"));
-  tiles.appendChild(tile("模型運作中", `${slotsOn} / ${slotsTotal}`, "已登錄的欄位"));
-  tiles.appendChild(tile("顯示記憶體使用", `${fmt(vram, 0)} GiB`, `共 ${fmt(vramTotal, 0)} GiB`));
-  tiles.appendChild(tile("更新於", new Date(S.fleet.ts * 1000).toLocaleTimeString(uiLocale()), "每 15 秒自動更新"));
-  hw.appendChild(tiles);
-  hero.appendChild(hw);
-
   const wrap = el("div", "wrap");
-  const sig = signalsCard();
+  notices().forEach((x) => wrap.appendChild(noticeBox(x)));
+  const sig = signalsCard(), launch = launchRow("set", "系統上線順序");
   if (sig) wrap.appendChild(sig);
-  // 從零到跑起來的三步：全部完成就收起來，已經設好的機群不佔版面
-  const steps = fleetSteps();
-  if (steps.some((x) => !x.done)) {
-    const sc = el("section", "card rv");
-    sc.appendChild(renderSteps(steps));
-    wrap.appendChild(sc);
-    const b = online.find((n) => n.state.engine?.building);
-    if (b) watchBuild(sc, b);
-  }
-  // 只有一台（單機版交機的情況）：直接在總覽讀懂這台、看推薦
-  if (online.length === 1) {
-    const n = online[0];
-    const cached = S.rec?.[n.id];
-    if (cached) {
-      wrap.appendChild(hwCard(n, cached.data));
-      wrap.appendChild(recTop(n, cached.data, cached.lib, { after: () => { S.libTab = "rec"; go("lib:" + n.id); } }));
-    }
-    if (!cached || Date.now() - cached.at > 60000) {
-      Promise.all([getRec(n.id, true), api(`/api/node/${n.id}/library`).catch(() => null)])
-        .then(([, lib]) => { S.rec[n.id].lib = lib; if (S.view === "home") quietRender(); }).catch(() => {});
-    }
-  }
-  // 群組總覽（清單 #9）：每個群組一張卡，標題列「N／M 台就緒」與下一步，裡面每台一張小卡
+  if (launch) wrap.appendChild(launch);
+  // 每個群組一張卡，標題列「N／M 台就緒」與下一步，裡面每台一張小卡
   const gs = (S.fleet.groups || []).filter((g) => g.members || g.name !== "未分類");
-  gs.forEach((g) => wrap.appendChild(groupCard(g, nodes.filter((n) => (n.group || "未分類") === g.name), true)));
-
-  const old = main.children;
-  if (S.quiet && old.length === 2 && old[0].matches("section.hero")) {
-    // 每 15 秒的自動更新只換有變的數字與狀態，不重播進場動畫（ui-no-flicker）
-    noMotion(old[0], old[1], hero, wrap);
-    swapChanged(old[1], wrap);
-    swapChanged(old[0], hero);
-    return;
-  }
-  main.textContent = "";
-  main.appendChild(hero);
-  main.appendChild(wrap);
-  reveal(main);
+  gs.forEach((g) => wrap.appendChild(groupCard(g, S.fleet.nodes.filter((n) => (n.group || "未分類") === g.name), true)));
+  paintMain(wrap);
 }
 
 const READY_CHIP = { ready: "ok", preparing: "brand", differs: "warn", nofit: "bad", failed: "bad", offline: "bad", rejoin: "bad", clone: "bad", disabled: "warn", revoked: "bad", over_seat: "warn" };
@@ -5381,7 +5161,7 @@ async function loadSignals() {
 function signalsCard() {
   const items = S.signals?.items || [];
   if (!items.length) return null;
-  const card = el("section", "card rv");
+  const card = el("section", "card");
   const head = el("div", "card-head");
   head.appendChild(el("h2", null, "請求協助"));
   head.appendChild(el("span", "sub", S.signals.open ? `${S.signals.open} 件待處理` : "都處理完了"));
@@ -5464,7 +5244,7 @@ function openHelp() {
 }
 
 function groupCard(g, members, link) {
-  const card = el("section", "card rv");
+  const card = el("section", "card");
   const head = el("div", "card-head");
   head.appendChild(el("h2", null, g.name));
   head.appendChild(el("span", "sub", g.members ? `${g.ready}／${g.members} 台就緒` : "還沒有機器"));
@@ -5494,16 +5274,11 @@ function groupCard(g, members, link) {
 
 // 一個群組的頁面：最上面是從零到能用的五步（狀態由主控台的真實資料算），下面是每台的狀態
 function viewGroup() {
-  const main = $("#main");
   const g = (S.fleet.groups || []).find((x) => x.id === S.view.slice(6));
   if (!g) { S.homeAll = true; go("home"); return; }
   const members = S.fleet.nodes.filter((n) => (n.group || "未分類") === g.name);
   const wrap = el("div", "wrap");
-  const sc = el("section", "card rv");
-  const sh = el("div", "card-head");
-  sh.appendChild(el("h2", null, g.name));
-  sh.appendChild(el("span", "sub", `${g.kind || "一般"}・設定 v${g.version}`));
-  sc.appendChild(sh);
+  const sc = el("section", "card");
   const act = {
     join: ["產生加入碼", () => openAddMachine(g.name)],
     settings: ["填群組設定", () => { S.settingsTab = "groups"; S.groupEdit = g.id; go("settings"); }],
@@ -5515,16 +5290,7 @@ function viewGroup() {
     go: act[s.key] }))));
   wrap.appendChild(sc);
   wrap.appendChild(groupLayoutCard(g, members));
-
-  const old = main.children;
-  if (S.quiet && old.length === 1 && old[0].matches("div.wrap")) {
-    noMotion(old[0], wrap);
-    swapChanged(old[0], wrap);
-    return;
-  }
-  main.textContent = "";
-  main.appendChild(wrap);
-  reveal(main);
+  paintMain(wrap);
 }
 
 // 群組的成員卡：預設是格狀清單；企業版模組註冊了排列方式（例如座位圖）就多一排切換，選過的記在這台瀏覽器
@@ -5565,98 +5331,9 @@ function groupLayoutCard(g, members) {
 // 記憶體架構沒確認、又跟偵測建議不同：推薦與准入都照錯的架構在算
 const mmUnsure = (n) => !n.state.machine.confirmed && n.state.chip?.suggest && n.state.chip.suggest !== n.state.pools.memory_model;
 
-function fleetSteps() {
-  const nodes = S.fleet.nodes;
-  const on = nodes.filter((n) => n.online);
-  const unsure = on.find(mmUnsure);
-  const noEng = on.find((n) => n.state.engine && !n.state.engine.llama_server);
-  const building = on.find((n) => n.state.engine?.building);
-  const running = on.some((n) => n.state.slots.some((s) => s.busy && (s.kind === "llama" || s.kind === "strata")));
-  const chipOf = (n) => n.state.chip?.gpu || n.name;
-  const steps = [
-    { t: "檢測硬體", done: on.length > 0 && !unsure,
-      why: unsure ? `${unsure.name} 偵測到 ${chipOf(unsure)}，建議記憶體架構是「${MEM_LABEL[unsure.state.chip.suggest]}」；確認後推薦與試算才準`
-        : on.length ? `${on.map(chipOf).slice(0, 3).join("、")}${on.length > 3 ? ` 等 ${on.length} 台` : ""}：顯示卡、記憶體、頻寬與存放區都讀到了`
-          : "加一台機器，主控台會讀出它的顯示卡、記憶體、頻寬與磁碟，算出能跑多大的模型",
-      go: unsure ? ["確認記憶體架構", () => openMachineSettings(unsure.id)] : on.length ? null : ["加一台機器", () => openAddMachine()] },
-    { t: "安裝推理引擎", done: on.length > 0 && !noEng && !building,
-      why: building ? `${building.name} 正在安裝 llama.cpp…` : noEng ? `${noEng.name} 還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）`
-        : "每台都有可用的 llama.cpp",
-      go: building ? ["看進度", () => openEngineBuild(building.id)] : noEng ? ["一鍵安裝", () => openEngineBuild(noEng.id)] : null },
-    { t: "下載一個模型", done: running,
-      why: "照這台的記憶體推薦、標好速度與放不放得下；點一下下載，再換上欄位",
-      go: ["看推薦", () => { S.libTab = "rec"; go(on.length === 1 ? "lib:" + on[0].id : "lib"); }] },
-  ];
-  const first = steps.findIndex((x) => !x.done);
-  steps.forEach((x, i) => { x.state = x.done ? "done" : i === first ? "now" : "blocked"; });
-  // 第一步沒做完以外，引擎與模型兩步彼此不互卡：模型可以先下載，引擎編好再換上
-  if (steps[0].done) steps.forEach((x) => { if (x.state === "blocked") x.state = "now"; });
-  return steps;
-}
-
-// 引擎編譯中：只更新順序軸第二步裡的那一行進度（cmake 的 [ 42%]），不整頁重畫
-function watchBuild(sc, n) {
-  clearTimeout(S.buildTimer);
-  const stepEl = sc.querySelectorAll(".step")[1];
-  if (!stepEl) return;
-  const line = el("div", "small mono", "讀取進度…");
-  stepEl.appendChild(line);
-  const tick = async () => {
-    if (!line.isConnected) return;
-    try {
-      const r = await api(`/api/node/${n.id}/llama/build/progress`);
-      const pct = [...(r.log_tail || [])].reverse().map((x) => /\[\s*(\d+)%\]/.exec(x)).find(Boolean);
-      line.textContent = r.running ? (pct ? `進行中 ${pct[1]}%` : "準備中…") : "已結束，按「看進度」看結果";
-      if (!r.running) { refresh(); return; }
-    } catch (ex) { line.textContent = "讀不到進度：" + ex.message; }
-    S.buildTimer = setTimeout(tick, 3000);
-  };
-  tick();
-}
-
-function nodeSummary(n) {
-  const c = el("div", "slot");
-  const top = el("div", "slot-top");
-  top.appendChild(el("span", "dot" + (n.online ? " on" : " bad")));
-  top.appendChild(el("span", "model", n.name));
-  c.appendChild(top);
-  c.appendChild(el("div", "quant", n.host));
-
-  if (!n.online) {
-    c.appendChild(el("p", "note bad", n.error || "連不上代理"));
-  } else {
-    const st = n.state;
-    const p = st.pools.unified || st.pools.vram;
-    const r = st.pools.ram;
-    if (!cpuOnlyPools(st.pools)) c.appendChild(kvRow(st.pools.memory_model === "unified_single" ? "統一記憶體" : "顯示記憶體",
-      `${fmt(p.used_gib)} / ${fmt(p.total_gib)} GiB`));
-    if (st.pools.memory_model !== "unified_single") {
-      const low = r.free_gib < r.floor_gib + 4;
-      const row = kvRow("系統記憶體剩", fmt(r.free_gib) + " GiB");
-      if (low) row.querySelector(".v").style.color = "var(--warn)";
-      c.appendChild(row);
-    }
-    const on = st.slots.filter((s) => s.busy).map((s) => s.role);
-    c.appendChild(kvRow("運作中", on.length ? on.join("、") : "無"));
-    if (n.capacity) c.appendChild(kvRow("能跑多大", n.capacity.max_dense_b ? `流暢 ${n.capacity.max_dense_b}B 以內` : "小模型"));
-    if (st.machine.profile) {
-      const prof = st.profiles?.[st.machine.profile];
-      c.appendChild(kvRow("情境", prof?.name || st.machine.profile));
-    }
-  }
-  const acts = el("div", "slot-actions");
-  const b = el("button", "btn sm primary", "進入");
-  b.onclick = () => go("node:" + n.id);
-  acts.appendChild(b);
-  c.appendChild(acts);
-  return c;
-}
-
 function viewNode() {
-  const main = $("#main");
-  const n = S.fleet.nodes.find((x) => x.id === S.view.slice(5));
-  main.textContent = "";
-  if (!n) { go("overview"); return; }
+  const n = S.fleet.nodes.find((x) => x.id === S.view.slice(5)) || curNode();
+  if (!n) { go("home"); return; }
 
   const wrap = el("div", "wrap");
   const head = el("section", "card");
@@ -5668,7 +5345,7 @@ function viewNode() {
   if (!n.online) {
     head.appendChild(el("p", "note bad", n.error || "連不上這台的代理"));
     wrap.appendChild(head);
-    main.appendChild(wrap);
+    paintMain(wrap);
     return;
   }
   const st = n.state;
@@ -5780,7 +5457,7 @@ function viewNode() {
   wrap.appendChild(slotsCard);
 
   // 記憶體
-  const memCard = el("section", "card rv");  // 與硬體並排
+  const memCard = el("section", "card");  // 與硬體並排
   const mh = el("div", "card-head");
   mh.appendChild(el("h2", null, "記憶體"));
   const nCards = (st.pools.gpus || []).length;
@@ -5825,7 +5502,7 @@ function viewNode() {
         : "這台是統一記憶體機，再載東西進去有機會把整台拖死。")));
   }
   // 硬體與溫度
-  const hwCard = el("section", "card rv d1");
+  const hwCard = el("section", "card");
   const hh = el("div", "card-head");
   hh.appendChild(el("h2", null, "硬體"));
   const src = st.hw_source === "self" ? "本代理直接量測" : "機群監控代理";
@@ -5866,13 +5543,13 @@ function viewNode() {
   wrap.appendChild(twoCol);
 
   // 埠口（固定高度在區塊內捲，不讓頁面一路變長）
-  const portCard = el("section", "card rv d2");
+  const portCard = el("section", "card");
   const ph = el("div", "card-head");
   ph.appendChild(el("h2", null, "監控中的埠"));
   ph.appendChild(el("span", "sub", `共 ${st.ports.length} 個，對外 ${st.ports.filter((x) => x.external).length} 個`));
   portCard.appendChild(ph);
   const sb = el("div", "scrollbox");
-  const tb = el("table");
+  const tb = el("table", "nowrap");
   tb.innerHTML = "<thead><tr><th class='num'>埠</th><th>類別</th><th>是什麼</th><th>範圍</th></tr></thead>";
   const body = el("tbody");
   st.ports.forEach((p) => {
@@ -5888,8 +5565,7 @@ function viewNode() {
   portCard.appendChild(sb);
   wrap.appendChild(portCard);
 
-  main.appendChild(wrap);
-  reveal(main);
+  paintMain(wrap);
 }
 
 function viewLogs() {
@@ -5897,9 +5573,6 @@ function viewLogs() {
   main.textContent = "";
   const wrap = el("div", "wrap");
   const card = el("section", "card");
-  const h = el("div", "card-head");
-  h.appendChild(el("h2", null, "記錄"));
-  card.appendChild(h);
 
   const picker = el("div", "slot-actions");
   const nodeSel = el("select");
@@ -5978,6 +5651,7 @@ function hfRepoOf(text) {
 }
 
 const SETTINGS_TABS = [
+  ["overview", "設定總覽"],
   ["machines", "機器"], ["groups", "群組"], ["mirror", "內部鏡像"], ["engine", "推理引擎"], ["providers", "第三方 API"], ["mcp", "MCP服務"], ["tls", "HTTPS 與憑證"], ["report", "使用報告"],
   ["issues", "問題回報"],
   ["logs", "記錄"], ["users", "使用者帳號"], ["account", "帳號與安全"], ["update", "版本與更新"], ["license", "金鑰與授權"], ["brand", "品牌與外觀"],
@@ -6012,21 +5686,26 @@ const DESKTOP_TABS = ["account", "engine", "update", "license", "providers", "mc
 function settingsTabs() {
   if (!isAdmin()) return [["groups", "群組"], ["me", "我的帳號"]];
   if (!S.appWindow) return SETTINGS_TABS.concat(ENT_PAGES.map((p) => [p.key, p.label]));
-  const keys = DESKTOP_TABS.concat(S.lanOn ? ["tls"] : []);
+  const keys = ["overview"].concat(DESKTOP_TABS, S.lanOn ? ["tls"] : []);
   return keys.map((k) => SETTINGS_TABS.find(([key]) => key === k));
 }
 
-function viewSettings() {
+// 現在是設定的哪一項；記著的那項這個角色看不到就回第一項
+function settingsTab() {
   const tabs = settingsTabs();
-  const tab = tabs.some(([k]) => k === S.settingsTab) ? S.settingsTab : tabs[0][0];
+  return tabs.some(([k]) => k === S.settingsTab) ? S.settingsTab : tabs[0][0];
+}
+
+function viewSettings() {
+  const tab = settingsTab();
   if (tab === "logs") return viewLogs();
   const main = $("#main");
   main.textContent = "";
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
-  ({ machines: settingsMachines, groups: settingsGroups, engine: settingsEngine, providers: settingsProviders, tls: settingsTls, report: settingsReport,
+  ({ overview: viewSetOverview, machines: settingsMachines, groups: settingsGroups, engine: settingsEngine, providers: settingsProviders, tls: settingsTls, report: settingsReport,
      users: settingsUsers, account: settingsAccount, update: settingsUpdate, license: settingsLicense, brand: settingsBrand, me: myAccountInto,
-     modules: settingsModules, mirror: settingsMirror, issues: settingsIssues, mcp: settingsMcp, ...Object.fromEntries(ENT_PAGES.map((p) => [p.key, p.render])) }[tab] || settingsMachines)(wrap);
+     modules: settingsModules, mirror: settingsMirror, issues: settingsIssues, mcp: settingsMcp, ...Object.fromEntries(ENT_PAGES.map((p) => [p.key, p.render])) }[tab] || viewSetOverview)(wrap);
 }
 
 /* ---------------------------------------------------------------- 問題回報（清單 #19）
@@ -6154,7 +5833,7 @@ async function settingsMirror(wrap) {
   const v = S.view;
   const c = card("內部鏡像", "群組設定的「模型可以從哪裡取得」勾了「內部鏡像」，群組裡的機器就跟主控台拿，不必每台都連外網");
   wrap.appendChild(c);
-  c.appendChild(el("p", "note", "主控台從 Hugging Face 取得每個檔都會核對 SHA-256，對不上就刪掉重下載。受限模型用「設定 › 推理引擎」裡的 Hugging Face 令牌。"));
+  c.appendChild(el("p", "note", "主控台從 Hugging Face 取得每個檔都會核對 SHA-256，對不上就刪掉重下載。受限模型用「模型 › 推理引擎」裡的 Hugging Face 令牌。"));
   const form = el("div", "grp-form");
   const fRepo = groupField(form, "先下載的模型（作者/模型）", groupInputBox("text", "", { placeholder: "unsloth/gemma-3-4b-it-GGUF" }));
   const fQuant = groupField(form, "量化（空的就是這個 repo 全部的 GGUF）", groupInputBox("text", "", { placeholder: "Q4_K_M" }));
@@ -6818,8 +6497,8 @@ function updCampaignList(onSettled) {
 
 function card(title, sub) {
   const c = el("section", "card");
-  const h = el("div", "card-head");
-  h.appendChild(el("h2", null, title));
+  const h = el("div", "card-head"), bare = (t) => String(t || "").replace(/\s/g, "");
+  if (bare(title) !== bare(PAGES[pageOf()]?.t)) h.appendChild(el("h2", null, title));    // 頁首已經寫過的標題不重複
   if (sub) h.appendChild(el("span", "sub", sub));
   c.appendChild(h);
   return c;
@@ -6849,23 +6528,16 @@ function loading(node) {
 }
 
 /* 頂部到期提醒：剩 7 天內或已過期，每一頁都看得到 */
-async function checkTlsBanner() {
-  const b = $("#tls-banner");
+// 這個工作階段的環境：是不是應用程式視窗、區網存取、憑證還剩幾天、金鑰狀態。頁首與通知從這裡讀
+async function loadSession() {
   try {
     const me = await api("/api/me");
     S.appWindow = !!me.app_window;
     S.lanOn = !!me.lan_access;
-    if (S.me && me.activation) { S.me.activation = me.activation; actBanner(); }
-    const lo = $("#logout");
-    if (lo) lo.hidden = S.appWindow;           // 應用程式的視窗不用登入，也就不放登出（別台電腦連進來的照樣有）
-    const t = me.tls || {};
-    if (t.level === "urgent" || t.level === "expired") {
-      b.textContent = t.daysLeft < 0
-        ? `主控台憑證已在 ${t.validToTaipei}（台北時間）過期，使用者連線會看到錯誤。請到「設定 → HTTPS 與憑證」匯入新憑證。`
-        : `主控台憑證剩 ${t.daysLeft} 天，${t.validToTaipei}（台北時間）到期。請盡快到「設定 → HTTPS 與憑證」匯入新憑證。`;
-      b.hidden = false;
-    } else b.hidden = true;
-  } catch (_) { b.hidden = true; }
+    if (S.me && me.activation) S.me.activation = me.activation;
+    $("#logout").hidden = S.appWindow;         // 應用程式的視窗不用登入，也就不放登出（別台電腦連進來的照樣有）
+    S.tls = me.tls && me.tls.level ? { ...me.tls, urgent: ["urgent", "expired"].includes(me.tls.level) } : null;
+  } catch (_) { S.tls = null; }
 }
 
 /* ---------------------------------------------------------------- 1 機器 */
@@ -7336,7 +7008,7 @@ async function settingsMachines(wrap) {
       : push ? `${n.host}（由這台連回）` : `${n.host}:${n.agent_port || 9401}` }));
     tr.appendChild(el("td", "nowrap", live?.online ? (MM[live.state.pools.memory_model] || "—") : "—"));
     tr.appendChild(el("td", "nowrap " + (live?.online && !n.clone ? "" : "bad-t"), n.clone ? "疑似複製" : live?.online ? "在線" : (push ? "沒有連回" : "連不上")));
-    tr.appendChild(Object.assign(el("td", "mono small"),
+    tr.appendChild(Object.assign(el("td", "mono small break"),
       { textContent: local ? "不需要（作業系統驗身分）" : push ? "不需要（連回時驗權杖）" : n.trusted ? (n.trust_fingerprint || "").slice(0, 23) + "…" : "尚未信任" }));
     const td = el("td", "row-acts");
     const e = el("button", "btn sm", "修改");
@@ -7559,7 +7231,7 @@ function renderSteps(steps) {
 async function settingsTls(wrap) {
   const ui = S.tlsUi || (S.tlsUi = {});
   let st;
-  const top = card("HTTPS 與憑證", "換憑證不必找工程師、不必重開機");
+  const top = el("section", "card");
   loading(top);
   wrap.appendChild(top);
   try { st = await api("/api/tls/status"); } catch (ex) { top.textContent = ex.message; return; }
@@ -7567,10 +7239,6 @@ async function settingsTls(wrap) {
 
   // ---- 順序軸
   top.textContent = "";
-  const h = el("div", "card-head");
-  h.appendChild(el("h2", null, "HTTPS 與憑證"));
-  h.appendChild(el("span", "sub", "換憑證不必找工程師、不必重開機"));
-  top.appendChild(h);
   top.appendChild(renderSteps(tlsSteps(st, ui)));
 
   // ---- 目前憑證
@@ -7604,7 +7272,8 @@ async function settingsTls(wrap) {
     bodyNode: el("p", "small muted", `會換回 ${st.history[0]?.subject || "上一張"}（${st.history[0]?.validToTaipei || ""} 到期）。新連線立刻生效，不必重開。`),
     onConfirm: async () => {
       try { const r = await api("/api/tls/rollback", { method: "POST" }); toast(r.message, "ok"); } catch (ex) { toast(ex.message, "bad"); }
-      checkTlsBanner(); render();
+      await loadSession();
+      render();
     },
   });
   ccAct.appendChild(rb);
@@ -7664,8 +7333,12 @@ async function settingsTls(wrap) {
   const orgI = mk("單位名稱（選填）", Object.assign(el("input"), { type: "text", value: "" }));
   const ktI = mk("金鑰類型", el("select"));
   [["rsa2048", "RSA 2048（相容性最好）"], ["ec256", "ECC P-256（較新、較快）"]].forEach(([v, t]) => { const o = el("option", null, t); o.value = v; ktI.appendChild(o); });
-  csrc.appendChild(fr);
-  csrc.appendChild(el("p", "small muted", "其他網址會自動放進 CSR 的主體別名（SAN）：" + (st.hostnames || []).join("、")));
+  // 手機上先收起來：大多數人手上已經有憑證，直接做第3步
+  const form = el("details", "upd-manual");
+  form.open = window.innerWidth > 860;
+  form.append(el("summary", null, "填資料產生 CSR"), fr,
+    el("p", "small muted", "其他網址會自動放進 CSR 的主體別名（SAN）：" + (st.hostnames || []).join("、")));
+  csrc.appendChild(form);
   const gb = el("button", "btn sm", st.csr ? "重新產生 CSR（舊的會作廢）" : "產生 CSR");
   gb.onclick = async () => {
     try {
@@ -7676,7 +7349,7 @@ async function settingsTls(wrap) {
       render();
     } catch (ex) { toast(ex.message, "bad"); }
   };
-  const gr = el("div", "slot-actions"); gr.appendChild(gb); csrc.appendChild(gr);
+  const gr = el("div", "slot-actions"); gr.appendChild(gb); form.appendChild(gr);
   row2.appendChild(csrc);
 
   // ---- 第 3、4 步：上傳、檢查、套用
@@ -7778,7 +7451,8 @@ async function settingsTls(wrap) {
           toast(r.message, "ok");
           ui.files = []; ui.inspected = null;
         } catch (ex) { toast(ex.message, "bad"); }
-        checkTlsBanner(); render();
+        await loadSession();
+        render();
       },
     });
   };
@@ -7826,6 +7500,13 @@ async function settingsLinkCard(wrap) {
   if (ring.rotating) c.appendChild(el("p", "note", ring.waiting.length
     ? `新的通道憑證正在發給各台，在線的都收到後自動換上。還在等：${ring.waiting.slice(0, 20).join("、")}${ring.waiting.length > 20 ? ` 等 ${ring.waiting.length} 台` : ""}`
     : "新的通道憑證已發出，正在換上。"));
+  // 對外網址與代理伺服器只有筆電在外面連回、或公司網路要經代理時才用得到：收起來，有填過就預設打開
+  const more = el("details", "upd-manual");
+  more.open = !!((li.public || []).length || li.proxy);
+  more.appendChild(el("summary", null, "換通道憑證、對外網址與代理伺服器"));
+  c.appendChild(more);
+  const cc0 = c;
+  c = more;
   c.appendChild(el("p", "small muted",
     `換通道憑證時，舊的會再保留 ${ring.retain_days || 30} 天：這段時間關機或沒帶回來的機器，一連上就自動拿到新的；超過 ${ring.retain_days || 30} 天都沒上線的要重新加入。`));
   const act = el("div", "slot-actions");
@@ -7842,14 +7523,6 @@ async function settingsLinkCard(wrap) {
   });
   act.appendChild(rb);
   c.appendChild(act);
-
-  // 對外網址與代理伺服器只有筆電在外面連回、或公司網路要經代理時才用得到：收起來，有填過就預設打開
-  const more = el("details", "upd-manual");
-  more.open = !!((li.public || []).length || li.proxy);
-  more.appendChild(el("summary", null, "對外網址與代理伺服器（筆電在外面連回時才需要）"));
-  c.appendChild(more);
-  const cc0 = c;
-  c = more;
   c.appendChild(el("h3", null, "對外網址"));
   c.appendChild(el("p", "small muted",
     "筆電帶回家或在外面時，從這些位址連回來（一行一個，寫成「主機:埠」，例如 vpn.example.com:9402）。對外只要開通道埠，不必開管理網頁的埠。各台在辦公室裡照樣走內部位址，連不到才改走這些。"));
@@ -8073,20 +7746,13 @@ async function settingsAccount(wrap) {
    裝好就自動試用30天，之後要輸入金鑰才能操作；沒有或過期只能看。輸入金鑰的地方一直在「設定 › 金鑰與授權」。
    試用到期後管理員一登入就先看到輸入金鑰的頁（可以按「先看看」略過），之後上方一直有提醒，直到輸入為止。 */
 
+// 金鑰沒輸入或到期：每一頁上方都提醒，因為什麼都不能操作。還在期限內的只放進通知
 function actBanner() {
-  const b = $("#act-banner");
-  const a = S.me?.activation;
-  if (!b) return;
-  if (!a || !a.message) { b.hidden = true; return; }
-  b.textContent = "";
-  b.appendChild(el("span", null, isAdmin() || a.active ? a.message
-    : "這台xConsole還沒輸入金鑰或金鑰已到期：目前只能看，不能操作。請管理者輸入金鑰"));
-  if (isAdmin()) {
-    const go1 = el("button", "btn sm", a.active ? "換金鑰" : "輸入金鑰");
-    go1.onclick = () => { S.settingsTab = "license"; go("settings"); };
-    b.appendChild(go1);
-  }
-  b.hidden = false;
+  const b = $("#act-banner"), a = S.me?.activation;
+  b.hidden = !a || !a.message || a.active || (isAdmin() && S.view === "home");      // 工作台的通知已經寫了
+  if (b.hidden) return;
+  setText(b.firstElementChild, isAdmin() ? a.message : "這台xConsole還沒輸入金鑰或金鑰已到期：目前只能看，不能操作。請管理者輸入金鑰");
+  b.lastElementChild.hidden = !isAdmin();
 }
 
 // 金鑰的狀態與輸入框（第一次進來的頁與「設定 › 金鑰與授權」共用）
@@ -8131,8 +7797,7 @@ function activationInto(c, a, done) {
 }
 
 function viewActivation() {
-  $("#nav").textContent = "";
-  $("#subnav").textContent = "";
+  shellBlank();
   const main = $("#main");
   main.textContent = "";
   const wrap = el("div", "wrap");
@@ -8154,15 +7819,14 @@ function viewActivation() {
 function settingsLicense(wrap) {
   const c = card("金鑰與授權", "這台xConsole的使用金鑰：試用或正式、什麼時候到期");
   wrap.appendChild(c);
-  activationInto(c, S.me.activation, () => { actBanner(); S.settingsTab = "license"; go("settings"); });
+  activationInto(c, S.me.activation, () => { S.settingsTab = "license"; go("settings"); });
 }
 
 /* ---------------------------------------------------------------- 使用者自己的頁：第一次登入改密碼、API 金鑰、我的帳號 */
 
 // 管理員給的是一次性密碼：第一次登入只能改密碼，其他頁都看不到（伺服器端也一樣擋）
 function viewForcePassword() {
-  $("#nav").textContent = "";
-  $("#subnav").textContent = "";
+  shellBlank();
   const main = $("#main");
   main.textContent = "";
   const wrap = el("div", "wrap");
@@ -8206,7 +7870,7 @@ function myAccountInto(wrap) {
   const mine = card("我的回報", "回報過的問題與處理進度");
   wrap.appendChild(mine);
   api("/api/issues/mine").then((r) => {
-    if (!r.items.length) { mine.appendChild(el("p", "small muted", "還沒有回報過。畫面右上角的旗子可以回報問題。")); return; }
+    if (!r.items.length) { mine.appendChild(el("p", "small muted", "還沒有回報過。按右上角的頭像，選「回報問題」就可以回報。")); return; }
     const t = el("table", "tbl");
     r.items.forEach((x) => {
       const tr = el("tr");
@@ -8533,6 +8197,7 @@ function render() {
   const v = S.view;
   if (v === "home" || v === "overview") viewHome();
   else if (v.startsWith("group:")) viewGroup();
+  else if (v === "mhome") viewModelHome();
   else if (v === "models") viewLib();
   else if (v === "run") viewRun();
   else if (v === "monitor") viewMonitor();
@@ -9451,7 +9116,7 @@ async function openEngineBuild(nid, kind = "llama", onDone, opts = {}) {
     prog.appendChild(head);
     if (j.fallback) prog.appendChild(el("p", "note warn", j.fallback));
     if (j.state === "done") prog.appendChild(el("p", "small muted", kind === "sd" ? "裝好了。回模型庫的「畫圖與影片」下載一顆模型就能產圖。"
-      : "裝好了，按「完成」回去，接著到「模型」下載一顆推薦的模型。"));
+      : "裝好了，按「完成」回去，接著到「模型 › 推薦模型」下載一顆。"));
     log.textContent = (tail || []).join("\n") || "（還沒有輸出）";
     // 裝好之後下載記錄收進「詳細記錄」，畫面只留結果
     if (j.state === "done") {
@@ -9626,20 +9291,24 @@ async function refresh() {
     S.lastOk = Date.now();
     crashNotify();
     if (typeof checkAgentNotices === "function") checkAgentNotices();   // 不等它：通知慢一點沒關係，別卡住畫面更新
-    $("#live").classList.remove("stale");
-    $("#live-text").textContent = "即時";
+    $("#live").hidden = true;
     // 設定頁與記錄頁有表單或捲到一半的內容，自動更新時不重畫，否則選好的檔案、打到一半的密碼會蒸發
     // API 串接頁也一樣：有表單、有實測結果、剛產生的金鑰提示
     // 執行、Agent、畫圖、影片也一樣：有選到一半的設定、進行中的載入進度或任務，各自只更新自己那一塊
     // 剛登入的第一次一定整頁畫：使用者登入後直接落在對話頁，下面那條只換導覽列，頁面會一片空白
-    if (S.firstPaint) { S.firstPaint = false; render(); return; }
+    if (S.firstPaint) {
+      S.firstPaint = false;
+      // 網址帶著哪一頁就開哪一頁；那一頁這個角色看不到，就從他的第一頁開始
+      if (!openHash() && !pageDef(pageOf())) S.view = uiAreas()[0].items[0].id;
+      render();
+      return;
+    }
     if (["settings", "apis", "chat", "models", "run", "agent", "schedule", "image", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
       renderNav();
       S.live?.();                // 有登記局部更新的頁（執行頁的狀態列）只換那一塊
     } else quietRender();
   } catch (ex) {
-    $("#live").classList.add("stale");
-    $("#live-text").textContent = "更新失敗";
+    $("#live").hidden = false;
   }
 }
 
@@ -9655,16 +9324,15 @@ document.addEventListener("click", (e) => {
 async function start() {
   $("#login").hidden = true;
   $("#app").hidden = false;
-  $("#upd-top").hidden = true;          // 換帳號登入（管理員登出、使用者登入）不能留著上一位的更新按鈕
+  S.upd = S.tls = null;                 // 換帳號登入（管理員登出、使用者登入）不能留著上一位的通知
+  shellBlank();
   $("#sig-top").hidden = true;
   S.signals = S.mySig = S.mySigs = null;
   try { S.me = await api("/api/me"); } catch (_) { return; }
   if (S.me.must_change) { viewForcePassword(); return; }
-  actBanner();
   if (isAdmin() && S.me.activation && !S.me.activation.active && !S.actSkip) { viewActivation(); return; }
   loadChecking();
-  if (!isAdmin() && !navItems().some(([k]) => k === topOf(S.view))) S.view = myRole() === "user" ? "chat" : "home";
-  checkTlsBanner();
+  await loadSession();
   checkUpdateNotice();
   S.firstPaint = true;
   // 企業版模組的畫面：模組有前端檔才載入（同源、CSP script-src 'self' 照舊）
@@ -9682,26 +9350,18 @@ async function start() {
 $("#sig-top").onclick = openHelp;
 loadBranding();
 
-/* ---- 有新版要通知（只有管理員）：主控台啟動時與每天問一次GitHub；頂列出現「更新到vX」，
+/* ---- 有新版要通知（只有管理員）：主控台啟動時與每天問一次GitHub；工作台與右上角的通知會列出來，
    每個版本第一次出現時跳一次彈窗列更新內容：跳過這個版本（記在主控台）／稍後／立即更新 */
 const UPD_SEEN_KEY = "xconsole-update-seen";
 async function checkUpdateNotice() {
-  const b = $("#upd-top");
-  if (!b) return;
-  if (!isAdmin()) { b.hidden = true; return; }
-  let n;
-  try { n = await api("/api/update/notice"); } catch (_) { return; }
+  if (!isAdmin()) return;
+  try { S.upd = await api("/api/update/notice"); } catch (_) { return; }
   // 主控台剛啟動、還沒問過 GitHub（啟動後約 30 秒才問）：一分鐘後再看一次，不用等下一輪
-  if (!n.checked) { clearTimeout(S.updRetry); S.updRetry = setTimeout(checkUpdateNotice, 60000); }
-  b.hidden = !n.show;
-  if (!n.show) return;
-  b.textContent = `更新到v${n.latest}`;
-  b.onclick = () => updateNoticeModal(n);
-  let seen = "";
-  try { seen = localStorage.getItem(UPD_SEEN_KEY) || ""; } catch (_) { /* 無痕：每次都跳也比漏掉好 */ }
-  if (seen !== n.latest) {
-    try { localStorage.setItem(UPD_SEEN_KEY, n.latest); } catch (_) { /* 無痕 */ }
-    updateNoticeModal(n);
+  if (!S.upd.checked) { clearTimeout(S.updRetry); S.updRetry = setTimeout(checkUpdateNotice, 60000); }
+  renderNav();
+  if (S.upd.show && lsGet(UPD_SEEN_KEY) !== S.upd.latest) {
+    lsSet(UPD_SEEN_KEY, S.upd.latest);
+    updateNoticeModal(S.upd);
   }
 }
 if (!S.updTimer) S.updTimer = setInterval(() => { if (S.me && isAdmin()) checkUpdateNotice(); }, 6 * 3600 * 1000);
@@ -9724,7 +9384,8 @@ function updateNoticeModal(n) {
   skip.onclick = async () => {
     ov.remove();
     try { await api("/api/update/skip", { method: "POST", body: { version: n.latest } }); } catch (ex) { toast(ex.message, "bad"); return; }
-    $("#upd-top").hidden = true;
+    S.upd.show = false;
+    renderNav();
     toast(`已跳過v${n.latest}；之後有更新的版本會再通知，或到「設定 › 版本與更新」手動檢查`, "ok");
   };
   const later = el("button", "btn", "稍後");
@@ -9736,11 +9397,12 @@ function updateNoticeModal(n) {
 
 // 手動按重新整理：執行與模型頁沒有打到一半的字，直接重畫整頁拿最新狀態；其他頁照自動更新的規則
 $("#refresh").addEventListener("click", async () => {
+  closePops();
   await refresh();
   if (S.view === "run" || (S.view === "models" && S.libTab !== "hf")) render();
 });
 
-$("#theme").addEventListener("click", (e) => openLook(e.currentTarget));
+$("#theme").addEventListener("click", () => { closePops(); openLook($("#who")); });
 applyTheme();
 applyZoom();
 darkQuery?.addEventListener?.("change", () => { if (themePref() === "system") applyTheme(); });
@@ -9756,9 +9418,10 @@ window.addEventListener("scroll", () => {
   if (sc) tb.setAttribute("data-scrolled", ""); else tb.removeAttribute("data-scrolled");
 }, { passive: true });
 
-(async function boot() {
+// 等全部程式檔都載完才開始：登入狀態回得比後面的檔案快時，會用到還沒定義的函式
+document.addEventListener("DOMContentLoaded", async () => {
   await i18nInit();                          // 選了別的語言就先載字典，畫面一出來就是那個語言
-  ["langpick-top", "langpick-login", "langpick-m"].forEach((id) => { const h = document.getElementById(id); if (h) h.appendChild(i18nPicker()); });
+  ["langpick-top", "langpick-login"].forEach((id) => { const h = document.getElementById(id); if (h) h.appendChild(i18nPicker()); });
   // xConsole 應用程式開的視窗：鑰匙放在網址 # 後面（不會送到伺服器），換成登入後馬上從網址拿掉
   const dk = location.hash.match(/^#desktop=([\w-]{32,128})$/);
   if (dk) {
@@ -9772,4 +9435,4 @@ window.addEventListener("scroll", () => {
     showLogin();
   }
   i18nStart();
-})();
+});

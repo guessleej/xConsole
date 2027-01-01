@@ -34,7 +34,7 @@ ROUTE_ERRS = []
 WIDEST = """(w) => {
   const app = document.getElementById('app');
   const clipped = e => { for (let a = e.parentElement; a && a !== app; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true; return false; };
-  const wide = [...app.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > w + 1 && !e.closest('.topbar') && !clipped(e));
+  const wide = [...app.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > w + 1 && !e.closest('.ui-top') && !clipped(e));
   const e = wide.find(x => ![...x.children].some(c => wide.includes(c)));
   if (!e) return '找不到';
   const cls = typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).join('.') : '';
@@ -202,9 +202,13 @@ def test_api_list(pg):
     check("  清單頁打的是精簡版（/brief，不算執行設定）", asked and all(u.endswith("/brief") for u in asked), asked)
 
 
+def all_pages(pg):
+    """這個角色看得到的每一頁（左側與頭像選單裡的都算）。"""
+    return pg.evaluate("uiAreas().flatMap((a) => a.items.map((p) => p.id))")
+
+
 def test_mobile_width(ctx, base):
     """BUG-3：390 與 360 寬逐頁檢查，整頁不准比視窗寬（不准出現橫向捲動）。"""
-    views = ["home", "models", "run", "node:local", "apis", "api:local:brain", "chat", "agent", "image", "video"]
     for w in (390, 360):
         pg = ctx.new_page()
         pg.set_viewport_size({"width": w, "height": 800})
@@ -212,14 +216,10 @@ def test_mobile_width(ctx, base):
         pg.route("**/api/node/*/apiinfo/brain**", canned(INFO))
         pg.goto(base + "/")
         pg.wait_for_selector("#nav button", state="attached", timeout=30000)
-        tabs = pg.evaluate("settingsTabs().map(([k]) => k)")
         bad = []
-        for v in views + [f"settings:{t}" for t in tabs]:
-            if v.startswith("settings:"):
-                pg.evaluate("(t) => { S.settingsTab = t; go('settings'); }", v.split(":", 1)[1])
-            else:
-                pg.evaluate("(v) => go(v)", v)
-            pg.wait_for_timeout(1200)
+        for v in all_pages(pg) + ["api:local:brain"]:
+            pg.evaluate("(v) => v.startsWith('api:') ? go(v) : goPage(v)", v)
+            pg.wait_for_timeout(900)
             sw = pg.evaluate("document.documentElement.scrollWidth")
             if sw > w:
                 bad.append(f"{v}={sw}（{pg.evaluate(WIDEST, w)}）")
@@ -244,37 +244,70 @@ def test_desktop_toggle(pg):
 
 
 def test_home_quiet(pg):
-    """BUG-8：概覽每 15 秒自動更新時，主視覺區（含漂移光暈）不准整塊換新，只換有變的數字。"""
+    """BUG-8：工作台每 15 秒自動更新時，頁首不准整塊換新，只換有變的數字。"""
     pg.evaluate("go('home')")
-    pg.wait_for_selector("section.hero .hero-glow", state="attached", timeout=15000)
+    pg.wait_for_selector("#pagehead .ui-tile", timeout=15000)
+    pg.wait_for_selector("#main section.card.hw", timeout=15000)
     pg.wait_for_timeout(1500)
     # 用 JS 屬性做記號，不用 data-*：屬性會改到 outerHTML，比對時就被當成有變
-    pg.evaluate("""() => { document.querySelector('section.hero .hero-glow').__keep = 1;
-                           document.querySelector('.hero h1').__keep = 1; }""")
+    pg.evaluate("""() => { for (const s of ['#pagehead h1', '#pagehead .ui-tile', '#ui-acts button', '#main section.card.hw'])
+                             document.querySelector(s).__keep = 1; }""")
     settle(pg, "refresh()")
     pg.wait_for_timeout(1500)
-    kept = pg.evaluate("() => [!!document.querySelector('section.hero .hero-glow').__keep, !!document.querySelector('.hero h1').__keep,"
-                       " document.querySelectorAll('section.hero').length, document.querySelector('#live-text').textContent]")
-    check("概覽自動更新：光暈與標題原封不動（動畫不重播）", kept[:3] == [True, True, 1], kept)
-    check("  自動更新本身成功（不是重畫出錯被吞掉）", kept[3] == "即時", kept[3])
+    kept = pg.evaluate("() => [!!document.querySelector('#pagehead h1').__keep, !!document.querySelector('#pagehead .ui-tile').__keep,"
+                       " document.querySelectorAll('#pagehead h1').length, document.querySelector('#live').hidden, !document.querySelector('#main').classList.contains('ui-enter')]")
+    check("工作台自動更新：標題與數字磚原封不動", kept[:3] == [True, True, 1], kept)
+    check("  自動更新本身成功（不是重畫出錯被吞掉）", kept[3], kept)
+    check("  自動更新不播進場動畫", kept[4], kept)
     # 有變的數字要真的換上去：把「現在執行」改成別顆再更新一次
     SLOT["model"] = "Changed-Model-For-Test"
     settle(pg, "refresh()")
     pg.wait_for_timeout(1500)
-    shown = pg.evaluate("() => [document.querySelector('.hero .tiles').textContent, !!document.querySelector('section.hero .hero-glow').__keep]")
+    shown = pg.evaluate("() => [document.querySelector('#pagehead').textContent, !!document.querySelector('#pagehead .ui-tile').__keep]")
     SLOT["model"] = "Mistral-Medium-3.5-128B-Instruct-UD-Q4_K_XL"
-    check("  有變的數字會換上去，光暈照樣不動", "Changed-Model-For-Test" in shown[0] and shown[1], shown)
+    check("  有變的數字會換上去，磚照樣不動", "Changed-Model-For-Test" in shown[0] and shown[1], shown)
     # 留下來的元素要換上新的事件處理（改名按鈕抓著當時的機器資料，留舊的會用到改名前的名稱）
-    # 卡片本身也要留著（進場動畫的 class 不能讓它每次都被當成不一樣而整張換掉）
-    pg.evaluate("""() => { window.__fn = document.querySelector('.hero-edit').onclick;
-                           document.querySelector('.hero-edit').__keep = 1;
-                           const hw = document.querySelector('#main section.card.hw'); if (hw) hw.__keep = 1; }""")
+    pg.evaluate("() => { window.__fn = document.querySelector('#ui-acts button').onclick; }")
     settle(pg, "refresh()")
     pg.wait_for_timeout(1500)
-    st = pg.evaluate("""() => { const b = document.querySelector('.hero-edit'), hw = document.querySelector('#main section.card.hw');
-                                return [!!b.__keep, b.onclick !== window.__fn, hw ? !!hw.__keep : null]; }""")
+    st = pg.evaluate("""() => { const b = document.querySelector('#ui-acts button');
+                                return [!!b.__keep, b.onclick !== window.__fn, !!document.querySelector('#main section.card.hw').__keep]; }""")
     check("  留下來的按鈕換上新的 onclick（不會用到過期的資料）", st[0] and st[1], st)
-    check("  內容沒變的卡片整張留著（進場動畫的 class 不影響比對）", st[2] is not False, st)
+
+
+def test_shell(pg):
+    """左側編號步驟、收合、搜尋、通知、上一頁：每一樣點了都要有反應。"""
+    pg.evaluate("goPage('mhome')")
+    pg.wait_for_selector("#rail-list .ui-gh", timeout=10000)
+    dead = pg.evaluate("""async () => { const bad = [];
+      for (const g of [...document.querySelectorAll('#rail-list .ui-gh')].filter((b) => !b.textContent.includes('進階'))) {
+        g.click(); await new Promise((r) => setTimeout(r, 300));
+        if (!g.parentElement.querySelector('.ui-link[aria-current]')) bad.push(g.textContent); }
+      return bad; }""")
+    check("左側每個步驟標題點了都會到那一步的頁", not dead, dead)
+    pg.evaluate("goPage('run')")
+    pg.evaluate("goPage('set:users')")
+    pg.wait_for_timeout(500)
+    pg.go_back()
+    pg.wait_for_timeout(800)
+    check("瀏覽器的上一頁會回到前一頁", pg.evaluate("pageOf()") == "run", pg.evaluate("pageOf()"))
+    pg.locator("#rail-fold").click()
+    narrow = pg.evaluate("document.querySelector('.ui-rail').getBoundingClientRect().width")
+    pg.locator("#rail-fold").click()
+    check("左側可以收成只剩圖示，再按一次展開", narrow <= 60 and pg.evaluate("document.querySelector('.ui-rail').getBoundingClientRect().width") > 200, narrow)
+    pg.keyboard.press("Control+k")
+    pg.locator(".ui-cmd input").fill("憑證")
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(800)
+    check("搜尋頁面：打「憑證」按Enter就到憑證頁", pg.evaluate("pageOf()") == "set:tls", pg.evaluate("pageOf()"))
+    pg.locator("#bell").click()
+    check("通知點得開", pg.locator("#bell-menu").is_visible())
+    pg.keyboard.press("Escape")
+    check("  按Esc收起來", not pg.locator("#bell-menu").is_visible())
+
+
+def test_swap(pg):
+    """自動更新換畫面的底層：只有屬性變的元素也要換成新的。"""
     # 只有屬性變（例：分層長條的寬度）、子元素結構一樣：屬性要跟著換
     got = pg.evaluate("""() => { const a = el('div', 'x'); a.appendChild(el('span', null, '1')); a.style.flex = '1 1 0';
                                  document.body.appendChild(a);
@@ -354,9 +387,9 @@ def _gateway_steps(pg):
 
 def test_user_journey(pg, base):
     """多帳號：管理員在設定頁新增帳號拿到一次性密碼；使用者第一次登入只能改密碼，
-    之後只看得到對話、Agent、畫圖、影片、API 金鑰、我的帳號，沒有管理員的按鈕，也不會打到被擋的 API。"""
+    之後只看得到對話、Agent、創作與自己的帳號，沒有管理員的按鈕，也不會打到被擋的 API。"""
     pg.evaluate("() => { S.settingsTab = 'users'; go('settings'); }")
-    pg.wait_for_selector("h2:has-text('使用者帳號')", timeout=10000)
+    pg.wait_for_selector("#pagehead h1:has-text('使用者帳號')", timeout=10000)
     pg.locator("button:has-text('新增帳號')").click()
     pg.locator(".modal input").nth(0).fill("s1101")
     pg.locator(".modal input").nth(1).fill("王小明")
@@ -389,20 +422,24 @@ def test_user_journey(pg, base):
     u.locator(".login-submit").click()
     u.wait_for_selector("#nav button", state="attached", timeout=15000)
     nav = [b.text_content() for b in u.locator("#nav button").all()]
-    check("  改完密碼重新登入：導覽列只有使用者用得到的六項", nav == ["對話", "Agent", "畫圖", "影片", "API 金鑰", "我的帳號"], nav)
-    for v in ("chat", "agent", "image", "video", "mykeys", "account"):
-        u.evaluate("(v) => go(v)", v)
-        u.wait_for_timeout(1500)
+    check("  改完密碼重新登入：頂列只有使用者用得到的三區", nav == ["對話", "Agent", "創作"], nav)
+    u.locator("#who").click()
+    mine = [b.text_content() for b in u.locator("#who-pages button").all()]
+    check("  API 金鑰與我的帳號在頭像選單裡", mine == ["API 金鑰", "我的帳號"], mine)
+    u.keyboard.press("Escape")
+    for v in all_pages(u):
+        u.evaluate("(v) => goPage(v)", v)
+        u.wait_for_timeout(1200)
     txt = u.locator("#app").text_content()
     check("  沒有管理員的按鈕（操作電腦、下載模型、修改網址）",
           not any(t in txt for t in ("操作電腦", "下載畫圖模型", "修改網址")))
-    check("  走完六頁沒有打到被擋的 API", not blocked, blocked[:5])
+    check("  每一頁走完沒有打到被擋的 API", not blocked, blocked[:5])
     check("  沒有 JavaScript 錯誤", not errs, errs[:3])
     u.context.close()
 
 
 def test_english(ctx, base):
-    """BUG-9：英文介面下，概覽、執行、設定各分頁不准留下介面中文（資料除外）。"""
+    """BUG-9：英文介面下，工作台、模型與設定各頁不准留下介面中文（資料除外）。"""
     pg = ctx.new_page()
     pg.add_init_script("try { localStorage.setItem('xconsole-lang', 'en') } catch (e) {}")
     pg.route("**/api/fleet", with_slot)
@@ -410,12 +447,9 @@ def test_english(ctx, base):
     pg.wait_for_selector("#nav button", state="attached", timeout=30000)
     left = {}
     pg.route("**/api/node/*/apiinfo/brain**", canned(INFO))
-    for v in ["home", "run", "apis", "api:local:brain", "settings:machines", "settings:engine", "settings:tls", "settings:report",
-              "settings:users"]:
-        if v.startswith("settings:"):
-            pg.evaluate("(t) => { S.settingsTab = t; go('settings'); }", v.split(":", 1)[1])
-        else:
-            pg.evaluate("(v) => go(v)", v)
+    for v in ["home", "monitor", "mhome", "run", "apis", "api:local:brain", "slots", "set:overview", "set:machines", "engine", "set:tls",
+              "set:report", "set:users"]:
+        pg.evaluate("(v) => v.startsWith('api:') ? go(v) : goPage(v)", v)
         # 翻譯在畫面換完之後才接著做，機器忙時要好幾秒：先等畫面換好，再等到翻完或到期限，到期限還有中文才算沒翻到
         pg.wait_for_timeout(2500)
         end = time.time() + 20
@@ -425,7 +459,7 @@ def test_english(ctx, base):
             got = pg.evaluate(UNTRANSLATED)
         if got:
             left[v] = got
-    check("英文介面：概覽、執行與設定各分頁沒有沒翻到的介面字", not left, left)
+    check("英文介面：工作台、模型與設定各頁沒有沒翻到的介面字", not left, left)
     # 分開翻譯的兩段接在一起，中間要有空格（不能變成「first.The」「yet(complete」）
     glued = []
     for tab in ("machines", "tls"):
@@ -449,8 +483,8 @@ LIP_STATES = {
 
 
 def test_lipsync(ctx, base):
-    """影片頁的對口型分頁：不支援時講原因、準備環境、產生表單三種畫面都畫得出來，模型組成標中國來源，
-    分頁記得上次選的；英文介面三種畫面都沒有沒翻到的介面字。"""
+    """對口型影片頁：不支援時講原因、準備環境、產生表單三種畫面都畫得出來，模型組成標中國來源，
+    重新整理後停在同一頁；英文介面三種畫面都沒有沒翻到的介面字。"""
     left = {}
     for lang in ("zh-TW", "en"):
         pg = ctx.new_page()
@@ -463,8 +497,8 @@ def test_lipsync(ctx, base):
         pg.route("**/api/node/local/lipsync/status", patched(lambda d: LIP_STATES[state["now"]](d)))
         pg.goto(base + "/")
         pg.wait_for_selector("#nav button", state="attached", timeout=30000)
-        pg.evaluate("() => { S.vidTab = 'gen'; go('video'); }")
-        pg.locator("#main .src-switch button").nth(1).click()
+        pg.evaluate("() => goPage('video')")
+        pg.locator('#rail-list [data-id="lipsync"]').click()
         for s in LIP_STATES:
             state["now"] = s
             pg.evaluate("() => viewCreate('video')")
@@ -491,8 +525,8 @@ def test_lipsync(ctx, base):
             pg.wait_for_selector("#nav button", state="attached", timeout=30000)
             pg.evaluate("() => go('video')")
             pg.wait_for_timeout(1500)
-            check("  重新整理後影片頁還是停在對口型分頁",
-                  pg.locator("#main .src-switch button[aria-current=true]").first.text_content() == "對口型影片")
+            check("  重新整理後影片頁還是停在對口型影片",
+                  pg.locator("#rail-list .ui-link[aria-current]").first.get_attribute("data-id") == "lipsync")
         check(f"  對口型分頁沒有 JavaScript 錯誤（{lang}）", not errs, errs[:3])
         pg.close()
     check("  英文介面：對口型三種畫面沒有沒翻到的介面字", not left, left)
@@ -515,6 +549,8 @@ def main():
             test_user_journey(pg, base)
             test_desktop_toggle(pg)
             test_home_quiet(pg)
+            test_shell(pg)
+            test_swap(pg)
             test_mobile_width(ctx, base)
             test_english(ctx, base)
             test_lipsync(ctx, base)

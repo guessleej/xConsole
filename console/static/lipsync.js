@@ -80,22 +80,19 @@ async function lipsyncPane(holder, n) {
   else if (!st.ready || (st.setup && st.setup.state === "running")) holder.appendChild(lipSetupCard(n, st, redraw));
   else holder.appendChild(lipForm(n, st, redraw));
   holder.appendChild(lipPartsCard(st));
-  reveal(holder);
 }
 
 function lipUnsupported(st) {
   const c = card("這台不支援對口型影片");
-  c.classList.add("rv");
   const ul = el("ul", "need-list");
   (st.reasons || []).forEach((r) => ul.appendChild(el("li", null, r)));
   c.appendChild(ul);
-  c.appendChild(el("p", "small muted", "對口型用的是InfiniteTalk（PyTorch CUDA版），只能在NVIDIA顯示卡的Linux或Windows電腦上跑；換一台符合的機器，或在上方切到「生成影片」用內建引擎。"));
+  c.appendChild(el("p", "small muted", "對口型用的是InfiniteTalk（PyTorch CUDA版），只能在NVIDIA顯示卡的Linux或Windows電腦上跑；換一台符合的機器，或到「生成影片」用內建引擎。"));
   return c;
 }
 
 function lipPartsCard(st) {
   const c = card("模型組成", "照實列出每一個元件的來源與授權；標「中國來源」的政府案不得使用，其他用途由使用單位自行決定");
-  c.classList.add("rv");
   const tb = el("table", "api-table");
   tb.innerHTML = "<thead><tr><th>元件</th><th>來源</th><th>授權</th><th>用途</th></tr></thead>";
   const body = el("tbody");
@@ -115,7 +112,6 @@ function lipPartsCard(st) {
 /* ---- 一鍵準備（管理員）：選版本、看大小與剩餘空間、開始、進度、取消；完成後換成表單 */
 function lipSetupCard(n, st, redraw) {
   const c = card("準備對口型環境", "第一次用要下載執行環境與模型，全部在網頁上完成；中途取消或斷線，重按會接著下載");
-  c.classList.add("rv");
   const hw = st.hw || {};
   const spec = lipMeta("small");
   spec.set([hw.gpu, `顯存 ${fmt(hw.vram_gib)} GiB`, `系統記憶體 ${fmt(hw.ram_gib)} GiB`, hw.unified && "統一記憶體"]);
@@ -351,8 +347,6 @@ function lipForm(n, st, redraw) {
   const wrap = el("div", "grid pair sd-gen");
   const left = card("產生", "一張人物照片（或一段影片）＋一段聲音，嘴型會跟著聲音動，成品配上原本的聲音");
   const right = card("結果");
-  left.classList.add("rv");
-  right.classList.add("rv");
   wrap.append(left, right);
   const out = el("div", "sd-out");
   right.appendChild(out);
@@ -663,7 +657,6 @@ async function lipShow(n, j, out, ctl) {
 /* ---- 管理（管理員）：兩份模型、預設用哪一份、刪掉用不到的那一份 */
 function lipManageCard(n, st, redraw) {
   const c = card("對口型環境", `PyTorch ${st.env?.torch || "—"}（CUDA ${st.env?.cuda || "—"}）・存放位置剩 ${fmt(st.disk_free_gib)} GiB`);
-  c.classList.add("rv");
   if (st.both) c.appendChild(el("p", "note warn", "高品質與省記憶體兩份都下載了；用不到的那一份可以刪掉，省下空間。"));
   const tb = el("table", "api-table");
   tb.innerHTML = "<thead><tr><th>版本</th><th>狀態</th><th>大小</th><th></th></tr></thead>";

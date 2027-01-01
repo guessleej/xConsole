@@ -35,7 +35,6 @@ async function comfyPane(holder, kind) {
     if (tab === "conn" && admin) comfyConn(body, st, reload);
     else if (tab === "wf" && admin) comfyWorkflows(body, st, kind, reload);
     else body.appendChild(comfyGen(st, kind, () => paint(admin ? (st.online ? "wf" : "conn") : "gen")));
-    reveal(body);
   };
   const want = admin && ["conn", "wf", "gen"].includes(S.comfyTab) ? S.comfyTab : "gen";
   paint(admin && !st.configured ? "conn" : want);
@@ -114,7 +113,6 @@ function comfyFold(label, nodes, open) {
 function comfyStart(st, reload, showBundle, many) {
   const wrap = el("div");
   const c = card("先找這台有沒有ComfyUI", "裝過的話直接接上，原本的模型和作品都照常能用，不用重裝");
-  c.classList.add("rv");
   const out = el("div", "comfy-found");
   const again = el("button", "btn sm", "再找一次");
   const use = async (url, b) => {
@@ -151,7 +149,6 @@ function comfyStart(st, reload, showBundle, many) {
   wrap.appendChild(c);
 
   const own = card("自己裝ComfyUI", "適合已經用過ComfyUI、想自己管理它的人。到官網下載安裝，打開ComfyUI後回到這裡按上面的「再找一次」");
-  own.classList.add("rv");
   const dl = el("a", "btn", "ComfyUI官網下載");
   dl.href = "https://www.comfy.org/download";
   dl.target = "_blank";
@@ -164,7 +161,6 @@ function comfyStart(st, reload, showBundle, many) {
 
   if (showBundle) {
     const bc = card("一鍵安裝內建ComfyUI", "最省事：按一下就裝好，需要的程式全部包在一起，不用另外裝任何東西；系統會依這台的顯示卡挑合適的版本");
-    bc.classList.add("rv");
     const pick = el("button", "btn", "選這個");
     const holder = el("div");
     const open = () => {
@@ -172,7 +168,6 @@ function comfyStart(st, reload, showBundle, many) {
       pick.hidden = true;
       holder.appendChild(comfyBundle(st, reload));
       if (many) holder.appendChild(comfyClass());
-      reveal(holder);
     };
     pick.onclick = open;
     const r2 = el("div", "slot-actions");
@@ -188,7 +183,6 @@ function comfyStart(st, reload, showBundle, many) {
 /* 接上的是自己裝的ComfyUI：編輯器、入門模型、共用xConsole的畫圖模型（改它的設定檔前先問） */
 function comfyOwn(st, reload) {
   const c = card("自己裝的ComfyUI", "xConsole不會動它的程式；下面要改什麼都要你按了才做");
-  c.classList.add("rv");
   const r1 = el("div", "slot-actions");
   const a = el("a", "btn primary", "打開ComfyUI");
   a.href = st.url;
@@ -293,7 +287,6 @@ function comfyPrefs(st, reload) {
 
 function comfyUrlCard(st, reload) {
   const c = card("自己裝的ComfyUI網址", "ComfyUI可以在這台，也可以在別台；在別台要用 --listen 啟動");
-  c.classList.add("rv");
   const fUrl = textInput(st.url || "", "例：http://127.0.0.1:8188");
   const fKey = el("input");
   fKey.type = "password";
@@ -378,7 +371,6 @@ const COMFY_SERVICE = { active: "執行中", activating: "啟動中", inactive: 
 
 function comfyBundle(st, reload) {
   const c = card("內建ComfyUI", "確認下面幾項後按「一鍵安裝」。下載和安裝都在背景進行，可以先去做別的事");
-  c.classList.add("rv");
   const nodes = (S.fleet?.nodes || []).filter((n) => n.online);
   if (!nodes.length) { c.appendChild(el("p", "note warn", "沒有連得上的機器。")); return c; }
   const fNode = selectInput(nodes.map((n) => [n.id, n.name]), st.bundled || nodes[0].id);
@@ -613,7 +605,6 @@ function comfyTargetLabel(b, t) {
 
 function comfyFolder(st, reload) {
   const c = card("ComfyUI資料夾", "可以略過。指定ComfyUI裝在哪個資料夾，這裡才列得出它有哪些模型；ComfyUI本身還是要開著才連得上");
-  c.classList.add("rv");
   const nodes = (S.fleet?.nodes || []).filter((n) => n.online);
   const f = st.folder;
   const fNode = selectInput(nodes.map((n) => [n.id, n.name]), f?.node);
@@ -671,7 +662,6 @@ function comfyFolder(st, reload) {
 
 function comfyWorkflows(body, st, kind, reload) {
   const imp = card("匯入工作流", "ComfyUI存的 .json 或「匯出（API）」的 .json 都可以");
-  imp.classList.add("rv");
   if (!st.online) imp.appendChild(el("p", "note warn", "要先連上ComfyUI才能匯入：系統要讀ComfyUI的節點定義，才看得懂工作流、檢查缺什麼。"));
   const file = el("input");
   file.type = "file";
@@ -732,7 +722,6 @@ function comfyWorkflows(body, st, kind, reload) {
   body.appendChild(imp);
 
   const lc = card("已匯入的工作流", `${st.workflows.length} 個`);
-  lc.classList.add("rv");
   if (!st.workflows.length) lc.appendChild(el("p", "small muted", "還沒有。"));
   else {
     const tb = el("table", "api-table");
@@ -794,8 +783,6 @@ function comfyGen(st, kind, toSetup) {
   const wfs = st.workflows.filter((w) => w.kind === kind);
   const left = card("產生", "用ComfyUI的工作流");
   const right = card("結果");
-  left.classList.add("rv");
-  right.classList.add("rv");
   wrap.append(left, right);
   const out = el("div", "sd-out");
   const recent = el("div", "scrollbox sd-recent");
@@ -1052,7 +1039,6 @@ function comfyShow(j, out, recent, ctx) {
 /* 老師替一間教室（一個群組）一次處理：每台依自己的顯示卡自動挑版本；自動更新時只換有變的格子，不重畫整張表 */
 function comfyClass() {
   const c = card("全班一起裝", "一次替整個群組（一間教室）安裝ComfyUI、下載練習用的模型、啟動或停止；每台依自己的顯示卡自動挑版本");
-  c.classList.add("rv");
   const groups = [...new Set((S.fleet?.nodes || []).filter((n) => !n.managed).map((n) => n.group || "未分類"))];
   const fG = selectInput([["", "全部機器"], ...groups.map((g) => [g, g])], groups.length === 1 ? groups[0] : "");
   const wrap = el("div", "scrollbox comfy-class");

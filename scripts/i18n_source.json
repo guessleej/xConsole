@@ -308,83 +308,7 @@
 "pattern": false
 },
 {
-"zh": "概覽",
-"pattern": false
-},
-{
-"zh": "模型",
-"pattern": false
-},
-{
-"zh": "執行",
-"pattern": false
-},
-{
-"zh": "對話",
-"pattern": false
-},
-{
-"zh": "畫圖",
-"pattern": false
-},
-{
-"zh": "影片",
-"pattern": false
-},
-{
-"zh": "設定",
-"pattern": false
-},
-{
-"zh": "API 金鑰",
-"pattern": false
-},
-{
-"zh": "我的帳號",
-"pattern": false
-},
-{
 "zh": "這台由學校或公司統一管理：在這裡可以看狀態、對話、看已安裝的模型；換模型、改設定請洽管理者。",
-"pattern": false
-},
-{
-"zh": "模型載入中",
-"pattern": false
-},
-{
-"zh": "有模型在跑",
-"pattern": false
-},
-{
-"zh": "群組總覽",
-"pattern": false
-},
-{
-"zh": "這台",
-"pattern": false
-},
-{
-"zh": "監測",
-"pattern": false
-},
-{
-"zh": "Agent任務",
-"pattern": false
-},
-{
-"zh": "定時任務",
-"pattern": false
-},
-{
-"zh": "執行模型",
-"pattern": false
-},
-{
-"zh": "角色欄位",
-"pattern": false
-},
-{
-"zh": "API 串接",
 "pattern": false
 },
 {
@@ -457,6 +381,10 @@
 },
 {
 "zh": "放入",
+"pattern": false
+},
+{
+"zh": "設定",
 "pattern": false
 },
 {
@@ -864,35 +792,11 @@
 "pattern": false
 },
 {
-"zh": "推薦模型",
-"pattern": false
-},
-{
-"zh": "已安裝（{0}）",
-"pattern": true
-},
-{
-"zh": "已安裝",
-"pattern": false
-},
-{
-"zh": "畫圖與影片模型",
-"pattern": false
-},
-{
-"zh": "搜尋 Hugging Face",
-"pattern": false
-},
-{
-"zh": "存放區",
-"pattern": false
-},
-{
 "zh": "手動組一顆不在清單上的畫圖／影片模型",
 "pattern": false
 },
 {
-"zh": "已經有 GGUF 檔案就按右上「匯入本機 GGUF」。畫圖與影片模型請到「畫圖與影片模型」分頁一鍵下載（主體、文字編碼器、VAE 一起）。",
+"zh": "已經有 GGUF 檔案就按右上「匯入本機 GGUF」。畫圖與影片模型請到「創作 › 畫圖與影片模型」一鍵下載（主體、文字編碼器、VAE 一起）。",
 "pattern": false
 },
 {
@@ -948,6 +852,10 @@
 "pattern": false
 },
 {
+"zh": "模型",
+"pattern": false
+},
+{
 "zh": "大小",
 "pattern": false
 },
@@ -981,6 +889,10 @@
 },
 {
 "zh": "・執行中",
+"pattern": false
+},
+{
+"zh": "執行",
 "pattern": false
 },
 {
@@ -1073,6 +985,10 @@
 },
 {
 "zh": "／最長",
+"pattern": false
+},
+{
+"zh": "存放區",
 "pattern": false
 },
 {
@@ -1256,7 +1172,7 @@
 "pattern": false
 },
 {
-"zh": "之後也可以在「存放區」分頁加入或移出",
+"zh": "之後也可以到「模型 › 存放區」加入或移出",
 "pattern": false
 },
 {
@@ -1388,7 +1304,7 @@
 "pattern": false
 },
 {
-"zh": "等級與速度依這台的記憶體與頻寬估算；深色＝放顯示卡、淺色＝放系統記憶體、灰色＝放硬碟（最慢）。實際載入前還會再做一次記憶體試算。",
+"zh": "等級與速度依這台的記憶體與頻寬估算；藍色＝放顯示卡、綠色＝放系統記憶體、灰色＝放硬碟（最慢）。實際載入前還會再做一次記憶體試算。",
 "pattern": false
 },
 {
@@ -1433,38 +1349,6 @@
 },
 {
 "zh": "放到哪台",
-"pattern": false
-},
-{
-"zh": "{0} 沒有可以換模型的欄位",
-"pattern": true
-},
-{
-"zh": "沒有可以換模型的欄位",
-"pattern": false
-},
-{
-"zh": "要把 {0}{1} 放進 {2} 的哪一格？",
-"pattern": true
-},
-{
-"zh": "要把",
-"pattern": false
-},
-{
-"zh": "放進",
-"pattern": false
-},
-{
-"zh": "的哪一格？",
-"pattern": false
-},
-{
-"zh": "空欄位",
-"pattern": false
-},
-{
-"zh": "換上到哪個欄位",
 "pattern": false
 },
 {
@@ -2228,11 +2112,11 @@
 "pattern": false
 },
 {
-"zh": "{0}，預估約 {1}。下載在背景進行，中斷了再按一次會接續；完成後在清單上按「執行」，或到「執行」頁按「啟動模型」。",
+"zh": "{0}，預估約 {1}。下載在背景進行，中斷了再按一次會接續；完成後在清單上按「執行」，或到「模型 › 執行模型」按「啟動模型」。",
 "pattern": true
 },
 {
-"zh": "下載在背景進行，中斷了再按一次會接續；完成後在清單上按「執行」，或到「執行」頁按「啟動模型」",
+"zh": "下載在背景進行，中斷了再按一次會接續；完成後在清單上按「執行」，或到「模型 › 執行模型」按「啟動模型」",
 "pattern": false
 },
 {
@@ -2249,6 +2133,10 @@
 },
 {
 "zh": "全部",
+"pattern": false
+},
+{
+"zh": "對話",
 "pattern": false
 },
 {
@@ -2605,6 +2493,14 @@
 },
 {
 "zh": "已儲存",
+"pattern": false
+},
+{
+"zh": "畫圖",
+"pattern": false
+},
+{
+"zh": "影片",
 "pattern": false
 },
 {
@@ -3348,7 +3244,7 @@
 "pattern": false
 },
 {
-"zh": "這台的畫圖引擎太舊，讀不懂這顆：請管理員到「設定 › 推理引擎」按「更新畫圖引擎」",
+"zh": "這台的畫圖引擎太舊，讀不懂這顆：請管理員到「模型 › 推理引擎」按「更新畫圖引擎」",
 "pattern": false
 },
 {
@@ -4384,6 +4280,10 @@
 "pattern": true
 },
 {
+"zh": "API 金鑰",
+"pattern": false
+},
+{
 "zh": "上下文長度   {0}",
 "pattern": true
 },
@@ -4468,7 +4368,7 @@
 "pattern": false
 },
 {
-"zh": "IDE 打過來要有人接；沒在跑就先到機器頁啟動或換模型",
+"zh": "IDE 打過來要有人接；沒在跑就先到「模型 › 執行模型」啟動",
 "pattern": false
 },
 {
@@ -4732,7 +4632,7 @@
 "pattern": false
 },
 {
-"zh": "目前沒有提供 API 的模型欄位。先到機器頁啟動或換上一顆文字模型。",
+"zh": "目前沒有提供 API 的模型。先到「模型 › 執行模型」啟動一顆文字模型。",
 "pattern": false
 },
 {
@@ -4786,6 +4686,10 @@
 {
 "zh": "API 串接：{0} {1}",
 "pattern": true
+},
+{
+"zh": "API 串接",
+"pattern": false
 },
 {
 "zh": "連線資訊",
@@ -5152,47 +5056,7 @@
 "pattern": false
 },
 {
-"zh": "機群模型主控台",
-"pattern": false
-},
-{
-"zh": "哪台機器上開了哪個模型、還剩多少記憶體、能不能再開 —— 不用再自己記。",
-"pattern": false
-},
-{
-"zh": "機器在線",
-"pattern": false
-},
-{
-"zh": "全部連得上",
-"pattern": false
-},
-{
-"zh": "有機器連不上代理",
-"pattern": false
-},
-{
-"zh": "就緒",
-"pattern": false
-},
-{
-"zh": "已套用群組設定、在線",
-"pattern": false
-},
-{
-"zh": "模型運作中",
-"pattern": false
-},
-{
-"zh": "已登錄的欄位",
-"pattern": false
-},
-{
-"zh": "顯示記憶體使用",
-"pattern": false
-},
-{
-"zh": "每 15 秒自動更新",
+"zh": "系統上線順序",
 "pattern": false
 },
 {
@@ -5324,18 +5188,6 @@
 "pattern": false
 },
 {
-"zh": "一般",
-"pattern": false
-},
-{
-"zh": "{0}・設定 v{1}",
-"pattern": true
-},
-{
-"zh": "設定 v",
-"pattern": false
-},
-{
 "zh": "產生加入碼",
 "pattern": false
 },
@@ -5369,138 +5221,6 @@
 },
 {
 "zh": "先改用「清單」，並請向云碩回報",
-"pattern": false
-},
-{
-"zh": "檢測硬體",
-"pattern": false
-},
-{
-"zh": "{0} 偵測到 {1}，建議記憶體架構是「{2}」；確認後推薦與試算才準",
-"pattern": true
-},
-{
-"zh": "偵測到",
-"pattern": false
-},
-{
-"zh": "建議記憶體架構是「",
-"pattern": false
-},
-{
-"zh": "」；確認後推薦與試算才準",
-"pattern": false
-},
-{
-"zh": " 等 {0} 台",
-"pattern": true
-},
-{
-"zh": "等",
-"pattern": false
-},
-{
-"zh": "{0}{1}：顯示卡、記憶體、頻寬與存放區都讀到了",
-"pattern": true
-},
-{
-"zh": "顯示卡、記憶體、頻寬與存放區都讀到了",
-"pattern": false
-},
-{
-"zh": "加一台機器，主控台會讀出它的顯示卡、記憶體、頻寬與磁碟，算出能跑多大的模型",
-"pattern": false
-},
-{
-"zh": "加一台機器",
-"pattern": false
-},
-{
-"zh": "安裝推理引擎",
-"pattern": false
-},
-{
-"zh": "{0} 正在安裝 llama.cpp…",
-"pattern": true
-},
-{
-"zh": "正在安裝 llama.cpp…",
-"pattern": false
-},
-{
-"zh": "{0} 還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）",
-"pattern": true
-},
-{
-"zh": "還沒有 llama.cpp：依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯",
-"pattern": false
-},
-{
-"zh": "每台都有可用的 llama.cpp",
-"pattern": false
-},
-{
-"zh": "下載一個模型",
-"pattern": false
-},
-{
-"zh": "照這台的記憶體推薦、標好速度與放不放得下；點一下下載，再換上欄位",
-"pattern": false
-},
-{
-"zh": "看推薦",
-"pattern": false
-},
-{
-"zh": "讀取進度…",
-"pattern": false
-},
-{
-"zh": "進行中 {0}%",
-"pattern": true
-},
-{
-"zh": "進行中",
-"pattern": false
-},
-{
-"zh": "已結束，按「看進度」看結果",
-"pattern": false
-},
-{
-"zh": "系統記憶體剩",
-"pattern": false
-},
-{
-"zh": "運作中",
-"pattern": false
-},
-{
-"zh": "無",
-"pattern": false
-},
-{
-"zh": "能跑多大",
-"pattern": false
-},
-{
-"zh": "流暢 {0}B 以內",
-"pattern": true
-},
-{
-"zh": "B 以內",
-"pattern": false
-},
-{
-"zh": "小模型",
-"pattern": false
-},
-{
-"zh": "情境",
-"pattern": false
-},
-{
-"zh": "進入",
 "pattern": false
 },
 {
@@ -5597,6 +5317,10 @@
 },
 {
 "zh": "一組參數一鍵切換，例如寫程式要長上下文、抓料要多並行",
+"pattern": false
+},
+{
+"zh": "角色欄位",
 "pattern": false
 },
 {
@@ -5812,6 +5536,10 @@
 "pattern": false
 },
 {
+"zh": "設定總覽",
+"pattern": false
+},
+{
 "zh": "群組",
 "pattern": false
 },
@@ -5865,6 +5593,10 @@
 },
 {
 "zh": "企業版模組",
+"pattern": false
+},
+{
+"zh": "我的帳號",
 "pattern": false
 },
 {
@@ -6024,7 +5756,7 @@
 "pattern": false
 },
 {
-"zh": "主控台從 Hugging Face 取得每個檔都會核對 SHA-256，對不上就刪掉重下載。受限模型用「設定 › 推理引擎」裡的 Hugging Face 令牌。",
+"zh": "主控台從 Hugging Face 取得每個檔都會核對 SHA-256，對不上就刪掉重下載。受限模型用「模型 › 推理引擎」裡的 Hugging Face 令牌。",
 "pattern": false
 },
 {
@@ -6564,6 +6296,10 @@
 "pattern": false
 },
 {
+"zh": "進行中",
+"pattern": false
+},
+{
 "zh": "已暫停",
 "pattern": false
 },
@@ -6832,34 +6568,6 @@
 "pattern": true
 },
 {
-"zh": "主控台憑證已在 {0}（台北時間）過期，使用者連線會看到錯誤。請到「設定 → HTTPS 與憑證」匯入新憑證。",
-"pattern": true
-},
-{
-"zh": "主控台憑證已在",
-"pattern": false
-},
-{
-"zh": "台北時間）過期，使用者連線會看到錯誤。請到「設定 → HTTPS 與憑證」匯入新憑證",
-"pattern": false
-},
-{
-"zh": "主控台憑證剩 {0} 天，{1}（台北時間）到期。請盡快到「設定 → HTTPS 與憑證」匯入新憑證。",
-"pattern": true
-},
-{
-"zh": "主控台憑證剩",
-"pattern": false
-},
-{
-"zh": "天",
-"pattern": false
-},
-{
-"zh": "台北時間）到期。請盡快到「設定 → HTTPS 與憑證」匯入新憑證",
-"pattern": false
-},
-{
 "zh": "要哪些模型",
 "pattern": false
 },
@@ -6933,6 +6641,10 @@
 },
 {
 "zh": "設定版本",
+"pattern": false
+},
+{
+"zh": "就緒",
 "pattern": false
 },
 {
@@ -7126,6 +6838,10 @@
 {
 "zh": "設定 v{0}；就緒 {1}/{2}、已套用 {3}/{4}",
 "pattern": true
+},
+{
+"zh": "設定 v",
+"pattern": false
 },
 {
 "zh": "重新整理",
@@ -7450,6 +7166,10 @@
 {
 "zh": "共 {0} 台",
 "pattern": true
+},
+{
+"zh": "加一台機器",
+"pattern": false
 },
 {
 "zh": "機器怎麼來的：按「加一台機器」產生一行安裝指令，到那台貼上執行，就會自動出現在這裡；單機版安裝時會先把本機放進來。",
@@ -7800,10 +7520,6 @@
 "pattern": false
 },
 {
-"zh": "換憑證不必找工程師、不必重開機",
-"pattern": false
-},
-{
 "zh": "目前使用的憑證",
 "pattern": false
 },
@@ -7829,6 +7545,10 @@
 },
 {
 "zh": "台北時間），剩",
+"pattern": false
+},
+{
+"zh": "天",
 "pattern": false
 },
 {
@@ -7969,6 +7689,10 @@
 },
 {
 "zh": "ECC P-256（較新、較快）",
+"pattern": false
+},
+{
+"zh": "填資料產生 CSR",
 "pattern": false
 },
 {
@@ -8172,6 +7896,14 @@
 "pattern": false
 },
 {
+"zh": " 等 {0} 台",
+"pattern": true
+},
+{
+"zh": "等",
+"pattern": false
+},
+{
 "zh": "新的通道憑證正在發給各台，在線的都收到後自動換上。還在等：{0}{1}",
 "pattern": true
 },
@@ -8181,6 +7913,10 @@
 },
 {
 "zh": "新的通道憑證已發出，正在換上。",
+"pattern": false
+},
+{
+"zh": "換通道憑證、對外網址與代理伺服器",
 "pattern": false
 },
 {
@@ -8209,10 +7945,6 @@
 },
 {
 "zh": "會產生一張新的通道憑證，經現有的通道發給每台主動連回的機器。在線的都收到後才換上，工作站不會斷線。",
-"pattern": false
-},
-{
-"zh": "對外網址與代理伺服器（筆電在外面連回時才需要）",
 "pattern": false
 },
 {
@@ -8624,14 +8356,6 @@
 "pattern": false
 },
 {
-"zh": "換金鑰",
-"pattern": false
-},
-{
-"zh": "輸入金鑰",
-"pattern": false
-},
-{
 "zh": "個人版（桌面版）",
 "pattern": false
 },
@@ -8732,6 +8456,10 @@
 "pattern": false
 },
 {
+"zh": "輸入金鑰",
+"pattern": false
+},
+{
 "zh": "輸入正式金鑰就能繼續操作",
 "pattern": false
 },
@@ -8808,7 +8536,7 @@
 "pattern": false
 },
 {
-"zh": "還沒有回報過。畫面右上角的旗子可以回報問題。",
+"zh": "還沒有回報過。按右上角的頭像，選「回報問題」就可以回報。",
 "pattern": false
 },
 {
@@ -9636,6 +9364,10 @@
 "pattern": true
 },
 {
+"zh": "這台",
+"pattern": false
+},
+{
 "zh": "自動偵測（建議）",
 "pattern": false
 },
@@ -9813,6 +9545,10 @@
 },
 {
 "zh": "更新推理引擎",
+"pattern": false
+},
+{
+"zh": "安裝推理引擎",
 "pattern": false
 },
 {
@@ -10006,6 +9742,10 @@
 {
 "zh": "{0} 新增欄位",
 "pattern": true
+},
+{
+"zh": "空欄位",
+"pattern": false
 },
 {
 "zh": "之後到模型庫挑一顆 GGUF 放進來，xConsole 會替它建服務、配埠、算記憶體",
@@ -10484,7 +10224,7 @@
 "pattern": false
 },
 {
-"zh": "裝好了，按「完成」回去，接著到「模型」下載一顆推薦的模型。",
+"zh": "裝好了，按「完成」回去，接著到「模型 › 推薦模型」下載一顆。",
 "pattern": false
 },
 {
@@ -10624,27 +10364,11 @@
 "pattern": false
 },
 {
-"zh": "即時",
-"pattern": false
-},
-{
-"zh": "更新失敗",
-"pattern": false
-},
-{
 "zh": "沒辦法打開瀏覽器：{0}",
 "pattern": true
 },
 {
 "zh": "沒辦法打開瀏覽器",
-"pattern": false
-},
-{
-"zh": "更新到v{0}",
-"pattern": true
-},
-{
-"zh": "更新到v",
 "pattern": false
 },
 {
@@ -10696,11 +10420,687 @@
 "pattern": false
 },
 {
+"zh": "進階",
+"pattern": false
+},
+{
+"zh": "工作台",
+"pattern": false
+},
+{
+"zh": "等你處理的事，和現在的狀況",
+"pattern": false
+},
+{
+"zh": "這台機器",
+"pattern": false
+},
+{
+"zh": "現在跑什麼、還剩多少記憶體",
+"pattern": false
+},
+{
+"zh": "監測",
+"pattern": false
+},
+{
+"zh": "每2秒更新一次，只看不改設定",
+"pattern": false
+},
+{
+"zh": "模型總覽",
+"pattern": false
+},
+{
+"zh": "這台跑得動多大的模型",
+"pattern": false
+},
+{
+"zh": "模型要靠它才跑得起來，一鍵安裝",
+"pattern": false
+},
+{
+"zh": "推薦模型",
+"pattern": false
+},
+{
+"zh": "照這台的記憶體挑好，標了速度與放不放得下",
+"pattern": false
+},
+{
+"zh": "搜尋 Hugging Face",
+"pattern": false
+},
+{
+"zh": "推薦清單裡沒有的，到這裡找",
+"pattern": false
+},
+{
+"zh": "執行模型",
+"pattern": false
+},
+{
+"zh": "選一顆已下載的模型，看放不放得下，再按啟動",
+"pattern": false
+},
+{
+"zh": "看佔多少空間、換上或移除",
+"pattern": false
+},
+{
+"zh": "讓程式編輯器與其他系統也能用這台的模型",
+"pattern": false
+},
+{
+"zh": "一台同時跑好幾個模型時，各自放在哪一格",
+"pattern": false
+},
+{
+"zh": "模型檔放在哪顆硬碟、還剩多少",
+"pattern": false
+},
+{
+"zh": "跟模型聊天、附檔、畫圖",
+"pattern": false
+},
+{
+"zh": "Agent任務",
+"pattern": false
+},
+{
+"zh": "交代一件事，它自己規劃、寫檔、跑指令",
+"pattern": false
+},
+{
+"zh": "定時任務",
+"pattern": false
+},
+{
+"zh": "到時間自動叫模型做一件事，結果存成對話或推送到手機",
+"pattern": false
+},
+{
+"zh": "畫圖與影片模型",
+"pattern": false
+},
+{
+"zh": "先下載一顆，畫圖與影片才做得出來",
+"pattern": false
+},
+{
+"zh": "寫一句描述就產出圖",
+"pattern": false
+},
+{
+"zh": "畫布",
+"pattern": false
+},
+{
+"zh": "把圖擺在一起，選幾張當參考接著改",
+"pattern": false
+},
+{
+"zh": "生成影片",
+"pattern": false
+},
+{
+"zh": "寫一句描述，或從一張圖往下演",
+"pattern": false
+},
+{
+"zh": "對口型影片",
+"pattern": false
+},
+{
+"zh": "讓照片裡的人跟著聲音對嘴",
+"pattern": false
+},
+{
+"zh": "照左邊的編號，一步一步做",
+"pattern": false
+},
+{
+"zh": "加一台、改名稱與位址、停用或移除",
+"pattern": false
+},
+{
+"zh": "同一組的機器一起換模型、套同一份設定",
+"pattern": false
+},
+{
+"zh": "試用到什麼時候、輸入正式金鑰",
+"pattern": false
+},
+{
+"zh": "換憑證不必找工程師、不必重開機",
+"pattern": false
+},
+{
+"zh": "改密碼、看登入紀錄、別台電腦能不能連進來",
+"pattern": false
+},
+{
+"zh": "每個人一個帳號，只看得到自己的對話",
+"pattern": false
+},
+{
+"zh": "本機模型放不下時，接雲端的模型來用",
+"pattern": false
+},
+{
+"zh": "讓模型能呼叫外部的工具",
+"pattern": false
+},
+{
+"zh": "看現在是哪一版、換新版、換回上一版",
+"pattern": false
+},
+{
+"zh": "看大家回報的問題、回覆與改進度",
+"pattern": false
+},
+{
+"zh": "多少人在用、設備有沒有用到，給主管看的月報",
+"pattern": false
+},
+{
+"zh": "模型服務的輸出與誰做過什麼",
+"pattern": false
+},
+{
+"zh": "機器不必每台都連外網下載模型",
+"pattern": false
+},
+{
+"zh": "換單位名稱、系統名稱與 Logo",
+"pattern": false
+},
+{
+"zh": "上傳云碩提供的模組套件",
+"pattern": false
+},
+{
+"zh": "在程式編輯器裡用這台的模型",
+"pattern": false
+},
+{
+"zh": "改密碼、看自己回報過的問題",
+"pattern": false
+},
+{
+"zh": "創作",
+"pattern": false
+},
+{
+"zh": "準備模型",
+"pattern": false
+},
+{
+"zh": "做影片",
+"pattern": false
+},
+{
+"zh": "個人",
+"pattern": false
+},
+{
+"zh": "裝推理引擎",
+"pattern": false
+},
+{
+"zh": "啟動模型",
+"pattern": false
+},
+{
+"zh": "給其他程式用",
+"pattern": false
+},
+{
+"zh": "企業版功能",
+"pattern": false
+},
+{
+"zh": "企業版模組提供的功能",
+"pattern": false
+},
+{
+"zh": "金鑰與帳號",
+"pattern": false
+},
+{
+"zh": "接外部服務",
+"pattern": false
+},
+{
+"zh": "日常維護",
+"pattern": false
+},
+{
+"zh": "加入機器",
+"pattern": false
+},
+{
+"zh": "設好安全",
+"pattern": false
+},
+{
+"zh": "開帳號",
+"pattern": false
+},
+{
+"zh": "已安裝",
+"pattern": false
+},
+{
+"zh": "已下載{0}顆",
+"pattern": true
+},
+{
+"zh": "{0}台",
+"pattern": true
+},
+{
+"zh": "還有{0}天",
+"pattern": true
+},
+{
+"zh": "還沒做",
+"pattern": false
+},
+{
+"zh": "讀取中",
+"pattern": false
+},
+{
+"zh": "進階（{0}）",
+"pattern": true
+},
+{
+"zh": "總覽",
+"pattern": false
+},
+{
+"zh": "還沒完成",
+"pattern": false
+},
+{
+"zh": "平常用不到",
+"pattern": false
+},
+{
+"zh": "要先完成第{0}步",
+"pattern": true
+},
+{
+"zh": "模型載入中",
+"pattern": false
+},
+{
+"zh": "有模型在跑",
+"pattern": false
+},
+{
+"zh": "展開左側清單",
+"pattern": false
+},
+{
+"zh": "收合左側清單",
+"pattern": false
+},
+{
+"zh": "一般",
+"pattern": false
+},
+{
+"zh": "{0}・設定第{1}版",
+"pattern": true
+},
+{
+"zh": "設定第",
+"pattern": false
+},
+{
+"zh": "這一格的網址、模型名稱與金鑰，可以在這裡實測",
+"pattern": false
+},
+{
+"zh": "回{0}",
+"pattern": true
+},
+{
+"zh": "回",
+"pattern": false
+},
+{
+"zh": "下一步：{0}",
+"pattern": true
+},
+{
+"zh": "收合",
+"pattern": false
+},
+{
+"zh": "展開",
+"pattern": false
+},
+{
+"zh": "{0}/{1}步完成・{2}",
+"pattern": true
+},
+{
+"zh": "查看",
+"pattern": false
+},
+{
+"zh": "去做",
+"pattern": false
+},
+{
+"zh": "{0}/{1}步完成",
+"pattern": true
+},
+{
+"zh": "去做這步",
+"pattern": false
+},
+{
+"zh": "顯示記憶體可用",
+"pattern": false
+},
+{
+"zh": "記憶體可用",
+"pattern": false
+},
+{
+"zh": "執行中",
+"pattern": false
+},
+{
+"zh": "選一顆模型啟動",
+"pattern": false
+},
+{
+"zh": "連不上這台",
+"pattern": false
+},
+{
+"zh": "已下載的模型",
+"pattern": false
+},
+{
+"zh": "{0}顆",
+"pattern": true
+},
+{
+"zh": "到推薦模型挑一顆",
+"pattern": false
+},
+{
+"zh": "可以隨時換上",
+"pattern": false
+},
+{
+"zh": "存放區剩餘",
+"pattern": false
+},
+{
+"zh": "機械硬碟，載入會很慢",
+"pattern": false
+},
+{
+"zh": "放模型檔的硬碟",
+"pattern": false
+},
+{
+"zh": "機器在線",
+"pattern": false
+},
+{
+"zh": "{0}台連不上",
+"pattern": true
+},
+{
+"zh": "台連不上",
+"pattern": false
+},
+{
+"zh": "全部連得上",
+"pattern": false
+},
+{
+"zh": "已套用群組設定",
+"pattern": false
+},
+{
+"zh": "模型運作中",
+"pattern": false
+},
+{
+"zh": "已登錄的欄位",
+"pattern": false
+},
+{
+"zh": "顯示記憶體使用",
+"pattern": false
+},
+{
+"zh": "有機器連不上",
+"pattern": false
+},
+{
+"zh": "使用金鑰",
+"pattern": false
+},
+{
+"zh": "永久",
+"pattern": false
+},
+{
+"zh": "要輸入",
+"pattern": false
+},
+{
+"zh": "試用中",
+"pattern": false
+},
+{
+"zh": "現在只能看",
+"pattern": false
+},
+{
+"zh": "開著",
+"pattern": false
+},
+{
+"zh": "關著",
+"pattern": false
+},
+{
+"zh": "別台電腦連得進來",
+"pattern": false
+},
+{
+"zh": "只有這台電腦能用",
+"pattern": false
+},
+{
+"zh": "憑證",
+"pattern": false
+},
+{
+"zh": "自簽",
+"pattern": false
+},
+{
+"zh": "剩{0}天",
+"pattern": true
+},
+{
+"zh": "建議換成正式憑證",
+"pattern": false
+},
+{
+"zh": "HTTPS正常",
+"pattern": false
+},
+{
+"zh": "已是最新版",
+"pattern": false
+},
+{
+"zh": "{0} 連不上，換一台或到設定看這台的位址。",
+"pattern": true
+},
+{
+"zh": "連不上，換一台或到設定看這台的位址",
+"pattern": false
+},
+{
+"zh": "還沒有機器。",
+"pattern": false
+},
+{
+"zh": "主控台憑證已過期",
+"pattern": false
+},
+{
+"zh": "主控台憑證剩{0}天到期",
+"pattern": true
+},
+{
+"zh": "主控台憑證剩",
+"pattern": false
+},
+{
+"zh": "天到期",
+"pattern": false
+},
+{
+"zh": "{0}（台北時間）到期，過期後使用者連線會看到錯誤。請匯入新憑證。",
+"pattern": true
+},
+{
+"zh": "台北時間）到期，過期後使用者連線會看到錯誤。請匯入新憑證",
+"pattern": false
+},
+{
+"zh": "匯入新憑證",
+"pattern": false
+},
+{
+"zh": "要輸入使用金鑰",
+"pattern": false
+},
+{
+"zh": "換金鑰",
+"pattern": false
+},
+{
+"zh": "目前是v{0}。更新前會先備份，不滿意可以換回來。",
+"pattern": true
+},
+{
+"zh": "目前是v",
+"pattern": false
+},
+{
+"zh": "更新前會先備份，不滿意可以換回來",
+"pattern": false
+},
+{
+"zh": "看更新內容",
+"pattern": false
+},
+{
+"zh": "{0}連不上",
+"pattern": true
+},
+{
+"zh": "{0}台機器連不上",
+"pattern": true
+},
+{
+"zh": "台機器連不上",
+"pattern": false
+},
+{
+"zh": "確認機器有開、網路通；位址換過的話，到設定改這台的位址。",
+"pattern": false
+},
+{
+"zh": "請管理員確認機器有開、網路通。",
+"pattern": false
+},
+{
+"zh": "看機器",
+"pattern": false
+},
+{
+"zh": "推理引擎安裝中",
+"pattern": false
+},
+{
+"zh": "{0}正在安裝llama.cpp，裝好就能啟動模型。",
+"pattern": true
+},
+{
+"zh": "正在安裝llama.cpp，裝好就能啟動模型",
+"pattern": false
+},
+{
+"zh": "記憶體架構還沒確認",
+"pattern": false
+},
+{
+"zh": "這台的晶片",
+"pattern": false
+},
+{
+"zh": "偵測到{0}，建議選「{1}」。確認後，推薦與放不放得下才算得準。",
+"pattern": true
+},
+{
+"zh": "偵測到",
+"pattern": false
+},
+{
+"zh": "建議選「",
+"pattern": false
+},
+{
+"zh": "」。確認後，推薦與放不放得下才算得準",
+"pattern": false
+},
+{
+"zh": "去確認",
+"pattern": false
+},
+{
+"zh": "通知",
+"pattern": false
+},
+{
+"zh": "目前沒有要處理的事",
+"pattern": false
+},
+{
+"zh": "找不到符合的頁面",
+"pattern": false
+},
+{
+"zh": "搜尋頁面",
+"pattern": false
+},
+{
+"zh": "輸入頁面名稱，例：憑證",
+"pattern": false
+},
+{
 "zh": "例：AI 研究中心主機",
 "pattern": false
 },
 {
-"zh": "1～40 個字；概覽標題、機器清單與報表都用這個名稱",
+"zh": "1～40 個字；工作台標題、機器清單與報表都用這個名稱",
 "pattern": false
 },
 {
@@ -10732,7 +11132,7 @@
 "pattern": false
 },
 {
-"zh": "深色＝放顯示卡（最快）、淺色＝放系統記憶體、灰色＝放硬碟（最慢）",
+"zh": "藍色＝放顯示卡（最快）、綠色＝放系統記憶體、灰色＝放硬碟（最慢）",
 "pattern": false
 },
 {
@@ -10752,15 +11152,7 @@
 "pattern": false
 },
 {
-"zh": "已連線",
-"pattern": false
-},
-{
-"zh": "連不上這台的代理：確認機器有開、網路通，或到設定看這台的位址",
-"pattern": false
-},
-{
-"zh": "連不上這台：請管理員確認機器有開、網路通",
+"zh": "讓這台跑起來",
 "pattern": false
 },
 {
@@ -10768,67 +11160,15 @@
 "pattern": true
 },
 {
-"zh": "到「執行」選一顆啟動",
-"pattern": false
-},
-{
-"zh": "顯示記憶體可用",
-"pattern": false
-},
-{
-"zh": "記憶體可用",
-"pattern": false
-},
-{
-"zh": "第二步一鍵安裝",
-"pattern": false
-},
-{
-"zh": "看步驟",
-"pattern": false
-},
-{
-"zh": "收起步驟",
-"pattern": false
-},
-{
-"zh": "這台的晶片",
-"pattern": false
-},
-{
-"zh": "偵測到 {0}，建議記憶體架構是「{1}」；確認後推薦與試算才準",
-"pattern": true
-},
-{
-"zh": "依這台的顯示卡自動選加速方式一鍵安裝（macOS、Windows、DGX Spark 下載官方預編譯版，其他 Linux 在這台編譯）",
-"pattern": false
-},
-{
-"zh": "llama.cpp 已就緒",
-"pattern": false
-},
-{
-"zh": "下載並啟動一個模型",
-"pattern": false
-},
-{
-"zh": "模型執行中，可以到「對話」直接用，或把 API 網址給 IDE",
-"pattern": false
-},
-{
-"zh": "照這台的記憶體推薦、標好速度與放不放得下；下載完到「執行」按啟動",
-"pattern": false
-},
-{
-"zh": "去對話",
-"pattern": false
-},
-{
 "zh": "生成速度・最近一次",
 "pattern": false
 },
 {
 "zh": "生成速度・實測",
+"pattern": false
+},
+{
+"zh": "去對話",
 "pattern": false
 },
 {
@@ -10908,18 +11248,6 @@
 "pattern": false
 },
 {
-"zh": "還沒有機器。",
-"pattern": false
-},
-{
-"zh": "{0} 連不上，換一台或到設定看這台的位址。",
-"pattern": true
-},
-{
-"zh": "連不上，換一台或到設定看這台的位址",
-"pattern": false
-},
-{
 "zh": "{0} 連不上，換一台，或請管理員確認這台有開、網路通。",
 "pattern": true
 },
@@ -10929,10 +11257,6 @@
 },
 {
 "zh": "你是檢視帳號：看得到這台在跑什麼、記憶體夠不夠；啟動、停止、換模型要維運或管理員。",
-"pattern": false
-},
-{
-"zh": "執行中",
 "pattern": false
 },
 {
@@ -10957,10 +11281,6 @@
 },
 {
 "zh": "放在",
-"pattern": false
-},
-{
-"zh": "推理引擎安裝中",
 "pattern": false
 },
 {
@@ -10996,7 +11316,11 @@
 "pattern": false
 },
 {
-"zh": "這台還沒有模型。先到「模型」挑一顆推薦的下載，或匯入你已經有的 GGUF。",
+"zh": "這台還沒有模型。先到「模型 › 推薦模型」挑一顆下載，或匯入你已經有的 GGUF。",
+"pattern": false
+},
+{
+"zh": "看推薦",
 "pattern": false
 },
 {
@@ -11336,10 +11660,6 @@
 "pattern": false
 },
 {
-"zh": "啟動模型",
-"pattern": false
-},
-{
 "zh": "（會用到硬碟，很慢）",
 "pattern": false
 },
@@ -11592,7 +11912,7 @@
 "pattern": false
 },
 {
-"zh": "上下文已經自動縮到 8K 試過了。可以先關掉其他程式、換小一點的量化，或到「模型」挑小一點的模型。",
+"zh": "上下文已經自動縮到 8K 試過了。可以先關掉其他程式、換小一點的量化，或到「模型 › 推薦模型」挑小一點的。",
 "pattern": false
 },
 {
@@ -11608,7 +11928,7 @@
 "pattern": false
 },
 {
-"zh": "需要更新推理引擎，請管理員到「設定 › 推理引擎」處理。",
+"zh": "需要更新推理引擎，請管理員到「模型 › 推理引擎」處理。",
 "pattern": false
 },
 {
@@ -11652,7 +11972,7 @@
 "pattern": false
 },
 {
-"zh": "請管理員到「設定 › 推理引擎」重新安裝。",
+"zh": "請管理員到「模型 › 推理引擎」重新安裝。",
 "pattern": false
 },
 {
@@ -12060,7 +12380,7 @@
 "pattern": false
 },
 {
-"zh": "還沒有模型可以用：到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。模型啟動好之後這裡會自動出現。",
+"zh": "還沒有模型可以用：到「模型 › 執行模型」啟動一顆，或請管理者在「設定 › 第三方 API」加一個服務。模型啟動好之後這裡會自動出現。",
 "pattern": false
 },
 {
@@ -12484,7 +12804,7 @@
 "pattern": false
 },
 {
-"zh": "先到「執行」啟動一顆模型，或在設定加第三方 API",
+"zh": "先到「模型 › 執行模型」啟動一顆，或在設定加第三方 API",
 "pattern": false
 },
 {
@@ -12724,31 +13044,7 @@
 "pattern": false
 },
 {
-"zh": "生成影片",
-"pattern": false
-},
-{
-"zh": "對口型影片",
-"pattern": false
-},
-{
 "zh": "內建引擎",
-"pattern": false
-},
-{
-"zh": "表單",
-"pattern": false
-},
-{
-"zh": "畫布",
-"pattern": false
-},
-{
-"zh": "下載畫圖模型",
-"pattern": false
-},
-{
-"zh": "下載影片模型",
 "pattern": false
 },
 {
@@ -12788,7 +13084,7 @@
 "pattern": false
 },
 {
-"zh": "本機模型放不下、或要用更強的模型時，接 OpenAI 相容的雲端服務；對話與 Agent 可以在頂部切換本機或這些服務",
+"zh": "本機模型放不下、或要用更強的模型時，接 OpenAI 相容的雲端服務；對話與 Agent 裡可以切換本機或這些服務",
 "pattern": false
 },
 {
@@ -12936,7 +13232,7 @@
 "pattern": false
 },
 {
-"zh": "模型在跑，但顯示卡使用率不到5%、CPU很忙：模型大多在系統記憶體裡算，所以比較慢。到「執行」看實際放進顯示卡幾層。",
+"zh": "模型在跑，但顯示卡使用率不到5%、CPU很忙：模型大多在系統記憶體裡算，所以比較慢。到「模型 › 執行模型」看實際放進顯示卡幾層。",
 "pattern": false
 },
 {
@@ -12945,14 +13241,6 @@
 },
 {
 "zh": "連不上，換一台看",
-"pattern": false
-},
-{
-"zh": "監測・{0}",
-"pattern": true
-},
-{
-"zh": "每2秒更新一次，只讀系統資訊，不會改這台的任何設定。",
 "pattern": false
 },
 {
@@ -13436,7 +13724,7 @@
 "pattern": false
 },
 {
-"zh": "到「執行」啟動一顆模型，或請管理者在「設定 › 第三方 API」加一個服務。",
+"zh": "到「模型 › 執行模型」啟動一顆，或請管理者在「設定 › 第三方 API」加一個服務。",
 "pattern": false
 },
 {
@@ -13932,7 +14220,7 @@
 "pattern": false
 },
 {
-"zh": "要調上下文長度、思考、區網存取，到「執行」頁載入。",
+"zh": "要調上下文長度、思考、區網存取，到「模型 › 執行模型」載入。",
 "pattern": false
 },
 {
@@ -14136,7 +14424,7 @@
 "pattern": false
 },
 {
-"zh": "看不到這個下載了，請到「模型」頁確認",
+"zh": "看不到這個下載了，請到「模型 › 已安裝的模型」確認",
 "pattern": false
 },
 {
@@ -14645,6 +14933,10 @@
 },
 {
 "zh": "還沒串接ComfyUI",
+"pattern": false
+},
+{
+"zh": "已連線",
 "pattern": false
 },
 {
@@ -15700,15 +15992,15 @@
 "pattern": false
 },
 {
-"zh": "到時間叫模型做一件事，結果存成對話（放在「定時任務」分類，可以接著問），也可以推送到手機。主控台開著就會跑，不必開著這個網頁。",
-"pattern": false
-},
-{
 "zh": "推送管道",
 "pattern": false
 },
 {
 "zh": "新增任務",
+"pattern": false
+},
+{
+"zh": "主控台開著就會照時間跑，不必開著這個網頁。結果放在對話的「定時任務」分類，可以接著問。",
 "pattern": false
 },
 {
@@ -16920,7 +17212,7 @@
 "pattern": true
 },
 {
-"zh": "這台還沒安裝畫圖引擎，請到表單模式按「一鍵安裝」。",
+"zh": "這台還沒安裝畫圖引擎，請到「畫圖」按「一鍵安裝」。",
 "pattern": false
 },
 {
@@ -17128,7 +17420,7 @@
 "pattern": false
 },
 {
-"zh": "對口型用的是InfiniteTalk（PyTorch CUDA版），只能在NVIDIA顯示卡的Linux或Windows電腦上跑；換一台符合的機器，或在上方切到「生成影片」用內建引擎。",
+"zh": "對口型用的是InfiniteTalk（PyTorch CUDA版），只能在NVIDIA顯示卡的Linux或Windows電腦上跑；換一台符合的機器，或到「生成影片」用內建引擎。",
 "pattern": false
 },
 {
@@ -17564,7 +17856,23 @@
 "pattern": false
 },
 {
-"zh": "選單",
+"zh": "更新失敗",
+"pattern": false
+},
+{
+"zh": "外觀與字體大小",
+"pattern": false
+},
+{
+"zh": "重新整理這一頁",
+"pattern": false
+},
+{
+"zh": "登出",
+"pattern": false
+},
+{
+"zh": "全部頁面",
 "pattern": false
 },
 {
@@ -17572,15 +17880,27 @@
 "pattern": false
 },
 {
-"zh": "立即重新整理",
+"zh": "開啟選單",
 "pattern": false
 },
 {
-"zh": "外觀：深淺色、字體大小、全螢幕",
+"zh": "大區",
 "pattern": false
 },
 {
-"zh": "登出",
+"zh": "跟主控台的連線中斷，按一下重試",
+"pattern": false
+},
+{
+"zh": "帳號選單",
+"pattern": false
+},
+{
+"zh": "這一區的步驟與頁面",
+"pattern": false
+},
+{
+"zh": "全部步驟",
 "pattern": false
 },
 {
@@ -18110,10 +18430,6 @@
 {
 "zh": "{0} 回 {1} 轉址；為了不把金鑰送到別處，實測不跟轉址。請把對外網址改成實際提供 API 的位址",
 "pattern": true
-},
-{
-"zh": "回",
-"pattern": false
 },
 {
 "zh": "轉址；為了不把金鑰送到別處，實測不跟轉址。請把對外網址改成實際提供 API 的位址",
@@ -18832,15 +19148,15 @@
 "pattern": false
 },
 {
-"zh": "這台還沒安裝畫圖引擎；請使用者到「畫圖」頁按「安裝畫圖引擎」",
+"zh": "這台還沒安裝畫圖引擎；請使用者到「創作 › 畫圖」按「一鍵安裝」",
 "pattern": false
 },
 {
-"zh": "這台還沒有下載好的{0}模型；請使用者到「模型」頁的畫圖與影片模型下載一顆",
+"zh": "這台還沒有下載好的{0}模型；請使用者到「創作 › 畫圖與影片模型」下載一顆",
 "pattern": true
 },
 {
-"zh": "模型；請使用者到「模型」頁的畫圖與影片模型下載一顆",
+"zh": "模型；請使用者到「創作 › 畫圖與影片模型」下載一顆",
 "pattern": false
 },
 {
@@ -20496,6 +20812,10 @@
 "pattern": false
 },
 {
+"zh": "無",
+"pattern": false
+},
+{
 "zh": "問不到這台的ComfyUI狀態（HTTP {0}）",
 "pattern": true
 },
@@ -21024,10 +21344,6 @@
 "pattern": false
 },
 {
-"zh": "憑證",
-"pattern": false
-},
-{
 "zh": "；涵蓋 ",
 "pattern": false
 },
@@ -21460,11 +21776,11 @@
 "pattern": false
 },
 {
-"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息：{0}",
+"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或到「模型 › 執行模型」把這顆模型的上下文長度調大。對方的訊息：{0}",
 "pattern": true
 },
 {
-"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息",
+"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或到「模型 › 執行模型」把這顆模型的上下文長度調大。對方的訊息",
 "pattern": false
 },
 {
@@ -21984,7 +22300,7 @@
 "pattern": false
 },
 {
-"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或在「執行」把這顆模型的上下文長度調大。對方的訊息：",
+"zh": "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或到「模型 › 執行模型」把這顆模型的上下文長度調大。對方的訊息：",
 "pattern": false
 },
 {
@@ -26964,10 +27280,6 @@
 "pattern": false
 },
 {
-"zh": "加入機器",
-"pattern": false
-},
-{
 "zh": "每台下載並核對模型",
 "pattern": false
 },
@@ -28976,7 +29288,7 @@
 "pattern": false
 },
 {
-"zh": "這顆模型要 llama.cpp b{0} 以上，這台是 b{1}；請先到「設定」更新推理引擎再換",
+"zh": "這顆模型要 llama.cpp b{0} 以上，這台是 b{1}；請先到「模型 › 推理引擎」更新再換",
 "pattern": true
 },
 {
@@ -28988,7 +29300,7 @@
 "pattern": false
 },
 {
-"zh": "請先到「設定」更新推理引擎再換",
+"zh": "請先到「模型 › 推理引擎」更新再換",
 "pattern": false
 },
 {
@@ -29064,7 +29376,7 @@
 "pattern": false
 },
 {
-"zh": "這顆CPU不支援引擎用到的指令集。請到「設定 → 推理引擎」改裝CPU相容版",
+"zh": "這顆CPU不支援引擎用到的指令集。請到「模型 → 推理引擎」改裝CPU相容版",
 "pattern": false
 },
 {
@@ -29292,7 +29604,7 @@
 "pattern": false
 },
 {
-"zh": "；請先到「設定」更新推理引擎再換",
+"zh": "；請先到「模型 › 推理引擎」更新再換",
 "pattern": false
 },
 {
@@ -32364,7 +32676,7 @@
 "pattern": false
 },
 {
-"zh": "這顆要畫圖引擎master-{0}以上才讀得懂，這台裝的是master-{1}；請管理員到「設定 › 推理引擎」按「更新畫圖引擎」",
+"zh": "這顆要畫圖引擎master-{0}以上才讀得懂，這台裝的是master-{1}；請管理員到「模型 › 推理引擎」按「更新畫圖引擎」",
 "pattern": true
 },
 {
@@ -32372,7 +32684,7 @@
 "pattern": false
 },
 {
-"zh": "請管理員到「設定 › 推理引擎」按「更新畫圖引擎」",
+"zh": "請管理員到「模型 › 推理引擎」按「更新畫圖引擎」",
 "pattern": false
 },
 {
@@ -34044,7 +34356,7 @@
 "pattern": false
 },
 {
-"zh": "；請管理員到「設定 › 推理引擎」按「更新畫圖引擎」",
+"zh": "；請管理員到「模型 › 推理引擎」按「更新畫圖引擎」",
 "pattern": false
 },
 {

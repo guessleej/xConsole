@@ -6003,13 +6003,13 @@ def agent_media(t, kind, args, gen):
     if code != 200:
         return {"error": lib.get("error") or f"代理回{code}"}
     if not lib.get("sd_cli"):
-        return {"error": "這台還沒安裝畫圖引擎；請使用者到「畫圖」頁按「安裝畫圖引擎」"}
+        return {"error": "這台還沒安裝畫圖引擎；請使用者到「創作 › 畫圖」按「一鍵安裝」"}
     ref = str(args.get("first_frame" if kind == "video" else "ref_image") or "").strip()
     ready = [m for m in lib.get("models") or [] if m.get("ready") and m.get("kind") == kind]
     # 沒給參考圖時不挑「一定要先給圖」的那種（圖生影片、改圖專用）
     ready = [m for m in ready if ref or not (m.get("defaults") or {}).get("needs_image")] or ready
     if not ready:
-        return {"error": f"這台還沒有下載好的{what}模型；請使用者到「模型」頁的畫圖與影片模型下載一顆"}
+        return {"error": f"這台還沒有下載好的{what}模型；請使用者到「創作 › 畫圖與影片模型」下載一顆"}
     m = ready[0]
     d = m.get("defaults") or {}
     body = {"model": m["id"], "prompt": prompt[:2000], "negative": str(args.get("negative_prompt") or "")[:1000],
@@ -6857,7 +6857,7 @@ def agent_run(t):
                     continue
                 if CTX_OVER_RX.search(err):
                     return end("failed", "上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，"
-                                         f"或在「執行」把這顆模型的上下文長度調大。對方的訊息：{err[:200]}")
+                                         f"或到「模型 › 執行模型」把這顆模型的上下文長度調大。對方的訊息：{err[:200]}")
                 if not used_tools and TOOLS_UNSUPPORTED_RX.search(err):
                     return end("failed", "這個模型（或它的推理引擎）不支援工具呼叫（tools），Agent 用不了。"
                                          f"請換一個支援工具呼叫的模型。對方的訊息：{err[:200]}")
