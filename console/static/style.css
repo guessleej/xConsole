@@ -773,7 +773,7 @@ pre.log.tree { max-height: none; white-space: pre; overflow-x: auto; font-size: 
 
 /* 機器的納管與設定 */
 td.nowrap, .nowrap { white-space: nowrap; }
-td.break { min-width: 90px; overflow-wrap: anywhere; }
+td.break { min-width: 72px; overflow-wrap: anywhere; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .need-list { margin: 8px 0 10px; padding-left: 18px; line-height: 1.7; }
 .modal h4.pick-h + .form-row { margin-top: 4px; }
