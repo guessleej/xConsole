@@ -34,8 +34,9 @@
   --topbar-bg-scrolled: rgba(255, 255, 255, .96);
   --hero-bg: linear-gradient(158deg, #0d1922, #13242f 56%, #1a3040);
 
-  --sans: "Microsoft JhengHei", "微軟正黑體", -apple-system, BlinkMacSystemFont,
-          "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+  /* 微軟正黑體沒有中間粗細，在Windows上小字的內文過細、粗體筆畫黏在一起，所以排在思源黑體後面 */
+  --sans: "Noto Sans TC", "Microsoft JhengHei", "微軟正黑體", -apple-system, BlinkMacSystemFont,
+          "Segoe UI", "PingFang TC", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* 資料色：長條、折線、分層圖用；紅色只給品牌與選取 */

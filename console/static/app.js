@@ -1028,7 +1028,7 @@ function libStoreCard(ok) {
     if (!lib.llama_server) {
       const b = el("button", "btn sm primary", "一鍵安裝");
       b.onclick = () => openEngineBuild(n.id);
-      tdl.appendChild(b);
+      tdl.append(" ", b);
     }
     tr.appendChild(tdl);
     const ready = (lib.strata || []).filter((m) => m.ready).length;
@@ -1036,7 +1036,7 @@ function libStoreCard(ok) {
     if (isAdmin()) {
       const b = el("button", "btn sm" + (ready ? "" : " primary"), ready ? "再裝一顆" : "安裝 Strata");
       b.onclick = () => openStrataInstall(n.id, () => viewLib());
-      tds.appendChild(b);
+      tds.append(" ", b);
     }
     tr.appendChild(tds);
     const set = el("td", "row-acts");
