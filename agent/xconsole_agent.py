@@ -7458,7 +7458,7 @@ def _safe_extract(archive, dest):
             t.extractall(root, members=ok)
 
 
-def _fetch_from(url, asset, path, base_pct, span, note):
+def _fetch_from(url, asset, path, base_pct, span, note, stop=None):
     """從一個來源下載到 path.part。part 還在就用 Range 從斷掉的位置接著下載。回整個檔的 sha256。"""
     h = hashlib.sha256()
     total = int(asset.get("size") or 0)
@@ -7486,7 +7486,7 @@ def _fetch_from(url, asset, path, base_pct, span, note):
             note(f"接著上次的 {have / 1048576:.0f} MB 繼續下載 {asset['name']}")
         with open(part, "ab" if done else "wb") as fh:
             while True:
-                if _BUILD["cancel"]:
+                if stop() if stop else _BUILD["cancel"]:
                     raise RuntimeError("已暫停")
                 chunk = resp.read(1 << 20)
                 if not chunk:
@@ -7501,7 +7501,7 @@ def _fetch_from(url, asset, path, base_pct, span, note):
     return h.hexdigest()
 
 
-def fetch_asset(asset, path, base_pct, span, note):
+def fetch_asset(asset, path, base_pct, span, note, stop=None):
     """下載並核對 sha256，對上了才改名成 path。依序試每個來源（云碩的備份、官方原檔）：
     連不上、檔案不在、內容對不上都換下一個；全部失敗才算失敗。"""
     part = path + ".part"
@@ -7511,7 +7511,7 @@ def fetch_asset(asset, path, base_pct, span, note):
     for i, url in enumerate(urls):
         nxt = urllib.parse.urlparse(urls[i + 1]).netloc if i + 1 < len(urls) else None
         try:
-            got = _fetch_from(url, asset, path, base_pct, span, note)
+            got = _fetch_from(url, asset, path, base_pct, span, note, stop)
         except (OSError, http.client.HTTPException) as ex:
             if not nxt:
                 raise
@@ -11125,11 +11125,16 @@ SD_ROLES = {"model": "-m", "diffusion": "--diffusion-model", "clip_l": "--clip_l
             "t5xxl": "--t5xxl", "llm": "--llm", "vae": "--vae", "audio_vae": "--audio-vae",
             "connectors": "--embeddings-connectors",
             # Wan 2.2 A14B 是兩個 14B 專家輪流：高雜訊那個另外給；Qwen-Image-Edit 的看圖元件（mmproj）另外給
-            "high_noise": "--high-noise-diffusion-model", "llm_vision": "--llm_vision"}
+            "high_noise": "--high-noise-diffusion-model", "llm_vision": "--llm_vision",
+            # MOSS-Image 的文字編碼器詞表跟引擎內建的不同，要另外給 tokenizer.json
+            "tokenizer": "--tokenizer"}
+SD_TE_ROLES = ("clip_l", "clip_g", "t5xxl", "llm", "llm_vision", "connectors")
 SD_MODEL_ARGS_RX = re.compile(r"[a-z][a-z0-9_]{0,40}=[A-Za-z0-9_.]{1,20}(?:,[a-z][a-z0-9_]{0,40}=[A-Za-z0-9_.]{1,20}){0,3}")
 SD_SAMPLERS = ("euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm",
                "ddim_trailing", "tcd")
 SD_EXT = (".gguf", ".safetensors", ".sft")
+SD_ROLE_EXT = {"tokenizer": (".json",)}      # 其他元件都是 SD_EXT
+SD_SIGMAS_RX = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 # 中國來源（含它的文字編碼器與 VAE：文字編碼器也是一顆會在客戶機器上執行的模型）。與主控台 recommend.SD_CN_RX 相同
 SD_CN_RX = re.compile(r"(?<![a-z0-9])(qwen|wan|z[-_ ]?image|hunyuan|minimax|hidream|ernie|longcat|ovis|moss|kolors|"
                       r"cogview|lumina|omnigen|bagel|seedream|seedance|sensenova|llada|ming[-_]|deepseek|glm|kimi|"
@@ -11143,13 +11148,20 @@ SD_PROGRESS_RX = re.compile(r"\|\s*(\d+)/(\d+)\s*-\s*([\d.]+)\s*(s/it|it/s)")
 # 畫圖可到4K（4096×4096約1,600萬像素）；影片模型都在480P、720P訓練，邊長2048已是上限
 SD_MAX_SIDE = {"image": 4096, "video": 2048}
 SD_MAX_SECS = 20
-SD_REFS_MAX = 4                  # 改圖模型與多圖參考一次最多參考幾張
+SD_COUNT_MAX = 20                # 一次最多幾張圖；引擎一張一張產，記憶體跟產一張差不多
+SD_REFS_MAX = 4                  # 改圖模型一次最多參考幾張
+SD_VREFS_MAX = {"image": 9, "video": 3, "audio": 3}      # 多圖參考影片：模型官方的上限
+SD_VREFS_ALL = 12
+SD_REF_SECS = 15                 # 參考影片與聲音取前幾秒；模型官方建議 2～15 秒
+SD_PLACES = ("auto", "gpu", "split", "ram")
+# 下載當時清單上還沒有的能力：已經下載過的不必重新下載也用得到（與主控台相同）
+SD_LATER = {"leejet/MiniMax-H3-GGUF": {"refs_av": True}}
 SD_LORA_MAX = 8
 SD_LORA_NAME_RX = re.compile(r"[A-Za-z0-9][\w.+-]{0,120}")   # 會寫進提示詞的<lora:名稱:強度>，不能有冒號與角括號
 SD_UP_NAME_RX = re.compile(r"[A-Za-z0-9][\w.+-]{0,150}")
 SD_UP_EXT = {"model": SD_EXT, "lora": (".safetensors",)}   # LoRA不收.ckpt：那是pickle，載入時能執行任意程式
 _SD_LOCK = threading.Lock()
-_GEN = {"jobs": None, "proc": None}
+_GEN = {"jobs": None, "proc": None, "scan": 0.0}
 _GEN_LOCK = threading.Lock()
 
 
@@ -11221,6 +11233,10 @@ def _sd_save(rows, reg=None):
 
 def _sd_path(root, p):
     return inside(inside(root, p["folder"]), p["file"])
+
+
+def _sd_ext(role):
+    return SD_ROLE_EXT.get(role, SD_EXT)
 
 
 def _sd_have(root, p):
@@ -11553,6 +11569,19 @@ def sd_check_defaults(d, kind):
         if not SD_MODEL_ARGS_RX.fullmatch(str(d["model_args"])):
             raise ValueError("模型參數格式是 名稱=值（最多 4 組，逗號分隔）")
         out["model_args"] = str(d["model_args"])
+    if d.get("sigmas"):
+        if not SD_SIGMAS_RX.fullmatch(str(d["sigmas"])):
+            raise ValueError("步數排程的名稱只能有小寫英數與連字號")
+        out["sigmas"] = str(d["sigmas"])
+    if d.get("step_presets"):
+        sp = d["step_presets"]
+        if not isinstance(sp, list) or len(sp) > 6 or any(isinstance(x, bool) or not isinstance(x, int) or not 1 <= x <= 150 for x in sp):
+            raise ValueError("可選的步數要是 1～150 的整數，最多 6 個")
+        out["step_presets"] = sorted(set(sp))
+        if out["steps"] not in out["step_presets"]:
+            raise ValueError("這顆的步數只能選 " + "、".join(map(str, out["step_presets"])))
+    if d.get("refs_av"):
+        out["refs_av"] = True
     img = d.get("image") or "init"
     if img not in ("init", "ref"):
         raise ValueError("參考圖的用法只能是 init（當起始畫面）或 ref（當參考圖）")
@@ -11598,16 +11627,21 @@ def sd_check_spec(spec):
             if p.get("local") is not None:
                 # 從瀏覽器匯入、已經在這台的檔：只認匯入資料夾裡的檔名
                 name = str(p["local"])
-                if not SD_UP_NAME_RX.fullmatch(name) or not name.lower().endswith(SD_EXT):
+                if not SD_UP_NAME_RX.fullmatch(name) or not name.lower().endswith(_sd_ext(role)):
                     raise ValueError(f"匯入的檔名不合法：{name[:80]}")
                 roles.add(role)
                 parts.append({"role": role, "local": name})
                 continue
+            if p.get("have") is not None:
+                # 自訂模型：沿用這台已經有的檔（別顆模型的文字編碼器、VAE），存在與否由 sd_download 對清單確認
+                roles.add(role)
+                parts.append({"role": role, "have": str(p["have"])[:300]})
+                continue
             if not HF_REPO_RX.fullmatch(repo):
                 raise ValueError(f"Hugging Face 名稱格式是「作者/模型」：{repo}")
-            if (not path or path.startswith("/") or ".." in path.split("/") or not path.lower().endswith(SD_EXT)
+            if (not path or path.startswith("/") or ".." in path.split("/") or not path.lower().endswith(_sd_ext(role))
                     or len(path) > 200 or re.search(r"[\x00-\x1f\\]", path)):
-                raise ValueError(f"檔名不合法（只收 .gguf、.safetensors、.sft）：{path}")
+                raise ValueError(f"檔名不合法（只收 {'、'.join(_sd_ext(role))}）：{path}")
             roles.add(role)
             parts.append({"role": role, "repo": repo, "path": path})
         if not 1 <= len(parts) <= 8 or len(roles & {"model", "diffusion"}) != 1:
@@ -11623,7 +11657,30 @@ def sd_check_spec(spec):
     return {"id": mid, "title": title, "kind": kind, "parts": parts, "defaults": defaults, "desc": desc,
             "quant": _clean_text(spec.get("quant"), 24, "量化") if spec.get("quant") else "",
             "catalog": spec.get("catalog") if HF_REPO_RX.fullmatch(str(spec.get("catalog") or "")) else None,
-            "internal": bool(spec.get("internal")), "min_build": mb}, None
+            "internal": bool(spec.get("internal")), "custom": bool(spec.get("custom")), "min_build": mb}, None
+
+
+def sd_files_list(reg=None):
+    """自訂模型能挑的檔：匯入資料夾裡的，加上已安裝模型的每個元件。ref＝資料夾/檔名，送回來時只認這張表上有的。"""
+    reg = reg or registry()
+    root = sd_root(reg)
+    out = {}
+    for m in sd_models(reg):
+        for p in m["parts"]:
+            ref = f"{p['folder']}/{p['file']}"
+            if _sd_have(root, p):
+                row = out.setdefault(ref, {"ref": ref, "name": p["file"].rsplit("__", 1)[-1], "size": p["size"], "repo": p.get("repo"),
+                                           "path": p.get("path"), "roles": [], "models": []})
+                row["roles"] = sorted({*row["roles"], p["role"]})
+                row["models"].append(m["title"])
+    d = sd_local_dir(reg)
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        full = os.path.join(d, f)
+        if SD_UP_NAME_RX.fullmatch(f) and f.lower().endswith(SD_EXT + SD_ROLE_EXT["tokenizer"]) and os.path.isfile(full) \
+                and not os.path.islink(full):
+            out.setdefault(f"local/{f}", {"ref": f"local/{f}", "name": f, "size": os.path.getsize(full), "repo": None, "path": None,
+                                          "roles": [], "models": []})
+    return [{**v, "size_gib": round(v["size"] / GIB, 2), "local": k.startswith("local/")} for k, v in out.items()]
 
 
 def hf_tree(repo, token=""):
@@ -11648,11 +11705,20 @@ def sd_download(spec, token=""):
     if err:
         return 400, {"error": err}
     words = " ".join([spec["id"], spec["title"], spec.get("catalog") or ""]
-                     + [p.get("local") or f"{p['repo']} {p['path']}" for p in spec["parts"]])
-    cn = SD_CN_RX.search(words)
-    spec["cn_origin"] = bool(cn)                       # 照樣下載，畫面標「中國來源・政府案不可用」
+                     + [p.get("local") or p.get("have") or f"{p['repo']} {p['path']}" for p in spec["parts"]])
+    have = {x["ref"]: x for x in sd_files_list()} if any(p.get("have") for p in spec["parts"]) else {}
     trees = {}
     for p in spec["parts"]:
+        if p.get("have"):
+            hit = have.get(p["have"])
+            if not hit or not hit["name"].lower().endswith(_sd_ext(p["role"])):
+                return 400, {"error": f"這台沒有 {p['have'][:80]}，可能被刪掉了；請重新整理再選一次"}
+            folder, file = p.pop("have").split("/", 1)
+            p.update(size=hit["size"], folder=folder, file=file, **({"repo": hit["repo"], "path": hit["path"]} if hit["repo"] else {"local": file}))
+            words += f" {hit['repo'] or ''} {file}"
+            if p.get("local") and not sd_file_ok(os.path.join(sd_local_dir(), file)) and p["role"] not in SD_ROLE_EXT:
+                return 400, {"error": f"{file} 的檔頭不是 GGUF 也不是 safetensors，引擎讀不了"}
+            continue
         if p.get("local"):
             try:
                 f = inside(sd_local_dir(), p["local"])
@@ -11671,6 +11737,8 @@ def sd_download(spec, token=""):
         if not size:
             return 400, {"error": f"{p['repo']} 裡沒有 {p['path']}"}
         p.update(size=size, folder=_sd_folder(p["repo"]), file=_sd_file(p["path"]))
+    cn = SD_CN_RX.search(words)
+    spec["cn_origin"] = bool(cn)                       # 照樣下載，畫面標「中國來源・政府案不可用」
     reg = registry()
     root = sd_root(reg)
     os.makedirs(root, mode=0o700, exist_ok=True)
@@ -11683,7 +11751,7 @@ def sd_download(spec, token=""):
     with _SD_LOCK:
         rows = sd_manifest(reg)
         old = rows.get(spec["id"])
-        rows[spec["id"]] = {k: spec[k] for k in ("title", "kind", "parts", "defaults", "desc", "quant", "catalog", "internal", "min_build")} | {
+        rows[spec["id"]] = {k: spec[k] for k in ("title", "kind", "parts", "defaults", "desc", "quant", "catalog", "internal", "custom", "min_build")} | {
             "cn_origin": bool(cn), "created": (old or {}).get("created") or int(time.time()),
             "measured": (old or {}).get("measured") if old and old.get("parts") == spec["parts"] else None}
         _sd_save(rows, reg)
@@ -11702,8 +11770,9 @@ def sd_download(spec, token=""):
     return 200, {"ok": True, "id": jid, "model": spec["id"], "need_gib": round(need, 1)}
 
 
-def sd_delete(mid):
-    """刪一顆畫圖／影片模型。別顆也在用的檔（例：共用的 t5xxl）留著，只刪這顆獨用的。"""
+def sd_delete(mid, keep_files=False):
+    """刪一顆畫圖／影片模型。別顆也在用的檔（例：共用的 t5xxl）留著，只刪這顆獨用的。
+    keep_files＝只從清單移除，檔案全部留著（自己匯入的檔重新上傳很久）。"""
     reg = registry()
     root = sd_root(reg)
     if any(j.get("model") == mid and j["state"] == "running" for j in sd_jobs_list()):
@@ -11718,7 +11787,7 @@ def sd_delete(mid):
         keep = {(p["folder"], p["file"]) for o in rows.values() for p in o["parts"]}
         freed, removed = 0, []
         for p in m["parts"]:
-            if (p["folder"], p["file"]) in keep:
+            if keep_files or (p["folder"], p["file"]) in keep:
                 continue
             for f in (_sd_path(root, p), _sd_path(root, p) + ".part"):
                 if os.path.isfile(f):
@@ -11749,16 +11818,31 @@ def _is_ltx(m):
     return any(p.get("role") == "diffusion" and "ltx" in f"{p.get('repo', '')}/{p.get('path', '')}".lower()
                for p in m.get("parts", []))
 
-def sd_admit(m, w, h, frames=1, reg=None, hw=None, extra=0.0):
-    """產圖前的准入：照三種記憶體架構，用「產圖時最壞剩多少」判斷。plan＝要不要把權重放系統記憶體、用哪張卡。"""
+
+def sd_places(m, need, weights):
+    """獨立顯示卡的三種擺法：[(名稱, 顯示卡要多少, 系統記憶體要多少)]，由快到慢。
+    split＝文字編碼器留在系統記憶體，讀提示詞時才搬進卡；ram＝全部權重留在系統記憶體，輪到誰算才搬進卡。"""
+    te = sum(x["size"] for x in m["parts"] if x.get("role") in SD_TE_ROLES) / GIB
+    biggest = max(x["size"] for x in m["parts"]) / GIB
+    out = [("gpu", need, SD_RAM_SELF)]
+    if te:
+        out.append(("split", max(need - te, te + 1.0), SD_RAM_SELF + te))
+    return out + [("ram", biggest + need - weights, SD_RAM_SELF + weights)]
+
+
+def sd_admit(m, w, h, frames=1, reg=None, hw=None, extra=0.0, place="auto"):
+    """產圖前的准入：照三種記憶體架構，用「產圖時最壞剩多少」判斷。plan＝權重怎麼擺、用哪張卡。
+    place：auto 由快到慢挑第一個放得下的；gpu 只用獨立顯示卡；split、ram 見 sd_places。"""
     reg = reg or registry()
     hw = hw if hw is not None else hardware()
     p = pools(reg, hw)
     mm, fl = p["memory_model"], p["floors"]
     need, weights = sd_need(m, w, h, frames, extra)
-    biggest = max(x["size"] for x in m["parts"]) / GIB
-    reasons, warnings, detail, plan = [], [], {}, {"offload": False, "gpu": None}
+    reasons, warnings, detail, plan = [], [], {}, {"offload": False, "split": False, "gpu": None}
     tip = "先停掉一個模型、改小尺寸，或換小一級的量化"
+    if place != "auto" and not (mm == "discrete" and p["gpus"]):
+        reasons.append("這台沒有獨立顯示卡，不能選權重要放哪裡；請把「權重放哪裡」改回自動")
+        place = "auto"
     if mm == "unified_single":
         free = p["unified"]["free_gib"]
         worst = round(free - need - SD_RAM_SELF, 1)
@@ -11783,15 +11867,23 @@ def sd_admit(m, w, h, frames=1, reg=None, hw=None, extra=0.0):
             # Windows 的 AMD／Intel 走 Vulkan，沒辦法用環境變數綁卡（綁卡的對照只有 Linux 的 KFD）：只拿來算額度，不綁
             plan["gpu"] = str(card["id"]) if p.get("bindable", True) else None
             vfree, vfl = card["free_gib"], fl["vram"]
-            if vfree - need < vfl and vfree - (biggest + need - weights) >= vfl and rfree - weights - SD_RAM_SELF >= fl["ram"]:
-                plan["offload"] = True                  # 權重放系統記憶體，輪到誰算才搬進顯示卡：慢一些但放得下
+            ways = {n: (v, r) for n, v, r in sd_places(m, need, weights)}
+            fits = [n for n, (v, r) in ways.items() if vfree - v >= vfl and rfree - r >= fl["ram"]]
+            way = (fits[0] if fits else "gpu") if place == "auto" else place if place in ways else "ram"
+            plan["split"], plan["offload"] = way == "split", way == "ram"
+            vneed, rneed = ways[way]
+            if place == "auto" and way == "split":
+                warnings.append(f"卡 {card['id']} 放不下全部權重，文字編碼器改放系統記憶體，讀提示詞時才搬進顯示卡（開頭慢幾秒）")
+            elif place == "auto" and way == "ram":
                 warnings.append(f"卡 {card['id']} 放不下全部權重，改成權重放系統記憶體、輪流搬進顯示卡算（會慢一些）")
+            if place == "gpu" and way not in fits:
+                tip = "把「權重放哪裡」改成自動，" + tip
         elif mm == "discrete":
             vfree, vfl = None, 0
+            vneed, rneed = need, SD_RAM_SELF + weights
         else:
             vfree, vfl = p["vram"]["free_gib"], fl["vram"]
-        vneed = (biggest + need - weights) if plan["offload"] else need
-        rneed = SD_RAM_SELF + (weights if plan["offload"] or vfree is None else 0)
+            vneed, rneed = need, SD_RAM_SELF
         if vfree is not None:
             wv = round(vfree - vneed, 1)
             plan["max_vram"] = vfree - vfl
@@ -11810,8 +11902,8 @@ def sd_admit(m, w, h, frames=1, reg=None, hw=None, extra=0.0):
                            f"產的時候會剩 {wr} GiB（低於 {fl['ram']} GiB 底線{extra}）")
     if plan.get("max_vram") is not None:
         plan["max_vram"] = max(1.0, math.floor(plan["max_vram"] * 10) / 10)
-    # ponytail: AMD 一律關 flash attention。實測 .27（gfx1151、ROCm 7.1.1）開著會在載入擴散模型時
-    # 「ROCm error: unspecified launch failure」整個中止，關掉 512×512 四步 12 秒正常出圖。之後 ROCm／sd.cpp 修好再拿掉
+    # AMD 一律關 flash attention：在 gfx1151、ROCm 7.1.1 上開著，載入擴散模型時會以
+    # 「ROCm error: unspecified launch failure」整個中止
     # NVIDIA 跑 LTX 也關：實測 2× RTX PRO 5000（sm_120、sd.cpp master-1053 編 sm_90）開著產出整段全白、聲音滿格，
     # 記錄卻沒有任何錯誤；關掉後畫面與聲音都正常（同機同參數 CPU 也正常，VAE 改用 CPU 仍全白，所以是擴散／文字編碼的
     # flash attention）。同一支執行檔的 FLUX 開著正常，只關 LTX；小尺寸實測關掉反而快（14.6 秒對 19.6 秒）
@@ -11845,6 +11937,9 @@ def sd_argv(exe, m, root, prm, out, plan):
     if prm.get("high_steps"):
         # Wan 2.2 A14B：sd-cli 只能另給高雜訊專家的步數，引導強度與取樣方法沿用主體；多給它不認得的參數會整個不跑
         a += ["--high-noise-steps", prm["high_steps"]]
+    if prm.get("sigmas"):
+        # 少步數的蒸餾模型要用它訓練時的雜訊排程；每種步數各有一組
+        a += ["--sigmas", f"{prm['sigmas']}-{prm['steps']}" if prm.get("step_presets") else prm["sigmas"]]
     if prm.get("init") and prm.get("image") == "ref":
         # 改圖（Qwen-Image-Edit、FLUX.2 klein）與多圖參考（MiniMax-H3 Ref2VA）：圖片當參考，不是起始畫面；
         # 一次多張就重複給-r，第一張決定構圖
@@ -11855,10 +11950,15 @@ def sd_argv(exe, m, root, prm, out, plan):
         a += ["-i", prm["init"]] + (["--strength", prm["strength"]] if m["kind"] == "image" else [])
         if prm.get("end"):
             a += ["--end-img", prm["end"]]       # 首尾幀：從第一格變到這一格
+    for flag, key in (("--ref-video", "ref_videos"), ("--ref-audio", "ref_audios")):
+        for f in prm.get(key) or []:
+            a += [flag, f]
     if m["kind"] == "image" and (prm.get("count") or 1) > 1:
         a += ["-b", prm["count"]]              # 一次多張：sd-cli 存成 <檔名>_<序號>.png
     if plan.get("offload"):
         a.append("--offload-to-cpu")
+    elif plan.get("split"):
+        a += ["--params-backend", "te=cpu"]
     # sd-cli 會自己依剩餘量把權重分到顯示卡／系統記憶體；給它上限＝准入算出來的額度，它自己也不會越過底線
     if plan.get("max_vram"):
         a += ["--max-vram", plan["max_vram"]]
@@ -11903,12 +12003,41 @@ def _gen_sample():
     return ram_pool()["free_gib"], {str(x["id"]): (x.get("vram_used") or 0) / GIB for x in g}
 
 
-def _gen_run(j, argv, env, mm, fl):
+def _stage(j, name, now=None):
+    """換到下一個階段：上一段花了幾秒記進 stages；同名的（一次多張時解碼會回頭）累加在一起。"""
+    now = now or time.time()
+    cur = j.get("_stage")
+    if cur and cur[0] == name:
+        return
+    if cur:
+        rows = [dict(x) for x in j.get("stages") or []]
+        hit = next((x for x in rows if x["name"] == cur[0]), None)
+        if hit is None:
+            rows.append(hit := {"name": cur[0], "secs": 0.0})
+        hit["secs"] = round(hit["secs"] + now - cur[1], 1)
+        j["stages"] = rows
+    j["_stage"] = (name, now)
+    j.update(phase=name, stage_at=int(now))
+
+
+def _gen_fail(j, msg, started):
+    j.update(state="cancelled" if j["_cancel"] else "failed", error="已取消" if j["_cancel"] else msg[:400],
+             secs=round(time.time() - started, 1), ended=int(time.time()))
+    _sd_jobs_save()
+
+
+def _gen_run(j, argv, env, mm, fl, prep=()):
     log = _sd_log(j["id"])
     r0, g0 = _gen_sample()
     peak_r = peak_g = 0.0
     killed = None
     started = time.time()
+    for src, dst, args in prep:
+        _stage(j, "準備參考素材中", started)
+        err = ffmpeg_run(["-t", str(SD_REF_SECS), "-i", src, *args, dst], stop=lambda: j["_cancel"])
+        if err or j["_cancel"]:
+            return _gen_fail(j, f"參考素材讀不出來：{err}", started)
+    _stage(j, "載入模型中")
     with open(log, "w", encoding="utf-8") as fh:
         try:
             kw = ({"creationflags": 0x08000000 | 0x00000200} if OS == "windows"     # 不開視窗＋自己一個行程群組
@@ -11944,11 +12073,14 @@ def _gen_run(j, argv, env, mm, fl):
                 killed = "已取消"
             if killed:
                 kill_tree(proc.pid)
-            pr = parse_sd_progress(tail_text(log), j["steps"])
+            text = tail_text(log, 1 << 20)
+            pr = parse_sd_progress(text, j["steps"])
             if pr:
-                j.update(pr, phase="產生中")
-            if pr and pr["step"] >= pr["total"]:
-                j["phase"] = "解碼中" if j["kind"] == "image" else "解碼與編碼影片中"
+                j.update(pr)
+                if (j.get("count") or 1) > 1:
+                    j["img"] = min(text.count("vae_decode completed") + 1, j["count"])
+                done = pr["step"] >= pr["total"] and text.rfind("vae_decode completed") < text.rfind("sample completed")
+                _stage(j, ("解碼中" if j["kind"] == "image" else "解碼與編碼影片中") if done else "產生中")
             if time.time() - last_save > 5:
                 _sd_jobs_save()
                 last_save = time.time()
@@ -11974,12 +12106,13 @@ def _gen_run(j, argv, env, mm, fl):
     else:
         # 內顯切給GPU的那塊不夠時（筆電常只切幾百MB），其餘放在系統記憶體：兩邊都算，取大的
         peak = max(peak_r if mm == "unified_single" else max(peak_g, peak_r) if mm == "unified_split" else peak_g, gpu_proc["peak"])
-        j["phase"] = "檢查產出中"         # 檢查完才改 done：網頁看到 done 就停止輪詢，要一起拿到 suspect
+        _stage(j, "檢查產出中")           # 檢查完才改 done：網頁看到 done 就停止輪詢，要一起拿到 suspect
         bad = sd_output_check(j)
         if bad:
             j["suspect"] = bad
             print(f"產出 {j['id']}（{j['model']}）看起來是壞的：{'；'.join(bad)}", flush=True)
-        j.update(state="done", phase="完成", peak_gib=round(peak, 1),
+        _stage(j, "完成")
+        j.update(state="done", peak_gib=round(peak, 1),
                  bytes=sum(os.path.getsize(os.path.join(GEN_DIR, f)) for f in sd_outs(j) if os.path.isfile(os.path.join(GEN_DIR, f))))
         # 實測最高用量寫回這顆模型：下次准入改用實測值（取比估算大的那個，不會因為實測偏小就放寬）
         with _SD_LOCK:
@@ -12304,19 +12437,24 @@ def sd_generate(body):
             except (OSError, ValueError, struct.error) as ex:
                 return 409, {"error": f"{p['file']}：{ex}"}
     try:
-        prm = sd_check_defaults({**m["defaults"], **{k: body[k] for k in ("width", "height", "steps", "cfg", "sampler", "frames", "fps")
+        prm = sd_check_defaults({**m["defaults"], **SD_LATER.get(m.get("catalog"), {}), **{k: body[k] for k in ("width", "height", "steps", "cfg", "sampler", "frames", "fps")
                                                     if body.get(k) not in (None, "")}}, m["kind"])
         prm["prompt"] = _clean_text(body.get("prompt"), 2000, "提示詞", multiline=True)
         prm["negative"] = _clean_text(body.get("negative"), 1000, "不要出現的內容", multiline=True)
         seed = int(body.get("seed") if body.get("seed") not in (None, "") else -1)
         count = int(body.get("count") or 1)
         strength = float(body.get("strength") if body.get("strength") not in (None, "") else 0.75)
+        place = str(body.get("place") or "auto")
+        if place not in SD_PLACES:
+            raise ValueError("「權重放哪裡」的選項不對")
         init, init_ext = sd_init_image(body.get("init_image"))
         end, end_ext = sd_init_image(body.get("end_image"))
+        refs_max = SD_VREFS_MAX["image"] if m["kind"] == "video" else SD_REFS_MAX
         raw_refs = body.get("ref_images") or []
-        if not isinstance(raw_refs, list) or len(raw_refs) > SD_REFS_MAX:
-            raise ValueError(f"參考圖最多 {SD_REFS_MAX} 張")
+        if not isinstance(raw_refs, list) or len(raw_refs) > refs_max:
+            raise ValueError(f"參考圖最多 {refs_max} 張")
         refs = [sd_init_image(x) for x in raw_refs if x]
+        av = sd_ref_media(body, prm)
         loras = sd_pick_loras(body.get("loras"), reg)
     except (TypeError, ValueError) as ex:
         return 400, {"error": str(ex) if str(ex) else "種子、張數、重繪強度要是數字"}
@@ -12324,17 +12462,21 @@ def sd_generate(body):
         return 400, {"error": "這顆模型只用一張參考圖；能同時參考多張的是標「能改圖」「只能改圖」的畫圖模型與多圖參考影片"}
     if init is None and refs:
         (init, init_ext), refs = refs[0], refs[1:]
-    if len(refs) + (init is not None) > SD_REFS_MAX:
-        return 400, {"error": f"參考圖最多 {SD_REFS_MAX} 張"}
+    if len(refs) + (init is not None) > refs_max:
+        return 400, {"error": f"參考圖最多 {refs_max} 張"}
     if end is not None and (m["kind"] != "video" or prm.get("image") == "ref"):
         return 400, {"error": "只有圖生影片的模型能給最後一格畫面"}
     if end is not None and init is None:
         return 400, {"error": "首尾幀要先給第一格畫面，才知道要從哪裡變到最後一格"}
-    if prm.get("needs_image") and init is None:
+    if av and len(refs) + (init is not None) + len(av) > SD_VREFS_ALL:
+        return 400, {"error": f"參考圖、影片、聲音加起來最多 {SD_VREFS_ALL} 個"}
+    if av and init is None and not any(x["kind"] == "video" for x in av):
+        return 400, {"error": "參考聲音要搭配至少一張參考圖或一段參考影片"}
+    if prm.get("needs_image") and init is None and not av:
         return 400, {"error": "這顆要先上傳一張圖片（圖生影片／改圖的模型）"}
     if m["kind"] == "image":
-        if not 1 <= count <= 4:
-            return 400, {"error": "一次可以產 1～4 張"}
+        if not 1 <= count <= SD_COUNT_MAX:
+            return 400, {"error": f"一次可以產 1～{SD_COUNT_MAX} 張"}
         prm["count"] = count
         if init is not None and prm.get("image") != "ref":
             if not 0.05 <= strength <= 1.0:
@@ -12348,8 +12490,10 @@ def sd_generate(body):
     sd_jobs_list()
     with _GEN_LOCK:
         if _GEN["proc"] is not None or any(j["state"] == "running" for j in _GEN["jobs"]):
-            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消"}
-    verdict = sd_admit(m, prm["width"], prm["height"], prm.get("frames") or 1, reg, extra=sum(x["size_gib"] for x in loras))
+            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消", "busy": True}
+    # 參考影片也要過一遍模型，跟產出的影格一樣占計算緩衝
+    frames = (prm.get("frames") or 1) + (len(refs) if prm.get("image") == "ref" else 0) + sum(x["frames"] for x in av)
+    verdict = sd_admit(m, prm["width"], prm["height"], frames, reg, extra=sum(x["size_gib"] for x in loras), place=place)
     if not verdict["allow"]:
         return 409, {"error": "擋下來了", "admit": verdict}
     os.makedirs(GEN_DIR, mode=0o700, exist_ok=True)
@@ -12373,6 +12517,12 @@ def sd_generate(body):
         prm["end"] = keep(end, "end", end_ext)
     if refs:
         prm["refs"] = [keep(data, f"ref{k}", ext) for k, (data, ext) in enumerate(refs)]
+    prep = []
+    for kind, key in (("video", "ref_videos"), ("audio", "ref_audios")):
+        for k, x in enumerate(x for x in av if x["kind"] == kind):
+            dst = os.path.join(GEN_DIR, f"{jid}-r{kind[0]}{k}.{'avi' if kind == 'video' else 'wav'}")
+            prep.append((x["file"], dst, SD_REF_ARGS[kind]))
+            prm.setdefault(key, []).append(dst)
     if loras:
         prm["loras"] = [{"name": x["name"], "weight": x["weight"]} for x in loras]
     argv = sd_argv(exe, m, root, prm, os.path.join(GEN_DIR, out), verdict["plan"])
@@ -12380,30 +12530,96 @@ def sd_generate(body):
     for k in ("init", "end"):
         if prm.get(k):
             prm[k] = os.path.basename(prm[k])
-    if prm.get("refs"):
-        prm["refs"] = [os.path.basename(x) for x in prm["refs"]]
+    for k in ("refs", "ref_videos", "ref_audios"):
+        if prm.get(k):
+            prm[k] = [os.path.basename(x) for x in prm[k]]
     env = visible_env([verdict["plan"]["gpu"]]) if verdict["plan"]["gpu"] is not None else {}
     j = {"id": jid, "model": body["model"], "title": m["title"], "kind": m["kind"], **prm, "out": out,
          "state": "running", "phase": "載入模型中", "step": 0, "total": prm["steps"], "s_per_it": None,
          "created": int(time.time()), "need_gib": verdict["need_gib"], "offload": verdict["plan"]["offload"],
+         "split": verdict["plan"]["split"], "place": place,
          "warnings": verdict["warnings"], "error": None, "_cancel": False,
          "by": str(body.get("by") or "")[:64]}          # 主控台帶來的帳號：產出清單只給本人與管理員看
     with _GEN_LOCK:
         if _GEN["proc"] is not None or any(x["state"] == "running" for x in _GEN["jobs"]):
-            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消"}
+            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消", "busy": True}
         _GEN["jobs"].insert(0, j)
         _sd_trim_locked()
     _sd_jobs_save()
     p = pools(reg, hardware())
-    threading.Thread(target=_gen_run, args=(j, argv, env, p["memory_model"], p["floors"]), daemon=True).start()
+    threading.Thread(target=_gen_run, args=(j, argv, env, p["memory_model"], p["floors"], prep), daemon=True).start()
     return 200, {"ok": True, "id": jid, "admit": verdict}
 
 
 def _sd_trim_locked():
-    """超過保留件數的舊作品連檔案一起刪（呼叫時要拿著 _GEN_LOCK）。"""
-    for old in _GEN["jobs"][SD_KEEP:]:
-        _sd_files_rm(old)
-    del _GEN["jobs"][SD_KEEP:]
+    """超過保留件數的舊作品連檔案一起刪（呼叫時要拿著 _GEN_LOCK）。使用者自己放進資料夾的檔不算、也不刪。"""
+    old = [x for x in _GEN["jobs"] if not x.get("imported")][SD_KEEP:]
+    for x in old:
+        _sd_files_rm(x)
+    gone = {x["id"] for x in old}
+    _GEN["jobs"][:] = [x for x in _GEN["jobs"] if x["id"] not in gone]
+
+
+# ---- 作品資料夾裡多出來的檔案：使用者自己拖進去的圖片與影片，也出現在作品牆
+SD_OWN_RX = re.compile(r"[0-9a-f]{8}[-_.]")              # 引擎與代理自己寫的檔名
+SD_MIME = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp",
+           "webm": "video/webm", "mp4": "video/mp4"}
+SD_DROP_MAX = 300
+
+
+def sd_mime(name):
+    return SD_MIME.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream")
+
+
+def sd_drop_ok(path):
+    """檔頭跟副檔名對得上才收。回 "image"、"video" 或 None。"""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(64)
+    except OSError:
+        return None
+    _ext, kind = lip_sniff(head, "media")
+    return kind if kind and sd_mime(path).startswith(kind) else None
+
+
+def sd_gen_scan():
+    """比對作品資料夾與清單：多出來的補一筆、檔案已經被拿走的拿掉。大小連兩次一樣才收，免得讀到複製一半的檔。"""
+    now = time.time()
+    jobs = sd_jobs_list()
+    with _GEN_LOCK:
+        if now - _GEN["scan"] < 3:
+            return
+        _GEN["scan"] = now
+        seen = _GEN.get("seen") or {}
+    known = {f for j in jobs for f in sd_outs(j)}
+    sizes, add = {}, []
+    try:
+        entries = sorted(os.scandir(GEN_DIR), key=lambda e: e.name)
+    except OSError:
+        return
+    for e in entries:
+        if e.name.startswith(".") or e.name in known or SD_OWN_RX.match(e.name) \
+                or e.name.rsplit(".", 1)[-1].lower() not in SD_MIME or not e.is_file(follow_symlinks=False):
+            continue
+        sizes[e.name] = e.stat().st_size
+        if sizes[e.name] and seen.get(e.name) == sizes[e.name]:
+            kind = sd_drop_ok(e.path)
+            if kind:
+                add.append((e.name, kind, sizes[e.name]))
+    present = {e.name for e in entries}
+    with _GEN_LOCK:
+        _GEN["seen"] = sizes
+        rows = _GEN["jobs"]
+        keep = [j for j in rows if not j.get("imported") or j["out"] in present]
+        room = SD_DROP_MAX - sum(1 for j in keep if j.get("imported"))
+        for name, kind, size in add[:max(0, room)]:
+            keep.insert(0, {"id": secrets.token_hex(4), "model": "", "title": "放進作品資料夾的檔案", "kind": kind, "imported": True,
+                            "out": name, "state": "done", "phase": "完成", "prompt": os.path.splitext(name)[0][:200], "created": int(now),
+                            "bytes": size, "by": "", "error": None, "warnings": []})
+        changed = len(keep) != len(rows) or bool(add)
+        rows[:] = keep
+    if changed:
+        _sd_jobs_save()
 
 
 def _sd_log(jid):
@@ -12415,8 +12631,9 @@ def _sd_thumb_name(jid, i):
 
 
 def _sd_files_rm(j):
-    files = (sd_outs(j) + [j[k] for k in ("init", "end", "media", "audio") if j.get(k)] + list(j.get("refs") or [])
-             + [_sd_thumb_name(j["id"], i) for i in range(4)])
+    files = (sd_outs(j) + [j[k] for k in ("init", "end", "media", "audio") if j.get(k)]
+             + [f for k in ("refs", "ref_videos", "ref_audios") for f in j.get(k) or []]
+             + [_sd_thumb_name(j["id"], i) for i in range(SD_COUNT_MAX)] + [f"{j['id']}-v.mp4"])
     for f in [os.path.join(GEN_DIR, x) for x in files] + [_sd_log(j["id"])]:
         if os.path.isfile(f):
             os.remove(f)
@@ -12470,8 +12687,346 @@ def sd_output(jid, i=0, init=False):
         return 413, {"error": "檔案超過 20 MB，請到這台的 ~/.xconsole/gen/ 取"}
     with open(f, "rb") as fh:
         data = base64.b64encode(fh.read()).decode()
-    mime = "video/webm" if f.endswith(".webm") else "video/mp4" if f.endswith(".mp4") else "image/png"
-    return 200, {"mime": mime, "name": outs[i], "b64": data, "count": len(outs)}
+    return 200, {"mime": sd_mime(outs[i]), "name": outs[i], "b64": data, "count": len(outs)}
+
+
+def sd_file(jid, i=0, mp4=False):
+    """第 i 個產出在這台的位置（整個檔分段送，影片才拖得動進度條）。回 (狀態碼, 錯誤或 {path, mime, name})。
+    mp4＝影片不是 MP4 就先轉一份：WebM 放進簡報與手機常常播不了。"""
+    j = _sd_job(jid)
+    if not j or j["state"] != "done":
+        return 404, {"error": "這件沒有產出"}
+    outs = sd_outs(j)
+    if not 0 <= i < len(outs):
+        return 404, {"error": "沒有這一張"}
+    try:
+        full = inside(GEN_DIR, outs[i])
+    except ValueError:
+        return 404, {"error": "產出的檔案不見了"}
+    if not os.path.isfile(full):
+        return 404, {"error": "產出的檔案不見了"}
+    name = outs[i]
+    if mp4 and sd_mime(name) == "video/webm":
+        dst = os.path.join(GEN_DIR, f"{j['id']}-v.mp4")
+        with _FF_LOCK:
+            if not os.path.isfile(dst):
+                tmp = dst + ".tmp.mp4"
+                err = ffmpeg_run(["-i", full, *FF_H264, tmp])
+                if err:
+                    return 409, {"error": f"轉不成 MP4：{err}"}
+                os.replace(tmp, dst)
+        full, name = dst, os.path.splitext(name)[0] + ".mp4"
+    return 200, {"path": full, "mime": sd_mime(name), "name": name}
+
+
+# ---------------------------------------------------------------- 影片工具（FFmpeg）
+# 跟對口型用同一份來源：imageio-ffmpeg 套件裡附的 FFmpeg 執行檔，固定版本、核對雜湊。只取出那支執行檔，不需要 Python 套件。
+FF_VER = "0.6.0"
+_FF_PY = "https://files.pythonhosted.org/packages/"
+FF_WHEELS = {
+    "macos-arm64": ("40/5c/f3d8a657d362cc93b81aab8feda487317da5b5d31c0e1fdfd5e986e55d17/imageio_ffmpeg-0.6.0-py3-none-macosx_11_0_arm64.whl",
+                    21113891, "b1ae3173414b5fc5f538a726c4e48ea97edc0d2cdc11f103afee655c463fa742"),
+    "macos-x64": ("da/58/87ef68ac83f4c7690961bce288fd8e382bc5f1513860fc7f90a9c1c1c6bf/"
+                  "imageio_ffmpeg-0.6.0-py3-none-macosx_10_9_intel.macosx_10_9_x86_64.whl",
+                  24932969, "9d2baaf867088508d4a3458e61eeb30e945c4ad8016025545f66c4b5aaef0a61"),
+    "linux-arm64": ("33/e7/1925bfbc563c39c1d2e82501d8372734a5c725e53ac3b31b4c2d081e895b/"
+                    "imageio_ffmpeg-0.6.0-py3-none-manylinux2014_aarch64.whl",
+                    25632706, "1d47bebd83d2c5fc770720d211855f208af8a596c82d17730aa51e815cdee6dc"),
+    "linux-x64": ("a0/2d/43c8522a2038e9d0e7dbdf3a61195ecc31ca576fb1527a528c877e87d973/"
+                  "imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl",
+                  29498237, "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282"),
+    "win-x64": ("2c/c6/fa760e12a2483469e2bf5058c5faff664acf66cadb4df2ad6205b016a73d/imageio_ffmpeg-0.6.0-py3-none-win_amd64.whl",
+                31246824, "02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a"),
+}
+FF_DIR = os.path.join(STATE_DIR, "tools", f"ffmpeg-{FF_VER}")
+FF_H264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+           "-movflags", "+faststart"]
+# 參考影片：引擎只讀 AVI（MJPEG＋PCM）；短邊縮到模型用的 768，一秒 24 格。聲音跟著同一個檔，編號才對得上
+SD_REF_ARGS = {"video": ["-vf", "scale=w='if(gt(iw,ih),-2,min(768,iw))':h='if(gt(iw,ih),min(768,ih),-2)',fps=24", "-c:v", "mjpeg",
+                         "-q:v", "3", "-pix_fmt", "yuvj420p", "-c:a", "pcm_s16le", "-ar", "32000", "-ac", "2"],
+               "audio": ["-vn", "-c:a", "pcm_s16le", "-ar", "32000", "-ac", "2"]}
+FF_SCENE = 0.3                   # 前後兩格差異多大算換鏡頭（0～1）
+REMAKE_MAX_SECS, REMAKE_SHOTS, REMAKE_MIN_SHOT = 180, 24, 0.6
+_FF = {"state": "idle", "pct": 0, "error": None, "_stop": False}
+_FF_LOCK = threading.Lock()
+
+
+def _ff_plat():
+    arch = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}.get(platform_machine())
+    if OS == "windows":
+        return "win-x64"                                 # Windows on ARM 內建 x64 模擬，同一份就能跑
+    return f"{'macos' if OS == 'darwin' else 'linux'}-{arch}"
+
+
+def ffmpeg_exe():
+    """用哪一支：自己裝的固定版本、對口型環境裡的同一版，最後才用系統的。都沒有回 None。"""
+    lip = os.path.join(lip_root(), "env", "venv")
+    for pat in (os.path.join(FF_DIR, "ffmpeg*"), os.path.join(lip, "lib", "python*", "site-packages", "imageio_ffmpeg", "binaries", "ffmpeg-*"),
+                os.path.join(lip, "Lib", "site-packages", "imageio_ffmpeg", "binaries", "ffmpeg-*")):
+        hit = next((f for f in sorted(glob.glob(pat)) if os.path.isfile(f) and os.access(f, os.X_OK)), None)
+        if hit:
+            return hit
+    return shutil.which("ffmpeg")
+
+
+def ffmpeg_status():
+    exe = ffmpeg_exe()
+    w = FF_WHEELS.get(_ff_plat())
+    return {"ready": bool(exe), "own": bool(exe and exe.startswith(FF_DIR)), "size_mb": round(w[1] / 1e6) if w else None,
+            **{k: v for k, v in _FF.items() if not k.startswith("_")}}
+
+
+def _ffmpeg_install(w):
+    import zipfile
+
+    def note(s):
+        m = re.match(r"\[\s*(\d+)%\]", s)
+        if m:
+            _FF["pct"] = int(m.group(1))
+    try:
+        os.makedirs(FF_DIR, mode=0o700, exist_ok=True)
+        arc = os.path.join(FF_DIR, "pkg.whl")
+        fetch_asset({"name": "FFmpeg", "urls": [_FF_PY + w[0]], "size": w[1], "digest": "sha256:" + w[2]}, arc, 0, 95, note,
+                    stop=lambda: _FF["_stop"])
+        with zipfile.ZipFile(arc) as z:
+            inner = next(n for n in z.namelist() if re.fullmatch(r"imageio_ffmpeg/binaries/ffmpeg-[\w.-]+", n))
+            dst = os.path.join(FF_DIR, "ffmpeg" + EXE)
+            with z.open(inner) as src, open(dst + ".tmp", "wb") as out:
+                shutil.copyfileobj(src, out)
+        os.chmod(dst + ".tmp", 0o700)
+        os.replace(dst + ".tmp", dst)
+        os.remove(arc)
+        rc, out, err = sh([dst, "-hide_banner", "-version"], timeout=60)
+        if rc:
+            os.remove(dst)
+            raise RuntimeError(f"裝好了但跑不起來：{(err or out).strip()[-200:]}")
+        _FF.update(state="done", pct=100, error=None)
+    except Exception as ex:  # noqa: BLE001
+        _FF.update(state="idle" if _FF["_stop"] else "failed", pct=0,
+                   error=None if _FF["_stop"] else (explain_oserror(ex) if isinstance(ex, OSError) else str(ex))[:300])
+
+
+def ffmpeg_install():
+    w = FF_WHEELS.get(_ff_plat())
+    if not w:
+        return 409, {"error": "這台的處理器沒有對應的影片工具，請自行安裝 FFmpeg 並加進系統路徑"}
+    with _FF_LOCK:
+        if _FF["state"] == "running":
+            return 409, {"error": "已經在安裝了"}
+        if disk_free(STATE_DIR)[0] < 1:
+            return 400, {"error": "磁碟剩不到 1 GiB，請先清出空間"}
+        _FF.update(state="running", pct=0, error=None, _stop=False)
+    threading.Thread(target=_ffmpeg_install, args=(w,), daemon=True).start()
+    return 200, {"ok": True}
+
+
+FF_NEED = "這台還沒裝影片工具（FFmpeg），請管理者在影片頁按「安裝影片工具」"
+
+
+def ffmpeg_run(args, stop=None, timeout=900, log=None):
+    """跑一次 FFmpeg。成功回 None，失敗回一句原因。只准讀寫本機檔案：影片裡夾帶的網址不會被打開。"""
+    exe = ffmpeg_exe()
+    if not exe:
+        return FF_NEED
+    kw = {"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True}
+    argv = [exe, "-nostdin", "-hide_banner", "-y", "-v", "info" if log is not None else "error"]
+    for a in args:
+        argv += ["-protocol_whitelist", "file,pipe", "-i"] if a == "-i" else [str(a)]
+    with tempfile.TemporaryFile() as fh:
+        try:
+            proc = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=fh, **kw)
+        except OSError as ex:
+            return explain_oserror(ex)[:200]
+        end = time.time() + timeout
+        while proc.poll() is None:
+            if (stop and stop()) or time.time() > end:
+                kill_tree(proc.pid)
+                proc.wait()
+                return "已取消" if stop and stop() else "處理太久，已中止"
+            time.sleep(0.1)
+        fh.seek(0)
+        text = fh.read().decode("utf-8", "replace")
+    if log is not None:
+        log.append(text)
+    if proc.returncode:
+        tail = [x.strip() for x in text.splitlines() if x.strip()]
+        return (tail[-1] if tail else f"結束碼 {proc.returncode}")[-200:]
+    return None
+
+
+def media_info(path):
+    """影片或聲音的長度、尺寸、有沒有聲音：讀 FFmpeg 印的說明。讀不出長度回 None。"""
+    log = []
+    ffmpeg_run(["-i", path], timeout=60, log=log)
+    text = log[0] if log else ""
+    d = re.search(r"Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)", text)
+    v = re.search(r"Stream #.*Video:.*?(\d{2,5})x(\d{2,5})", text)
+    if not d:
+        return None
+    return {"secs": int(d.group(1)) * 3600 + int(d.group(2)) * 60 + float(d.group(3)), "w": int(v.group(1)) if v else 0,
+            "h": int(v.group(2)) if v else 0, "audio": bool(re.search(r"Stream #.*Audio:", text))}
+
+
+def sd_ref_media(body, prm):
+    """這次要參考的影片與聲音（先分塊上傳好的）。回 [{kind, file, frames}]；不合法丟 ValueError。"""
+    out = []
+    for kind, key in (("video", "ref_videos"), ("audio", "ref_audios")):
+        ups = body.get(key) or []
+        name = "影片" if kind == "video" else "聲音"
+        if not isinstance(ups, list) or len(ups) > SD_VREFS_MAX[kind]:
+            raise ValueError(f"參考{name}最多 {SD_VREFS_MAX[kind]} 段")
+        for up in ups:
+            r = _lip_up_get(up, str(body.get("by") or "")[:64], body.get("admin") is True)
+            if not r or r["kind"] != "ref" + kind:
+                raise ValueError(f"參考{name}過期了，請重新選檔")
+            f = _lip_up_file(up, r["ext"])
+            info = media_info(f)
+            if not info or (kind == "video" and not info["w"]) or (kind == "audio" and not info["audio"]):
+                raise ValueError(FF_NEED if not ffmpeg_exe() else f"參考{name}「{r['name'][:60]}」讀不出內容，請換一個檔")
+            out.append({"kind": kind, "file": f, "frames": int(min(info["secs"], SD_REF_SECS) * 24) if kind == "video" else 0})
+    if out and not prm.get("refs_av"):
+        raise ValueError("這顆模型不收參考影片與聲音；請改選標「影片聲音參考」的模型")
+    return out
+
+
+# ---------------------------------------------------------------- 仿拍影片：切鏡頭、取關鍵格、接片
+# 這台只做 FFmpeg 的部分；看圖寫分鏡、排程與進度都在主控台（console/remake.py）。
+
+def remake_cuts(body):
+    """把參考影片切成一個一個鏡頭。回 {secs, w, h, shots: [{start, end}]}。"""
+    r = _lip_up_get(body.get("up"), str(body.get("by") or "")[:64], body.get("admin") is True)
+    if not r or r["kind"] != "remake":
+        return 404, {"error": "參考影片過期了，請重新上傳"}
+    f = _lip_up_file(body["up"], r["ext"])
+    if not ffmpeg_exe():
+        return 409, {"error": FF_NEED, "need_ffmpeg": True}
+    info = media_info(f)
+    if not info or not info["w"]:
+        return 400, {"error": "這個檔讀不出影片內容，請換一個檔"}
+    if info["secs"] > REMAKE_MAX_SECS:
+        return 400, {"error": f"參考影片最長 {REMAKE_MAX_SECS // 60} 分鐘，這支有 {info['secs'] / 60:.1f} 分鐘；請先剪出要學的那一段"}
+    if info["w"] * info["h"] > 8192 * 4320:
+        return 400, {"error": "參考影片的尺寸太大，請先轉成 4K 以下"}
+    log = []
+    err = ffmpeg_run(["-i", f, "-an", "-vf", f"scale=320:-2,select='gt(scene,{FF_SCENE})',showinfo", "-f", "null", "-"],
+                     timeout=280, log=log)
+    if err:
+        return 400, {"error": f"切鏡頭失敗：{err}"}
+    return 200, {**info, "secs": round(info["secs"], 2),
+                 "shots": remake_split([float(x) for x in re.findall(r"pts_time:\s*([\d.]+)", log[0])], info["secs"])}
+
+
+def remake_split(cuts, secs, top=REMAKE_SHOTS):
+    """切點 → 鏡頭。太短的併到前一個；超過上限就一直把最短的併進隔壁，留下主要的段落。"""
+    at = [0.0]
+    for c in sorted(cuts):
+        if c - at[-1] >= REMAKE_MIN_SHOT and secs - c >= REMAKE_MIN_SHOT:
+            at.append(c)
+    at.append(secs)
+    while len(at) - 1 > top:
+        k = min(range(len(at) - 1), key=lambda i: at[i + 1] - at[i])
+        at.pop(k if k else 1)
+    return [{"start": round(a, 2), "end": round(b, 2)} for a, b in zip(at, at[1:])]
+
+
+def remake_frames(body):
+    """取幾個時間點的畫面（JPEG，長邊 768），給看得懂圖的模型看。"""
+    r = _lip_up_get(body.get("up"), str(body.get("by") or "")[:64], body.get("admin") is True)
+    at = body.get("at")
+    if not r or r["kind"] != "remake":
+        return 404, {"error": "參考影片過期了，請重新上傳"}
+    if not isinstance(at, list) or not 1 <= len(at) <= 4 or any(isinstance(t, bool) or not isinstance(t, (int, float))
+                                                                 or not 0 <= t <= REMAKE_MAX_SECS for t in at):
+        return 400, {"error": "時間點不對"}
+    f = _lip_up_file(body["up"], r["ext"])
+    out = []
+    with tempfile.TemporaryDirectory() as d:
+        for k, t in enumerate(at):
+            jpg = os.path.join(d, f"{k}.jpg")
+            err = ffmpeg_run(["-ss", f"{t:.2f}", "-i", f, "-an", "-frames:v", "1", "-vf",
+                              "scale=w='if(gt(iw,ih),min(768,iw),-2)':h='if(gt(iw,ih),-2,min(768,ih))'", "-q:v", "4", jpg], timeout=60)
+            if err or not os.path.isfile(jpg):
+                return 400, {"error": f"取不到第 {t:.1f} 秒的畫面：{err or '那裡沒有畫面'}"}
+            with open(jpg, "rb") as fh:
+                out.append(base64.b64encode(fh.read()).decode())
+    return 200, {"frames": out}
+
+
+def remake_drop(body):
+    """分析完就把參考原片刪掉：後面只用得到鏡頭結構。"""
+    up, by = body.get("up"), str(body.get("by") or "")[:64]
+    with _LIP_UP_LOCK:
+        rows = _lip_ups()
+        r = _lip_up_get(up, by, body.get("admin") is True)
+        if not r or r["kind"] != "remake":
+            return 404, {"error": "沒有這個上傳"}
+        rows[up]["at"] = 0
+        _lip_up_prune(rows)
+        _lip_ups_save(rows)
+    return 200, {"ok": True}
+
+
+def _join_argv(clips, w, h, fps, out):
+    """把幾段影片接成一段：統一尺寸與格率，沒有聲音的那幾段補靜音，不然聲音會跟畫面對不上。"""
+    args, flt = [], []
+    for c in clips:
+        args += ["-i", c["file"]]
+    for i, c in enumerate(clips):
+        flt.append(f"[{i}:v:0]trim=0:{c['secs']:.3f},setpts=PTS-STARTPTS,scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                   f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p[v{i}]")
+        flt.append((f"[{i}:a:0]aresample=48000,aformat=channel_layouts=stereo,apad" if c["audio"]
+                    else "anullsrc=r=48000:cl=stereo") + f",atrim=0:{c['secs']:.3f},asetpts=PTS-STARTPTS[a{i}]")
+    flt.append("".join(f"[v{i}][a{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=1[v][a]")
+    return args + ["-filter_complex", ";".join(flt), "-map", "[v]", "-map", "[a]", *FF_H264, out]
+
+
+def remake_join(body):
+    """把幾件產好的影片照順序接起來，成品進作品牆。"""
+    by = str(body.get("by") or "")[:64]
+    ids, trims = body.get("jobs"), body.get("secs") or []
+    try:
+        w, h, fps = int(body.get("width")), int(body.get("height")), int(body.get("fps") or 24)
+        title = _clean_text(body.get("title"), 60, "片名") or "仿拍影片"
+        prompt = _clean_text(body.get("prompt"), 2000, "說明", multiline=True)
+    except (TypeError, ValueError) as ex:
+        return 400, {"error": str(ex) or "尺寸與格率要是數字"}
+    if not isinstance(ids, list) or not 1 <= len(ids) <= REMAKE_SHOTS or not isinstance(trims, list):
+        return 400, {"error": f"一次接 1～{REMAKE_SHOTS} 段"}
+    if not all(64 <= x <= SD_MAX_SIDE["video"] and x % 16 == 0 for x in (w, h)) or not 1 <= fps <= 60:
+        return 400, {"error": "接片的尺寸或格率不對"}
+    if not ffmpeg_exe():
+        return 409, {"error": FF_NEED, "need_ffmpeg": True}
+    clips = []
+    for k, jid in enumerate(ids):
+        j = _sd_job(str(jid))
+        code, f = sd_file(str(jid)) if j and j.get("by") == by and j.get("kind") == "video" else (404, None)
+        info = media_info(f["path"]) if code == 200 else None
+        if not info or not info["w"]:
+            return 409, {"error": f"第 {k + 1} 段的影片不見了，請重做那一鏡"}
+        want = trims[k] if k < len(trims) and isinstance(trims[k], (int, float)) and not isinstance(trims[k], bool) else 0
+        clips.append({"file": f["path"], "audio": info["audio"], "secs": min(info["secs"], want) if want > 0.1 else info["secs"]})
+    jid = secrets.token_hex(4)
+    out = f"{jid}.mp4"
+    j = {"id": jid, "model": "", "title": title, "kind": "video", "prompt": prompt, "width": w, "height": h, "fps": fps, "joined": len(clips),
+         "out": out, "state": "running", "phase": "接片中", "step": 0, "total": 0, "created": int(time.time()), "warnings": [], "error": None,
+         "_cancel": False, "by": by}
+    with _GEN_LOCK:
+        if _GEN["proc"] is not None or any(x["state"] == "running" for x in _GEN["jobs"]):
+            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消", "busy": True}
+        _GEN["jobs"].insert(0, j)
+        _sd_trim_locked()
+    _sd_jobs_save()
+
+    def work():
+        started = time.time()
+        full = os.path.join(GEN_DIR, out)
+        err = ffmpeg_run(_join_argv(clips, w, h, fps, full), stop=lambda: j["_cancel"])
+        if err or not os.path.isfile(full):
+            return _gen_fail(j, f"接片失敗：{err or '沒有輸出'}", started)
+        j.update(state="done", phase="完成", secs=round(time.time() - started, 1), ended=int(time.time()), bytes=os.path.getsize(full))
+        _sd_jobs_save()
+    threading.Thread(target=work, daemon=True).start()
+    return 200, {"ok": True, "id": jid}
 
 
 def sd_thumb(jid, i=0):
@@ -12601,10 +13156,11 @@ LIP_PIP_NODEPS = ["demucs==4.0.1", "openunmix==1.3.0"]
 LIP_SAGE = "sageattention==1.0.6"
 LIP_TRITON_WIN = "triton-windows==3.8.0.post29"      # 要跟PyTorch 2.14在Linux用的triton 3.8同一版
 LIP_RUNNER_MARK = "xconsole-lipsync-runner"
-LIP_UP_MAX = {"media": 300 << 20, "audio": 200 << 20}
+LIP_UP_MAX = {"media": 300 << 20, "audio": 200 << 20, "refvideo": 200 << 20, "refaudio": 50 << 20, "remake": 300 << 20}
+LIP_UP_NAMES = {"media": "人物畫面", "audio": "聲音", "refvideo": "參考影片", "refaudio": "參考聲音", "remake": "參考影片"}
 LIP_UP_CHUNK = 8 << 20
 LIP_UP_TTL = 24 * 3600
-LIP_UP_PER_USER = 6
+LIP_UP_PER_USER = 8                  # 多圖參考影片最多 3 段影片＋3 段聲音，再留換檔的餘地
 LIP_MAX_SECS = 600
 LIP_UP_DIR = os.path.join(STATE_DIR, "lipsync-up")
 # 檔頭判斷：圖片、影片、聲音。mp4／mov的ftyp聲音與影片都可能（m4a也是），種類交給用途決定
@@ -13124,7 +13680,7 @@ def lip_sniff(head, kind):
     """回 (副檔名, 種類)：kind＝media收圖片與影片、audio收聲音與有聲音的影片。認不得回 (None, None)。"""
     for ext, k, test in LIP_MAGIC:
         if test(head):
-            if (kind == "media" and k in ("image", "video")) or (kind == "audio" and k in ("audio", "video")):
+            if k in {"media": ("image", "video"), "audio": ("audio", "video"), "refaudio": ("audio", "video")}.get(kind, ("video",)):
                 return ext, k
             return None, None
     return None, None
@@ -13133,7 +13689,7 @@ def lip_sniff(head, kind):
 def lip_upload(body):
     kind = str(body.get("kind") or "")
     if kind not in LIP_UP_MAX:
-        return 400, {"error": "上傳的種類只有人物畫面（media）與聲音（audio）"}
+        return 400, {"error": "上傳的種類只有：" + "、".join(LIP_UP_MAX)}
     try:
         offset, total = int(body.get("offset")), int(body.get("total"))
         data = base64.b64decode(str(body.get("b64") or ""), validate=True)
@@ -13141,8 +13697,7 @@ def lip_upload(body):
         return 400, {"error": "分塊的位置、大小或內容不對"}
     if not data or len(data) > LIP_UP_CHUNK or not 0 < total <= LIP_UP_MAX[kind] or offset < 0 or offset + len(data) > total:
         return 413 if total > LIP_UP_MAX[kind] else 400, {
-            "error": (f"人物畫面最大{LIP_UP_MAX[kind] >> 20} MB" if kind == "media" else f"聲音最大{LIP_UP_MAX[kind] >> 20} MB")
-            if total > LIP_UP_MAX[kind] else "分塊的位置或大小不對"}
+            "error": f"{LIP_UP_NAMES[kind]}最大{LIP_UP_MAX[kind] >> 20} MB" if total > LIP_UP_MAX[kind] else "分塊的位置或大小不對"}
     by = str(body.get("by") or "")[:64]
     name = re.sub(r"[\x00-\x1f\x7f/\\]", "", str(body.get("name") or ""))[:120]
     with _LIP_UP_LOCK:
@@ -13151,6 +13706,7 @@ def lip_upload(body):
             ext, mk = lip_sniff(data[:64], kind)
             if not ext:
                 return 415, {"error": "人物畫面只收PNG、JPEG、WebP圖片或MP4、MOV、WebM、AVI影片" if kind == "media"
+                             else "參考影片只收MP4、MOV、WebM、AVI" if kind in ("refvideo", "remake")
                              else "聲音只收MP3、WAV、FLAC、M4A、OGG，或有聲音的影片"}
             _lip_up_prune(rows)
             mine = sorted((u for u, x in rows.items() if x["by"] == by), key=lambda u: rows[u]["at"])
@@ -13498,7 +14054,7 @@ def lip_generate(body):
     sd_jobs_list()
     with _GEN_LOCK:
         if _GEN["proc"] is not None or any(j["state"] == "running" for j in _GEN["jobs"]):
-            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消"}
+            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消", "busy": True}
     with _LIP_LOCK:
         if _LIP["setup"] and _LIP["setup"]["state"] == "running":
             return 409, {"error": "正在準備對口型的環境，等它完成"}
@@ -13538,7 +14094,7 @@ def lip_generate(body):
          "warnings": list(verdict["warnings"]), "error": None, "_cancel": False, "by": by}
     with _GEN_LOCK:
         if _GEN["proc"] is not None or any(x["state"] == "running" for x in _GEN["jobs"]):
-            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消"}
+            return 409, {"error": "一次只產一件：前一件還在產，等它完成或取消", "busy": True}
         _GEN["jobs"].insert(0, j)
         _sd_trim_locked()
     _sd_jobs_save()
@@ -13548,6 +14104,16 @@ def lip_generate(body):
 
 
 # ---------------------------------------------------------------- HTTP
+
+def http_range(h, size):
+    """「bytes=a-b」→ (起, 迄)。沒帶、格式看不懂或多段回 None（照送整個檔）；超出檔尾回起大於迄。"""
+    m = re.fullmatch(r"bytes=(\d{0,18})-(\d{0,18})", (h or "").strip())
+    if not m or not (m.group(1) or m.group(2)):
+        return None
+    if not m.group(1):
+        return max(0, size - int(m.group(2))), size - 1
+    return int(m.group(1)), min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "xconsole-agent"      # 不公布版本號
@@ -13686,6 +14252,37 @@ class Handler(BaseHTTPRequestHandler):
                 record_speed(slot_id, timing.get("predicted_per_second"), timing.get("predicted_n"))
             except Exception:  # noqa: BLE001  # 記速度失敗不影響請求
                 pass
+        return None
+
+    def _ranged(self, path, mime):
+        """送一個檔，支援 Range：瀏覽器拖影片進度條時只要那一段。"""
+        size = os.path.getsize(path)
+        start, end = http_range(self.headers.get("Range"), size) or (0, size - 1)
+        partial = bool(self.headers.get("Range")) and (start, end) != (0, size - 1)
+        if start > end:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        self.send_response(206 if partial else 200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        if partial:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        left = end - start + 1
+        try:
+            with open(path, "rb") as fh:
+                fh.seek(start)
+                while left > 0 and (chunk := fh.read(min(left, 1 << 20))):
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            self.close_connection = True                 # 使用者拖走了，瀏覽器會自己斷掉這一段
         return None
 
     def _engine_pack(self):
@@ -13859,11 +14456,20 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/sd/library":
             return self._send(200, sd_library())
         if path == "/sd/jobs":
+            sd_gen_scan()
             return self._send(200, {"jobs": sd_jobs_list(), "dir": GEN_DIR})
-        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/thumb/([0-3])", path)
+        if path == "/sd/files":
+            return self._send(200, {"items": sd_files_list(), "dir": sd_local_dir()})
+        if path == "/sd/ffmpeg":
+            return self._send(200, ffmpeg_status())
+        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/file/(1?\d)(/mp4)?", path)
+        if m:
+            code, f = sd_file(m.group(1), int(m.group(2)), mp4=bool(m.group(3)))
+            return self._ranged(f["path"], f["mime"]) if code == 200 else self._send(code, f)
+        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/thumb/(1?\d)", path)
         if m:
             return self._send(*sd_thumb(m.group(1), int(m.group(2))))
-        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})(?:/(output)(?:/([0-3]))?|/(init|end)|/(ref)/([0-3]))?", path)
+        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})(?:/(output)(?:/(1?\d))?|/(init|end)|/(ref)/([0-8]))?", path)
         if m:
             if m.group(2):
                 return self._send(*sd_output(m.group(1), int(m.group(3) or 0)))
@@ -14176,7 +14782,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/sd/download":
             return self._send(*sd_download(body.get("spec"), str(body.get("token") or "")))
         if path == "/sd/delete":
-            return self._send(*sd_delete(str(body.get("id") or "")))
+            return self._send(*sd_delete(str(body.get("id") or ""), body.get("keep_files") is True))
         if path == "/sd/admit":
             mdl = sd_manifest().get(str(body.get("model") or ""))
             if not mdl:
@@ -14185,10 +14791,13 @@ class Handler(BaseHTTPRequestHandler):
                 prm = sd_check_defaults({**mdl["defaults"], **{k: body[k] for k in ("width", "height", "frames", "fps") if body.get(k)}},
                                         mdl["kind"])
                 loras = sd_pick_loras(body.get("loras"))
+                place = str(body.get("place") or "auto")
+                if place not in SD_PLACES:
+                    raise ValueError("「權重放哪裡」的選項不對")
             except ValueError as ex:
                 return self._send(400, {"error": str(ex)})
             return self._send(200, sd_admit(mdl, prm["width"], prm["height"], prm.get("frames") or 1,
-                                            extra=sum(x["size_gib"] for x in loras)))
+                                            extra=sum(x["size_gib"] for x in loras), place=place))
         if path == "/sd/lora/delete":
             return self._send(*sd_lora_delete(str(body.get("name") or "")))
         m = re.fullmatch(r"/sd/upload/(status|cancel)", path)
@@ -14197,6 +14806,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*fn(str(body.get("kind") or ""), str(body.get("name") or "")))
         if path == "/sd/generate":
             return self._send(*sd_generate(body))
+        if path == "/sd/media/upload":
+            return self._send(*lip_upload(body))
+        if path == "/sd/ffmpeg/install":
+            return self._send(*ffmpeg_install())
+        m = re.fullmatch(r"/remake/(cuts|frames|drop|join)", path)
+        if m:
+            return self._send(*{"cuts": remake_cuts, "frames": remake_frames, "drop": remake_drop, "join": remake_join}[m.group(1)](body))
         m = re.fullmatch(r"/lipsync/(setup|setup/cancel|variant|delete|upload|upload/preview|reuse|admit|generate)", path)
         if m:
             act = m.group(1)

@@ -32,6 +32,11 @@ H3_PARTS = [{"role": "llm", "repo": "unsloth/MiniMax-H3-GGUF", "path": "qwen3vl_
             {"role": "audio_vae", "repo": "unsloth/MiniMax-H3-GGUF", "path": "vae/minimax_h3_audio_vae_fp32.safetensors"}]
 # MiniMax-H3 系列（含 H3-Image 與社群微調的 Sulphur-3）授權不准在美國、歐盟、英國、韓國使用
 MINIMAX_REGIONS = ["US", "EU", "GB", "KR"]
+FLUX2_VAE = {"role": "vae", "repo": "Comfy-Org/MOSS-Image", "path": "vae/flux2-vae.safetensors"}
+QWEN3_VL_4B = {"role": "llm", "repo": "Qwen/Qwen3-VL-4B-Instruct-GGUF", "path": "Qwen3VL-4B-Instruct-Q4_K_M.gguf"}
+# 只有這四、六、八步各有一組訓練時的雜訊排程，其他步數不能用
+FLASH = {"width": 864, "height": 480, "steps": 4, "cfg": 1.0, "sampler": "euler", "frames": 56, "fps": 24, "frame_step": 1,
+         "sigmas": "hyperflow-h3-flash", "step_presets": [4, 6, 8]}
 # 清單順序：畫圖 7 顆＋影片 7 顆，再加原本就有的三顆
 # 參數照 stable-diffusion.cpp 的 docs/models/（qwen_image_2.1、minimax_h3_image、z_image、qwen_image、qwen_image_edit、
 # flux2、wan、minimax_h3、ltx2）。min_build＝第一個讀得懂這個架構、而且修好已知畫面錯誤的正式版編號；
@@ -105,6 +110,34 @@ SEED = [
      "desc": "最經典的小模型，檔案 2 GB 以內、產一張約要 4 GB；記憶體小的機器也跑得動，畫質普通、適合試流程",
      "parts": [{"role": "model", "repo": "second-state/stable-diffusion-v1-5-GGUF", "match": "stable-diffusion-v1-5-pruned-emaonly-"}],
      "defaults": {"width": 512, "height": 512, "steps": 20, "cfg": 7.0, "sampler": "euler_a"}},
+    {"repo": "leejet/flux-3-image-klein-GGUF", "title": "FLUX.3 Image Klein", "kind": "image", "vendor": "Black Forest Labs",
+     "license": "flux-kommunity-v1.0", "released": "2026-10", "tags": ["畫圖", "能改圖", "不可商用"], "added": "2027-01",
+     "desc": "FLUX 新一代小模型，16 步出圖，也能按一句話改圖；授權只給非商業用途，年營收五百萬美元以下的單位可以商用產出的圖，更大的要另外取得授權",
+     "parts": [{"role": "diffusion", "repo": "leejet/flux-3-image-klein-GGUF", "match": "flux3-image-klein-"}, QWEN3_VL_4B, FLUX2_VAE],
+     "min_build": 1137,
+     "defaults": {"width": 1024, "height": 1024, "steps": 16, "cfg": 1.0, "sampler": "euler", "image": "ref"}},
+    {"repo": "realrebelai/KREA-2_GGUFs", "title": "Krea 2 Turbo", "kind": "image", "vendor": "Krea",
+     "license": "krea-2-community", "released": "2026-06", "tags": ["畫圖", "高畫質"], "added": "2027-01",
+     "desc": "寫實照片的光線與質感自然，少了常見的塑膠感，8 步出圖；年營收一百萬美元以下可免費商用，以上要向原廠購買授權",
+     "parts": [{"role": "diffusion", "repo": "realrebelai/KREA-2_GGUFs", "match": "TURBO/Krea-2-Turbo-"}, QWEN3_VL_4B, WAN21_VAE],
+     "min_build": 772,
+     "defaults": {"width": 1024, "height": 1024, "steps": 8, "cfg": 1.0, "sampler": "euler"}},
+    {"repo": "unsloth/ERNIE-Image-Turbo-GGUF", "title": "ERNIE-Image Turbo", "kind": "image", "vendor": "百度",
+     "license": "apache-2.0", "released": "2026-04", "tags": ["畫圖"], "added": "2027-01",
+     "desc": "8 步出圖，圖裡的中文字與版面安排表現好，適合海報、圖文卡片",
+     "parts": [{"role": "diffusion", "repo": "unsloth/ERNIE-Image-Turbo-GGUF", "match": "ernie-image-turbo-"},
+               {"role": "llm", "repo": "unsloth/Ministral-3-3B-Instruct-2512-GGUF", "path": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf"},
+               {"role": "vae", "repo": "Comfy-Org/ERNIE-Image", "path": "vae/flux2-vae.safetensors"}],
+     "min_build": 724,
+     "defaults": {"width": 1024, "height": 1024, "steps": 8, "cfg": 1.0, "sampler": "euler"}},
+    {"repo": "leejet/MOSS-Image-SFT-GGUF", "title": "MOSS-Image", "kind": "image", "vendor": "OpenMOSS",
+     "license": "apache-2.0", "released": "2026-10", "tags": ["畫圖"], "added": "2027-01",
+     "desc": "主體只有 3 GB 多，長的中英文描述照著畫的程度高；文字編碼器較大，整組約 9 GB",
+     "parts": [{"role": "diffusion", "repo": "leejet/MOSS-Image-SFT-GGUF", "match": "MOSS-Image-SFT-"},
+               {"role": "llm", "repo": "unsloth/Qwen3.5-9B-GGUF", "path": "Qwen3.5-9B-Q4_K_M.gguf"}, FLUX2_VAE,
+               {"role": "tokenizer", "repo": "OpenMOSS-Team/MOSS-Image-Base", "path": "tokenizer/tokenizer.json"}],
+     "min_build": 975,
+     "defaults": {"width": 1024, "height": 1024, "steps": 20, "cfg": 3.0, "sampler": "euler"}},
     # ---- 影片
     {"repo": "Comfy-Org/Wan-2.1", "title": "Wan2.1 文生影片 1.3B", "kind": "video", "vendor": "阿里通義萬相",
      "license": "apache-2.0", "released": "2025-02", "tags": ["影片"],
@@ -121,8 +154,8 @@ SEED = [
      "defaults": {"width": 832, "height": 480, "steps": 20, "cfg": 6.0, "sampler": "euler", "frames": 33, "fps": 24,
                   "frame_step": 4, "flow_shift": 3}},
     {"repo": "unsloth/LTX-2.3-GGUF", "title": "LTX-2.3 有聲影片", "kind": "video", "vendor": "Lightricks",
-     "license": "ltx-2-community", "released": "2026", "tags": ["影片", "圖生影片", "帶聲音", "720P"],
-     "desc": "影片和聲音一起生成（對白、音效、背景音樂），支援 720P 和圖片動起來；蒸餾版 8 步出片，速度快",
+     "license": "ltx-2-community", "released": "2026", "tags": ["影片", "圖生影片", "首尾幀", "帶聲音", "720P"],
+     "desc": "影片和聲音一起生成（對白、音效、背景音樂），支援 720P，可以給第一格與最後一格畫面；蒸餾版 8 步出片，速度快",
      "parts": [{"role": "diffusion", "repo": "unsloth/LTX-2.3-GGUF", "match": "distilled-1.1/ltx-2.3-22b-distilled-1.1-"},
                {"role": "llm", "repo": "unsloth/gemma-3-12b-it-GGUF", "match": "gemma-3-12b-it-"},
                {"role": "connectors", "repo": "unsloth/LTX-2.3-GGUF",
@@ -136,11 +169,25 @@ SEED = [
      "parts": [{"role": "diffusion", "repo": "unsloth/MiniMax-H3-GGUF", "match": "minimax_h3_fl2va_pruned-"}] + H3_PARTS,
      "defaults": {"width": 864, "height": 480, "steps": 20, "cfg": 1.0, "sampler": "euler", "frames": 56, "fps": 24, "frame_step": 1}},
     {"repo": "leejet/MiniMax-H3-GGUF", "title": "MiniMax-H3 多圖參考影片", "kind": "video", "vendor": "MiniMax 海螺",
-     "license": "other", "released": "2026", "tags": ["影片", "多圖參考", "帶聲音", "需要上傳圖片"], "excluded_regions": MINIMAX_REGIONS,
-     "desc": "上傳參考圖（人物、商品、場景），生成的影片裡會出現它們，同時生成聲音；和「MiniMax-H3 有聲影片」共用文字編碼器和 VAE，已經下過只需再下主體",
+     "license": "other", "released": "2026", "tags": ["影片", "多圖參考", "影片聲音參考", "帶聲音"], "excluded_regions": MINIMAX_REGIONS,
+     "desc": "上傳參考圖（人物、商品、場景）、參考影片（動作、鏡頭）與參考聲音，生成的影片會照著做，同時生成聲音；和「MiniMax-H3 有聲影片」共用文字編碼器和 VAE",
      "parts": [{"role": "diffusion", "repo": "leejet/MiniMax-H3-GGUF", "match": "minimax_h3_ref2va_pruned-"}] + H3_PARTS,
      "defaults": {"width": 864, "height": 480, "steps": 20, "cfg": 1.0, "sampler": "euler", "frames": 56, "fps": 24, "frame_step": 1,
-                  "image": "ref", "needs_image": True}},
+                  "image": "ref", "needs_image": True, "refs_av": True}},
+    {"repo": "VideoRebirthAI/hyperflow-h3-flash", "title": "HyperFlow H3 Flash 快速有聲影片", "kind": "video",
+     "vendor": "Video Rebirth", "license": "minimax-h3-community", "released": "2026-11", "added": "2027-01",
+     "tags": ["影片", "圖生影片", "首尾幀", "帶聲音", "快速"], "excluded_regions": MINIMAX_REGIONS,
+     "desc": "MiniMax-H3 的精簡版：主體小一半，4 步就出片，畫面和聲音一起生成，可以給第一格與最後一格；年營收兩千萬美元以上要書面授權，商用產品要標示 MiniMax H3",
+     "parts": [{"role": "diffusion", "repo": "VideoRebirthAI/hyperflow-h3-flash", "match": "fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-"}]
+     + H3_PARTS,
+     "min_build": 1064, "defaults": FLASH},
+    # 清單上一個儲存庫只能有一列，所以這一列用鏡像站：檔案的 sha256 與原廠 ref2va_gguf 相同。原廠寫明 GGUF 版只吃參考圖
+    {"repo": "moonbox-dev/hyperflow-h3-flash-ref2va-GGUF", "title": "HyperFlow H3 Flash 快速多圖參考", "kind": "video",
+     "vendor": "Video Rebirth", "license": "minimax-h3-community", "released": "2026-11", "added": "2027-01",
+     "tags": ["影片", "多圖參考", "帶聲音", "快速", "需要上傳圖片"], "excluded_regions": MINIMAX_REGIONS,
+     "desc": "4 步就出片的多圖參考版：最多 9 張參考圖（人物、商品、場景），同時生成聲音；年營收兩千萬美元以上要書面授權，商用產品要標示 MiniMax H3",
+     "parts": [{"role": "diffusion", "repo": "moonbox-dev/hyperflow-h3-flash-ref2va-GGUF", "match": "hyperflow-h3-flash-ref2va-"}] + H3_PARTS,
+     "min_build": 1064, "defaults": {**FLASH, "image": "ref", "needs_image": True}},
     {"repo": "Abiray/Sulphur-3-GGUF", "title": "Sulphur-3 有聲影片", "kind": "video", "vendor": "SulphurAI（社群微調）",
      "license": "minimax-h3", "released": "2026-11", "tags": ["影片", "圖生影片", "首尾幀", "帶聲音"], "added": "2026-12",
      "desc": "社群在 MiniMax-H3 上微調的版本，畫面＋立體聲一起生成，可以上傳圖片當第一幀；和 MiniMax-H3 共用文字編碼器和 VAE，下過 H3 只需再下主體；建議 24 GB 視訊記憶體＋64 GB 記憶體",
