@@ -129,7 +129,7 @@ def setup_unit():
             if path == "/library/download":
                 st["got"] = True
                 return 200, {"id": "aa"}
-            if path == "/registry":
+            if path == "/state":
                 return 200, {"slots": list(slots)}
             if path == "/slots/add":
                 return 200, {"slot": {"id": "slot9"}}
@@ -148,6 +148,8 @@ def setup_unit():
           and dict(sent)["/library/download"]["sha256"] == {c["stem"] + ".gguf": c["sha256"]} and sent[-1][1]["lan"] is False, (j, sent))
     j = run(slots=[{"id": "s0", "unit": "a", "caps": ["文字"]}, {"id": "s3", "caps": ["嵌入"]}])
     check("  已經有空的嵌入欄位就用它", sent[-1][0] == "/slot/s3/model" and "/slots/add" not in [p for p, _ in sent], sent)
+    j = run(slots=[{"id": "s1", "unit": "a", "role": "嵌入模型", "caps": ["嵌入"], "busy": True}, {"id": "s2", "unit": "b", "role": "嵌入模型", "caps": ["嵌入"], "busy": False}])
+    check("  上次準備好之後停掉的那一格：沿用，不再加新的；跑著的不動", sent[-1][0] == "/slot/s2/model" and "/slots/add" not in [p for p, _ in sent], sent)
     j = run(start_code=409)
     check("  記憶體不夠啟動不了：講原因、把剛加的欄位拿掉", j["state"] == "failed" and "記憶體不夠" in j["error"] and sent[-1][0] == "/slot/slot9/delete", (j, sent[-1]))
     j = run(dl_state="failed")

@@ -2816,7 +2816,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
   fSeed.min = "-1";
   fSeed.step = "1";
   const fSampler = selectInput(["euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd"].map((x) => [x, x]));
-  const fCount = selectInput([1, 2, 3, 4].map((x) => [String(x), `${x} 張`]));
+  const fCount = selectInput([1, 2, 3, 4, 5, 6, 7, 8].map((x) => [String(x), `${x} 張`]));
   // 畫幅：圖片＝比例＋清晰度（或自訂寬高）；影片＝比例＋480P／720P（或自訂）
   const fRatio = selectInput(IMG_SIZES.map(([k]) => [k, k]), "1:1");
   const fRes = selectInput([...IMG_RES.map(([k]) => [k, k]), ["custom", "自訂寬高"]], "1K");
@@ -3256,7 +3256,7 @@ async function showJob(n, j, out, ctl) {
       media.alt = j.prompt;
       media.classList.add("zoomable");
       media.title = "點一下全螢幕看";
-      media.onclick = () => sdViewer(n, [0, 1, 2, 3].slice(0, count).map((i) => ({ job: j, i })), cur, { reuseOf: ctl.reuse });
+      media.onclick = () => sdViewer(n, Array.from({ length: count }, (_, i) => i).map((i) => ({ job: j, i })), cur, { reuseOf: ctl.reuse });
     }
     box.appendChild(media);
     if (count > 1) {
@@ -3859,6 +3859,9 @@ function dropTarget(label, fn) { S.dropTo = { label, fn, view: S.view }; }
 /* ---- 外觀：深淺色（含跟隨系統）、字體大小、全螢幕。設定記在這個瀏覽器 */
 const THEME_KEY = "xconsole-theme";
 const ZOOM_KEY = "xconsole-zoom";
+const TONE_KEY = "xconsole-tone";
+// 佈景只換底色與面板的色調；品牌紅、狀態色、圖表的資料色都不動，深淺色各有一組（style.css的data-tone）
+const TONES = [["", "冷灰藍（預設）"], ["neutral", "中性灰"], ["green", "霧綠"], ["sea", "海藍"], ["violet", "灰紫"]];
 const ZOOMS = [[0.9, "小"], [1, "標準"], [1.1, "大"], [1.25, "更大"], [1.4, "最大"]];
 const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
 function themePref() { try { return localStorage.getItem(THEME_KEY) || "system"; } catch (_) { return "system"; } }
@@ -3866,6 +3869,8 @@ function applyTheme() {
   const p = themePref();
   document.documentElement.setAttribute("data-theme", p === "system" ? (darkQuery?.matches ? "dark" : "light") : p);
 }
+function tonePref() { const t = lsGet(TONE_KEY) || ""; return TONES.some(([v]) => v === t) ? t : ""; }
+function applyTone() { const t = tonePref(); if (t) document.documentElement.dataset.tone = t; else delete document.documentElement.dataset.tone; }
 function zoomPref() { try { const z = parseFloat(localStorage.getItem(ZOOM_KEY)); return ZOOMS.some(([v]) => v === z) ? z : 1; } catch (_) { return 1; } }
 function applyZoom() { const z = zoomPref(); document.documentElement.style.zoom = z === 1 ? "" : String(z); document.documentElement.style.setProperty("--z", String(z)); }
 function toggleFullscreen() {
@@ -3892,10 +3897,14 @@ function openLook(anchor) {
     try { localStorage.setItem(THEME_KEY, v); } catch (_) { /* 無痕：這次有效 */ }
     applyTheme();
   });
-  seg("字體大小", ZOOMS, zoomPref(), (v) => {
-    try { localStorage.setItem(ZOOM_KEY, String(v)); } catch (_) { /* 無痕 */ }
-    applyZoom();
-  });
+  const pick = (title, opts, cur, fn) => {
+    const s = selectInput(opts, cur);
+    s.setAttribute("aria-label", title);
+    s.onchange = (e) => fn(e.target.value);
+    pop.append(el("div", "look-h", title), s);
+  };
+  pick("佈景色調", TONES, tonePref(), (v) => { lsSet(TONE_KEY, v); applyTone(); });
+  pick("字體大小", ZOOMS.map(([v, l]) => [String(v), `${l}（${Math.round(v * 100)}%）`]), String(zoomPref()), (v) => { lsSet(ZOOM_KEY, v); applyZoom(); });
   if (document.fullscreenEnabled) {
     const fs = el("button", "btn sm look-fs", document.fullscreenElement ? "離開全螢幕" : "全螢幕");
     fs.title = S.appWindow ? "也可以按F11" : "也可以按瀏覽器的全螢幕鍵";
@@ -8205,6 +8214,7 @@ function render() {
   else if (v === "apis") viewApis();
   else if (v.startsWith("api:")) viewApi();
   else if (v === "chat") viewChat();
+  else if (v === "kb") viewKb();
   else if (v === "agent") viewAgent();
   else if (v === "schedule") viewSchedule();
   else if (v === "image") viewCreate("image");
@@ -9303,7 +9313,7 @@ async function refresh() {
       render();
       return;
     }
-    if (["settings", "apis", "chat", "models", "run", "agent", "schedule", "image", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
+    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "schedule", "image", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
       renderNav();
       S.live?.();                // 有登記局部更新的頁（執行頁的狀態列）只換那一塊
     } else quietRender();
@@ -9404,6 +9414,7 @@ $("#refresh").addEventListener("click", async () => {
 
 $("#theme").addEventListener("click", () => { closePops(); openLook($("#who")); });
 applyTheme();
+applyTone();
 applyZoom();
 darkQuery?.addEventListener?.("change", () => { if (themePref() === "system") applyTheme(); });
 // 應用程式視窗沒有瀏覽器的全螢幕鍵：F11由頁面自己切
