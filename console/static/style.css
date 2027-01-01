@@ -1729,3 +1729,4 @@ img.zoomable { cursor: zoom-in; }
   .tier-mem { flex: 1 1 0 !important; width: auto !important; }
 }
 .mon-tips:empty { display: none; }
+.rec-fit-line .chip { flex: none; }
