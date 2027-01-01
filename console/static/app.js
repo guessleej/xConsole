@@ -9152,25 +9152,24 @@ async function openStrataInstall(nid, onDone, opts = {}) {
   const fPick = selectInput([["", files.length ? "從找到的檔挑一個" : "存放區裡沒有找到跑得動的檔"], ...files.map((p) => [p, p.split(/[\\/]/).pop()])], "");
   const fPath = textInput(r.install?.own?.path || "", "例：/home/me/models/My-Glimmer.gguf");
   const fName = textInput(r.install?.own?.label || "", "空白就用檔名");
-  fPick.onchange = () => { if (fPick.value) fPath.value = fPick.value; };
+  fPick.onchange = (e) => { if (e.target.value) fPath.value = e.target.value; };
   mine.append(fieldBox("這台已經有的檔", fPick), fieldBox("或填完整路徑", fPath, ".gguf、.strata 檔或整個資料夾；檔案留在原來的位置，不會搬動"),
     fieldBox("顯示名稱", fName, "給人看的名字，例：公司微調版"));
   [fPath, fName].forEach((i) => imeGuard(i, () => {}));
 
-  const sizeOf = () => sizes.find((x) => x.family === fFam.value && x.model === fSize.value) || {};
   const showSize = () => {
-    const x = sizeOf();
+    const x = sizes.find((y) => y.family === fFam.value && y.model === fSize.value) || {};
     sizeNote.textContent = [`下載約 ${fmt(x.download_gib, 0)} GiB`, `整個模型放進記憶體要約 ${x.ram_gib} GiB`, x.note || ""].filter(Boolean).join("。");
     sizeNote.className = "assume" + (x.note ? " warn-t" : "");
     pageNote.hidden = own || !x.pagefile;
     pageNote.textContent = x.pagefile || "";
   };
   // 一個家族最多二十幾種大小：這台放得下的排前面，沒有拒答的版本另外一組
-  const showFam = (want) => {
-    const f = families.find((x) => x.id === fFam.value) || {};
+  const showFam = (fam, want) => {
+    const f = families.find((x) => x.id === fam) || {};
     famNote.textContent = [f.about, f.gpu_note].filter(Boolean).join("。");
     famNote.className = "assume" + (f.gpu_note ? " warn-t" : "");
-    const all = sizes.filter((x) => x.family === fFam.value);
+    const all = sizes.filter((x) => x.family === fam);
     fSize.textContent = "";
     [["這台放得下", (x) => !x.free && !x.note], ["放得下、但沒有拒答限制的版本", (x) => x.free && !x.note], ["記憶體不夠，會很慢", (x) => x.note]].forEach(([label, test]) => {
       const list = all.filter(test);
@@ -9184,7 +9183,7 @@ async function openStrataInstall(nid, onDone, opts = {}) {
     fSize.value = want || all.find((x) => x.recommended)?.model || (good[good.length - 1] || all[0])?.model || "";
     showSize();
   };
-  fFam.onchange = () => showFam();
+  fFam.onchange = (e) => showFam(e.target.value);
   fSize.onchange = showSize;
 
   const fCtx = selectInput([["32768", "32K"], ["65536", "64K"], ["131072", "128K（建議）"], ["262144", "256K"], ["524288", "512K"], ["1048576", "1M"]], String(r.context || 131072));
@@ -9263,7 +9262,7 @@ async function openStrataInstall(nid, onDone, opts = {}) {
     fCtx.value = String(job.context); fVis.value = job.vision;
     if ([...fSlot.options].some((o) => o.value === job.target)) fSlot.value = job.target;
   }
-  showFam(back && !own ? job.model : undefined);
+  showFam(fFam.value, back && !own ? job.model : undefined);
   setSrc(own);
   draw(job, job.state === "running");
   async function poll() {
