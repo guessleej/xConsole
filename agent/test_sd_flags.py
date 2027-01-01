@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """畫圖與影片：組給 sd-cli 的每個參數，固定版本的 sd-cli 都要認得（不認得的參數會讓 sd-cli 印用法後直接結束）。
   1. sd_cli_flags.json 記的是 engines.json 固定的那一版
-  2. 預設清單裡每個模型、各種用法（參考圖、首尾幀、多張、LoRA、卸載、上限、關 flash attention）組出來的參數都在清單裡
+  2. 預設清單裡每個模型、各種用法（參考圖、首尾幀、參考影片與聲音、多張、LoRA、卸載、上限、關 flash attention）組出來的參數都在清單裡
 跑法：python3 test_sd_flags.py
 換 sd 版本後：python3 test_sd_flags.py --refresh（從固定 commit 的原始碼重抓參數清單）
 """
@@ -56,8 +56,8 @@ for e in catalog:
                loras=[{"name": "l", "weight": 0.8}])
     uses = [{**prm, "image": "init"}, {**prm, "image": "ref", "refs": ["/r2.png"]}]
     if e["kind"] == "video":
-        uses.append({**prm, "end": "/end.png"})
-    bad = set()
+        uses += [{**prm, "end": "/end.png"}, {**prm, "image": "ref", "ref_videos": ["/v.avi"], "ref_audios": ["/a.wav"]}]
+    bad = {x for x in A.sd_argv("/bin/sd-cli", m, root, uses[0], "/o.png", {"split": True}) if x.startswith("--")} - known
     for u in uses:
         bad |= {x for x in A.sd_argv("/bin/sd-cli", m, root, u, "/o.png", plan) if re.fullmatch(r"-{1,2}[A-Za-z][\w-]*", x)} - known
     case(f"{e['title']}：參數 sd-cli 都認得", not bad, sorted(bad))

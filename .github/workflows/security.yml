@@ -114,6 +114,12 @@ jobs:
         run: cd console && python test_network_test.py
       - name: 畫圖與影片（准入三種架構、中國來源含文字編碼器、sd-cli 參數、看門狗）
         run: cd console && python test_sd.py
+      - name: 畫圖與影片工作室（代理：參考素材、分段送檔、自訂模型、仿拍的切鏡頭與接片）
+        run: cd agent && python test_studio.py
+      - name: 畫圖與影片的對外API（預設關閉、金鑰權限、排隊與上限、別把金鑰看不到、Range下載、重新啟動接著做）
+        run: cd console && python test_studioapi.py
+      - name: 仿拍影片（切鏡頭到接片、只留怎麼拍的文字、暫停與續做、重做某一鏡、別人的專案看不到）
+        run: cd console && python test_remake.py
       - name: 畫圖影片作品（作品資料夾不跳脫、能力標記、表單記憶、作品牆分批取代、全螢幕檢視器）
         run: cd console && python test_gallery.py
       - name: 補齊功能差距（Intel、SSD、引擎續傳與匯入、參考圖與多張）
@@ -122,6 +128,12 @@ jobs:
         run: cd console && python test_extract.py
       - name: 對話紀錄（加密落地、別人的看不到、搜尋、附圖 blob、取樣參數只送支援的）
         run: cd console && python test_chats.py
+      - name: 對話匯入與每日備份（三種格式、不重複、不帶核准、只補不見的、壞檔）、提示詞與思考強度
+        run: cd console && python test_chat_transfer.py
+      - name: 本地知識庫（切段、檢索、出處核對、提示注入、別人的看不到、落地加密、刪除清乾淨）
+        run: cd console && python test_knowledge.py
+      - name: 搜尋引擎（備援順序、人機驗證換下一家、金鑰只走標頭、惡意RSS）
+        run: cd console && python test_websearch.py
       - name: 危險指令的硬底線（刪除工作資料夾以外、格式化、關機、提權、改帳號、下載即執行；拆段與包裝繞過、Windows 指令）
         run: cd console && python test_cmdfloor.py
       - name: ComfyUI串接（假ComfyUI端到端、官方範本與前端匯出一致、子圖、取消、金鑰只走標頭、HTTPS驗證、權限）
@@ -191,6 +203,8 @@ jobs:
         run: cd agent && python test_model_dirs.py
       - name: 補下載看圖組件（F16優先、資料夾名推回repo、外部資料夾不動、一次一個、磁碟不夠先擋）
         run: cd agent && python test_mmproj.py
+      - name: 嵌入模型與思考強度（認得出來、啟動參數、探測、各種模型的強度寫法）
+        run: cd agent && python test_embed.py
       - name: 線上更新（sha256 核對、擋惡意壓縮檔、備份與退回、代理自我更新）
         run: cd console && python test_updater.py
       - name: 推薦清單線上更新（只多不少、移除過的不回來、竄改整份不收、匯入檔、只有管理員）
@@ -203,6 +217,8 @@ jobs:
         run: node console/test_chat_parity.js
       - name: 對話頁多張附圖、工具步驟、中斷原因與全域（拖檔、欄寬、外觀、簡體中文）
         run: node console/test_chat_batch6.js
+      - name: 對話頁的出處、數學式、畫幾張、接著寫與佈景
+        run: node console/test_chat_more.js
       - name: 介面語言（字典格式、佔位符、涵蓋率 95% 以上、翻譯函式實跑）
         run: cd console && python test_i18n.py
       - name: 安全測試（未登入、票證、IDOR 等價、路徑穿越、節流、標頭、TLS）

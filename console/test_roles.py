@@ -146,11 +146,16 @@ EXPECT_USER = {
     ("POST", "/api/issues"),
     ("GET", "/api/comfy"), ("GET", "/api/comfy/jobs"), ("POST", "/api/comfy/generate"),
     ("GET", "/api/sdremote"), ("GET", "/api/sdremote/jobs"), ("POST", "/api/sdremote/generate"),
+    ("GET", "/api/remake"), ("POST", "/api/remake/start"),
     ("GET", "/api/agent/skills"), ("GET", "/api/agent/notices"), ("POST", "/api/agent/notices/ack"),
+    ("GET", "/api/kb"), ("POST", "/api/kb/save"), ("POST", "/api/kb/search"),
+    ("GET", "/api/chats/backups"), ("GET", "/api/chats/prompts"), ("POST", "/api/chats/import"), ("POST", "/api/chats/prompts"),
+    ("POST", "/api/chats/backups/restore"), ("POST", "/api/chats/backups/forget"),
 }
 EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/agent/tasks/[0-9a]{12}",
                   r"GET /api/node/a/(agent/folders|sd/recommend|sd/folder|sd/loras)",
-                  r"GET /api/node/a/sd/jobs(/[0-9a]{8}(/output(/0)?|/thumb/0|/init|/end|/ref/0)?)?",
+                  r"GET /api/node/a/sd/jobs(/[0-9a]{8}(/output(/0)?|/thumb/0|/file/0(/mp4)?|/init|/end|/ref/0)?)?", r"GET /api/node/a/sd/ffmpeg",
+                  r"GET /api/remake/[0-9a]{12}", r"POST /api/remake/[0-9a]{12}/(write|edit|make|redo|pause|resume|delete)", r"POST /api/node/a/sd/media/upload",
                   r"POST /api/chats/[0-9a]{12}/(rename|delete|meta)", r"POST /api/agent/tasks/[0-9a]{12}/(approve|stop|delete|continue|insert|withdraw|open)",
                   r"POST /api/node/a/chat/a", r"POST /api/node/a/agent/(folders/create|fs/list|fs/read|upload|folder/open)",
                   r"GET /api/agent/skills/[0-9a]{12}", r"POST /api/node/a/agent/memory(/save)?",
@@ -160,6 +165,7 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
                   r"GET /api/comfy/jobs/[0-9a]{12}(/output/[0-9]{1,2})?", r"POST /api/comfy/jobs/[0-9a]{12}/(cancel|delete)",
                   r"GET /api/sdremote/jobs/[0-9a]{12}(/output/0|/init)?", r"POST /api/sdremote/jobs/[0-9a]{12}/(cancel|delete)",
                   r"(GET|POST) /api/node/a/signal",
+                  r"GET /api/kb/[0-9a]{12}(/doc/[0-9a]{12})?", r"POST /api/kb/[0-9a]{12}/(delete|add|rebuild|doc/[0-9a]{12}/delete)",
                   r"GET /api/node/a/lipsync/status", r"POST /api/node/a/lipsync/(upload|upload/preview|reuse|admit|generate)",
                   # 語音：內容只有本人（代理再擋一次）；安裝與移除元件（setup、delete）不在這裡
                   r"GET /api/node/a/voice/(status|jobs|refs)", r"GET /api/node/a/voice/jobs/a{8}(/file/a|/export/(srt|vtt|txt))?",
@@ -167,7 +173,7 @@ EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/age
 
 
 EXPECT_VIEWER_RX = [r"GET /api/(groups|catalog|signals)", r"GET /api/groups/a{8}/(history|plan)",
-                    r"GET /api/node/a/(state|counters|live|machine|library|recommend|llama/args|(llama|sd)/build(/progress)?|strata/install(/progress)?|desktop/status)",
+                    r"GET /api/node/a/(state|counters|live|machine|library|recommend|llama/args|(llama|sd)/build(/progress)?|strata/install(/progress)?|basalt|desktop/status)",
                     r"GET /api/node/a/(logs|catalog)/a", r"GET /api/node/a/slot/a/progress"]
 EXPECT_OPERATOR_RX = [r"POST /api/node/a/slot/a/(start|stop|restart|model|crash/dismiss)", r"POST /api/node/a/(all/(start|stop|restart)|admit/a|profile/a)",
                       r"POST /api/node/a/llama/(prefs|safe/reset)",

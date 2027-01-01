@@ -632,6 +632,261 @@
   "refreshed": 1794024972
  },
  {
+  "repo": "leejet/flux-3-image-klein-GGUF",
+  "title": "FLUX.3 Image Klein",
+  "kind": "image",
+  "desc": "FLUX 新一代小模型，16 步出圖，也能按一句話改圖；授權只給非商業用途，年營收五百萬美元以下的單位可以商用產出的圖，更大的要另外取得授權",
+  "vendor": "Black Forest Labs",
+  "license": "flux-kommunity-v1.0",
+  "released": "2026-10",
+  "tags": [
+   "畫圖",
+   "能改圖",
+   "不可商用"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "leejet/flux-3-image-klein-GGUF",
+    "match": "flux3-image-klein-"
+   },
+   {
+    "role": "llm",
+    "repo": "Qwen/Qwen3-VL-4B-Instruct-GGUF",
+    "path": "Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "Comfy-Org/MOSS-Image",
+    "path": "vae/flux2-vae.safetensors"
+   }
+  ],
+  "defaults": {
+   "width": 1024,
+   "height": 1024,
+   "steps": 16,
+   "cfg": 1.0,
+   "sampler": "euler",
+   "image": "ref"
+  },
+  "min_build": 1137,
+  "excluded_regions": [],
+  "added": "2027-01",
+  "files": {
+   "leejet/flux-3-image-klein-GGUF": {
+    "flux3-image-klein-Q2_K.gguf": 2277604544,
+    "flux3-image-klein-Q3_K.gguf": 2813385920,
+    "flux3-image-klein-Q4_0.gguf": 3514023104,
+    "flux3-image-klein-Q4_K.gguf": 3514023104,
+    "flux3-image-klein-Q5_K.gguf": 4173446336,
+    "flux3-image-klein-Q6_K.gguf": 4874083520,
+    "flux3-image-klein-Q8_0.gguf": 6151716032
+   },
+   "Qwen/Qwen3-VL-4B-Instruct-GGUF": {
+    "Qwen3VL-4B-Instruct-Q4_K_M.gguf": 2497281664
+   },
+   "Comfy-Org/MOSS-Image": {
+    "vae/flux2-vae.safetensors": 336211292
+   }
+  },
+  "refreshed": 1798818691
+ },
+ {
+  "repo": "realrebelai/KREA-2_GGUFs",
+  "title": "Krea 2 Turbo",
+  "kind": "image",
+  "desc": "寫實照片的光線與質感自然，少了常見的塑膠感，8 步出圖；年營收一百萬美元以下可免費商用，以上要向原廠購買授權",
+  "vendor": "Krea",
+  "license": "krea-2-community",
+  "released": "2026-06",
+  "tags": [
+   "畫圖",
+   "高畫質"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "realrebelai/KREA-2_GGUFs",
+    "match": "TURBO/Krea-2-Turbo-"
+   },
+   {
+    "role": "llm",
+    "repo": "Qwen/Qwen3-VL-4B-Instruct-GGUF",
+    "path": "Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "Comfy-Org/Wan-2.1",
+    "path": "split_files/vae/wan_2.1_vae.safetensors"
+   }
+  ],
+  "defaults": {
+   "width": 1024,
+   "height": 1024,
+   "steps": 8,
+   "cfg": 1.0,
+   "sampler": "euler"
+  },
+  "min_build": 772,
+  "excluded_regions": [],
+  "added": "2027-01",
+  "files": {
+   "realrebelai/KREA-2_GGUFs": {
+    "TURBO/Krea-2-Turbo-Q3_K_M.gguf": 5514578016,
+    "TURBO/Krea-2-Turbo-Q3_K_S.gguf": 5514578016,
+    "TURBO/Krea-2-Turbo-Q4_K_M.gguf": 7216993376,
+    "TURBO/Krea-2-Turbo-Q5_K_S.gguf": 8819266656,
+    "TURBO/Krea-2-Turbo-Q6_K.gguf": 10521682016,
+    "TURBO/Krea-2-Turbo-Q8_0.gguf": 13625717856
+   },
+   "Qwen/Qwen3-VL-4B-Instruct-GGUF": {
+    "Qwen3VL-4B-Instruct-Q4_K_M.gguf": 2497281664
+   },
+   "Comfy-Org/Wan-2.1": {
+    "split_files/vae/wan_2.1_vae.safetensors": 253815318
+   }
+  },
+  "refreshed": 1798818692
+ },
+ {
+  "repo": "unsloth/ERNIE-Image-Turbo-GGUF",
+  "title": "ERNIE-Image Turbo",
+  "kind": "image",
+  "desc": "8 步出圖，圖裡的中文字與版面安排表現好，適合海報、圖文卡片",
+  "vendor": "百度",
+  "license": "apache-2.0",
+  "released": "2026-04",
+  "tags": [
+   "畫圖"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "unsloth/ERNIE-Image-Turbo-GGUF",
+    "match": "ernie-image-turbo-"
+   },
+   {
+    "role": "llm",
+    "repo": "unsloth/Ministral-3-3B-Instruct-2512-GGUF",
+    "path": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "Comfy-Org/ERNIE-Image",
+    "path": "vae/flux2-vae.safetensors"
+   }
+  ],
+  "defaults": {
+   "width": 1024,
+   "height": 1024,
+   "steps": 8,
+   "cfg": 1.0,
+   "sampler": "euler"
+  },
+  "min_build": 724,
+  "excluded_regions": [],
+  "added": "2027-01",
+  "files": {
+   "unsloth/ERNIE-Image-Turbo-GGUF": {
+    "ernie-image-turbo-BF16.gguf": 16067707584,
+    "ernie-image-turbo-F16.gguf": 16067707584,
+    "ernie-image-turbo-Q2_K.gguf": 3178545856,
+    "ernie-image-turbo-Q3_K_M.gguf": 3909632704,
+    "ernie-image-turbo-Q3_K_S.gguf": 3834135232,
+    "ernie-image-turbo-Q4_0.gguf": 4762747584,
+    "ernie-image-turbo-Q4_1.gguf": 5254267584,
+    "ernie-image-turbo-Q4_K_M.gguf": 5019124416,
+    "ernie-image-turbo-Q4_K_S.gguf": 4875993792,
+    "ernie-image-turbo-Q5_0.gguf": 5745787584,
+    "ernie-image-turbo-Q5_1.gguf": 6237307584,
+    "ernie-image-turbo-Q5_K_M.gguf": 5932958400,
+    "ernie-image-turbo-Q5_K_S.gguf": 5861655232,
+    "ernie-image-turbo-Q6_K.gguf": 6790267584,
+    "ernie-image-turbo-Q8_0.gguf": 8694907584,
+    "ernie-image-turbo-UD-Q2_K.gguf": 3979002560,
+    "ernie-image-turbo-UD-Q3_K_M.gguf": 4799218368,
+    "ernie-image-turbo-UD-Q4_K_M.gguf": 5778817728,
+    "ernie-image-turbo-UD-Q5_K_M.gguf": 6736560832
+   },
+   "unsloth/Ministral-3-3B-Instruct-2512-GGUF": {
+    "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf": 2146497824
+   },
+   "Comfy-Org/ERNIE-Image": {
+    "vae/flux2-vae.safetensors": 336213556
+   }
+  },
+  "refreshed": 1798818694
+ },
+ {
+  "repo": "leejet/MOSS-Image-SFT-GGUF",
+  "title": "MOSS-Image",
+  "kind": "image",
+  "desc": "主體只有 3 GB 多，長的中英文描述照著畫的程度高；文字編碼器較大，整組約 9 GB",
+  "vendor": "OpenMOSS",
+  "license": "apache-2.0",
+  "released": "2026-10",
+  "tags": [
+   "畫圖"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "leejet/MOSS-Image-SFT-GGUF",
+    "match": "MOSS-Image-SFT-"
+   },
+   {
+    "role": "llm",
+    "repo": "unsloth/Qwen3.5-9B-GGUF",
+    "path": "Qwen3.5-9B-Q4_K_M.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "Comfy-Org/MOSS-Image",
+    "path": "vae/flux2-vae.safetensors"
+   },
+   {
+    "role": "tokenizer",
+    "repo": "OpenMOSS-Team/MOSS-Image-Base",
+    "path": "tokenizer/tokenizer.json"
+   }
+  ],
+  "defaults": {
+   "width": 1024,
+   "height": 1024,
+   "steps": 20,
+   "cfg": 3.0,
+   "sampler": "euler"
+  },
+  "min_build": 975,
+  "excluded_regions": [],
+  "added": "2027-01",
+  "files": {
+   "leejet/MOSS-Image-SFT-GGUF": {
+    "MOSS-Image-SFT-Q2_K.gguf": 2212633440,
+    "MOSS-Image-SFT-Q3_K.gguf": 2695699296,
+    "MOSS-Image-SFT-Q4_0.gguf": 3327400800,
+    "MOSS-Image-SFT-Q4_K.gguf": 3327400800,
+    "MOSS-Image-SFT-Q5_K.gguf": 3921943392,
+    "MOSS-Image-SFT-Q6_K.gguf": 4553644896,
+    "MOSS-Image-SFT-Q8_0.gguf": 5705571168
+   },
+   "unsloth/Qwen3.5-9B-GGUF": {
+    "Qwen3.5-9B-Q4_K_M.gguf": 5680522464
+   },
+   "Comfy-Org/MOSS-Image": {
+    "vae/flux2-vae.safetensors": 336211292
+   },
+   "OpenMOSS-Team/MOSS-Image-Base": {
+    "tokenizer/tokenizer.json": 19989325
+   }
+  },
+  "refreshed": 1798818696
+ },
+ {
   "repo": "Comfy-Org/Wan-2.1",
   "title": "Wan2.1 文生影片 1.3B",
   "kind": "video",
@@ -773,13 +1028,14 @@
   "repo": "unsloth/LTX-2.3-GGUF",
   "title": "LTX-2.3 有聲影片",
   "kind": "video",
-  "desc": "影片和聲音一起生成（對白、音效、背景音樂），支援 720P 和圖片動起來；蒸餾版 8 步出片，速度快",
+  "desc": "影片和聲音一起生成（對白、音效、背景音樂），支援 720P，可以給第一格與最後一格畫面；蒸餾版 8 步出片，速度快",
   "vendor": "Lightricks",
   "license": "ltx-2-community",
   "released": "2026",
   "tags": [
    "影片",
    "圖生影片",
+   "首尾幀",
    "帶聲音",
    "720P"
   ],
@@ -953,15 +1209,15 @@
   "repo": "leejet/MiniMax-H3-GGUF",
   "title": "MiniMax-H3 多圖參考影片",
   "kind": "video",
-  "desc": "上傳參考圖（人物、商品、場景），生成的影片裡會出現它們，同時生成聲音；和「MiniMax-H3 有聲影片」共用文字編碼器和 VAE，已經下過只需再下主體",
+  "desc": "上傳參考圖（人物、商品、場景）、參考影片（動作、鏡頭）與參考聲音，生成的影片會照著做，同時生成聲音；和「MiniMax-H3 有聲影片」共用文字編碼器和 VAE",
   "vendor": "MiniMax 海螺",
   "license": "other",
   "released": "2026",
   "tags": [
    "影片",
    "多圖參考",
-   "帶聲音",
-   "需要上傳圖片"
+   "影片聲音參考",
+   "帶聲音"
   ],
   "cn_origin": true,
   "parts": [
@@ -995,6 +1251,7 @@
    "frames": 56,
    "fps": 24,
    "frame_step": 1,
+   "refs_av": true,
    "image": "ref",
    "needs_image": true
   },
@@ -1017,6 +1274,164 @@
    }
   },
   "refreshed": 1794024975
+ },
+ {
+  "repo": "VideoRebirthAI/hyperflow-h3-flash",
+  "title": "HyperFlow H3 Flash 快速有聲影片",
+  "kind": "video",
+  "desc": "MiniMax-H3 的精簡版：主體小一半，4 步就出片，畫面和聲音一起生成，可以給第一格與最後一格；年營收兩千萬美元以上要書面授權，商用產品要標示 MiniMax H3",
+  "vendor": "Video Rebirth",
+  "license": "minimax-h3-community",
+  "released": "2026-11",
+  "tags": [
+   "影片",
+   "圖生影片",
+   "首尾幀",
+   "帶聲音",
+   "快速"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "VideoRebirthAI/hyperflow-h3-flash",
+    "match": "fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-"
+   },
+   {
+    "role": "llm",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "vae/minimax_h3_video_vae_fp16.safetensors"
+   },
+   {
+    "role": "audio_vae",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "vae/minimax_h3_audio_vae_fp32.safetensors"
+   }
+  ],
+  "defaults": {
+   "width": 864,
+   "height": 480,
+   "steps": 4,
+   "cfg": 1.0,
+   "sampler": "euler",
+   "frames": 56,
+   "fps": 24,
+   "frame_step": 1,
+   "sigmas": "hyperflow-h3-flash",
+   "step_presets": [
+    4,
+    6,
+    8
+   ]
+  },
+  "min_build": 1064,
+  "excluded_regions": [
+   "US",
+   "EU",
+   "GB",
+   "KR"
+  ],
+  "added": "2027-01",
+  "files": {
+   "VideoRebirthAI/hyperflow-h3-flash": {
+    "fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-Q3_K_M.gguf": 7215807072,
+    "fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-Q4_K_M.gguf": 9053456480,
+    "fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-Q4_K_S.gguf": 8011480160,
+    "fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-Q5_K_M.gguf": 10277808224,
+    "fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-Q6_K.gguf": 11578681952,
+    "fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-Q8_0.gguf": 14929689696
+   },
+   "unsloth/MiniMax-H3-GGUF": {
+    "qwen3vl_32b_minimax_h3-Q4_K_M.gguf": 18218065024,
+    "vae/minimax_h3_video_vae_fp16.safetensors": 5207808496,
+    "vae/minimax_h3_audio_vae_fp32.safetensors": 605254808
+   }
+  },
+  "refreshed": 1798818697
+ },
+ {
+  "repo": "moonbox-dev/hyperflow-h3-flash-ref2va-GGUF",
+  "title": "HyperFlow H3 Flash 快速多圖參考",
+  "kind": "video",
+  "desc": "4 步就出片的多圖參考版：最多 9 張參考圖（人物、商品、場景），同時生成聲音；年營收兩千萬美元以上要書面授權，商用產品要標示 MiniMax H3",
+  "vendor": "Video Rebirth",
+  "license": "minimax-h3-community",
+  "released": "2026-11",
+  "tags": [
+   "影片",
+   "多圖參考",
+   "帶聲音",
+   "快速",
+   "需要上傳圖片"
+  ],
+  "cn_origin": true,
+  "parts": [
+   {
+    "role": "diffusion",
+    "repo": "moonbox-dev/hyperflow-h3-flash-ref2va-GGUF",
+    "match": "hyperflow-h3-flash-ref2va-"
+   },
+   {
+    "role": "llm",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "qwen3vl_32b_minimax_h3-Q4_K_M.gguf"
+   },
+   {
+    "role": "vae",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "vae/minimax_h3_video_vae_fp16.safetensors"
+   },
+   {
+    "role": "audio_vae",
+    "repo": "unsloth/MiniMax-H3-GGUF",
+    "path": "vae/minimax_h3_audio_vae_fp32.safetensors"
+   }
+  ],
+  "defaults": {
+   "width": 864,
+   "height": 480,
+   "steps": 4,
+   "cfg": 1.0,
+   "sampler": "euler",
+   "frames": 56,
+   "fps": 24,
+   "frame_step": 1,
+   "sigmas": "hyperflow-h3-flash",
+   "step_presets": [
+    4,
+    6,
+    8
+   ],
+   "image": "ref",
+   "needs_image": true
+  },
+  "min_build": 1064,
+  "excluded_regions": [
+   "US",
+   "EU",
+   "GB",
+   "KR"
+  ],
+  "added": "2027-01",
+  "files": {
+   "moonbox-dev/hyperflow-h3-flash-ref2va-GGUF": {
+    "hyperflow-h3-flash-ref2va-Q4_K_M.gguf": 9220352512,
+    "hyperflow-h3-flash-ref2va-Q5_K_M.gguf": 10452388352,
+    "hyperflow-h3-flash-ref2va-Q6_K.gguf": 11761426432,
+    "hyperflow-h3-flash-ref2va-Q8_0.gguf": 15164430848
+   },
+   "unsloth/MiniMax-H3-GGUF": {
+    "qwen3vl_32b_minimax_h3-Q4_K_M.gguf": 18218065024,
+    "vae/minimax_h3_video_vae_fp16.safetensors": 5207808496,
+    "vae/minimax_h3_audio_vae_fp32.safetensors": 605254808
+   }
+  },
+  "refreshed": 1798818698
  },
  {
   "repo": "Abiray/Sulphur-3-GGUF",

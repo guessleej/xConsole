@@ -25,7 +25,7 @@ SSE = [b'data: {"choices":[{"delta":{"content":"\xe4\xbd\xa0"}}]}\n', b"\n",
        b'data: {"choices":[{"delta":{"content":"\xe5\xa5\xbd"}}]}\n', b"\n",
        b'data: {"choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2}}\n', b"\n", b"data: [DONE]\n", b"\n"]
 SEEN = []
-FLAGS = {"reject_stream_options": False}
+FLAGS = {"reject_stream_options": False, "reject_think": False}
 
 
 def check(name, cond, detail=""):
@@ -66,6 +66,8 @@ class Fake(BaseHTTPRequestHandler):
             return self._out(401, {"error": {"message": "bad key"}})
         if FLAGS["reject_stream_options"] and "stream_options" in body:
             return self._out(400, {"error": {"message": "Unknown parameter: 'stream_options'"}})
+        if FLAGS["reject_think"] and "reasoning_effort" in body:
+            return self._out(400, {"error": {"message": "Unsupported parameter: 'reasoning_effort' is not supported with this model."}})
         if not body.get("stream"):
             return self._out(200, {"choices": [{"message": {"role": "assistant", "content": "你好"}}], "usage": {"total_tokens": 5}})
         self.send_response(200)
@@ -200,6 +202,14 @@ def main():
     st, raw, h = req("POST", f"/api/providers/{pid}/chat", {"messages": msgs, "stream": True}, raw=True)
     FLAGS["reject_stream_options"] = False
     check("對方不認 stream_options：自動拿掉重送", st == 200 and raw == b"".join(SSE) and "stream_options" not in SEEN[-1][3])
+    st, raw, h = req("POST", f"/api/providers/{pid}/chat", {"messages": msgs, "stream": True, "think_level": "high"}, raw=True)
+    check("思考強度：照對方的寫法送", st == 200 and SEEN[-1][3].get("reasoning_effort") == "high" and "think_level" not in SEEN[-1][3] and not h.get("X-Think-Ignored"), SEEN[-1][3])
+    FLAGS["reject_think"] = True
+    st, raw, h = req("POST", f"/api/providers/{pid}/chat", {"messages": msgs, "stream": True, "think_level": "high"}, raw=True)
+    FLAGS["reject_think"] = False
+    check("  這個模型不收：拿掉重送、並告訴畫面沒有生效", st == 200 and raw == b"".join(SSE) and "reasoning_effort" not in SEEN[-1][3] and h.get("X-Think-Ignored") == "1")
+    st, raw, h = req("POST", f"/api/providers/{pid}/chat", {"messages": msgs, "stream": True, "think_level": "max; x"}, raw=True)
+    check("  亂填的強度不送出去", "reasoning_effort" not in SEEN[-1][3] and "think_level" not in SEEN[-1][3], SEEN[-1][3])
     st, out, _ = req("POST", f"/api/providers/{pid}/chat", {"messages": msgs, "stream": False})
     check("不串流：回 JSON 原樣", st == 200 and out["choices"][0]["message"]["content"] == "你好", out)
     st, out, _ = req("POST", f"/api/providers/{pid}/chat", {"messages": [{"role": "hacker", "content": "x"}]})
