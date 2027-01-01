@@ -1629,6 +1629,7 @@ tbody tr.hl td { background: rgba(191, 24, 31, .06); }
 .rm-shot-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .rm-shot-t { display: grid; }
 .rm-side { min-width: 0; }
+.card .rm-tool { margin-bottom: 12px; }
 .rm-note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 6px 0 0; }
 .rm-note dt { color: var(--ink-3); white-space: nowrap; }
 .rm-note dd { margin: 0; overflow-wrap: anywhere; }

@@ -3282,8 +3282,7 @@ function sdGen(n, rec, redraw, toRec, kind) {
       else if (last) showJob(n, last, out, ctl);
       else sdOutIdle(out);
     } });
-  if (kind === "video" && ready.length) root.append(ffmpegCard(n));
-  root.append(wrap, wall.card);
+  root.append(wrap, ...(kind === "video" && ready.length ? [ffmpegCard(n)] : []), wall.card);
   wall.reload();
   return root;
 }
