@@ -8055,12 +8055,14 @@ class Handler(BaseHTTPRequestHandler):
             self._audit("remake.delete", pid, code == 200)
         return self._json(code, out)
 
-    def _sd_job_mine(self, node_id, jid):
-        if self.is_admin:
-            return True
+    def _sd_job(self, node_id, jid):
+        """看得到的那一件在那台的編號（管理員看得到全部），沒有回None。編號取自那台的清單，不用網址送來的字。"""
         code, out = call_node(node_id, "/sd/jobs", timeout=60)
-        items = (out.get("jobs") if isinstance(out, dict) else None) or []
-        return code == 200 and any(j.get("id") == jid and j.get("by") == self.user for j in items if isinstance(j, dict))
+        items = (out.get("jobs") if isinstance(out, dict) else None) or [] if code == 200 else []
+        return next((j["id"] for j in items if isinstance(j, dict) and j.get("id") == jid and (self.is_admin or j.get("by") == self.user)), None)
+
+    def _sd_job_mine(self, node_id, jid):
+        return self.is_admin or bool(self._sd_job(node_id, jid))
 
     def _need_auth(self):
         if self.user:
@@ -9466,11 +9468,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/(files|ffmpeg)", path)
         if m:
             return self._json(*call_node(m.group(1), f"/sd/{m.group(2)}", timeout=30))
-        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs/([0-9a-f]{8})/file/(1?\d(?:/mp4)?)", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs/([0-9a-f]{8})/file/(1?\d)(/mp4)?", path)
         if m:
-            if not self._sd_job_mine(m.group(1), m.group(2)):
+            jid = self._sd_job(m.group(1), m.group(2))
+            if not jid:
                 return self._json(404, {"error": "沒有這件產出"})
-            return self._node_file(m.group(1), f"/sd/jobs/{m.group(2)}/file/{m.group(3)}")
+            return self._node_file(m.group(1), f"/sd/jobs/{jid}/file/{int(m.group(3))}{'/mp4' if m.group(4) else ''}")
         m = re.fullmatch(r"/api/node/([\w.-]+)/sd/jobs(/[0-9a-f]{8}(?:/output(?:/1?\d)?|/thumb/1?\d|/init|/end|/ref/[0-8])?)?", path)
         if m:
             if m.group(2) and not self._sd_job_mine(m.group(1), m.group(2)[1:9]):
