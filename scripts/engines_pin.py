@@ -89,6 +89,11 @@ def strata_url(p):
     return f"{p.get('repo') or A.STRATA_REPO}/archive/refs/tags/{p['tag']}.tar.gz"
 
 
+def strata_versions(pins):
+    p = pins["strata"]
+    return [p] + ([{**p, **p["next"]}] if p.get("next") else [])
+
+
 def strata_entry(tag, repo):
     """Strata 原始碼壓縮檔的固定版本：版本、commit、雜湊與大小。"""
     p = {"tag": tag, "repo": repo}
@@ -102,7 +107,9 @@ def bump(want):
     old = load() if os.path.exists(PIN) else {}
     pins = {"version": time.strftime("%Y.%m.%d", time.gmtime(time.time() + 8 * 3600))}
     if want.get("strata"):
-        pins["strata"] = strata_entry(want["strata"], (old.get("strata") or {}).get("repo") or A.STRATA_REPO)
+        # 外層那一版不動：已經出貨的代理只讀外層，不認得新版的模型家族。看得懂的代理用next
+        new = strata_entry(want["strata"], (old.get("strata") or {}).get("repo") or A.STRATA_REPO)
+        pins["strata"] = {**old["strata"], "next": new} if old.get("strata") else new
     elif old.get("strata"):
         pins["strata"] = old["strata"]
     if old.get("comfyui"):
@@ -174,11 +181,11 @@ def mirror():
                    f"供 xConsole 安裝推理引擎時使用。來源：{A.ENGINES[kind]['repo']}/releases/tag/{p['tag']}。"
                    "授權依原專案（MIT）；cudart 開頭的檔是 NVIDIA CUDA 執行階段，依 NVIDIA 的授權條款散布。",
                    [(f, f"{A.ENGINES[kind]['repo']}/releases/download/{f['tag']}/{f['name']}") for f in files(p)])
-    p = pins["strata"]
-    mirror_one(p, f"推理引擎備份：Strata {p['tag']}",
-               f"Strata {p['tag']} 原始碼壓縮檔的備份（未經修改，sha256 與 GitHub 產生的壓縮檔相同），供 xConsole 安裝 Strata 時使用。"
-               f"來源：{strata_url(p)}（commit {p['commit']}）。授權依原專案。",
-               [(p["source"], strata_url(p))])
+    for p in strata_versions(pins):
+        mirror_one(p, f"推理引擎備份：Strata {p['tag']}",
+                   f"Strata {p['tag']} 原始碼壓縮檔的備份（未經修改，sha256 與 GitHub 產生的壓縮檔相同），供 xConsole 安裝 Strata 時使用。"
+                   f"來源：{strata_url(p)}（commit {p['commit']}）。授權依原專案。",
+                   [(p["source"], strata_url(p))])
 
 
 def load():
@@ -208,10 +215,10 @@ def check():
         if not tag:
             bad.append(f"{kind}：官方最近幾版認不出 {', '.join(got)}（官方可能改了檔名，要更新 PREBUILT_ALL 或 pick_release）")
         print(f"{kind}：固定在 {p['tag']}，官方最近一版每一種都齊的是 {tag or '（沒有）'}")
-    p = pins["strata"]
-    have = mirror_assets(p)
-    if have is None or (have.get(p["source"]["name"]) or {}).get("digest") != "sha256:" + p["source"]["sha256"]:
-        bad.append(f"strata：xConsole 上 {p['mirror']} 的備份缺檔或內容不對")
+    for p in strata_versions(pins):
+        have = mirror_assets(p)
+        if have is None or (have.get(p["source"]["name"]) or {}).get("digest") != "sha256:" + p["source"]["sha256"]:
+            bad.append(f"strata：xConsole 上 {p['mirror']} 的備份缺檔或內容不對")
     owner = (p.get("repo") or A.STRATA_REPO).split("github.com/", 1)[1]
     latest = gh("api", f"repos/{owner}/releases/latest", "--jq", ".tag_name", check=False).stdout.strip()
     print(f"strata：固定在 {p['tag']}，官方最新正式版是 {latest or '（查不到）'}（換版要指定 bump --strata，三平台安裝驗收後再合併）")
