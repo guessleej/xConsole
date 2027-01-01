@@ -41,7 +41,8 @@ JS = """() => {
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--no-sandbox"])
     for w, h in ((1280, 800), (1440, 900)):
-        pg = b.new_context(viewport={"width": w, "height": h}, ignore_https_errors=True, reduced_motion="reduce").new_page()
+        pg = b.new_context(viewport={"width": w, "height": h}, ignore_https_errors=True, reduced_motion="reduce",
+                           locale=os.environ.get("XC_LANG", "zh-TW")).new_page()
         pg.goto(BASE + "/", wait_until="load")
         pg.fill("#un", USER)
         pg.fill("#pw", PASS)

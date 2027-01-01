@@ -7004,7 +7004,7 @@ async function settingsMachines(wrap) {
     tr.appendChild(el("td", "nowrap", n.group));
     const push = n.link === "push";   // 工作站：防火牆擋連入，由那台主動連回主控台
     const local = n.link === "user";  // 受管的系統代理：經本機通道連，不走網路
-    tr.appendChild(Object.assign(el("td", "mono"), { textContent: local ? "本機通道（受管的系統代理）"
+    tr.appendChild(Object.assign(el("td", "mono break"), { textContent: local ? "本機通道（受管的系統代理）"
       : push ? `${n.host}（由這台連回）` : `${n.host}:${n.agent_port || 9401}` }));
     tr.appendChild(el("td", "nowrap", live?.online ? (MM[live.state.pools.memory_model] || "—") : "—"));
     tr.appendChild(el("td", "nowrap " + (live?.online && !n.clone ? "" : "bad-t"), n.clone ? "疑似複製" : live?.online ? "在線" : (push ? "沒有連回" : "連不上")));
