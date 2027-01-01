@@ -114,13 +114,14 @@ import xconsole_agent as A  # noqa: E402
 check("代理的平台代號：作業系統、架構、GPU 後端", re.fullmatch(r"(linux|darwin|windows)[\w.+-]*-(cuda\d*-sm[\d_]+|rocm-[\w_]+|cpu)",
                                                          A.engine_platform()), A.engine_platform())
 A.GROUP_ENGINE.update(plan={"wait": True})
-real_os, A.OS = A.OS, "linux"                  # 「等同機型的那台」只有 Linux 會走到；macOS／Windows 裝官方版
+# 「等同機型的那台」只有沒有官方版可裝的Linux會走到；測試機有沒有NVIDIA卡都要走這一條
+real_os, real_chain, A.OS, A.prebuilt_chain = A.OS, A.prebuilt_chain, "linux", lambda: None
 try:
     A.group_engine({"steps": []})
     waited = False
 except A.PeerWait:
     waited = True
-A.OS = real_os
+A.OS, A.prebuilt_chain = real_os, real_chain
 check("  Linux 上主控台叫它等：等（不算失敗）", waited)
 
 if WIN:
