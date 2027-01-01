@@ -503,6 +503,40 @@ class Store:
         with self.lock:
             return self.db.execute("UPDATE chats SET " + ",".join(sets) + " WHERE id=? AND user=?", (*args, cid, user)).rowcount > 0
 
+    def chat_times(self, user, cid, created, updated):
+        """匯入與復原的對話保留原本的時間，列表的先後才對。"""
+        with self.lock:
+            self.db.execute("UPDATE chats SET created=COALESCE(?, created), updated=COALESCE(?, updated) WHERE id=? AND user=?",
+                            (created, updated, cid, user))
+
+    def chat_dump(self, user=None):
+        """備份用：一列一列給，不一次把全部密文載進記憶體。"""
+        cols = self.CHAT_COLS + ("user", "body")
+        with self.lock:
+            ids = [r[0] for r in self.db.execute("SELECT id FROM chats" + (" WHERE user=?" if user else ""), (user,) if user else ())]
+        for cid in ids:
+            with self.lock:
+                r = self.db.execute("SELECT " + ",".join(cols) + " FROM chats WHERE id=?", (cid,)).fetchone()
+                blobs = self.db.execute("SELECT id, mime, created FROM chat_blobs WHERE chat=?", (cid,)).fetchall()
+            if r:
+                yield dict(zip(cols, r)), [dict(zip(("id", "mime", "created"), b)) for b in blobs]
+
+    def chat_restore(self, user, row, blobs):
+        """從備份放回一則（連同收藏、標籤、時間與附圖），同編號的整筆換掉。"""
+        if not all(str(x).startswith("enc:v1:") for x in [row["body"], row["title"]] + [b["data"] for b in blobs]):
+            raise ValueError("備份內容沒有加密，拒絕寫入")
+        with self.lock:
+            own = self.db.execute("SELECT user FROM chats WHERE id=?", (row["id"],)).fetchone()
+            if own and own[0] != user:
+                return False
+            self.db.execute("DELETE FROM chat_blobs WHERE chat=? AND user=?", (row["id"], user))
+            self.db.execute("INSERT OR REPLACE INTO chats(id,user,title,target,n_msgs,created,updated,body,fav,labels) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                            (row["id"], user, row["title"], row["target"], row["n_msgs"], row["created"], row["updated"], row["body"],
+                             int(bool(row.get("fav"))), row.get("labels") or ""))
+            self.db.executemany("INSERT OR REPLACE INTO chat_blobs(id,chat,user,mime,data,created) VALUES(?,?,?,?,?,?)",
+                                [(b["id"], row["id"], user, b["mime"], b["data"], b["created"]) for b in blobs])
+        return True
+
     def chat_delete(self, user, cid):
         with self.lock:
             ok = self.db.execute("DELETE FROM chats WHERE id=? AND user=?", (cid, user)).rowcount > 0

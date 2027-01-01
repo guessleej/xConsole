@@ -11219,6 +11219,7 @@ SD_PROGRESS_RX = re.compile(r"\|\s*(\d+)/(\d+)\s*-\s*([\d.]+)\s*(s/it|it/s)")
 # 畫圖可到4K（4096×4096約1,600萬像素）；影片模型都在480P、720P訓練，邊長2048已是上限
 SD_MAX_SIDE = {"image": 4096, "video": 2048}
 SD_MAX_SECS = 20
+SD_COUNT_MAX = 8                 # 一次最多產幾張
 SD_REFS_MAX = 4                  # 改圖模型與多圖參考一次最多參考幾張
 SD_LORA_MAX = 8
 SD_LORA_NAME_RX = re.compile(r"[A-Za-z0-9][\w.+-]{0,120}")   # 會寫進提示詞的<lora:名稱:強度>，不能有冒號與角括號
@@ -12409,8 +12410,8 @@ def sd_generate(body):
     if prm.get("needs_image") and init is None:
         return 400, {"error": "這顆要先上傳一張圖片（圖生影片／改圖的模型）"}
     if m["kind"] == "image":
-        if not 1 <= count <= 4:
-            return 400, {"error": "一次可以產 1～4 張"}
+        if not 1 <= count <= SD_COUNT_MAX:
+            return 400, {"error": f"一次可以產1～{SD_COUNT_MAX}張"}
         prm["count"] = count
         if init is not None and prm.get("image") != "ref":
             if not 0.05 <= strength <= 1.0:
@@ -13936,10 +13937,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, sd_library())
         if path == "/sd/jobs":
             return self._send(200, {"jobs": sd_jobs_list(), "dir": GEN_DIR})
-        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/thumb/([0-3])", path)
+        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})/thumb/([0-7])", path)
         if m:
             return self._send(*sd_thumb(m.group(1), int(m.group(2))))
-        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})(?:/(output)(?:/([0-3]))?|/(init|end)|/(ref)/([0-3]))?", path)
+        m = re.fullmatch(r"/sd/jobs/([0-9a-f]{8})(?:/(output)(?:/([0-7]))?|/(init|end)|/(ref)/([0-3]))?", path)
         if m:
             if m.group(2):
                 return self._send(*sd_output(m.group(1), int(m.group(3) or 0)))

@@ -148,6 +148,8 @@ EXPECT_USER = {
     ("GET", "/api/sdremote"), ("GET", "/api/sdremote/jobs"), ("POST", "/api/sdremote/generate"),
     ("GET", "/api/agent/skills"), ("GET", "/api/agent/notices"), ("POST", "/api/agent/notices/ack"),
     ("GET", "/api/kb"), ("POST", "/api/kb/save"), ("POST", "/api/kb/search"),
+    ("GET", "/api/chats/backups"), ("GET", "/api/chats/prompts"), ("POST", "/api/chats/import"), ("POST", "/api/chats/prompts"),
+    ("POST", "/api/chats/backups/restore"), ("POST", "/api/chats/backups/forget"),
 }
 EXPECT_USER_RX = [r"GET /api/chats/(blob/[0-9a]{16}|[0-9a]{12})", r"GET /api/agent/tasks/[0-9a]{12}",
                   r"GET /api/node/a/(agent/folders|sd/recommend|sd/folder|sd/loras)",

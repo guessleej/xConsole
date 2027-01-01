@@ -204,7 +204,7 @@ def images_sniff():
     check("檔頭：PNG收、data URL也收", len(sdremote.images([B64, "data:image/png;base64," + B64])) == 2)
     check("  反向：HTML、壞base64、非字串、GIF都丟掉", sdremote.images([base64.b64encode(b"<svg>").decode(), "!!", 3,
                                                                 base64.b64encode(b"GIF89a....").decode()]) == [])
-    check("  一次最多4張", len(sdremote.images([B64] * 9)) == sdremote.MAX_COUNT)
+    check("  一次最多8張", len(sdremote.images([B64] * 9)) == sdremote.MAX_COUNT)
 
 
 url_rules()

@@ -506,8 +506,9 @@ class Knowledge:
                 self.cache.pop(min(self.cache, key=lambda k: self.cache[k][1]))
         return ix
 
-    def search(self, user, scope, kids, q, limit=TOP, mode=""):
-        """用提問者本人的身分檢索。看不到的知識庫直接不查，並列在skipped。mode：text／vec只用一種（量命中率用）。"""
+    def search(self, user, scope, kids, q, limit=TOP, mode="", room=0):
+        """用提問者本人的身分檢索。看不到的知識庫直接不查，並列在skipped。mode：text／vec只用一種（量命中率用）。
+        room：帶給模型的段落合計最多幾個字（上下文小的模型），至少留一段；0＝不限。"""
         q = str(q or "").strip()[:2000]
         if not isinstance(kids, list) or not 1 <= len(kids) <= QUERY_KBS or not all(isinstance(k, str) for k in kids):
             return 400, {"error": f"要選1～{QUERY_KBS}個知識庫"}
@@ -541,9 +542,12 @@ class Knowledge:
             return 404, {"error": "選的知識庫已經刪除，或不再分享給你"}
         text_hits.sort(key=lambda x: -x[1])
         near_hits.sort(key=lambda x: -x[1])
-        hits = []
+        hits, used = [], 0
         for n, ((kid, r), _, how) in enumerate(merge(text_hits[:POOL], near_hits[:POOL], limit), 1):
             did, name, i, c = names[kid][0].rows[r]
+            used += len(c["t"])
+            if room and hits and used > room:
+                break
             hits.append({"n": n, "kb": kid, "kb_name": names[kid][1], "doc": did, "name": name, "at": i,
                          "page": c.get("p", ""), "head": c.get("h", ""), "text": c["t"], "how": how})
         return 200, {"hits": hits, "mode": "hybrid" if near_hits else "text", "skipped": skipped, "notes": notes, "context": context(hits)}
