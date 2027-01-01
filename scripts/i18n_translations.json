@@ -58423,5 +58423,820 @@
 "en": "Not found on Hugging Face for this model: ",
 "ja": "Hugging Faceに見つからないもの：",
 "ko": "Hugging Face에서 이 모델용으로 찾을 수 없음: "
+},
+"GiB）會先放進資源回收筒": {
+"en": " GiB) will go to the recycle bin first and can be restored within ",
+"ja": " GiB)は、まずごみ箱に移ります。復元できる期間：",
+"ko": " GiB)는 먼저 휴지통으로 이동합니다. 복원 가능 기간: "
+},
+"天內都能還原。這段時間還是占著硬碟空間，急著要空間就到「存放區」清空資源回收筒": {
+"en": " days. It still takes up disk space until then; if you need the space now, empty the recycle bin under \"Storage\"",
+"ja": "日。それまではディスク容量を使い続けます。すぐに容量が必要な場合は「保存場所」でごみ箱を空にしてください",
+"ko": "일. 그때까지는 디스크 공간을 계속 차지합니다. 공간이 급하면 「저장 위치」에서 휴지통을 비우세요"
+},
+"已清掉，騰出": {
+"en": "Cleared, freed ",
+"ja": "削除しました。空いた容量：",
+"ko": "비웠습니다. 확보한 공간: "
+},
+"筆會永久刪除，騰出約": {
+"en": " items will be permanently deleted, freeing about ",
+"ja": "件を完全に削除します。空く容量は約",
+"ko": "건을 영구 삭제합니다. 확보되는 공간은 약 "
+},
+"GiB，無法復原": {
+"en": " GiB. This cannot be undone",
+"ja": " GiB。元に戻せません",
+"ko": " GiB. 되돌릴 수 없습니다"
+},
+"後自動刪除": {
+"en": " until automatic deletion",
+"ja": "後に自動で削除",
+"ko": "후 자동 삭제"
+},
+"會騰出約": {
+"en": "Will free about ",
+"ja": "空く容量は約",
+"ko": "확보되는 공간은 약 "
+},
+"次重新連線": {
+"en": " reconnection attempts",
+"ja": "回目の再接続",
+"ko": "번째 재연결"
+},
+"把這一份的data資料夾整個搬到新資料夾裡（現在在": {
+"en": "Move the whole data folder of this copy into the new folder (it is now in ",
+"ja": "このコピーのdataフォルダーを丸ごと新しいフォルダーへ移してください（現在の場所：",
+"ko": "이 사본의 data 폴더를 통째로 새 폴더로 옮기세요(현재 위치: "
+},
+"/releases 下載這個系統的安裝檔，拿到這台打開，照畫面裝完就是新版": {
+"en": "/releases and download the installer for this system. Open it on this computer and follow the steps to get the new version",
+"ja": "/releases でこのシステム用のインストーラーをダウンロードし、このパソコンで開いて画面の案内どおりに進めると新しい版になります",
+"ko": "/releases 에서 이 시스템용 설치 파일을 내려받아 이 컴퓨터에서 열고 화면 안내대로 진행하면 새 버전이 됩니다"
+},
+"台連不上": {
+"en": " machines cannot be reached",
+"ja": "台に接続できません",
+"ko": "대에 연결할 수 없습니다"
+},
+"台北時間）到期，過期後使用者連線會看到錯誤。請匯入新憑證": {
+"en": " Taipei time). After that, users will see an error when they connect. Please import a new certificate",
+"ja": "台北時間）に期限が切れます。期限後は接続時にエラーが表示されます。新しい証明書を取り込んでください",
+"ko": "타이베이 시간)에 만료됩니다. 만료 후에는 접속 시 오류가 표시됩니다. 새 인증서를 가져오세요"
+},
+"更新前會先備份，不滿意可以換回來": {
+"en": "A backup is made before updating, so you can switch back if you are not satisfied",
+"ja": "更新前にバックアップを取るので、気に入らなければ元に戻せます",
+"ko": "업데이트 전에 백업하므로 마음에 들지 않으면 되돌릴 수 있습니다"
+},
+"台機器連不上": {
+"en": " machines cannot be reached",
+"ja": "台のマシンに接続できません",
+"ko": "대의 기기에 연결할 수 없습니다"
+},
+"正在安裝llama.cpp，裝好就能啟動模型": {
+"en": "Installing llama.cpp. You can start a model once it is done",
+"ja": "llama.cppをインストールしています。終わるとモデルを起動できます",
+"ko": "llama.cpp를 설치하는 중입니다. 완료되면 모델을 시작할 수 있습니다"
+},
+"」。確認後，推薦與放不放得下才算得準": {
+"en": "\". Recommendations and fit estimates are accurate only after you confirm",
+"ja": "」。確定すると、おすすめと容量の判定が正確になります",
+"ko": "」. 확인해야 추천과 적합 여부가 정확해집니다"
+},
+"可以用，找到": {
+"en": "Works. Found ",
+"ja": "使えます。見つかった数：",
+"ko": "사용할 수 있습니다. 찾은 수: "
+},
+"近30天用了": {
+"en": "Used in the last 30 days: ",
+"ja": "直近30日の利用：",
+"ko": "최근 30일 사용: "
+},
+"%：重複的前文由對方從快取讀，費用比較低": {
+"en": "%: repeated context is read from the provider's cache, which costs less",
+"ja": "%：繰り返しの前文は相手側のキャッシュから読むため、料金が安くなります",
+"ko": "%: 반복되는 앞부분은 상대 쪽 캐시에서 읽어 비용이 줄어듭니다"
+},
+"個，對話、Agent與定時任務只列這幾個": {
+"en": " selected. Chats, Agent and scheduled tasks list only these",
+"ja": "個を選択中。チャット、Agent、定期タスクにはこれだけが表示されます",
+"ko": "개 선택됨. 대화, Agent, 예약 작업에는 이것만 표시됩니다"
+},
+"一次最多回幾個token": {
+"en": "Maximum tokens per reply",
+"ja": "1回の返答の最大トークン数",
+"ko": "한 번에 답할 최대 토큰 수"
+},
+"個模型可選；點「預設模型」欄就會列出來，要給大家選的在下面打勾": {
+"en": " models available. Click the \"Default model\" field to list them, and tick below the ones to offer everyone",
+"ja": "個のモデルを選べます。「既定のモデル」欄を押すと一覧が出ます。みんなに使わせるものは下でチェックしてください",
+"ko": "개 모델을 선택할 수 있습니다. 「기본 모델」 칸을 누르면 목록이 나옵니다. 모두에게 제공할 모델은 아래에서 선택하세요"
+},
+"這個附件太長，這次只帶了前": {
+"en": "The attachment is too long, so only the first part was sent. Characters sent: ",
+"ja": "添付が長すぎるため、先頭だけを送りました。送った文字数：",
+"ko": "첨부가 너무 길어 앞부분만 보냈습니다. 보낸 글자 수: "
+},
+"個知識庫已經刪除或不再分享，這次沒有查": {
+"en": " knowledge bases were deleted or are no longer shared, so they were not searched this time",
+"ja": "個のナレッジベースは削除されたか共有が終わったため、今回は検索していません",
+"ko": "개 지식 베이스는 삭제되었거나 공유가 끝나 이번에는 검색하지 않았습니다"
+},
+"」連同附圖會從主控台刪掉。每日備份裡最多再留7天，要找回來請按左下的「匯入與備份」": {
+"en": "\" and its images will be deleted from the console. Daily backups keep them for at most 7 more days; to get them back, use \"Import and backup\" at the lower left",
+"ja": "」と添付画像をコンソールから削除します。毎日のバックアップには最長7日間残ります。戻すときは左下の「取り込みとバックアップ」を使ってください",
+"ko": "」와 첨부 이미지를 콘솔에서 삭제합니다. 매일 백업에는 최대 7일 더 남습니다. 되찾으려면 왼쪽 아래 「가져오기 및 백업」을 누르세요"
+},
+"則對話連同附圖會從主控台刪掉。每日備份裡最多再留7天，要找回來請按左下的「匯入與備份」": {
+"en": " chats and their images will be deleted from the console. Daily backups keep them for at most 7 more days; to get them back, use \"Import and backup\" at the lower left",
+"ja": "件のチャットと添付画像をコンソールから削除します。毎日のバックアップには最長7日間残ります。戻すときは左下の「取り込みとバックアップ」を使ってください",
+"ko": "개 대화와 첨부 이미지를 콘솔에서 삭제합니다. 매일 백업에는 최대 7일 더 남습니다. 되찾으려면 왼쪽 아래 「가져오기 및 백업」을 누르세요"
+},
+"超過15 MB；這麼大的檔案請放進知識庫，提問時再勾選它": {
+"en": " is over 15 MB. Put a file this large in a knowledge base and select it when asking",
+"ja": "は15 MBを超えています。大きなファイルはナレッジベースに入れ、質問するときに選んでください",
+"ko": "은(는) 15 MB를 넘습니다. 이렇게 큰 파일은 지식 베이스에 넣고 질문할 때 선택하세요"
+},
+"不收思考強度，這次照它自己的方式回答": {
+"en": " does not accept a reasoning level, so it answered in its own way this time",
+"ja": "は思考の強さを指定できないため、今回はモデル自身の方法で回答します",
+"ko": "은(는) 사고 강도를 받지 않아 이번에는 자체 방식으로 답합니다"
+},
+"回答太長被對方截斷，正在接著寫（第": {
+"en": "The reply was cut off for being too long. Continuing (attempt ",
+"ja": "返答が長すぎて途中で切れました。続きを書いています（回数：",
+"ko": "답변이 너무 길어 끊겼습니다. 이어서 쓰는 중(횟수: "
+},
+"」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖": {
+"en": "\" runs on the Strata engine and was installed without image support, so it cannot read images",
+"ja": "」はStrataエンジンで動いていますが、画像対応を選ばずにインストールしたため、画像を読めません",
+"ko": "」는 Strata 엔진에서 실행 중이며 이미지 지원 없이 설치되어 이미지를 볼 수 없습니다"
+},
+"太長，模型只看得到前": {
+"en": " is too long; the model only sees the first ",
+"ja": "は長すぎます。モデルに見えるのは先頭の",
+"ko": "은(는) 너무 깁니다. 모델이 볼 수 있는 앞부분: "
+},
+"；有機器正在處理，這張表每5秒自動更新": {
+"en": "; some machines are still working, and this table refreshes every 5 seconds",
+"ja": "。処理中のマシンがあるため、この表は5秒ごとに更新されます",
+"ko": "; 처리 중인 기기가 있어 이 표는 5초마다 갱신됩니다"
+},
+"現在放在": {
+"en": "Currently stored in ",
+"ja": "現在の場所：",
+"ko": "현재 위치: "
+},
+"個檔不是搬過去的那一批，沒有替你刪，還在": {
+"en": " files are not the ones that were moved, so they were not deleted and are still in ",
+"ja": "個のファイルは移動したものとは別なので、削除せずに残しています。場所：",
+"ko": "개 파일은 옮긴 것이 아니어서 삭제하지 않았습니다. 위치: "
+},
+"會永久刪除": {
+"en": "This permanently deletes ",
+"ja": "完全に削除します：",
+"ko": "영구 삭제합니다: "
+},
+"裡搬過的檔，無法復原": {
+"en": " (the files that were moved). This cannot be undone",
+"ja": "にある移動済みのファイル。元に戻せません",
+"ko": "에 있는 옮긴 파일. 되돌릴 수 없습니다"
+},
+"這顆碟還剩": {
+"en": "Space left on this disk: ",
+"ja": "このディスクの空き：",
+"ko": "이 디스크의 남은 공간: "
+},
+"檔案已經複製到": {
+"en": "Files have been copied to ",
+"ja": "ファイルのコピー先：",
+"ko": "파일을 복사한 위치: "
+},
+"按「切換」後主控台會重新啟動約十秒，把資料庫也搬過去；沒有成功的話會自動用回舊位置": {
+"en": "After you press \"Switch\", the console restarts for about ten seconds and moves the database too. If it does not succeed, it goes back to the old location by itself",
+"ja": "「切り替え」を押すと、コンソールが約10秒で再起動し、データベースも移します。うまくいかなければ自動で元の場所に戻ります",
+"ko": "「전환」을 누르면 콘솔이 약 10초 동안 다시 시작하며 데이터베이스도 옮깁니다. 실패하면 자동으로 이전 위치로 돌아갑니다"
+},
+"裡搬過的資料，無法復原": {
+"en": " (the data that was moved). This cannot be undone",
+"ja": "にある移動済みのデータ。元に戻せません",
+"ko": "에 있는 옮긴 데이터. 되돌릴 수 없습니다"
+},
+"最後一次使用": {
+"en": "Last used ",
+"ja": "最後に使った日時：",
+"ko": "마지막 사용: "
+},
+"QR碼只能用一次": {
+"en": "The QR code works only once",
+"ja": "QRコードは1回だけ使えます",
+"ko": "QR 코드는 한 번만 쓸 수 있습니다"
+},
+"秒後失效": {
+"en": " seconds until it expires",
+"ja": "秒後に無効になります",
+"ko": "초 후 만료됩니다"
+},
+"」連上了": {
+"en": "\" is connected",
+"ja": "」がつながりました",
+"ko": "」이(가) 연결되었습니다"
+},
+"」要連到你的帳號。請看手機上的數字，跟這裡一樣才按同意": {
+"en": "\" wants to connect to your account. Check the number on the phone and press Approve only if it matches this one",
+"ja": "」があなたのアカウントに接続しようとしています。スマートフォンの数字がここと同じときだけ承認してください",
+"ko": "」이(가) 내 계정에 연결하려고 합니다. 휴대폰의 숫자가 여기와 같을 때만 동의를 누르세요"
+},
+"」可以看到這台電腦的整個畫面，只能看，不能操作。30分鐘後自動關掉": {
+"en": "\" can see the whole screen of this computer, view only. It turns off after 30 minutes",
+"ja": "」からこのパソコンの画面全体が見えます（見るだけで操作はできません）。30分後に自動で切れます",
+"ko": "」에서 이 컴퓨터의 전체 화면을 볼 수 있습니다(보기만 가능, 조작 불가). 30분 후 자동으로 꺼집니다"
+},
+"交辦已關閉": {
+"en": "Task requests are off",
+"ja": "作業の依頼はオフです",
+"ko": "작업 맡기기가 꺼져 있습니다"
+},
+"還沒選工作資料夾與模型": {
+"en": "No work folder or model selected yet",
+"ja": "作業フォルダーとモデルがまだ選ばれていません",
+"ko": "작업 폴더와 모델을 아직 선택하지 않았습니다"
+},
+"用裝了Telegram的手機掃這個QR碼，打開@": {
+"en": "Scan this QR code with a phone that has Telegram, then open @",
+"ja": "Telegramの入ったスマートフォンでこのQRコードを読み取り、開いてください：@",
+"ko": "Telegram이 설치된 휴대폰으로 이 QR 코드를 스캔해 여세요: @"
+},
+"按「開始」": {
+"en": "press \"Start\"",
+"ja": "「開始」を押す",
+"ko": "「시작」을 누르기"
+},
+"綁定好了": {
+"en": "Linked",
+"ja": "連携できました",
+"ko": "연결되었습니다"
+},
+"支手機配對過。關掉之後馬上全部斷開，再打開不必重新配對": {
+"en": " phones have been paired. Turning this off disconnects all of them at once; you do not need to pair again after turning it back on",
+"ja": "台のスマートフォンがペアリング済みです。オフにするとすぐに全部切れます。再びオンにしたとき、ペアリングし直す必要はありません",
+"ko": "대의 휴대폰이 페어링되어 있습니다. 끄면 즉시 모두 끊기며, 다시 켜도 재페어링할 필요가 없습니다"
+},
+"一直連不上時看這裡": {
+"en": "If it never connects, read this",
+"ja": "つながらないときはこちら",
+"ko": "계속 연결되지 않으면 여기를 보세요"
+},
+"字。要看完整內容請到電腦上看": {
+"en": " characters. To see all of it, open it on the computer",
+"ja": "文字。全文はパソコンで見てください",
+"ko": "자. 전체 내용은 컴퓨터에서 보세요"
+},
+"這是有風險的動作": {
+"en": "This action carries some risk",
+"ja": "注意が必要な操作です",
+"ko": "위험이 있는 작업입니다"
+},
+"現在這一步": {
+"en": "Current step",
+"ja": "今の手順",
+"ko": "현재 단계"
+},
+"已拿到": {
+"en": "Received ",
+"ja": "受け取り済み：",
+"ko": "받음: "
+},
+"沒有回答成功": {
+"en": "No answer was returned",
+"ja": "回答できませんでした",
+"ko": "답변하지 못했습니다"
+},
+"只能看，不能操作。電腦上看得到你正在看，還能看": {
+"en": "View only, no control. The computer shows that you are watching. Time left: ",
+"ja": "見るだけで操作はできません。見ていることはパソコンに表示されます。残り：",
+"ko": "보기만 가능하며 조작할 수 없습니다. 보고 있다는 사실이 컴퓨터에 표시됩니다. 남은 시간: "
+},
+"手機能看、能做的，跟這個帳號一樣，改不了系統設定": {
+"en": "The phone can see and do the same as this account, but cannot change system settings",
+"ja": "スマートフォンで見られること・できることはこのアカウントと同じです。システム設定は変えられません",
+"ko": "휴대폰으로 볼 수 있고 할 수 있는 일은 이 계정과 같습니다. 시스템 설정은 바꿀 수 없습니다"
+},
+"こんにちは。この声の試し聞きです。": {
+"en": "Hello. This is a sample of this voice.",
+"ja": "こんにちは。この声の試し聞きです。",
+"ko": "안녕하세요. 이 목소리의 미리 듣기입니다."
+},
+"個檔案與索引會一起刪掉，不能復原。用它回答過的對話還在，編號點開會顯示當時引用的那一段": {
+"en": " files and the index will be deleted together and cannot be recovered. Chats that used them stay, and opening a number still shows the passage quoted at the time",
+"ja": "個のファイルと索引を一緒に削除します。元に戻せません。これを使ったチャットは残り、番号を開くと当時引用した部分が表示されます",
+"ko": "개 파일과 색인이 함께 삭제되며 되돌릴 수 없습니다. 이를 사용한 대화는 남고, 번호를 열면 당시 인용한 부분이 표시됩니다"
+},
+"」的內容與索引會從知識庫刪掉": {
+"en": "\" and its index will be deleted from the knowledge base",
+"ja": "」の内容と索引をナレッジベースから削除します",
+"ko": "」의 내용과 색인을 지식 베이스에서 삭제합니다"
+},
+"個檔案沒有放進去": {
+"en": " files were not added",
+"ja": "個のファイルは入りませんでした",
+"ko": "개 파일은 넣지 못했습니다"
+},
+"也可以直接拖進來；一個檔最大": {
+"en": "You can also drag files in. Maximum size per file: ",
+"ja": "ドラッグして入れることもできます。1ファイルの上限：",
+"ko": "파일을 끌어다 놓아도 됩니다. 파일당 최대 크기: "
+},
+"…（第一次要一兩分鐘": {
+"en": "… (the first time takes a minute or two",
+"ja": "…（初回は1〜2分かかります",
+"ko": "…(처음에는 1~2분 걸립니다"
+},
+"這個知識庫的語意索引是用": {
+"en": "The semantic index of this knowledge base was built with ",
+"ja": "このナレッジベースの意味検索の索引を作ったモデル：",
+"ko": "이 지식 베이스의 의미 색인을 만든 모델: "
+},
+"做的，它現在沒有在跑。啟動它，或按「重建索引」改用現在的嵌入模型": {
+"en": ", which is not running now. Start it, or press \"Rebuild index\" to use the current embedding model",
+"ja": "。今は動いていません。起動するか、「索引を作り直す」を押して現在の埋め込みモデルに切り替えてください",
+"ko": ". 지금은 실행 중이 아닙니다. 시작하거나 「색인 다시 만들기」를 눌러 현재 임베딩 모델로 바꾸세요"
+},
+"則已經在這裡，沒有重複放": {
+"en": " are already here and were not added again",
+"ja": "件はすでにあるため、重ねて入れていません",
+"ko": "건은 이미 있어 중복해서 넣지 않았습니다"
+},
+"則放不下：每個人最多存500則，先刪掉一些再匯入一次": {
+"en": " do not fit: each person can keep up to 500. Delete some and import again",
+"ja": "件は入りません。1人500件までです。いくつか削除してからもう一度取り込んでください",
+"ko": "건은 들어가지 않습니다. 1인당 최대 500건입니다. 일부를 삭제한 뒤 다시 가져오세요"
+},
+"則沒有匯入": {
+"en": " were not imported",
+"ja": "件は取り込めませんでした",
+"ko": "건은 가져오지 못했습니다"
+},
+"主控台每天自動備份一次對話與附圖，留": {
+"en": "The console backs up chats and images automatically every day. Days kept: ",
+"ja": "コンソールは毎日チャットと添付画像を自動でバックアップします。保存日数：",
+"ko": "콘솔은 매일 대화와 첨부 이미지를 자동 백업합니다. 보관 일수: "
+},
+"天，同樣加密。能救回刪掉或改壞的對話；整顆硬碟壞掉要靠整台電腦的備份": {
+"en": ", also encrypted. This recovers chats deleted or damaged by mistake; if the whole disk fails, you need a backup of the computer",
+"ja": "。こちらも暗号化しています。消したり壊したりしたチャットは戻せますが、ディスク全体が壊れたときはパソコン全体のバックアップが必要です",
+"ko": ". 마찬가지로 암호화됩니다. 삭제하거나 손상된 대화는 되살릴 수 있지만, 디스크 전체가 고장 나면 컴퓨터 전체 백업이 필요합니다"
+},
+"則現在已經不在": {
+"en": " no longer exist now",
+"ja": "件は今はありません",
+"ko": "건은 지금 없습니다"
+},
+"則，現在都還在": {
+"en": ", all still here",
+"ja": "件、すべて今もあります",
+"ko": "건, 모두 지금도 있습니다"
+},
+"則放不下，先刪掉一些再試": {
+"en": " do not fit. Delete some first and try again",
+"ja": "件は入りません。いくつか削除してからもう一度試してください",
+"ko": "건은 들어가지 않습니다. 일부를 삭제한 뒤 다시 시도하세요"
+},
+"則的備份壞了，沒有放回": {
+"en": " backups were damaged and not restored",
+"ja": "件のバックアップは壊れていたため戻していません",
+"ko": "건의 백업은 손상되어 되돌리지 않았습니다"
+},
+"模型；請使用者到「創作 › 畫圖與影片模型」下載一顆": {
+"en": " model. Ask the user to download one under \"Create › Image and video models\"",
+"ja": "モデルがありません。利用者に「作成 › 画像と動画のモデル」でダウンロードしてもらってください",
+"ko": "모델이 없습니다. 사용자에게 「창작 › 그림 및 영상 모델」에서 내려받도록 안내하세요"
+},
+"附件最大": {
+"en": "Maximum attachment size: ",
+"ja": "添付の上限：",
+"ko": "첨부 최대 크기: "
+},
+"，請換一個模型": {
+"en": "; please choose another model",
+"ja": "。別のモデルを選んでください",
+"ko": ". 다른 모델을 선택하세요"
+},
+"附件最大 ": {
+"en": "Maximum attachment size: ",
+"ja": "添付の上限：",
+"ko": "첨부 최대 크기: "
+},
+"這個檔案": {
+"en": "This file ",
+"ja": "このファイル：",
+"ko": "이 파일: "
+},
+"秒內讀不完（太大或結構異常），請拆小一點再附": {
+"en": " seconds were not enough to read it (too large or unusual structure). Split it into smaller parts and attach again",
+"ja": "秒以内に読み終わりませんでした（大きすぎるか構造が特殊です）。小さく分けて添付し直してください",
+"ko": "초 안에 읽지 못했습니다(너무 크거나 구조가 비정상). 작게 나누어 다시 첨부하세요"
+},
+" 秒內讀不完（太大或結構異常），請拆小一點再附": {
+"en": " seconds were not enough to read it (too large or unusual structure). Split it into smaller parts and attach again",
+"ja": " 秒以内に読み終わりませんでした（大きすぎるか構造が特殊です）。小さく分けて添付し直してください",
+"ko": " 초 안에 읽지 못했습니다(너무 크거나 구조가 비정상). 작게 나누어 다시 첨부하세요"
+},
+"上下文不夠：壓縮過了還是放不下。請把這一輪拆小一點再交代，或到「模型 › 執行模型」把這顆模型的上下文長度調大。對方的訊息": {
+"en": "Not enough context: it does not fit even after compression. Split this step into smaller ones, or raise the context length of this model under \"Models › Run a model\". Message from the other side",
+"ja": "コンテキストが足りません。圧縮しても入りませんでした。作業を小さく分けるか、「モデル › モデルを実行」でこのモデルのコンテキスト長を大きくしてください。相手側のメッセージ",
+"ko": "컨텍스트가 부족합니다. 압축해도 들어가지 않습니다. 작업을 더 작게 나누거나 「모델 › 모델 실행」에서 이 모델의 컨텍스트 길이를 늘리세요. 상대 쪽 메시지"
+},
+"手機要求": {
+"en": "Requested from a phone",
+"ja": "スマートフォンからの依頼",
+"ko": "휴대폰에서 요청"
+},
+"連不到嵌入模型（": {
+"en": "Cannot reach the embedding model (",
+"ja": "埋め込みモデルに接続できません（",
+"ko": "임베딩 모델에 연결할 수 없습니다("
+},
+"」還沒寫內容": {
+"en": "\" has no content yet",
+"ja": "」の内容がまだありません",
+"ko": "」에 아직 내용이 없습니다"
+},
+"」，換個名稱": {
+"en": "\" already exists; use another name",
+"ja": "」という名前はすでにあります。別の名前にしてください",
+"ko": "」이(가) 이미 있습니다. 다른 이름을 쓰세요"
+},
+"要是大於0的整數": {
+"en": "must be an integer greater than 0",
+"ja": "0より大きい整数にしてください",
+"ko": "0보다 큰 정수여야 합니다"
+},
+"<p>硬碟壞了、接不回來的話，請管理這台主機的人在啟動主控台的指令後面加上 <code>--data-reset</code>，改回用系統碟上的資料。</p>": {
+"en": "<p>If the disk is broken and cannot be reconnected, ask the person who manages this machine to add <code>--data-reset</code> to the command that starts the console. It will go back to the data on the system disk.</p>",
+"ja": "<p>ディスクが壊れて接続できないときは、このマシンの管理者に、コンソールを起動するコマンドの後ろへ <code>--data-reset</code> を付けてもらってください。システムディスクのデータに戻ります。</p>",
+"ko": "<p>디스크가 고장 나 다시 연결할 수 없으면, 이 기기를 관리하는 사람에게 콘솔을 시작하는 명령 뒤에 <code>--data-reset</code> 을 붙여 달라고 하세요. 시스템 디스크의 데이터로 돌아갑니다.</p>"
+},
+"。資料還是用舊位置，沒有受影響": {
+"en": ". The data still uses the old location and was not affected",
+"ja": "。データは元の場所のままで、影響はありません",
+"ko": ". 데이터는 이전 위치를 그대로 쓰며 영향을 받지 않았습니다"
+},
+"」寫過去之後讀回來不一樣，這顆硬碟可能有問題": {
+"en": "\" read back differently after being written. This disk may have a problem",
+"ja": "」は書き込んだ後に読み直すと内容が違いました。このディスクに問題があるかもしれません",
+"ko": "」은(는) 쓴 뒤 다시 읽었을 때 내용이 달랐습니다. 이 디스크에 문제가 있을 수 있습니다"
+},
+"還有沒寫完的部分": {
+"en": "Some parts have not been written yet",
+"ja": "まだ書き終わっていない部分があります",
+"ko": "아직 다 쓰지 못한 부분이 있습니다"
+},
+"複製過去之後檢查沒過": {
+"en": "The check after copying did not pass",
+"ja": "コピー後の確認に通りませんでした",
+"ko": "복사 후 검사에 통과하지 못했습니다"
+},
+"放資料的硬碟沒有接上：": {
+"en": "The disk that holds the data is not connected: ",
+"ja": "データを入れたディスクが接続されていません：",
+"ko": "데이터가 있는 디스크가 연결되지 않았습니다: "
+},
+"GiB，再加上預留的2 GiB，放不下": {
+"en": " GiB. With the 2 GiB reserve added, it does not fit",
+"ja": " GiB。予備の2 GiBを加えると入りません",
+"ko": " GiB. 예비 2 GiB를 더하면 들어가지 않습니다"
+},
+" GiB，再加上預留的2 GiB，放不下": {
+"en": " GiB. With the 2 GiB reserve added, it does not fit",
+"ja": " GiB。予備の2 GiBを加えると入りません",
+"ko": " GiB. 예비 2 GiB를 더하면 들어가지 않습니다"
+},
+"有檔案刪不掉（": {
+"en": "Some files cannot be deleted (",
+"ja": "削除できないファイルがあります（",
+"ko": "삭제할 수 없는 파일이 있습니다("
+},
+"），可能正被別的程式開著。關掉那個程式再按一次": {
+"en": "), perhaps because another program has them open. Close that program and press again",
+"ja": "）。ほかのプログラムが開いている可能性があります。閉じてからもう一度押してください",
+"ko": "). 다른 프로그램이 열고 있을 수 있습니다. 그 프로그램을 닫고 다시 누르세요"
+},
+"支手機，請先撤銷不用的": {
+"en": " phones. Revoke ones you no longer use first",
+"ja": "台までです。使わないものを先に解除してください",
+"ko": "대까지입니다. 쓰지 않는 것을 먼저 해제하세요"
+},
+"MB；這台的代理是舊版，請到電腦上拿，或請管理者更新那台": {
+"en": " MB. The agent on that machine is an older version; get the file on the computer, or ask the admin to update that machine",
+"ja": " MB。そのマシンのエージェントは古い版です。パソコンで受け取るか、管理者に更新を依頼してください",
+"ko": " MB. 그 기기의 에이전트는 이전 버전입니다. 컴퓨터에서 받거나 관리자에게 업데이트를 요청하세요"
+},
+"MB，請到電腦上拿": {
+"en": " MB. Please get it on the computer",
+"ja": " MB。パソコンで受け取ってください",
+"ko": " MB. 컴퓨터에서 받으세요"
+},
+" MB；這台的代理是舊版，請到電腦上拿，或請管理者更新那台": {
+"en": " MB. The agent on that machine is an older version; get the file on the computer, or ask the admin to update that machine",
+"ja": " MB。そのマシンのエージェントは古い版です。パソコンで受け取るか、管理者に更新を依頼してください",
+"ko": " MB. 그 기기의 에이전트는 이전 버전입니다. 컴퓨터에서 받거나 관리자에게 업데이트를 요청하세요"
+},
+" MB，請到電腦上拿": {
+"en": " MB. Please get it on the computer",
+"ja": " MB。パソコンで受け取ってください",
+"ko": " MB. 컴퓨터에서 받으세요"
+},
+"則在回答，等一則寫完再問": {
+"en": " replies are in progress. Wait for one to finish before asking again",
+"ja": "件に回答中です。1件終わってから質問してください",
+"ko": "건에 답변 중입니다. 하나가 끝난 뒤 질문하세요"
+},
+"可以嗎？": {
+"en": "Is that OK?",
+"ja": "よろしいですか？",
+"ko": "괜찮을까요?"
+},
+"」要執行這條指令，可以嗎？": {
+"en": "\" wants to run this command. Is that OK?",
+"ja": "」がこのコマンドを実行しようとしています。よろしいですか？",
+"ko": "」이(가) 이 명령을 실행하려고 합니다. 괜찮을까요?"
+},
+"字），可以嗎？": {
+"en": " characters). Is that OK?",
+"ja": "文字）。よろしいですか？",
+"ko": "자). 괜찮을까요?"
+},
+"，可以嗎？": {
+"en": ". Is that OK?",
+"ja": "。よろしいですか？",
+"ko": ". 괜찮을까요?"
+},
+"開始做了（工作資料夾「": {
+"en": "Started (work folder \"",
+"ja": "作業を始めました（作業フォルダー「",
+"ko": "작업을 시작했습니다(작업 폴더 「"
+},
+"」）。需要你決定的時候會在這裡問你": {
+"en": "\"). I will ask you here when a decision is needed",
+"ja": "」）。判断が必要なときはここでお聞きします",
+"ko": "」). 결정이 필요하면 여기서 묻겠습니다"
+},
+"綁定好了，之後這裡只聽你的。\n\n": {
+"en": "Linked. From now on this chat only listens to you.\n\n",
+"ja": "連携できました。今後ここではあなたの指示だけを受け付けます。\n\n",
+"ko": "연결되었습니다. 앞으로 여기서는 당신의 말만 듣습니다.\n\n"
+},
+"分鐘前送出的，那時主控台沒有開著，所以沒有執行：\n": {
+"en": " minutes ago, when the console was not running, so it was not carried out:\n",
+"ja": "分前に送られました。そのときコンソールが動いていなかったため、実行していません：\n",
+"ko": "분 전에 보냈는데 그때 콘솔이 켜져 있지 않아 실행하지 않았습니다:\n"
+},
+"\n\n還要做的話請再送一次": {
+"en": "\n\nSend it again if you still want it done",
+"ja": "\n\nまだ必要ならもう一度送ってください",
+"ko": "\n\n아직 필요하면 다시 보내 주세요"
+},
+"已經停下來了": {
+"en": "It has stopped",
+"ja": "止まりました",
+"ko": "멈췄습니다"
+},
+"」）。需要你決定的時候會在這裡問你。": {
+"en": "\"). I will ask you here when a decision is needed.",
+"ja": "」）。判断が必要なときはここでお聞きします。",
+"ko": "」). 결정이 필요하면 여기서 묻겠습니다."
+},
+"Telegram的回應看不懂": {
+"en": "Could not understand Telegram's response",
+"ja": "Telegramの応答を読み取れません",
+"ko": "Telegram의 응답을 이해할 수 없습니다"
+},
+"\n\n還要做的話請再送一次。": {
+"en": "\n\nSend it again if you still want it done.",
+"ja": "\n\nまだ必要ならもう一度送ってください。",
+"ko": "\n\n아직 필요하면 다시 보내 주세요."
+},
+"已經停下來了：": {
+"en": "It has stopped: ",
+"ja": "止まりました：",
+"ko": "멈췄습니다: "
+},
+"Telegram的回應看不懂（": {
+"en": "Could not understand Telegram's response (",
+"ja": "Telegramの応答を読み取れません（",
+"ko": "Telegram의 응답을 이해할 수 없습니다("
+},
+"Telegram背景工作出錯": {
+"en": "The Telegram background job failed",
+"ja": "Telegramのバックグラウンド処理でエラーが起きました",
+"ko": "Telegram 백그라운드 작업에 오류가 발생했습니다"
+},
+"個檔案，請到電腦或手機頁看": {
+"en": " files. See them on the computer or the phone page",
+"ja": "個のファイルがあります。パソコンかスマートフォンのページで見てください",
+"ko": "개 파일이 있습니다. 컴퓨터나 휴대폰 페이지에서 보세요"
+},
+"Telegram背景工作出錯：": {
+"en": "The Telegram background job failed: ",
+"ja": "Telegramのバックグラウンド処理でエラーが起きました：",
+"ko": "Telegram 백그라운드 작업에 오류가 발생했습니다: "
+},
+"個檔案，請到電腦或手機頁看。": {
+"en": " files. See them on the computer or the phone page.",
+"ja": "個のファイルがあります。パソコンかスマートフォンのページで見てください。",
+"ko": "개 파일이 있습니다. 컴퓨터나 휴대폰 페이지에서 보세요."
+},
+"：可以附 PDF、Word、Excel、PowerPoint、ODF、EPUB、RTF、電子郵件、純文字與程式碼": {
+"en": ": you can attach PDF, Word, Excel, PowerPoint, ODF, EPUB, RTF, email, plain text and code",
+"ja": "：PDF、Word、Excel、PowerPoint、ODF、EPUB、RTF、メール、テキスト、プログラムコードを添付できます",
+"ko": ": PDF, Word, Excel, PowerPoint, ODF, EPUB, RTF, 이메일, 일반 텍스트, 코드를 첨부할 수 있습니다"
+},
+"到期，請向云碩取得新的金鑰": {
+"en": " it expired. Please ask xCloudinfo for a new key",
+"ja": "に期限が切れました。云碩に新しいキーを依頼してください",
+"ko": "에 만료되었습니다. 云碩에 새 키를 요청하세요"
+},
+"這個問題在使用者指定的知識庫裡沒有查到相關內容。先明講「知識庫裡沒有查到」，再視需要用你自己的知識回答，並說明那不是知識庫的內容。": {
+"en": "Nothing related to this question was found in the knowledge bases the user selected. First say plainly that the knowledge base has no result, then answer from your own knowledge if needed and say that it does not come from the knowledge base.",
+"ja": "利用者が選んだナレッジベースに、この質問に関係する内容は見つかりませんでした。まず「ナレッジベースには見つかりませんでした」とはっきり伝え、必要なら自分の知識で答え、それがナレッジベースの内容ではないことを説明してください。",
+"ko": "사용자가 지정한 지식 베이스에서 이 질문과 관련된 내용을 찾지 못했습니다. 먼저 「지식 베이스에서 찾지 못했습니다」라고 분명히 말하고, 필요하면 자신의 지식으로 답하되 지식 베이스의 내용이 아님을 설명하세요."
+},
+"個檔，請另外建一個": {
+"en": " files. Please create another one",
+"ja": "個までです。別に作ってください",
+"ko": "개까지입니다. 따로 하나 더 만드세요"
+},
+"模型沒有啟動：": {
+"en": "The model is not running: ",
+"ja": "モデルが起動していません：",
+"ko": "모델이 실행 중이 아닙니다: "
+},
+"嵌入模型沒有回向量：": {
+"en": "The embedding model returned no vector: ",
+"ja": "埋め込みモデルがベクトルを返しませんでした：",
+"ko": "임베딩 모델이 벡터를 반환하지 않았습니다: "
+},
+"下載沒有完成：": {
+"en": "The download did not finish: ",
+"ja": "ダウンロードが終わりませんでした：",
+"ko": "다운로드가 완료되지 않았습니다: "
+},
+"對話備份沒做成：": {
+"en": "The chat backup failed: ",
+"ja": "チャットのバックアップに失敗しました：",
+"ko": "대화 백업에 실패했습니다: "
+},
+"；請先到「模型 › 推理引擎」更新再換": {
+"en": "; update it under \"Models › Inference engines\" first, then switch",
+"ja": "。先に「モデル › 推論エンジン」で更新してから切り替えてください",
+"ko": "; 먼저 「모델 › 추론 엔진」에서 업데이트한 뒤 바꾸세요"
+},
+" 先把這個模型卸載了。記憶體夠了會自動開回來；急著用的話，先關掉用不到的程式，再按「啟動」": {
+"en": " unloaded this model first. It starts again once there is enough memory; if you need it now, close programs you do not use and press \"Start\"",
+"ja": " がこのモデルをいったん下ろしました。メモリに余裕ができると自動で戻ります。急ぐときは、使わないプログラムを閉じてから「起動」を押してください",
+"ko": " 가 이 모델을 먼저 내렸습니다. 메모리가 충분해지면 자동으로 다시 켜집니다. 급하면 쓰지 않는 프로그램을 닫고 「시작」을 누르세요"
+},
+"讀寫硬碟時出錯（": {
+"en": "An error occurred while reading or writing the disk (",
+"ja": "ディスクの読み書き中にエラーが起きました（",
+"ko": "디스크를 읽거나 쓰는 중 오류가 발생했습니다("
+},
+"）。按「接著搬」再試一次；模型還是用舊位置": {
+"en": "). Press \"Continue moving\" to try again. Models still use the old location",
+"ja": "）。「続きを移動」を押してもう一度試してください。モデルは元の場所のままです",
+"ko": "). 「이어서 옮기기」를 눌러 다시 시도하세요. 모델은 아직 이전 위치를 씁니다"
+},
+"寫不進硬碟：": {
+"en": "Cannot write to the disk: ",
+"ja": "ディスクに書き込めません：",
+"ko": "디스크에 쓸 수 없습니다: "
+},
+"官方預編譯版在這台不能用（": {
+"en": "The official prebuilt version does not work on this machine (",
+"ja": "公式のビルド済み版はこのマシンで使えません（",
+"ko": "공식 사전 빌드 버전은 이 기기에서 쓸 수 없습니다("
+},
+"），改成在這台編譯": {
+"en": "), so it will be compiled here",
+"ja": "）。このマシンでコンパイルします",
+"ko": "). 이 기기에서 컴파일합니다"
+},
+"；已換回原本的模型": {
+"en": "; switched back to the previous model",
+"ja": "。元のモデルに戻しました",
+"ko": "; 이전 모델로 되돌렸습니다"
+},
+"」寫到新位置之後讀回來不一樣，這顆硬碟可能有問題。模型還是用舊位置，沒有受影響": {
+"en": "\" read back differently at the new location. This disk may have a problem. Models still use the old location and were not affected",
+"ja": "」は新しい場所で読み直すと内容が違いました。このディスクに問題があるかもしれません。モデルは元の場所のままで、影響はありません",
+"ko": "」은(는) 새 위치에서 다시 읽었을 때 내용이 달랐습니다. 이 디스크에 문제가 있을 수 있습니다. 모델은 이전 위치를 그대로 쓰며 영향이 없습니다"
+},
+"不在支援範圍：Basalt要RTX 50系列、DGX Spark或RTX Spark筆電，RTX 40系列有社群版": {
+"en": "Not supported: Basalt needs an RTX 50 series card, DGX Spark or an RTX Spark laptop; the RTX 40 series has a community version",
+"ja": "対象外です。BasaltにはRTX 50シリーズ、DGX Spark、RTX SparkノートPCが必要です。RTX 40シリーズにはコミュニティ版があります",
+"ko": "지원 범위가 아닙니다. Basalt에는 RTX 50 시리즈, DGX Spark 또는 RTX Spark 노트북이 필요합니다. RTX 40 시리즈에는 커뮤니티 버전이 있습니다"
+},
+"主控台的內部鏡像": {
+"en": "Internal mirror on the console",
+"ja": "コンソールの内部ミラー",
+"ko": "콘솔의 내부 미러"
+},
+"放模型的外接硬碟沒接上（": {
+"en": "The external disk that holds the models is not connected (",
+"ja": "モデルを入れた外付けディスクが接続されていません（",
+"ko": "모델이 있는 외장 디스크가 연결되지 않았습니다("
+},
+"）。把硬碟接回來，xConsole會自動認出它；硬碟壞了或不用了，到「模型 › 存放區」改成別的位置": {
+"en": "). Reconnect it and xConsole will recognise it by itself. If the disk is broken or no longer used, choose another location under \"Models › Storage\"",
+"ja": "）。つなぎ直すとxConsoleが自動で認識します。壊れたり使わなくなったりした場合は、「モデル › 保存場所」で別の場所に変えてください",
+"ko": "). 다시 연결하면 xConsole이 자동으로 인식합니다. 디스크가 고장 났거나 쓰지 않는다면 「모델 › 저장 위치」에서 다른 위치로 바꾸세요"
+},
+"對方的伺服器出錯（": {
+"en": "The server on the other side failed (",
+"ja": "相手のサーバーでエラーが起きました（",
+"ko": "상대 서버에 오류가 발생했습니다("
+},
+"對方拒絕（": {
+"en": "The other side refused (",
+"ja": "相手に拒否されました（",
+"ko": "상대가 거부했습니다("
+},
+"下載不完整：": {
+"en": "The download is incomplete: ",
+"ja": "ダウンロードが不完全です：",
+"ko": "다운로드가 불완전합니다: "
+},
+"檔頭壞了": {
+"en": "The file header is damaged",
+"ja": "ファイルの先頭部分が壊れています",
+"ko": "파일 헤더가 손상되었습니다"
+},
+"原本的位置已經有同名的檔（": {
+"en": "A file with the same name already exists at the original location (",
+"ja": "元の場所に同じ名前のファイルがあります（",
+"ko": "원래 위치에 같은 이름의 파일이 있습니다("
+},
+"），先把它改名或刪掉再還原": {
+"en": "). Rename or delete it first, then restore",
+"ja": "）。先に名前を変えるか削除してから復元してください",
+"ko": "). 먼저 이름을 바꾸거나 삭제한 뒤 복원하세요"
+},
+" 裡面已經有東西。為了不蓋掉它，請換一個空的資料夾": {
+"en": " already has something in it. To avoid overwriting it, choose an empty folder",
+"ja": " にはすでに何か入っています。上書きを避けるため、空のフォルダーを選んでください",
+"ko": " 안에 이미 무언가 있습니다. 덮어쓰지 않도록 빈 폴더를 선택하세요"
+},
+"設定已經改到新位置，不能刪掉它。請按「接著搬」把最後一步做完，再按「改回舊位置」": {
+"en": "The setting already points to the new location, so it cannot be deleted. Press \"Continue moving\" to finish the last step, then \"Go back to the old location\"",
+"ja": "設定はすでに新しい場所を指しているため、削除できません。「続きを移動」で最後の手順を終えてから、「元の場所に戻す」を押してください",
+"ko": "설정이 이미 새 위치를 가리키고 있어 삭제할 수 없습니다. 「이어서 옮기기」로 마지막 단계를 끝낸 뒤 「이전 위치로 되돌리기」를 누르세요"
+},
+"），請按重試": {
+"en": "), please press Retry",
+"ja": "）。「再試行」を押してください",
+"ko": "). 「다시 시도」를 누르세요"
+},
+"的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請按重試重新下載": {
+"en": ": the SHA-256 differs from the one published by Hugging Face, so it was deleted. Press Retry to download again",
+"ja": "：SHA-256がHugging Faceの公表値と違うため削除しました。「再試行」を押してダウンロードし直してください",
+"ko": ": SHA-256이 Hugging Face가 공개한 값과 달라 삭제했습니다. 「다시 시도」를 눌러 다시 내려받으세요"
+},
+" 下載中斷（": {
+"en": " was interrupted while downloading (",
+"ja": " のダウンロードが途切れました（",
+"ko": " 다운로드가 끊겼습니다("
+},
+"），重新連線接著下載": {
+"en": "). Reconnecting to continue",
+"ja": "）。再接続して続けます",
+"ko": "). 다시 연결해 이어서 받습니다"
+},
+" 下載不到 ": {
+"en": " could not be downloaded from ",
+"ja": " をダウンロードできませんでした。入手先：",
+"ko": " 을(를) 내려받지 못했습니다. 위치: "
+},
+"這一步沒做完：": {
+"en": "This step did not finish: ",
+"ja": "この手順は終わりませんでした：",
+"ko": "이 단계가 끝나지 않았습니다: "
+},
+"GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來": {
+"en": " GiB). If you go back to the old location, these files stay at the new one and do not come back",
+"ja": " GiB）。元の場所に戻しても、これらのファイルは新しい場所に残り、一緒には戻りません",
+"ko": " GiB). 이전 위치로 되돌려도 이 파일들은 새 위치에 남으며 함께 돌아오지 않습니다"
+},
+" 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請按重試重新下載": {
+"en": ": the SHA-256 differs from the one published by Hugging Face, so it was deleted. Press Retry to download again",
+"ja": "：SHA-256がHugging Faceの公表値と違うため削除しました。「再試行」を押してダウンロードし直してください",
+"ko": ": SHA-256이 Hugging Face가 공개한 값과 달라 삭제했습니다. 「다시 시도」를 눌러 다시 내려받으세요"
+},
+" GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來": {
+"en": " GiB). If you go back to the old location, these files stay at the new one and do not come back",
+"ja": " GiB）。元の場所に戻しても、これらのファイルは新しい場所に残り、一緒には戻りません",
+"ko": " GiB). 이전 위치로 되돌려도 이 파일들은 새 위치에 남으며 함께 돌아오지 않습니다"
 }
 }
