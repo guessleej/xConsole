@@ -24,6 +24,7 @@ import xconsole_agent as A  # noqa: E402
 import recommend as R  # noqa: E402
 
 GIB = A.GIB
+P = os.path.abspath              # 代理存的是絕對路徑，Windows上會帶磁碟代號
 OK = True
 HELP = ("-fa,   --flash-attn [on|off|auto]\n--spec-type TYPE  none, draft-mtp, ngram-mod\n-md,   --model-draft FNAME\n--load-mode MODE")
 
@@ -213,16 +214,16 @@ def failures():
 
     with A.REG_LOCK:
         reg = A.registry()
-        reg["llama_perf"] = {"/m/a": {"kv": "q4_0"}, "/m/b": {"fa": "off"}}
-        reg["llama_custom_args"] = {"/m/a": ["-t", "4"]}
-        reg["llama_safe_levels"] = {"/m/b": 3}
+        reg["llama_perf"] = {P("/m/a"): {"kv": "q4_0"}, P("/m/b"): {"fa": "off"}}
+        reg["llama_custom_args"] = {P("/m/a"): ["-t", "4"]}
+        reg["llama_safe_levels"] = {P("/m/b"): 3}
         A.save_json(A.REGISTRY, reg)
     eq("重設不存在的模型：404", A.reset_params("no/such")[0], 404)
-    with swap(scan_gguf=lambda reg=None: (A.gguf_root(), [{"id": "x/a", "path": "/m/a"}, {"id": "x/b", "path": "/m/b"}], [])):
+    with swap(scan_gguf=lambda reg=None: (A.gguf_root(), [{"id": "x/a", "path": P("/m/a")}, {"id": "x/b", "path": P("/m/b")}], [])):
         eq("重設一顆", A.reset_params("x/a")[0], 200)
         reg = A.registry()
-        eq("  只清這一顆", (reg["llama_perf"], reg["llama_custom_args"], reg["llama_safe_levels"]), ({"/m/b": {"fa": "off"}}, {}, {"/m/b": 3}))
-        case("  下次啟動不沿用上次的上下文與請求數", "/m/a" in reg["llama_fresh"])
+        eq("  只清這一顆", (reg["llama_perf"], reg["llama_custom_args"], reg["llama_safe_levels"]), ({P("/m/b"): {"fa": "off"}}, {}, {P("/m/b"): 3}))
+        case("  下次啟動不沿用上次的上下文與請求數", P("/m/a") in reg["llama_fresh"])
         code, out = A.reset_params("", every=True)
         reg = A.registry()
         eq("一次重設全部，回報幾顆", (code, out["count"], reg["llama_perf"], reg["llama_safe_levels"]), (200, 1, {}, {}))
@@ -336,11 +337,11 @@ def monitor():
         real["slots"] = [{"id": "s1", "kind": "llama", "model": "a", "config": os.path.join(A.STATE_DIR, "s1.json")}]
         A.save_json(A.REGISTRY, real)
     for spec, tps in ((None, 40.0), ("mtp", 60.0)):
-        A.save_json(os.path.join(A.STATE_DIR, "s1.json"), {"engine": "llama", "model": "/m/zz.gguf", "spec": spec})
-        A._SPEED_SEEN[("s1", "/m/zz.gguf")] = 1
+        A.save_json(os.path.join(A.STATE_DIR, "s1.json"), {"engine": "llama", "model": P("/m/zz.gguf"), "spec": spec})
+        A._SPEED_SEEN[("s1", P("/m/zz.gguf"))] = 1
         A._SPEED_LAST.clear()
         A.record_speed("s1", tps, 100)
-    eq("推測解碼開與關各記各的實測速度", A.registry()["speed"]["/m/zz.gguf"]["by_spec"], {"off": 40.0, "mtp": 60.0})
+    eq("推測解碼開與關各記各的實測速度", A.registry()["speed"][P("/m/zz.gguf")]["by_spec"], {"off": 40.0, "mtp": 60.0})
 
 
 if __name__ == "__main__":
