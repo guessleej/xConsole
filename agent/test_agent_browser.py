@@ -25,10 +25,13 @@ os.environ["HOME"] = os.environ["USERPROFILE"] = TMP
 sys.path.insert(0, HERE)
 import xconsole_agent as A  # noqa: E402
 
-if sys.platform == "darwin":       # 家目錄是暫存的時候，macOS會替瀏覽器跳鑰匙圈的視窗
+# 家目錄是暫存的時候，macOS會替瀏覽器跳鑰匙圈的視窗，Windows的Edge起不來：只有瀏覽器用真的家目錄
+_env = A.agent_env
+if sys.platform == "darwin":
     import pwd
-    _env = A.agent_env
     A.agent_env = lambda: {**_env(), "HOME": pwd.getpwuid(os.getuid()).pw_dir}
+elif sys.platform == "win32":
+    A.agent_env = lambda: {**_env(), "USERPROFILE": REAL_HOME}
 
 OK = True
 HITS = []          # 測試網站收到的請求：(方法, 主機, 路徑, 本文)
