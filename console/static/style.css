@@ -762,6 +762,7 @@ pre.log.tree { max-height: none; white-space: pre; overflow-x: auto; font-size: 
 
 /* 窄螢幕的表格：欄名與數字不逐字折行，寧可在框內左右捲 */
 .scrollbox th, .scrollbox td.num { white-space: nowrap; }
+.side-models table.api-table td:first-child { white-space: normal; }
 @media (max-width: 480px) {
   .form-row { grid-template-columns: 1fr; }
   .gpu-row { grid-template-columns: 1fr auto; }
@@ -830,6 +831,14 @@ pre.log.build-log { height: 240px; max-height: 240px; overflow: auto; font-size:
 @media (max-width: 600px) {
   .api-table { display: block; overflow-x: auto; }
   .api-table th, .api-table td { white-space: nowrap; }   /* 表格自己左右捲，欄位不要擠成一字一行 */
+  /* 引擎視窗的按鈕在最右欄，左右捲才看得到等於沒有：手機改成一顆模型疊三行 */
+  .side-models table.api-table, .side-models tbody { display: block; }
+  .side-models thead { display: none; }
+  .side-models tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .side-models table.api-table td { padding: 0; border: 0; white-space: normal; }
+  .side-models td:first-child { flex: 1 0 100%; }
+  .side-models table.api-table td.num { text-align: left; }
+  .side-models td:last-child { margin-left: auto; }
 }
 
 .rec-for { align-items: center; margin-bottom: 12px; }

@@ -3798,6 +3798,7 @@ def weight_profile(parts):
     skip = (sizes.get("token_embd.weight", 0) if "output.weight" in sizes else 0) + sizes.get("per_layer_token_embd.weight", 0)
     active = total - exp_b - skip + (exp_b * used / n_exp if n_exp else exp_b)
     return {"active_frac": round(active / total, 4), "moe": bool(n_exp and exp_b), "expert_layers": layers,
+            "tied": "token_embd.weight" in sizes and "output.weight" not in sizes,
             "experts": n_exp or None, "experts_used": used or None,
             "expert_used_frac": round(used / n_exp, 4) if n_exp else None,
             "expert_layer_frac": round(exp_b / layers / total, 6) if layers else 0.0}
@@ -9808,6 +9809,8 @@ def magnitude_ctx(top, want):
 
 def magnitude_model_check(m):
     """這顆GGUF能不能交給Magnitude：{"ok","reason"}。"""
+    if m.get("arch") == "llama" and m.get("tied"):
+        return {"ok": False, "reason": "Magnitude還不支援輸入與輸出共用權重的Llama模型（例：Llama 3.2的1B、3B），請用llama.cpp跑"}
     if (m.get("arch") or "") in MAG_ARCHS:
         return {"ok": True, "reason": ""}
     return {"ok": False, "reason": f"Magnitude還不支援這種模型（{m.get('arch') or '認不出架構'}），請用llama.cpp跑"}
@@ -10303,6 +10306,8 @@ class Gate:
                 self.stage = MAG_STAGES.get(life["stage"], "載入中")
                 self.percent = round(min(99.0, 100.0 * life["fraction"]), 1) if isinstance(life.get("fraction"), (int, float)) else None
         code, out = box[0]
+        if code == 422:
+            self.die(78, f"Magnitude跑不了這顆模型，請改用llama.cpp（{self.error_text(out)}）")
         if code not in (200, 201) or ((out or {}).get("lifecycle") or {}).get("_tag") != "Ready":
             self.die(78, self.error_text(out) or "模型載不起來")
 

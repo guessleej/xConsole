@@ -47984,11 +47984,6 @@
 "ja": "2. モデルを選ぶ",
 "ko": "2. 모델 선택"
 },
-"另一套跑GGUF模型的引擎，屬於實驗性質。直接用電腦裡已經有的模型檔，不必重新下載；先安裝引擎，再選一顆標了「可以用」的模型。": {
-"en": "Another engine for GGUF models, still experimental. It uses model files already on this computer, so nothing is downloaded again. Install the engine, then pick a model marked \"Usable\".",
-"ja": "GGUFモデルを動かすもう一つのエンジンで、実験的なものです。すでにあるモデルファイルをそのまま使うので、再ダウンロードは不要です。エンジンをインストールし、「使用可能」と表示されたモデルを選んでください。",
-"ko": "GGUF 모델을 실행하는 또 하나의 엔진으로, 실험적입니다. 컴퓨터에 있는 모델 파일을 그대로 쓰므로 다시 다운로드할 필요가 없습니다. 엔진을 설치한 뒤 \"사용 가능\"으로 표시된 모델을 고르세요."
-},
 "Magnitude直接用電腦裡已經有的GGUF模型，不必重新下載，只要先安裝引擎。屬於實驗性質，跑不起來時請改回llama.cpp。": {
 "en": "Magnitude uses the GGUF models already on this computer, so you only need to install the engine. It is experimental; if a model will not run, go back to llama.cpp.",
 "ja": "Magnitudeはすでにあるモデル（GGUF）をそのまま使うので、エンジンをインストールするだけです。実験的なものなので、動かないときはllama.cppに戻してください。",
@@ -48768,5 +48763,25 @@
 "en": "Something went wrong while loading: ",
 "ja": "読み込み中に問題が起きました：",
 "ko": "불러오는 중 문제가 생겼습니다: "
+},
+"另一套跑GGUF模型的引擎，屬於實驗性質。直接用電腦裡已經有的模型檔，不必重新下載；先安裝引擎，再從下面選一顆按「執行」。": {
+"en": "Another engine for GGUF models, still experimental. It uses model files already on this computer, so nothing is downloaded again. Install the engine, then press \"Run\" on a model below.",
+"ja": "GGUFモデルを動かすもう一つのエンジンで、実験的なものです。すでにあるモデルファイルをそのまま使うので、再ダウンロードは不要です。エンジンをインストールし、下のモデルを選んで「実行」を押してください。",
+"ko": "GGUF 모델을 실행하는 또 하나의 엔진으로, 실험적입니다. 컴퓨터에 있는 모델 파일을 그대로 쓰므로 다시 다운로드할 필요가 없습니다. 엔진을 설치한 뒤 아래에서 모델을 골라 \"실행\"을 누르세요."
+},
+"Magnitude還不支援輸入與輸出共用權重的Llama模型（例：Llama 3.2的1B、3B），請用llama.cpp跑": {
+"en": "Magnitude does not support Llama models that share input and output weights yet (e.g. Llama 3.2 1B and 3B); run them with llama.cpp",
+"ja": "Magnitudeは入力と出力で重みを共有するLlamaモデル（例：Llama 3.2の1B、3B）にまだ対応していません。llama.cppで動かしてください",
+"ko": "Magnitude는 입력과 출력이 가중치를 공유하는 Llama 모델(예: Llama 3.2 1B, 3B)을 아직 지원하지 않습니다. llama.cpp로 실행하세요"
+},
+"Magnitude跑不了這顆模型，請改用llama.cpp（{0}）": {
+"en": "Magnitude cannot run this model; use llama.cpp instead ({0})",
+"ja": "Magnitudeではこのモデルを動かせません。llama.cppをお使いください（{0}）",
+"ko": "Magnitude로는 이 모델을 실행할 수 없습니다. llama.cpp를 사용하세요 ({0})"
+},
+"Magnitude跑不了這顆模型，請改用llama.cpp": {
+"en": "Magnitude cannot run this model; use llama.cpp instead",
+"ja": "Magnitudeではこのモデルを動かせません。llama.cppをお使いください",
+"ko": "Magnitude로는 이 모델을 실행할 수 없습니다. llama.cpp를 사용하세요"
 }
 }

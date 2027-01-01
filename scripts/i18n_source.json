@@ -10092,7 +10092,7 @@
 "pattern": false
 },
 {
-"zh": "另一套跑GGUF模型的引擎，屬於實驗性質。直接用電腦裡已經有的模型檔，不必重新下載；先安裝引擎，再選一顆標了「可以用」的模型。",
+"zh": "另一套跑GGUF模型的引擎，屬於實驗性質。直接用電腦裡已經有的模型檔，不必重新下載；先安裝引擎，再從下面選一顆按「執行」。",
 "pattern": false
 },
 {
@@ -31400,6 +31400,10 @@
 "pattern": false
 },
 {
+"zh": "Magnitude還不支援輸入與輸出共用權重的Llama模型（例：Llama 3.2的1B、3B），請用llama.cpp跑",
+"pattern": false
+},
+{
 "zh": "Magnitude還不支援這種模型（",
 "pattern": false
 },
@@ -33357,6 +33361,14 @@
 },
 {
 "zh": "[xConsole] 錯誤",
+"pattern": false
+},
+{
+"zh": "Magnitude跑不了這顆模型，請改用llama.cpp（{0}）",
+"pattern": true
+},
+{
+"zh": "Magnitude跑不了這顆模型，請改用llama.cpp",
 "pattern": false
 },
 {
@@ -35321,6 +35333,10 @@
 },
 {
 "zh": "上下文長度設定不進去",
+"pattern": false
+},
+{
+"zh": "Magnitude跑不了這顆模型，請改用llama.cpp（",
 "pattern": false
 },
 {
