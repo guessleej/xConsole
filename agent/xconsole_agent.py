@@ -11487,7 +11487,8 @@ server.main()
 
 
 def gate_root(kind, reg=None):
-    return os.path.join(os.path.dirname(gguf_root(reg or registry())), kind)
+    name = next(k for k in GATE_KINDS if k == kind)   # 路徑只用固定清單裡的名稱，不用請求傳來的字
+    return os.path.join(os.path.dirname(gguf_root(reg or registry())), name)
 
 
 def gate_installed(kind, reg=None):
@@ -15724,7 +15725,8 @@ def sd_download(spec, token=""):
             hit = have.get(p["have"])
             if not hit or not hit["name"].lower().endswith(_sd_ext(p["role"])):
                 return 400, {"error": f"這台沒有 {p['have'][:80]}，可能被刪掉了；請重新整理再選一次"}
-            folder, file = p.pop("have").split("/", 1)
+            del p["have"]
+            folder, file = hit["ref"].split("/", 1)
             p.update(size=hit["size"], folder=folder, file=file, **({"repo": hit["repo"], "path": hit["path"]} if hit["repo"] else {"local": file}))
             words += f" {hit['repo'] or ''} {file}"
             if p.get("local") and not sd_file_ok(os.path.join(sd_local_dir(), file)) and p["role"] not in SD_ROLE_EXT:
@@ -19845,9 +19847,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*start_basalt_download(str(body.get("model") or ""), str(body.get("token") or "")))
         if path == "/basalt/delete":
             return self._send(*delete_basalt_model(str(body.get("model") or "")))
-        m = re.fullmatch(r"/(magnitude|mlx)/install(/cancel)?", path)
-        if m:
-            return self._send(*(cancel_engine_install if m.group(2) else start_gate_install)(m.group(1)))
+        for kind in GATE_KINDS:
+            if path == f"/{kind}/install":
+                return self._send(*start_gate_install(kind))
+            if path == f"/{kind}/install/cancel":
+                return self._send(*cancel_engine_install(kind))
         if path == "/mlx/check":
             code, out = mlx_repo(str(body.get("repo") or "").strip(), str(body.get("token") or ""))
             return self._send(code, {k: v for k, v in out.items() if not k.startswith("_")})
