@@ -100,11 +100,18 @@ def _asset_info(a):
             "sha256": dg.split(":", 1)[1] if dg.startswith("sha256:") else None}
 
 
+def portable():
+    """免安裝版（應用程式帶起主控台時會說）：沒有安裝程式可以跑，更新要人自己換資料夾。"""
+    return os.environ.get("XCONSOLE_PORTABLE") == "1"
+
+
 def installer_pattern():
     """這台該用哪一個桌面版安裝檔（GitHub 正式版的附件）。"""
     import platform
     arm = platform.machine().lower() in ("arm64", "aarch64")
     if os.name == "nt":
+        if portable():
+            return r"xConsole_[\d.]+_windows-" + ("arm64" if arm else "x64") + r"-portable\.zip"
         # 已經裝出去的 x64 版會把 _arm64-setup.exe 也當成自己的安裝檔：ARM 版的檔名因此帶 windows-，兩邊不會拿錯
         return r"xConsole_[\d.]+_" + ("windows-arm64" if arm else "x64") + r"-setup\.exe"
     if sys.platform == "darwin":

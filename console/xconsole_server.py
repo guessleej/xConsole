@@ -4089,7 +4089,7 @@ def update_overview():
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(16, len(fl)))) as ex:
         nodes = list(ex.map(probe, fl))
     return {"current": cur, "job": job, "backups": [] if DESKTOP else updater.backups(STATE_DIR), "agent_sha256": sha,
-            "nodes": nodes, "repo": updater.REPO, "desktop": DESKTOP}
+            "nodes": nodes, "repo": updater.REPO, "desktop": DESKTOP, "portable": updater.portable(), "data": os.path.dirname(STATE_DIR) if updater.portable() else None}
 
 
 def chat_seal(data: bytes) -> str:
@@ -10319,6 +10319,8 @@ class Handler(BaseHTTPRequestHandler):
             code, out = updater.cancel()
             self._audit("update.cancel", "", code == 200, {"message": out.get("error")})
             return self._json(code, out)
+        if path == "/api/update/apply" and DESKTOP and updater.portable():
+            return self._json(400, {"error": "免安裝版不會自己更新：下載新版解壓縮到新的資料夾，再把這一份的data資料夾整個搬過去"})
         if path == "/api/update/apply" and DESKTOP:
             # 桌面版：換的是整個應用程式（含內附的 Python），所以下載新版安裝檔、核對 sha256、打開它
             code, info = updater.check()

@@ -84,6 +84,8 @@ jobs:
         run: cd console && python test_library_routes.py
       - name: 第三方API（金鑰加密、格式退讓）
         run: cd console && python test_providers.py
+      - name: 桌面版打包腳本（免安裝版、簽章挑檔、glibc、檔名不撞舊版更新）
+        run: python test/test_desktop_pack.py
       - name: 第三方API原生協定（格式轉換、勾選模型、輸出上限、快取用量）
         run: cd console && python test_provider_native.py
       - name: 混合機型自動挑版本（機型分類、挑量化、放不下的替代、依機型覆寫）

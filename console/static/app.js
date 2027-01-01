@@ -6642,7 +6642,17 @@ async function settingsUpdate(wrap) {
     if (r.notes) { const pre = el("pre", "code-pre small upd-notes"); pre.textContent = r.notes; chk.appendChild(pre); }
     const pkg = ov.desktop ? r.installer : r.asset;
     if (r.newer && ov.desktop && !pkg) chk.appendChild(el("p", "note", "這一版還沒有這台能用的安裝檔。剛發布的版本要等十幾分鐘才會附上，晚點再檢查一次。"));
-    if (r.newer && pkg) {
+    if (r.newer && pkg && ov.portable) {
+      const ol = el("ol", "small");
+      ["下載新版，解壓縮到一個新的資料夾。", "在系統匣的xConsole圖示按右鍵，選「結束xConsole」。",
+        `把這一份的data資料夾整個搬到新資料夾裡（現在在${ov.data}）。`, "打開新資料夾裡的xConsole.exe；確認都正常之後，舊的資料夾就可以刪掉。"].forEach((t) => ol.appendChild(el("li", "break", t)));
+      const get = el("a", "btn primary", `下載新版${r.latest}`);
+      get.href = pkg.url;
+      get.target = "_blank";
+      get.rel = "noopener noreferrer";
+      chk.append(el("p", "note", "這是免安裝版，不會自己更新，換新版照這樣做："), ol, get);
+      if (pkg.sha256) chk.appendChild(el("p", "small muted break", `下載後可以核對sha256：${pkg.sha256}`));
+    } else if (r.newer && pkg) {
       chk.appendChild(el("p", "small muted", `安裝包 ${pkg.name}（${fmt((pkg.size || 0) / 1048576, 1)} MB），sha256 ${pkg.sha256 ? pkg.sha256.slice(0, 16) + "…" : "GitHub 沒有提供，不能自動更新"}`));
       const go = el("button", "btn primary", `更新到 ${r.latest}`);
       go.disabled = !pkg.sha256;
