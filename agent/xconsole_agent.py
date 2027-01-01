@@ -6055,6 +6055,8 @@ def move_state():
 
 
 def _move_save(st, **kw):
+    if kw.get("phase"):
+        _SUGGEST["at"] = 0
     st.update(kw)
     save_json(MOVE_FILE, st)
 
@@ -6490,6 +6492,8 @@ def move_act(act, body):
         keep, drop = _move_sides(st)
         if not _under(gguf_root(), keep[0]) or any(_under(gguf_root(), d) for d in drop):
             return 409, {"error": "存放區後來又改過位置，不敢替你刪，請自己確認後再刪"}
+        if store_offline() or not all(os.path.isdir(k) for k in keep):
+            return 409, {"error": "現在用的那一份所在的硬碟沒接上，這時候刪掉另一份就沒有模型可用了。把硬碟接回來再刪"}
         _move_save(st, phase="cleaning")
     elif act == "dismiss":
         if phase not in ("done", "switched", "reverted"):
@@ -11047,6 +11051,8 @@ def model_dir_suggestions(reg=None):
             except OSError:
                 continue
             linked |= {os.path.normcase(os.path.realpath(os.path.join(full, f))) for f in names if f.lower().endswith(".gguf")}
+    # 搬家留著的那一份是同一批檔，加進來會變成兩份
+    moved = [x for row in move_state().get("rows") or [] for x in row]
     out = []
     for d in known_model_dirs():
         real = os.path.realpath(d)
@@ -11054,7 +11060,7 @@ def model_dir_suggestions(reg=None):
                 or any(_under(real, x) for x in model_dirs(reg)) or check_model_dir(real)[1]:
             continue
         n, size = 0, 0
-        for _, full in _walk_dirs(real, 3, [gguf_root(reg), sd_root(reg), *model_dirs(reg)]):
+        for _, full in _walk_dirs(real, 3, [gguf_root(reg), sd_root(reg), *model_dirs(reg), *moved]):
             try:
                 for f in os.listdir(full):
                     fp = os.path.join(full, f)

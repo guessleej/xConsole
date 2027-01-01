@@ -902,7 +902,15 @@ async function viewLibPage() {
     } else body.append(libStoreCard(ok), ...(isAdmin() ? ok.filter(({ lib }) => lib.move).map((x) => storeMoveCard(x, ok.length > 1)) : []), ...ok.filter(({ lib }) => lib.trash).map((x) => trashCard(x, ok.length > 1)));
     return true;
   }
-  S.libPaint = paint;
+  S.libPaint = () => {
+    if (!paint()) return false;
+    // 換頁先用手上的資料畫；外接硬碟剛拔插、模型剛搬過的話，跟機器核對後再重畫一次
+    const sign = (xs) => JSON.stringify(xs.map(({ lib }) => [lib.root, lib.store?.offline, (lib.gguf || []).map((m) => m.id)]));
+    Promise.all(ok.map(({ n }) => api(`/api/node/${n.id}/library`).then((lib) => ({ lib })))).then((now) => {
+      if (body.isConnected && sign(now) !== sign(ok) && !document.querySelector(".overlay") && !wrap.contains(document.activeElement)) viewLib();
+    }, () => {});
+    return true;
+  };
   paint();
 }
 

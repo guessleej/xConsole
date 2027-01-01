@@ -194,6 +194,11 @@ case("   沒有留下半成品", not [f for dp, _, fs in os.walk(DISK) for f in 
 case("6. 切換時停一下，改好位置才開回來", [(c[0], c[2]) for c in CALLS] == [("stop", OLD), ("start", NEW)] and "xc-s1-llama.service" in UP, CALLS)
 case("   開回來的結果留著給人看", A.move_public()["restart"] == [{"name": "對話", "ok": True, "error": ""}], A.move_public())
 
+A.EXT_MIN_BYTES, known = 1, A.known_model_dirs
+A.known_model_dirs = lambda: [os.path.dirname(OLD)]
+case("   剛搬走的舊位置不當成「發現新的模型資料夾」", A.model_dir_suggestions() == [], A.model_dir_suggestions())
+A.known_model_dirs = known
+
 # ---- 5. 改回去、刪舊的
 case("5. 舊的還在，沒有人按就不刪", os.path.isfile(MODEL))
 put(os.path.join(NEW, "fresh", "fresh.gguf"), b"f" * 50)
@@ -215,6 +220,10 @@ A.save_json(A.REGISTRY, machine)
 case("   存放區後來又改過：不替人刪", A.move_act("clean", {})[0] == 409 and os.path.isfile(MODEL))
 machine["machine"]["gguf_root"] = NEW
 A.save_json(A.REGISTRY, machine)
+os.rename(NEW, NEW + "-away")
+code, out = A.move_act("clean", {})
+case("   新位置的硬碟拔掉了：不准刪舊的，也不說刪好了", code == 409 and "接" in out["error"] and os.path.isfile(MODEL) and A.move_state()["phase"] == "switched", (code, out))
+os.rename(NEW + "-away", NEW)
 A.move_act("clean", {})
 case("   刪掉舊的：只刪搬過的，別人的資料夾不動", until("done") and not os.path.exists(OLD) and os.path.isfile(os.path.join(BASE, "mine", "notes.txt"))
      and A.move_state()["freed_gib"] >= 0, A.move_state())

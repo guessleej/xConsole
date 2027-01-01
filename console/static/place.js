@@ -1,7 +1,7 @@
 /* 資料放在哪：把模型存放區（每台機器）與主控台的資料（對話、知識庫、記錄）搬到別的磁碟。
    兩邊同一套走法：選位置 → 先算放不放得下 → 複製（照常使用）→ 切換 → 人確認沒問題才刪舊的。 */
 
-const gibOf = (b) => `${fmt((b || 0) / 1073741824, 1)} GiB`;
+const gibOf = (b) => ((b || 0) < 107374182 ? `${fmt((b || 0) / 1048576, 1)} MiB` : `${fmt(b / 1073741824, 1)} GiB`);
 
 // 一排按鈕：[文字, 做什麼, 樣式]
 function actRow(items) {
@@ -99,8 +99,12 @@ function storeMoveCard({ n, lib }, many) {
     };
   };
 
+  let was = "";
   const draw = (st) => {
     bar = null;
+    // 剛換好位置：上面的表格與清單都還是舊的，整頁重讀一次
+    if (was && was !== st.phase && ["switched", "reverted", "done"].includes(st.phase)) { viewLib(); return null; }
+    was = st.phase;
     if (st.phase === "none") return form();
     const where = el("p", "small break");
     where.append(el("span", "muted", "從"), el("code", "mono", st.from), el("span", "muted", "搬到"), el("code", "mono", st.to));
