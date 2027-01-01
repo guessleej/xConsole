@@ -47028,5 +47028,25 @@
 "en": "This model needs image engine master-{0} or later; this machine has master-{1}. Ask an administrator to click \"Update image engine\" in \"Models › Inference engine\"",
 "ja": "このモデルには画像生成エンジン master-{0} 以降が必要です（このマシンは master-{1}）。管理者に「モデル › 推論エンジン」の「画像生成エンジンを更新」を依頼してください",
 "ko": "이 모델은 이미지 엔진 master-{0} 이상이 필요합니다(이 기기는 master-{1}). 관리자에게 \"모델 › 추론 엔진\"에서 \"이미지 엔진 업데이트\"를 요청하세요"
+},
+"先卸載模型，記憶體夠了再自動開回來（工作站建議）": {
+"en": "Unload the model first, then reopen it automatically when there is enough memory (recommended for workstations)",
+"ja": "まずモデルをアンロードし、メモリに余裕ができたら自動で起動し直す（ワークステーション推奨）",
+"ko": "먼저 모델을 내리고 메모리가 충분해지면 자동으로 다시 시작(워크스테이션 권장)"
+},
+"不要自動開回來": {
+"en": "Don't reopen automatically",
+"ja": "自動で起動し直さない",
+"ko": "자동으로 다시 시작하지 않기"
+},
+"這台的其他程式把系統記憶體用到只剩 {0} GiB（底線 {1} GiB），為了不讓電腦卡住，{2} 先把這個模型卸載了。記憶體夠了會自動開回來；急著用的話，先關掉用不到的程式，再按「啟動」": {
+"en": "Other programs on this machine left only {0} GiB of system memory (floor {1} GiB), so this model was unloaded at {2} to keep the computer from freezing. It will reopen automatically when there is enough memory. If you need it now, close programs you don't need, then press Start",
+"ja": "この端末の他のプログラムがシステムメモリを {0} GiB まで使ったため（下限 {1} GiB）、PCが固まらないよう {2} にこのモデルをアンロードしました。メモリに余裕ができたら自動で起動し直します。すぐに使いたい場合は、不要なプログラムを閉じてから「起動」を押してください",
+"ko": "이 컴퓨터의 다른 프로그램이 시스템 메모리를 {0} GiB만 남겨(하한 {1} GiB) 컴퓨터가 멈추지 않도록 {2}에 이 모델을 내렸습니다. 메모리가 충분해지면 자동으로 다시 시작합니다. 지금 필요하면 쓰지 않는 프로그램을 닫은 뒤 '시작'을 누르세요"
+},
+"記憶體夠了，但自動開回這個模型沒有成功，請按「啟動」再試一次": {
+"en": "There is enough memory now, but reopening this model automatically did not work. Press Start to try again",
+"ja": "メモリに余裕はできましたが、このモデルを自動で起動し直せませんでした。「起動」を押してもう一度お試しください",
+"ko": "메모리는 충분해졌지만 이 모델을 자동으로 다시 시작하지 못했습니다. '시작'을 눌러 다시 시도하세요"
 }
 }

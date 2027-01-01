@@ -6852,7 +6852,7 @@ function groupEditor(g, d) {
   const fTopP = groupField(form, "top_p（0～1）", groupInputBox("number", num(p.top_p), { min: 0, max: 1, step: 0.05 }));
   const fRes = groupField(form, "保留給使用者其他程式的記憶體（GiB，加在系統記憶體的底線上）", groupInputBox("number", num(st.reserve_user_gib), { min: 0, step: 1 }));
   const fUser = el("select");
-  [["unload", "先卸載模型，不讓電腦卡住（工作站建議）"], ["keep", "不動（伺服器）"]].forEach(([v, t]) => {
+  [["unload", "先卸載模型，記憶體夠了再自動開回來（工作站建議）"], ["keep", "不動（伺服器）"]].forEach(([v, t]) => {
     const o = el("option", null, t); o.value = v; o.selected = v === (st.user_first || "unload"); fUser.appendChild(o);
   });
   groupField(form, "使用者的程式把記憶體用光時", fUser);

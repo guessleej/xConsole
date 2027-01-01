@@ -3974,6 +3974,9 @@ def disk_watchdog():
 
 
 USER_FIRST_HITS = 5                            # 連續 5 次（約 15 秒）都低於底線才卸載，避開瞬間的尖峰
+RESUME_EVERY, RESUME_STEADY, RESUME_STEADY_MAX = 5, 180, 3600     # 可用記憶體穩定在底線以上這麼多秒才自動開回來
+RESUME_SOON = 1800                             # 開回來後這麼多秒內又被卸載，下一次的等待時間加倍
+_RESUMED = {}                                  # 欄位 id → (上次自動開回來的時刻, 那次等了幾秒)
 
 
 def user_first_check(reg, free_gib, hits, stop=None):
@@ -3996,13 +3999,72 @@ def user_first_check(reg, free_gib, hits, stop=None):
     sl = max(running, key=lambda x: float(x.get("est_ram_gib") or 0) + float(x.get("est_vram_gib") or 0))
     (stop or (lambda unit: sysctl(unit, "stop")))(sl["unit"])
     msg = (f"這台的其他程式把系統記憶體用到只剩 {free_gib:.1f} GiB（底線 {line:.1f} GiB），為了不讓電腦卡住，"
-           f"{time.strftime('%m/%d %H:%M')} 先把這個模型卸載了。關掉用不到的程式之後，按「啟動」就能再用")
+           f"{time.strftime('%m/%d %H:%M')} 先把這個模型卸載了。記憶體夠了會自動開回來；急著用的話，先關掉用不到的程式，再按「啟動」")
+    at, waited = _RESUMED.get(sl["id"], (None, 0))
+    soon = at is not None and time.monotonic() - at < RESUME_SOON
     with _WD_LOCK:
         notes = watchdog_notes()
         notes[sl["id"]] = {"at": int(time.time()), "free_gib": round(free_gib, 1), "line": round(line, 1),
-                           "model": sl.get("model"), "disabled": False, "user_first": True, "message": msg}
+                           "model": sl.get("model"), "disabled": False, "user_first": True, "resume": True,
+                           "wait": min(waited * 2, RESUME_STEADY_MAX) if soon else RESUME_STEADY, "message": msg}
         save_json(WATCHDOG_FILE, notes)
     return [sl["id"]]
+
+
+def resume_cancel(slot_id=None):
+    """有人明確要它停著（按停止、管理者停用、不在准用清單）：不再自動開回來。沒給欄位就是全部。"""
+    for sid, note in watchdog_notes().items():
+        if note.get("resume") and slot_id in (None, sid):
+            watchdog_clear(sid)
+
+
+def user_first_resume(reg, free_gib, waits, start=None, now=None):
+    """使用者優先卸載的模型，記憶體回來之後自動開回來。回這次開的欄位 id，沒有就回 None。
+    waits 由呼叫端保存：since＝可用記憶體回到底線以上的時刻，其餘是各欄位下次可以再試的時刻。
+    放不放得下由 do_control 的准入試算決定，跟使用者按啟動走同一條路。"""
+    notes = {k: v for k, v in watchdog_notes().items() if v.get("resume")}
+    slots = {sl["id"]: sl for sl in reg["slots"]}
+    for sid in list(notes):
+        sl = slots.get(sid)
+        if not sl or not sl.get("unit") or _alive(sl):      # 欄位移除了，或已經有人開起來
+            watchdog_clear(sid)
+            del notes[sid]
+    if not notes or free_gib < floors(reg["machine"])["ram"]:
+        waits.clear()
+        return None
+    now = time.monotonic() if now is None else now
+    since = waits.setdefault("since", now)
+    for sid in sorted(notes, key=lambda k: notes[k]["at"]):
+        wait = notes[sid].get("wait") or RESUME_STEADY
+        if now - since < wait or now < waits.get(sid, 0):
+            continue
+        waits[sid] = now + RESUME_STEADY
+        code, _ = (start or do_control)(sid, "start")
+        if code == 200:
+            _RESUMED[sid] = (now, wait)
+            watchdog_clear(sid)
+            waits.clear()                                    # 記憶體用量變了，其他欄位重新等
+            print(f"記憶體夠了，自動開回 {sid}", flush=True)
+            return sid
+        if code != 409:                                      # 409 是還放不下，之後再試；其他是真的起不來
+            with _WD_LOCK:
+                cur = watchdog_notes()
+                if sid in cur:
+                    cur[sid].update(resume=False, message="記憶體夠了，但自動開回這個模型沒有成功，請按「啟動」再試一次")
+                    save_json(WATCHDOG_FILE, cur)
+    return None
+
+
+def resume_loop():
+    """跟 disk_watchdog 分開跑：啟動服務可能要等，不能讓保護整台的那一條停著。"""
+    waits = {}
+    while True:
+        time.sleep(RESUME_EVERY)
+        try:
+            if watchdog_notes():
+                user_first_resume(registry(), ram_pool()["free_gib"], waits)
+        except Exception as ex:  # noqa: BLE001  這條掛了模型就不會自己回來
+            print("自動開回模型：", ex, file=sys.stderr)
 
 
 # ---------------------------------------------------------------- 生不生得出字
@@ -6618,6 +6680,8 @@ def do_control(slot_id, action, force=False):
     rc, out, err = sysctl(slot["unit"], action)
     if rc == 0 and wd:
         watchdog_clear(slot_id)
+    if rc == 0 and action == "stop":
+        resume_cancel(slot_id)
     if rc == 0:
         gen_forget(slot_id)                # 重啟過就重新判（GPU 重置後壞掉的引擎，重啟通常就好了）
         if action != "stop":
@@ -15486,7 +15550,7 @@ def _group_enforce_allowlist(st, s, mine):
         return
     _, models, _ = scan_gguf()
     for sl in _group_slots(registry()):
-        if sl["id"] in mine or not _alive(sl):
+        if sl["id"] in mine or not (_alive(sl) or (watchdog_notes().get(sl["id"]) or {}).get("resume")):
             continue
         path = _slot_model_path(sl)
         m = next((x for x in models if os.path.abspath(x["path"]) == path), None) if path else None
@@ -15961,6 +16025,7 @@ def safety_public():
 def _stop_everything():
     """停掉每個欄位並取消開機自啟。回原本開機自啟的那幾個（恢復時照原樣開回來）。"""
     was = []
+    resume_cancel()
     for slot in registry()["slots"]:
         if not slot.get("unit"):
             continue
@@ -17228,6 +17293,7 @@ def main():
     threading.Thread(target=AgentLink().run, daemon=True).start()
     threading.Thread(target=group_worker, daemon=True).start()
     threading.Thread(target=disk_watchdog, daemon=True).start()       # 用硬碟執行的模型：系統記憶體快被吃光就停掉
+    threading.Thread(target=resume_loop, daemon=True).start()         # 使用者優先卸載的模型：記憶體夠了自動開回來
     threading.Thread(target=gen_watch, daemon=True).start()           # 每 5 分鐘真的生 1 個 token，抓「清單回得來但算不出來」
     threading.Thread(target=crash_watch, daemon=True).start()         # 模型行程意外退出：記原因、照開關重啟、顯示卡出錯退兼容模式
     GROUP_WAKE.set()    # 沒有 agent-link.json 就只是每 5 秒看一次

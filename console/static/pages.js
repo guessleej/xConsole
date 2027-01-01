@@ -572,7 +572,14 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
     c.appendChild(el("p", "note warn", `用硬碟執行時不會套用這幾個自訂引數：${m.disk_unsafe_args.join("、")}（它們會關掉檔案映射或鎖住記憶體，權重會變成丟不掉的記憶體）。`));
   }
   const wd = slot?.watchdog;
-  if (wd && !running) c.appendChild(el("p", "note warn", wd.message));
+  if (wd && !running) {
+    c.appendChild(el("p", "note warn", wd.message));
+    if (wd.resume && canOperate()) {
+      const keepB = el("button", "btn", "不要自動開回來");
+      keepB.onclick = () => doAction(n, slot, "stop");
+      c.appendChild(keepB);
+    }
+  }
   if (running && slot?.gen?.ok === false) c.appendChild(el("p", "note bad", genBrokenText(slot.gen)));
   btn.title = p?.level === "no" && !shorter ? "這台放不下這顆；可以先把上下文調短" : "";
   if (shorter && (p?.level === "no" || diskNeed)) {

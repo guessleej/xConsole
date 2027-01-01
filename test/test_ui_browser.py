@@ -182,6 +182,39 @@ def test_cn_label(pg):
     settle(pg, "refresh()")
 
 
+def test_resume_note(pg):
+    """被卸載的模型：執行頁說明會自動開回來，旁邊有按鈕可以取消（送出的是停止）；看門狗停掉的沒有這顆按鈕。"""
+    lib = canned({"gguf": [{"id": "m1", "name": "UI-Test-Model", "quant": "Q4_K_M", "size_gib": 4, "layers": 32, "in_use": "brain"}]})
+    sent, done = [], canned({"ok": True})
+
+    def stop(route):
+        sent.append(route.request.url.rsplit("/", 1)[-1])
+        done(route)
+    pg.route("**/api/node/*/library", lib)
+    pg.route("**/api/node/*/slot/brain/*", stop)
+    keep = pg.locator("button:has-text('不要自動開回來')")
+    got = {}
+    try:
+        for resume in (False, True):
+            FLEET["slot"] = dict(SLOT, busy=False, state="inactive", watchdog={"message": "先把這個模型卸載了", "resume": resume})
+            settle(pg, "refresh().then(() => { go('home'); go('run'); })")
+            pg.wait_for_selector(".note.warn:has-text('先把這個模型卸載了')", timeout=8000)
+            got[resume] = keep.count()
+        if os.environ.get("XC_SHOT"):
+            pg.screenshot(path=os.environ["XC_SHOT"])
+        keep.click()
+        pg.wait_for_timeout(500)
+    except Exception as e:  # noqa: BLE001
+        got["錯誤"] = str(e)[:160]
+    finally:
+        FLEET["slot"] = SLOT
+        pg.unroute("**/api/node/*/library")
+        pg.unroute("**/api/node/*/slot/brain/*")
+    check("會自動開回來的模型：執行頁有「不要自動開回來」，不會自動開的沒有", got == {False: 0, True: 1}, got)
+    check("  按下去送出停止", sent == ["stop"], sent)
+    settle(pg, "refresh()")
+
+
 def test_api_list(pg):
     """BUG-1：清單頁打精簡版 apiinfo（不算執行設定），回來之後表格要出現模型名稱。"""
     asked, reply = [], canned(INFO)
@@ -545,6 +578,7 @@ def main():
             login(pg, base)
             test_api_list(pg)
             test_cn_label(pg)
+            test_resume_note(pg)
             test_gateway_ui(pg)
             test_user_journey(pg, base)
             test_desktop_toggle(pg)
