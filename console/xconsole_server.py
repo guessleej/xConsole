@@ -150,7 +150,7 @@ USER_ROUTES = [
 VIEWER_ROUTES = [
     ("GET", r"/api/(groups|catalog|signals)"),
     ("GET", r"/api/groups/[0-9a-f]{8}/(history|plan)"),
-    ("GET", r"/api/node/[\w.-]+/(state|counters|live|machine|library|recommend|llama/args|(llama|sd)/build(/progress)?|strata/install(/progress)?|desktop/status)"),
+    ("GET", r"/api/node/[\w.-]+/(state|counters|live|machine|library|recommend|llama/args|(llama|sd)/build(/progress)?|strata/install(/progress)?|basalt|desktop/status)"),
     ("GET", r"/api/node/[\w.-]+/(logs|catalog)/[\w.-]+"),
     ("GET", r"/api/node/[\w.-]+/slot/[\w.-]+/progress"),
 ]
@@ -7758,7 +7758,7 @@ class Handler(BaseHTTPRequestHandler):
         hit, err = GW_ROUTES.find(body["model"], allowed=key_allowed(row))
         if err:
             return self._oai(err[0], err[1], err[2])
-        if sub in gateway.STRATA_PATHS and hit.get("kind") != "strata":
+        if sub in gateway.STRATA_PATHS and hit.get("kind") not in gateway.STRATA_KINDS:
             return self._oai(404, f"{body['model']} 不支援 /v1/{sub}，請用 /v1/chat/completions", "not_found")
         injected = False
         if sub in ("chat/completions", "completions") and body.get("stream") is True and not (so or {}).get("include_usage"):
@@ -8600,6 +8600,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/strata/install(/progress)?", path)
         if m:
             return self._json(*call_node(m.group(1), f"/strata/install{m.group(2) or ''}", timeout=60))
+        m = re.fullmatch(r"/api/node/([\w.-]+)/basalt", path)
+        if m:
+            return self._json(*call_node(m.group(1), "/basalt", timeout=60))
         if path == "/api/comfy/bundle/fleet":
             nodes = comfy_fleet_nodes()
             with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(16, len(nodes)))) as ex:
@@ -9281,7 +9284,7 @@ class Handler(BaseHTTPRequestHandler):
                 code, out = exc.code, {"error": exc.msg}
             self._audit("comfy.bundle.use", nid, code == 200, {"message": out.get("error")} if code != 200 else {})
             return self._json(code, out)
-        m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel)", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel|basalt/(?:install|install/cancel|download|delete))", path)
         if m:
             if m.group(2) == "slots/add" and not self.is_admin:
                 # 維運只能建空欄位（啟動模型時自動建的那一格），不能登記既有服務（那要填服務名稱、埠、記錄檔）
@@ -9292,7 +9295,9 @@ class Handler(BaseHTTPRequestHandler):
             act = {"machine": "machine.settings", "slots/add": "slot.add", "profiles/save": "profile.save",
                    "llama/build": "llama.build", "llama/build/cancel": "llama.build_cancel",
                    "sd/build": "sd.build", "sd/build/cancel": "sd.build_cancel",
-                   "strata/install": "strata.install", "strata/install/cancel": "strata.install_cancel"}.get(m.group(2)) or (
+                   "strata/install": "strata.install", "strata/install/cancel": "strata.install_cancel",
+                   "basalt/install": "basalt.install", "basalt/install/cancel": "basalt.install_cancel",
+                   "basalt/download": "basalt.download", "basalt/delete": "basalt.delete"}.get(m.group(2)) or (
                 "profile.delete" if m.group(2).startswith("profiles/") else
                 "slot.delete" if m.group(2).endswith("delete") else "slot.edit")
             self._audit(act, f"{m.group(1)}/{m.group(2)}", code == 200,
@@ -9648,7 +9653,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/slot/([\w.-]+)/model", path)
         if m:
             want = {k: body.get(k) for k in ("pack", "native", "engine", "model", "ctx", "gpus", "force", "allow_disk",
-                                             "thinking", "lan", "fa", "kv", "spec") if k in body}
+                                             "thinking", "lan", "fa", "kv", "spec", "vision") if k in body}
             # 載幾十 GB 的模型加上失敗時的還原，最久可能各要十幾分鐘
             code, out = call_node(m.group(1), f"/slot/{m.group(2)}/model", "POST", want, timeout=2000)
             self._audit("model.swap", f"{m.group(1)}/{m.group(2)}", code == 200,
