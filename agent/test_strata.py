@@ -24,8 +24,8 @@ import xconsole_agent as A  # noqa: E402
 # 同一台CI機器上幾個工作同時跑這支測試：各用自己的一段埠，不然會挑到同一個埠、問到別人的假服務
 with socket.socket() as _s:
     _s.bind(("127.0.0.1", 0))            # Windows會保留好幾段埠，自己挑的可能整段都不能用
-    _base = min(_s.getsockname()[1], 65500)
-A.MODEL_PORTS = (_base, _base + 10)
+    _base = min(_s.getsockname()[1], 65490)
+A.MODEL_PORTS = (_base, _base + 40)
 
 FAILS = []
 

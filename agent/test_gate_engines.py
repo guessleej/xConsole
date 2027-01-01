@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import signal
+import socket
 import struct
 import sys
 import tempfile
@@ -75,8 +76,18 @@ threading.Thread(target=hf.serve_forever, daemon=True).start()
 os.environ["XCONSOLE_HF_BASE"] = f"http://127.0.0.1:{hf.server_address[1]}"
 import xconsole_agent as A  # noqa: E402
 
-_base = 33000 + os.getpid() % 2500 * 10          # 同一台CI機器上幾個工作同時跑這支測試：各用自己的一段埠
-A.MODEL_PORTS = (_base, _base + 10)
+# 同一台CI機器上幾個工作同時跑這支測試：各用自己的一段埠，避開系統給臨時連線用的範圍（Linux從32768起）
+def usable(port):
+    with socket.socket() as s:
+        try:
+            s.bind(("0.0.0.0", port))
+            return True
+        except OSError:                          # 有人在用，或Windows保留了這一段
+            return False
+
+
+_base = next(b for b in range(20000 + os.getpid() % 250 * 40, 32000, 40) if usable(b) and usable(b + 39))
+A.MODEL_PORTS = (_base, _base + 40)
 FAILS = []
 GB = 1 << 30
 
@@ -448,7 +459,7 @@ if A.OS != "windows":
 
 # 只給這台用、沒有金鑰
 code, out = A.set_gate_model("s2", "mlx", mid, 4096, lan=False)
-case("只給這台用的不配金鑰", (code, "api_key" in out, out.get("lan")), (200, False, False))
+case("只給這台用的不配金鑰", (code, out.get("error"), "api_key" in out, out.get("lan")), (200, None, False, False))
 case("  本機打得進去", call("/v1/chat/completions", HI, key="", sid="s2")[0], 200)
 case("  別的網域指過來的不收", call("/v1/chat/completions", HI, key="", sid="s2", headers={"Host": "evil.example"})[0], 403)
 cfg2 = A.load_json(slot("s2")["config"], {})
