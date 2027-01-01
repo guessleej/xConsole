@@ -75,6 +75,14 @@ class Store:
           id TEXT PRIMARY KEY, chat TEXT, user TEXT, mime TEXT, data TEXT, created REAL);
         CREATE INDEX IF NOT EXISTS chat_blobs_chat ON chat_blobs(chat);
         CREATE TABLE IF NOT EXISTS chats_gone(id TEXT PRIMARY KEY, at REAL);
+        CREATE TABLE IF NOT EXISTS user_prefs(user TEXT, key TEXT, body TEXT, PRIMARY KEY(user, key));
+        CREATE TABLE IF NOT EXISTS kb_bases(
+          id TEXT PRIMARY KEY, owner TEXT, share TEXT, created REAL, updated REAL, body TEXT);
+        CREATE TABLE IF NOT EXISTS kb_docs(
+          id TEXT PRIMARY KEY, kb TEXT, created REAL, bytes INTEGER, chars INTEGER, chunks INTEGER, body TEXT);
+        CREATE INDEX IF NOT EXISTS kb_docs_kb ON kb_docs(kb, created);
+        CREATE TABLE IF NOT EXISTS kb_vecs(doc TEXT PRIMARY KEY, kb TEXT, model TEXT, body TEXT);
+        CREATE INDEX IF NOT EXISTS kb_vecs_kb ON kb_vecs(kb);
         CREATE TABLE IF NOT EXISTS api_keys(
           id TEXT PRIMARY KEY, name TEXT, owner TEXT, prefix TEXT, hash TEXT UNIQUE, slots TEXT,
           max_inflight INTEGER, created REAL, created_by TEXT, expires REAL, revoked REAL, revoked_by TEXT,
@@ -495,6 +503,40 @@ class Store:
         with self.lock:
             return self.db.execute("UPDATE chats SET " + ",".join(sets) + " WHERE id=? AND user=?", (*args, cid, user)).rowcount > 0
 
+    def chat_times(self, user, cid, created, updated):
+        """匯入與復原的對話保留原本的時間，列表的先後才對。"""
+        with self.lock:
+            self.db.execute("UPDATE chats SET created=COALESCE(?, created), updated=COALESCE(?, updated) WHERE id=? AND user=?",
+                            (created, updated, cid, user))
+
+    def chat_dump(self, user=None):
+        """備份用：一列一列給，不一次把全部密文載進記憶體。"""
+        cols = self.CHAT_COLS + ("user", "body")
+        with self.lock:
+            ids = [r[0] for r in self.db.execute("SELECT id FROM chats" + (" WHERE user=?" if user else ""), (user,) if user else ())]
+        for cid in ids:
+            with self.lock:
+                r = self.db.execute("SELECT " + ",".join(cols) + " FROM chats WHERE id=?", (cid,)).fetchone()
+                blobs = self.db.execute("SELECT id, mime, created FROM chat_blobs WHERE chat=?", (cid,)).fetchall()
+            if r:
+                yield dict(zip(cols, r)), [dict(zip(("id", "mime", "created"), b)) for b in blobs]
+
+    def chat_restore(self, user, row, blobs):
+        """從備份放回一則（連同收藏、標籤、時間與附圖），同編號的整筆換掉。"""
+        if not all(str(x).startswith("enc:v1:") for x in [row["body"], row["title"]] + [b["data"] for b in blobs]):
+            raise ValueError("備份內容沒有加密，拒絕寫入")
+        with self.lock:
+            own = self.db.execute("SELECT user FROM chats WHERE id=?", (row["id"],)).fetchone()
+            if own and own[0] != user:
+                return False
+            self.db.execute("DELETE FROM chat_blobs WHERE chat=? AND user=?", (row["id"], user))
+            self.db.execute("INSERT OR REPLACE INTO chats(id,user,title,target,n_msgs,created,updated,body,fav,labels) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                            (row["id"], user, row["title"], row["target"], row["n_msgs"], row["created"], row["updated"], row["body"],
+                             int(bool(row.get("fav"))), row.get("labels") or ""))
+            self.db.executemany("INSERT OR REPLACE INTO chat_blobs(id,chat,user,mime,data,created) VALUES(?,?,?,?,?,?)",
+                                [(b["id"], row["id"], user, b["mime"], b["data"], b["created"]) for b in blobs])
+        return True
+
     def chat_delete(self, user, cid):
         with self.lock:
             ok = self.db.execute("DELETE FROM chats WHERE id=? AND user=?", (cid, user)).rowcount > 0
@@ -596,7 +638,102 @@ class Store:
             self.db.execute("DELETE FROM agent_tasks WHERE user=?", (username,))
             self.db.execute("DELETE FROM schedules WHERE user=?", (username,))
             self.db.execute("DELETE FROM push_channels WHERE user=?", (username,))
+            self.db.execute("DELETE FROM user_prefs WHERE user=?", (username,))
+            for (kb,) in self.db.execute("SELECT id FROM kb_bases WHERE owner=?", (username,)).fetchall():
+                self._kb_drop(kb)
         return n > 0
+
+    # ---- 本地知識庫：名稱、檔案文字、向量都是呼叫端加密過的enc:v1:密文，這裡只存不解
+    KB_COLS = ("id", "owner", "share", "created", "updated", "body")
+    KB_DOC_COLS = ("id", "kb", "created", "bytes", "chars", "chunks")
+
+    @staticmethod
+    def _sealed(*bodies):
+        if not all(str(b).startswith("enc:v1:") for b in bodies):
+            raise ValueError("知識庫內容沒有加密，拒絕寫入")
+
+    def kb_put(self, kid, owner, share, body):
+        self._sealed(body)
+        now = time.time()
+        with self.lock:
+            self.db.execute("INSERT INTO kb_bases(id,owner,share,created,updated,body) VALUES(?,?,?,?,?,?) "
+                            "ON CONFLICT(id) DO UPDATE SET share=excluded.share, body=excluded.body, updated=excluded.updated",
+                            (kid, owner, share, now, now, body))
+
+    def kb_rows(self):
+        with self.lock:
+            rows = self.db.execute("SELECT " + ",".join(self.KB_COLS) + " FROM kb_bases ORDER BY created").fetchall()
+        return [dict(zip(self.KB_COLS, r)) for r in rows]
+
+    def _kb_drop(self, kid):
+        self.db.execute("DELETE FROM kb_vecs WHERE kb=?", (kid,))
+        self.db.execute("DELETE FROM kb_docs WHERE kb=?", (kid,))
+        return self.db.execute("DELETE FROM kb_bases WHERE id=?", (kid,)).rowcount > 0
+
+    def kb_delete(self, kid):
+        """連同檔案文字與向量一起刪掉。"""
+        with self.lock:
+            return self._kb_drop(kid)
+
+    def kb_reassign(self, owner, to):
+        """帳號刪掉時，他分享出去的知識庫別人還在用：改歸做這件事的管理員，私人的由user_delete刪掉。"""
+        with self.lock:
+            return self.db.execute("UPDATE kb_bases SET owner=? WHERE owner=? AND share!=''", (to, owner)).rowcount
+
+    def kb_doc_put(self, did, kid, nbytes, chars, chunks, body):
+        self._sealed(body)
+        with self.lock:
+            self.db.execute("INSERT INTO kb_docs(id,kb,created,bytes,chars,chunks,body) VALUES(?,?,?,?,?,?,?)",
+                            (did, kid, time.time(), nbytes, chars, chunks, body))
+            self.db.execute("UPDATE kb_bases SET updated=? WHERE id=?", (time.time(), kid))
+
+    def kb_docs(self, kid):
+        """這個知識庫的檔案（含密文）與各自的向量是哪個模型算的。"""
+        cols = self.KB_DOC_COLS + ("body",)
+        with self.lock:
+            rows = self.db.execute("SELECT " + ",".join("d." + c for c in cols) + ", v.model FROM kb_docs d "
+                                   "LEFT JOIN kb_vecs v ON v.doc=d.id WHERE d.kb=? ORDER BY d.created", (kid,)).fetchall()
+        return [dict(zip(cols + ("vec",), r)) for r in rows]
+
+    def kb_stats(self):
+        """每個知識庫幾個檔、幾段、多少字、幾個檔有向量。不解密。"""
+        with self.lock:
+            rows = self.db.execute("SELECT d.kb, COUNT(*), SUM(d.chunks), SUM(d.chars), COUNT(v.doc), MAX(v.model) FROM kb_docs d "
+                                   "LEFT JOIN kb_vecs v ON v.doc=d.id GROUP BY d.kb").fetchall()
+        return {r[0]: {"docs": r[1], "chunks": r[2] or 0, "chars": r[3] or 0, "vec_docs": r[4], "vec_model": r[5] or ""} for r in rows}
+
+    def kb_doc_delete(self, kid, did):
+        with self.lock:
+            self.db.execute("DELETE FROM kb_vecs WHERE doc=? AND kb=?", (did, kid))
+            n = self.db.execute("DELETE FROM kb_docs WHERE id=? AND kb=?", (did, kid)).rowcount
+            self.db.execute("UPDATE kb_bases SET updated=? WHERE id=?", (time.time(), kid))
+        return n > 0
+
+    def kb_vec_put(self, did, kid, model, body):
+        """存一個檔的向量。算的途中檔案被刪掉就不寫，免得留下沒有主人的向量。"""
+        self._sealed(body)
+        with self.lock:
+            return self.db.execute("INSERT OR REPLACE INTO kb_vecs(doc,kb,model,body) SELECT id,kb,?,? FROM kb_docs WHERE id=? AND kb=?",
+                                   (model, body, did, kid)).rowcount > 0
+
+    def kb_vecs(self, kid, model):
+        with self.lock:
+            return self.db.execute("SELECT doc, body FROM kb_vecs WHERE kb=? AND model=?", (kid, model)).fetchall()
+
+    def kb_vecs_clear(self, kid):
+        with self.lock:
+            self.db.execute("DELETE FROM kb_vecs WHERE kb=?", (kid,))
+
+    # ---- 每個人自己的設定（系統提示詞等使用者內容，密文）
+    def pref_get(self, user, key):
+        with self.lock:
+            r = self.db.execute("SELECT body FROM user_prefs WHERE user=? AND key=?", (user, key)).fetchone()
+        return r[0] if r else None
+
+    def pref_put(self, user, key, body):
+        self._sealed(body)
+        with self.lock:
+            self.db.execute("INSERT OR REPLACE INTO user_prefs(user,key,body) VALUES(?,?,?)", (user, key, body))
 
     # ---- Agent任務：body是呼叫端tls.seal加密過的enc:v1: 密文（交代的事、計畫、步驟紀錄都是使用者內容），這裡只存不解
     def agent_task_put(self, tid, user, node, state, created, body, keep=100):

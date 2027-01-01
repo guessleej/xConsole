@@ -9,7 +9,9 @@
    - 「工具」打開時，本機模型可以讀網頁、聯網搜尋（管理者設了搜尋端點才有）、讀寫自己的Agent工作資料夾，
      管理員另外可以查主控台與執行指令；寫檔與執行指令一律先問，可勾「本次對話不再詢問同類操作」。
      管理者接上的MCP服務也在這裡：旁邊的選單可以逐項關掉工具，MCP依服務分組；沒設「呼叫前不詢問」的服務一樣先問。
-   - 頂列「思考：開／關」：每次請求帶chat_template_kwargs.enable_thinking，不必重新載入模型。
+   - 頂列「思考」：自動、關、低、中、高，每次請求帶think_level，由代理或主控台換成那個模型認得的寫法，不必重新載入模型。
+   - 「知識庫」勾了就先查再答：段落接在問題前面，回答裡的出處編號由knowledge.js核對，點了看原文。
+   - 送出當下就存檔，回答途中每幾秒存一次；中途斷掉會標明停在哪，可以接著寫。
    - 左欄可以篩「全部／收藏」、分類與標籤，可以勾選多則一次刪除；欄寬可以拖，寬螢幕也能收起。
    - 一則可以附好幾張圖與文件（拖進整個視窗、貼上截圖都行），點圖開看圖器；模型看不懂圖時說明原因並給一鍵修法。
    - 還沒載入對話模型也能直接畫圖、做影片；第三方API可以挑它提供的模型，工具照樣能用。
@@ -19,10 +21,14 @@ const CHAT2 = { list: null, cur: null, q: "", blob: {}, media: {}, ctx: {}, migr
   picking: false, picked: new Set() };
 const CHAT_SIDE_HIDDEN_KEY = "xconsole-chat-side-hidden";
 const TOOL_LABEL = { current_time: "查時間", calculator: "計算機", list_machines: "列出機器", machine_detail: "看這台的狀態", recommend_models: "查推薦模型", installed_models: "查已下載的模型",
-  read_web_page: "讀網頁", web_search: "聯網搜尋", list_files: "列出檔案", read_file: "讀檔", write_file: "寫檔", run_command: "執行指令" };
+  read_web_page: "讀網頁", web_search: "聯網搜尋", search_knowledge: "查知識庫", list_files: "列出檔案", read_file: "讀檔", write_file: "寫檔", run_command: "執行指令" };
 const TOOL_KIND_ZH = { file_write: "寫檔", command: "執行指令" };
 const STAR_SVG = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></svg>';
 const CHAT_DEF_KEY = "xconsole-chat-defaults";
+const CHAT_SCROLL_KEY = "xconsole-chat-scroll";
+const PARTIAL_SAVE_MS = 4000;     // 回答途中多久存一次
+const CONTINUE_MAX = 3;           // 第三方API回答太長被截斷，最多自動接著寫幾次
+const CONTINUE_ASK = "你上一則回答因為長度到了上限，寫到一半就停了。請從斷掉的地方直接接著寫：不要重複已經寫過的內容，不要重新開頭，也不要加任何說明。";
 const REWRITE = [
   ["shorter", "更簡潔", "把你上一個回答改寫得更簡潔，保留所有重點，只輸出改寫後的內容。"],
   ["longer", "更詳細", "把你上一個回答改寫得更詳細，補充說明與例子，只輸出改寫後的內容。"],
@@ -53,8 +59,8 @@ function chatSideHidden(v) {
   return !!v;
 }
 
-// 新對話預設存的是不含工具開關的那組設定；比對時兩邊都拿掉工具開關、照鍵排序
-const chatDefKey = (o) => { const { tools, tool_allow, ...keep } = o || {}; return JSON.stringify(Object.keys(keep).sort().map((k) => [k, keep[k]])); };
+// 新對話預設不含工具開關與勾選的知識庫；比對時兩邊都拿掉、照鍵排序
+const chatDefKey = (o) => { const { tools, tool_allow, kbs, ...keep } = o || {}; return JSON.stringify(Object.keys(keep).sort().map((k) => [k, keep[k]])); };
 const chatDefaults = () => { try { return JSON.parse(localStorage.getItem(CHAT_DEF_KEY) || "{}") || {}; } catch (_) { return {}; } };
 
 const CHAT_IMG_MAX = 6;           // 一則最多附幾張圖（主控台 chats.IMGS_PER_MSG）
@@ -100,10 +106,10 @@ function slotVision(s) {
 function chatTargets2(want) {
   const out = [];
   (S.fleet?.nodes || []).filter((n) => n.online).forEach((n) => (n.state.slots || [])
-    .filter((s) => isApiSlot(s) && s.busy && ((s.caps || []).includes("文字") || isLlm(s)))
+    .filter((s) => isApiSlot(s) && s.busy && ((s.caps || []).includes("文字") || (isLlm(s) && !(s.caps || []).includes("嵌入"))))
     .forEach((s) => out.push({ key: `slot:${n.id}:${s.id}`, group: "本機模型", label: `${s.model || s.unit}（${n.name}）`, n, s,
       vision: slotVision(s), local: true, url: `/api/node/${n.id}/chat/${s.id}`,
-      think: (s.caps || []).includes("思考"), thinkDefault: s.config?.thinking !== "off",
+      think: thinkOptions(s), thinkDefault: s.config?.thinking !== "off",
       ctx: s.config?.max_context || null })));
   (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push(provTarget(p)));
   // 存著的對話用的是第三方的另一個模型：清單還沒抓回來也先放進去，不要被換回預設模型
@@ -111,6 +117,21 @@ function chatTargets2(want) {
   const p = mt && (S.providers || []).find((x) => x.id === mt[1] && x.key_set);
   if (p) { try { out.push(provTarget(p, decodeURIComponent(mt[2]))); } catch (_) { /* 網址編碼壞掉就用預設模型 */ } }
   return out;
+}
+
+/* 思考強度：這個模型能選哪幾種，空清單＝沒得選。沒有"level"或"budget"的模型樣板只認得開關，或完全不會思考 */
+const THINK_ZH = { "": "自動", off: "關", low: "低", medium: "中", high: "高" };
+const THINK_ALL = ["", "off", "low", "medium", "high"];
+function thinkOptions(s) {
+  const c = s.config || {};
+  if (s.kind === "strata" || s.kind === "basalt") return !(s.caps || []).includes("思考") ? [] : s.kind === "basalt" ? THINK_ALL : ["", "off", "medium"];
+  return c.think_control ? THINK_ALL : c.think_switch ? ["", "off"] : [];
+}
+const thinkChoices = (t) => (!t ? [] : t.local ? t.think || [] : S.thinkNo?.[t.key] ? [] : THINK_ALL);
+function thinkLevel(cur, t) {
+  const v = cur.settings?.think;
+  const now = v === true ? "medium" : v === false ? "off" : v || "";
+  return thinkChoices(t).includes(now) ? now : "";
 }
 
 // 第三方API提供的模型清單（每家最多30個），十分鐘內不重抓
@@ -179,17 +200,25 @@ async function migrateOldChats() {
   if (left.length) toast(`還有 ${left.length} 則舊對話沒搬成功，下次打開對話頁會再試`, "bad");
 }
 
-function packMsg(m) {
-  const o = { role: m.role, content: m.content || "" };
-  ["reasoning", "stat", "error"].forEach((k) => { if (m[k]) o[k] = m[k]; });
+// 一則回答的一個版本：內容與跟著內容走的那些（出處、有沒有被截斷）
+const ALT_KEYS = ["reasoning", "stat", "cites", "kb_note", "cut"];
+const altOf = (m) => ({ content: m.content || "", ...Object.fromEntries(ALT_KEYS.filter((k) => m[k]).map((k) => [k, m[k]])) });
+const useAlt = (m, a) => Object.assign(m, Object.fromEntries(ALT_KEYS.map((k) => [k, undefined])), a);
+
+function packMsg(msg) {
+  // 正在重寫的那則：寫完之前存的是原本的版本；第一次寫的先標成中斷，網頁這時關掉才看得出沒寫完
+  const m = !msg._open ? msg : msg.alts?.length ? useAlt({ ...msg }, msg.alts[msg.alt ?? msg.alts.length - 1]) : { ...msg, cut: "lost" };
+  const o = { role: m.role, ...altOf(m) };
+  if (m.error) o.error = m.error;
   if (m.image) o.image = m.image;
   if (m.images?.length) o.images = m.images.slice(0, CHAT_IMG_MAX);
   if (m.image_lost) o.image_lost = true;
   if (m.steps?.length) o.steps = m.steps.slice(-40).map(({ tool, label, args, error, denied }) => ({ tool, ...(label ? { label } : {}),
     ...(args ? { args: typeof args === "string" ? args : JSON.stringify(args) } : {}), ...(error ? { error } : {}), ...(denied ? { denied } : {}) }));
   if (m.tool_img) o.tool_img = true;
-  if (m.docs?.length) o.docs = m.docs.map(({ name, text, chars, truncated, lost }) => ({ name, ...(text ? { text } : {}), ...(chars != null ? { chars } : {}), ...(truncated ? { truncated } : {}), ...(lost ? { lost } : {}) }));
-  if (m.alts?.length > 1) { o.alts = m.alts.map(({ content, reasoning, stat }) => ({ content: content || "", ...(reasoning ? { reasoning } : {}), ...(stat ? { stat } : {}) })); o.alt = m.alt ?? m.alts.length - 1; }
+  if (m.docs?.length) o.docs = m.docs.map(({ name, text, chars, full, sent, truncated, lost }) => ({ name, ...(text ? { text } : {}), ...(chars != null ? { chars } : {}),
+    ...(full != null ? { full } : {}), ...(sent != null ? { sent } : {}), ...(truncated ? { truncated } : {}), ...(lost ? { lost } : {}) }));
+  if (m.alts?.length > 1) { o.alts = m.alts.map(altOf); o.alt = m.alt ?? m.alts.length - 1; }
   if (m.computer) {
     const { node, task, goal, state, result, error, steps, model, log } = m.computer;
     o.computer = { node, goal, ...(task ? { task } : {}), ...(state ? { state } : {}), ...(result ? { result } : {}), ...(error ? { error } : {}),
@@ -204,10 +233,10 @@ function packMsg(m) {
   return o;
 }
 
-// 存檔排隊：同一則對話不會同時送兩次（後一次等前一次拿到 id）
-function saveChat(cur) {
+// 存檔排隊：同一則對話不會同時送兩次（後一次等前一次拿到 id）。partial：回答途中的存檔，左邊清單不必跟著重抓
+function saveChat(cur, partial) {
   const run = async () => {
-    const kept = cur.msgs.filter((m) => !m.pending);
+    const kept = cur.msgs.filter((m) => !m.pending || m.alts?.length);
     if (!kept.length) return;
     const r = await api("/api/chats/save", { method: "POST", body: { id: cur.id, title: cur.title, target: cur.target,
       msgs: kept.map(packMsg), settings: cur.settings, summary: cur.summary } });
@@ -221,7 +250,7 @@ function saveChat(cur) {
       if (Number.isNaN(k) || k === undefined) { CHAT2.blob[ref] = m.image; m.image = ref; return; }
       if (m.images?.[k] !== undefined) { CHAT2.blob[ref] = m.images[k]; m.images[k] = ref; }
     });
-    if (first || CHAT2.list) { await loadChatList(); CHAT2.drawSide?.(); }
+    if (first || !partial) { await loadChatList(); CHAT2.drawSide?.(); }
   };
   cur._save = (cur._save || Promise.resolve()).then(run).catch((ex) => {
     if (ex.status !== 410) { toast("對話沒存進主控台：" + ex.message, "bad"); return; }
@@ -256,7 +285,33 @@ async function imgDataUrl(ref) {
 /* ---- 送給模型的內容 */
 
 const estTokens = (s) => Math.ceil(new TextEncoder().encode(s || "").length / 3);
-const withDocs = (m, full = true) => (m.docs || []).map((d) => (d.text && full ? `【附件：${d.name}】\n${d.text}\n【附件結束】\n\n`
+// 開頭這一段最多幾個字，估計不超過tokens
+function fitText(s, tokens) {
+  let n = Math.max(0, Math.min(s.length, Math.floor(tokens * 3)));
+  for (let k; n && (k = estTokens(s.slice(0, n))) > tokens;) n = Math.min(n - 1, Math.floor((n * tokens) / k));
+  return n;
+}
+// 附件各帶幾個字：照目前模型的上下文，扣掉對話本身與留給回答的部分。最新一則先分，同一則的幾個檔平分，短的用不完讓給長的。
+// held：另外要帶的東西（查到的知識庫段落）先占掉多少
+function docPlan(cur, sent, t, held = 0) {
+  const ctx = t?.ctx || 32768;
+  const keep = Math.min(cur.settings?.max_tokens || 4096, Math.floor(ctx / 4));
+  const rest = held + estTokens(cur.settings?.system) + estTokens(cur.summary?.text) + sent.reduce((a, m) => a + estTokens(m.content), 0);
+  let room = Math.max(ctx * 0.1, ctx * 0.7 - keep - rest);
+  const plan = new Map();
+  [...recentWith(sent, (m) => m.docs?.some((d) => d.text))].sort((a, b) => b - a).forEach((i) => {
+    const docs = sent[i].docs.filter((d) => d.text).sort((a, b) => a.text.length - b.text.length);
+    docs.forEach((d, k) => {
+      const n = fitText(d.text, room / (docs.length - k));
+      room -= estTokens(d.text.slice(0, n));
+      plan.set(d, n);
+    });
+  });
+  return plan;
+}
+const docPart = (d, n) => `【附件：${d.name}】\n${d.text.slice(0, n)}\n` + (n < (d.full || d.text.length)
+  ? `（這個附件太長，這次只帶了前${n}字，全文約${d.full || d.text.length}字。問到後面的內容時，請說明你只看得到前面這一段。）\n` : "") + "【附件結束】\n\n";
+const withDocs = (m, plan) => (m.docs || []).map((d) => (d.text && (!plan || plan.get(d)) ? docPart(d, plan ? plan.get(d) : d.text.length)
   : d.text ? `（先前附了「${d.name}」，內容在較早的訊息裡，這次沒有再附上；需要的話請使用者重新附）\n` : `（先前附了「${d.name}」，內容已經看不到了）\n`)).join("") + (m.content || "");
 const genText = (g) => (g.state === "done" ? `（已產生${g.kind === "video" ? "一段影片" : ` ${g.count || 1} 張圖`}，提示詞：${g.prompt || g.asked || ""}）`
   : `（${g.kind === "video" ? "影片" : "圖片"}沒有產生成功）`);
@@ -270,11 +325,12 @@ function recentWith(sent, has) {
   return out;
 }
 
-async function buildHistory(cur, msgs, t) {
+async function buildHistory(cur, msgs, t, held = 0) {
   const start = cur.summary?.upto || 0;
   const sent = msgs.slice(start).filter((m) => !m.pending && !m.error);
   const imgAt = t?.vision || (t && !t.local) ? recentWith(sent, (m) => msgImgs(m).length) : new Set();
-  const docAt = recentWith(sent, (m) => m.docs?.some((d) => d.text));
+  const plan = docPlan(cur, sent, t, held);
+  plan.forEach((n, d) => { d.sent = n; });
   let room = CHAT_IMG_SEND;
   const out = [];
   const sys = [cur.settings?.system, cur.summary?.text ? `以下是這段對話較早部分的摘要，請當作已知的前情：\n${cur.summary.text}` : null].filter(Boolean).join("\n\n");
@@ -282,7 +338,8 @@ async function buildHistory(cur, msgs, t) {
   const parts = [];
   for (let i = sent.length - 1; i >= 0; i--) {
     const m = sent[i];
-    const text = m.gen ? genText(m.gen) : m.computer ? pcText(m.computer) : withDocs(m, docAt.has(i));
+    // 以前的出處編號對應的是當時查到的段落，這次重新編號，舊的要拿掉才不會混在一起；最後一則是要改寫的回答，照留
+    const text = m.gen ? genText(m.gen) : m.computer ? pcText(m.computer) : m.cites && i < sent.length - 1 ? stripCites(m.content) : withDocs(m, plan);
     const imgs = msgImgs(m);
     if (imgs.length && imgAt.has(i) && room > 0) {
       const urls = [];
@@ -312,17 +369,18 @@ function sampleBody(cur, t) {
 
 // 一次性（不串流）的請求：摘要、改寫畫圖提示詞用
 async function askOnce(t, messages, maxTokens) {
-  const body = { messages, stream: false, max_tokens: maxTokens || 1024, temperature: 0.2, ...(t.prov ? { model: t.model } : {}) };
+  const body = { messages, stream: false, max_tokens: maxTokens || 1024, temperature: 0.2, ...(t.prov ? { model: t.model } : {}),
+    ...(t.local && t.think?.includes("off") ? { think_level: "off" } : {}) };        // 整理文字不必先想，想了反而把長度用完
   const r = await api(t.url, { method: "POST", body });
   const msg = r.choices?.[0]?.message || {};
   return (msg.content || "").trim();
 }
 
 // 長對話壓縮：估計超過上下文 75% 時，把較早的（保留最後 4 則）摘要起來
-async function maybeCompress(cur, t, msgs, note) {
+async function maybeCompress(cur, t, msgs, note, held = 0) {
   const ctx = t.ctx || 32768;
-  const hist = await buildHistory(cur, msgs, t);
-  const used = hist.reduce((a, m) => a + estTokens(typeof m.content === "string" ? m.content : m.content[0].text)
+  const hist = await buildHistory(cur, msgs, t, held);
+  const used = held + hist.reduce((a, m) => a + estTokens(typeof m.content === "string" ? m.content : m.content[0].text)
     + (Array.isArray(m.content) ? 800 * (m.content.length - 1) : 0), 0);
   const reserve = Math.min(sampleBody(cur, t).max_tokens || 4096, Math.floor(ctx / 4));
   const from = cur.summary?.upto || 0;
@@ -331,8 +389,9 @@ async function maybeCompress(cur, t, msgs, note) {
   while (upto > from && msgs[upto]?.role !== "user") upto--;
   if (upto <= from) return hist;
   note("對話太長，正在把較早的部分整理成摘要…");
-  const part = msgs.slice(from, upto).filter((m) => !m.pending && !m.error)
-    .map((m) => `${m.role === "user" ? "使用者" : "助理"}：${(m.gen ? genText(m.gen) : withDocs(m)).slice(0, 6000)}`).join("\n\n");
+  const old = msgs.slice(from, upto).filter((m) => !m.pending && !m.error);
+  const each = Math.max(300, Math.min(6000, Math.floor((ctx * 0.5) / (old.length || 1))));      // 整理用的內容也要放得進同一個模型
+  const part = old.map((m) => `${m.role === "user" ? "使用者" : "助理"}：${(m.gen ? genText(m.gen) : withDocs(m)).slice(0, each)}`).join("\n\n");
   let text = "";
   try {
     text = await askOnce(t, [
@@ -343,7 +402,38 @@ async function maybeCompress(cur, t, msgs, note) {
   if (!text) { note(""); return hist; }
   cur.summary = { text, upto };
   note("");
-  return buildHistory(cur, msgs, t);
+  return buildHistory(cur, msgs, t, held);
+}
+
+// 回答前先查勾選的知識庫。太短的追問（「那病假呢？」）連同上一個問題一起查，不然沒有線索
+async function kbLookup(cur, msgs, t, signal) {
+  const asked = msgs.filter((m) => m.role === "user").map((m) => m.content || "");
+  const last = asked[asked.length - 1] || "", prev = asked[asked.length - 2];
+  const r = await api("/api/kb/search", { method: "POST", signal, body: { kbs: cur.settings.kbs, room: Math.floor((t.ctx || 32768) * 0.3),
+    q: last.trim().length < 12 && prev ? `${prev.slice(0, 300)}\n${last}` : last } });
+  const note = [r.hits.length ? "" : "知識庫裡沒有查到相關的段落", r.skipped ? `有${r.skipped}個知識庫已經刪除或不再分享，這次沒有查` : "", ...r.notes].filter(Boolean).join("；");
+  return { hits: r.hits.map(citePack), context: r.context, note: note.slice(0, 400) };
+}
+// 接著寫的時候，模型常把最後一句再寫一次：後段開頭跟前段結尾一樣的部分只留一份
+function joinOver(had, next) {
+  for (let n = Math.min(had.length, next.length, 600); n >= 8; n--) if (had.endsWith(next.slice(0, n))) return had + next.slice(n);
+  return had + next;
+}
+// 查到的段落接在最後一個問題前面
+function putBefore(history, text) {
+  const m = history[history.length - 1];
+  if (typeof m.content === "string") m.content = `${text}\n\n${m.content}`;
+  else m.content = m.content.map((p, i) => (i ? p : { ...p, text: `${text}\n\n${p.text}` }));
+}
+// 回答寫完：對不上的編號拿掉。一個編號都沒標，就把查到的段落列出來讓人自己核對
+const NO_CITE = "回答沒有標出處，下面是這次查到的段落，請自己核對";
+function settleCites(reply, hits) {
+  if (!hits.length) return;
+  const r = checkCites(reply.content, hits);
+  const bare = reply.content && !r.cites.length;
+  reply.content = r.text;
+  reply.cites = bare ? hits : r.cites.length ? r.cites : undefined;
+  reply.kb_note = [...(reply.kb_note || "").split("；").filter((x) => x && x !== NO_CITE), ...(bare && !reply.cut ? [NO_CITE] : [])].join("；") || undefined;
 }
 
 /* ---- 串流一則回答 */
@@ -352,15 +442,17 @@ async function streamInto(t, body, reply, paint, signal) {
   const res = await fetch(t.url, { method: "POST", credentials: "same-origin", signal,
     headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || `伺服器回 ${res.status}`); }
+  const noThink = res.headers.get("X-Think-Ignored") === "1";
   if (!(res.headers.get("Content-Type") || "").includes("event-stream")) {
     const j = await res.json();
     const m = j.choices?.[0]?.message || {};
-    reply.content = m.content || ""; if (m.reasoning_content) reply.reasoning = m.reasoning_content;
-    return { timings: j.timings, usage: j.usage };
+    reply.content += m.content || "";
+    if (m.reasoning_content || m.reasoning) reply.reasoning = (reply.reasoning || "") + (m.reasoning_content || m.reasoning);
+    return { timings: j.timings, usage: j.usage, finish: j.choices?.[0]?.finish_reason, noThink };
   }
   const rd = res.body.getReader();
   const dec = new TextDecoder();
-  let buf = "", timings = null, usage = null, last = 0, n = 0, t1 = 0, ended = false;
+  let buf = "", timings = null, usage = null, last = 0, n = 0, t1 = 0, ended = false, finish = "";
   reply.pending = false;
   for (;;) {
     const { value, done } = await rd.read();
@@ -378,12 +470,13 @@ async function streamInto(t, body, reply, paint, signal) {
       if (j.error) throw new Error(j.error.message || j.error);
       if (j.timings) timings = j.timings;
       if (j.usage) usage = j.usage;
-      if (j.choices?.[0]?.finish_reason) ended = true;
+      if (j.choices?.[0]?.finish_reason) { ended = true; finish = j.choices[0].finish_reason; }
       const delta = j.choices?.[0]?.delta || {};
-      if (delta.reasoning_content) reply.reasoning = (reply.reasoning || "") + delta.reasoning_content;
+      const thought = delta.reasoning_content || (typeof delta.reasoning === "string" ? delta.reasoning : "");       // 兩種欄位名都有人用
+      if (thought) reply.reasoning = (reply.reasoning || "") + thought;
       if (delta.content) reply.content += delta.content;
       // llama.cpp 串流一個片段大約一個 token：從第一個字起算，生成中就看得到速度
-      if (delta.content || delta.reasoning_content) { if (!n++) t1 = performance.now(); }
+      if (delta.content || thought) { if (!n++) t1 = performance.now(); }
     }
     if (n > 1) reply.live = `${n} tokens・${tpsText((n - 1) / ((performance.now() - t1) / 1000 || 1))}`;
     // 只重畫這一則（最多每 120 毫秒一次）；使用者往上捲在看舊訊息時不把他拉回底部
@@ -391,7 +484,7 @@ async function streamInto(t, body, reply, paint, signal) {
   }
   // 連線斷了卻沒收到結束記號：多半是模型行程在回答到一半時退出
   if (!ended) { const e = new Error("回答到一半連線就斷了"); e.cut = true; throw e; }
-  return { timings, usage };
+  return { timings, usage, finish, noThink };
 }
 
 /* ---- 在對話裡畫圖、做影片 */
@@ -402,7 +495,13 @@ const GEN_CMD = /^\/(改圖|改|edit|畫|圖|image|img|draw|影片|video)(?:\s+|
 const EDIT_VERB = /(改|換|變|去掉|拿掉|刪掉|移除|擦掉|加上|加個|加一|增加|放上|調|修|替換|上色|風格|背景|衣服|髮型|顏色|美顏|修復|清晰|浮水印|戴上|穿上|拿著|更亮|更暗|亮一點|暗一點)/;
 const EDIT_ASK = /(是什麼|寫了什麼|多少|辨識|看看|看一下|分析|描述|翻譯|摘要|總結|擷取|哪|怎麼|如何|為什麼|解釋|告訴我|能不能|可以嗎|嗎[？?]?$|[？?])/;
 const REDRAW = /^(請|你)?(再|重新|另外)(畫|來|生成|做|產生)/;
-const CN_NUM = { 一: 1, 兩: 2, 二: 2, 三: 3, 四: 4, 1: 1, 2: 2, 3: 3, 4: 4 };
+const GEN_COUNT_MAX = 8;
+const CN_NUM = { 一: 1, 兩: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+// 「畫8張」「來六張」要幾張；「第3張」是指哪一張，不是張數。沒說就是1
+function askedCount(s) {
+  const n = (s.match(/(?:^|[^第\d一二三四五六七八九十])(\d+|[一二兩三四五六七八九]?十[一二三四五六七八九]?|[一兩二三四五六七八九])\s*[張幅]/) || [])[1];
+  return !n ? 1 : /^\d/.test(n) ? Number(n) || 1 : n.includes("十") ? 10 : CN_NUM[n];
+}
 
 // lastImage：這則對話上一個回答是剛畫好的圖，接著說「把背景換成海邊」就在那張上改（「再畫一張」還是重畫）
 function detectGen(text, hasImage, mode, lastImage = false) {
@@ -412,7 +511,7 @@ function detectGen(text, hasImage, mode, lastImage = false) {
   if (!kind) return null;
   const body = cmd ? s.replace(GEN_CMD, "").trim() : s;
   if (kind === "video") return { kind, count: 1, edit: false, text: body };
-  const count = Math.min(4, CN_NUM[(body.match(/([一兩二三四1-4])\s*[張幅]/) || [])[1]] || 1);
+  const count = Math.min(GEN_COUNT_MAX, askedCount(body));
   if (hasImage) return { kind, count, edit: true, text: body };
   const wantEdit = cmd === "改圖" || cmd === "改" || cmd === "edit" || (EDIT_VERB.test(body) && !EDIT_ASK.test(body) && !REDRAW.test(body));
   if (lastImage && wantEdit) return { kind, count: 1, edit: true, last: true, text: body };
@@ -653,7 +752,14 @@ async function viewChat() {
   };
   const sideTop = el("div", "chat-side-top");
   sideTop.append(newB, sideX);
-  side.append(sideTop, search, filt, bulk, listBox);
+  const ioB = el("button", "btn sm", "匯入與備份");
+  ioB.title = "把匯出的對話檔放回來，或從每日備份找回刪掉的對話";
+  ioB.onclick = () => openChatBackup(async () => { await loadChatList(); drawSide(); });
+  const kbNav = el("button", "btn sm", "管理知識庫");
+  kbNav.onclick = () => goPage("kb");
+  const sideEnd = el("div", "chat-side-top chat-side-end");
+  sideEnd.append(kbNav, ioB);
+  side.append(sideTop, search, filt, bulk, listBox, sideEnd);
   const mainCol = el("div", "chat-main");
   shell.append(side, mainCol);
   paneResizer(shell, { name: "--chat-side", key: "xconsole-chat-side", def: 260, min: 200, max: 520, edge: "left", label: "調整對話紀錄欄寬" });
@@ -665,7 +771,7 @@ async function viewChat() {
     CHAT2.sideOpen = false;
     viewChat();
   };
-  const dropChat = (it) => modal({ title: "刪除這則對話", bodyNode: el("p", null, `「${it.title}」連同附圖會從主控台刪掉，不能復原。`), confirmText: "刪除", danger: true,
+  const dropChat = (it) => modal({ title: "刪除這則對話", bodyNode: el("p", null, `「${it.title}」連同附圖會從主控台刪掉。每日備份裡最多再留7天，要找回來請按左下的「匯入與備份」。`), confirmText: "刪除", danger: true,
     onConfirm: async () => {
       try { await api(`/api/chats/${it.id}/delete`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); return; }
       if (cur.id === it.id) CHAT2.cur = null;
@@ -762,7 +868,7 @@ async function viewChat() {
     del.onclick = () => dropMany([...CHAT2.picked]);
     bulk.append(all, del);
   }
-  const dropMany = (ids) => modal({ title: `刪除${ids.length}則對話`, bodyNode: el("p", null, `勾選的${ids.length}則對話連同附圖會從主控台刪掉，不能復原。`),
+  const dropMany = (ids) => modal({ title: `刪除${ids.length}則對話`, bodyNode: el("p", null, `勾選的${ids.length}則對話連同附圖會從主控台刪掉。每日備份裡最多再留7天，要找回來請按左下的「匯入與備份」。`),
     confirmText: "刪除", danger: true, onConfirm: async () => {
       if (cur.busy && ids.includes(cur.id)) { toast("回答還在產生，先按停止再刪", "bad"); return; }
       let ok = 0;
@@ -785,7 +891,7 @@ async function viewChat() {
   let qT;
   search.oninput = (e) => { const q = e.target.value.trim(); clearTimeout(qT); qT = setTimeout(async () => { CHAT2.q = q; await loadChatList(); drawSide(); }, 250); };
   newB.onclick = () => {
-    if (cur.busy) return;
+    if (cur.busy) { toast("回答還在產生，先按停止再開新對話", "bad"); return; }
     CHAT2.cur = newChat(sel.value || targets[0]?.key || "");
     CHAT2.sideOpen = false;
     viewChat();
@@ -835,11 +941,16 @@ async function viewChat() {
     }).catch(() => {});
   });
   const status = el("span", "small muted chat-status");
-  const thinkB = el("button", "btn sm toggle chat-think");
+  const thinkS = el("select", "chat-think");
+  thinkS.setAttribute("aria-label", "思考強度");
+  const outB = el("button", "btn sm", "問題清單");
+  outB.title = "列出這則對話的每個提問，點一下跳過去；也可以選回答時畫面怎麼捲";
+  outB.setAttribute("aria-haspopup", "true");
   const setB = el("button", "btn sm", "對話設定");
-  const expB = el("button", "btn sm", "匯出Markdown");
-  const expJ = el("button", "btn sm", "匯出JSON");
-  bar.append(sideT, sel, status, thinkB, setB, expB, expJ);
+  const expS = selectInput([["", "匯出…"], ["md", "匯出Markdown"], ["json", "匯出JSON"]], "");
+  expS.className = "chat-exp";
+  expS.setAttribute("aria-label", "匯出這則對話");
+  bar.append(sideT, sel, status, thinkS, outB, setB, expS);
   mainCol.appendChild(bar);
   const tgt = () => targets.find((t) => t.key === sel.value);
   const syncStatus = () => {
@@ -851,28 +962,35 @@ async function viewChat() {
       : `第三方 API・對話內容會送到 ${t.prov.name}${t.cn ? "・中國來源，政府案不得使用" : ""}`)
       + (t.ctx ? `・上下文 ${int(t.ctx)}` : "") + (tuned ? "・已自訂設定" : "") + (cur.summary ? `・已壓縮前 ${cur.summary.upto} 則` : "");
     status.classList.toggle("warn-t", !t.local);
+    status.title = status.textContent;               // 視窗窄時這行會截掉，移上去看得到全文
   };
   setB.onclick = () => openChatSettings(cur, tgt(), () => { syncStatus(); if (cur.id) saveChat(cur); });
-  expB.onclick = () => exportChat(cur);
-  expJ.onclick = () => exportChatJson(cur);
-  // 思考：開／關：模型的對話樣板認得enable_thinking才能切；切了只影響之後的請求，不用重新載入模型
-  const thinkOn = () => { const t = tgt(); return cur.settings?.think ?? (t?.thinkDefault !== false); };
+  expS.onchange = (e) => { const k = e.target.value; e.target.value = ""; if (k === "json") exportChatJson(cur); else if (k) exportChat(cur); };
+  outB.onclick = () => openOutline(outB, cur, (m) => { box.scrollTop = topIn(box, m._el) - 8; });
+  // 思考強度：只影響之後的請求，不用重新載入模型；選不了的時候講原因
   const syncThink = () => {
     const t = tgt();
-    const ok = !!(t?.local && t.think);
-    thinkB.disabled = !ok;
-    thinkB.textContent = ok ? `思考：${thinkOn() ? "開" : "關"}` : "思考：不支援";
-    thinkB.setAttribute("aria-pressed", String(ok && thinkOn()));
-    thinkB.title = !t ? "先選一個模型" : !t.local ? "第三方API不一定認得這個參數，要開關思考請在對方服務端設定"
-      : !t.think ? "這顆模型的對話樣板沒有思考開關（或代理是舊版）；要切換請換一顆會思考的模型"
-        : "開：先想再答，難題答得比較好但比較慢；關：直接回答。每次送出時帶給模型，不必重新載入";
+    const opts = thinkChoices(t);
+    const old = t?.local && (t.s.caps || []).includes("思考") && !opts.length;
+    thinkS.textContent = "";
+    (opts.length ? opts : [""]).forEach((k) => {
+      const two = k && !opts.includes("high");           // 只有開關的模型：選項寫「開」，不寫看起來有強弱的「中」
+      const o = el("option", null, !opts.length ? "思考：不支援" : `思考：${two && k !== "off" ? "開" : THINK_ZH[k]}`);
+      o.value = k;
+      thinkS.appendChild(o);
+    });
+    thinkS.value = thinkLevel(cur, t);
+    thinkS.disabled = !opts.length;
+    thinkS.title = !t ? "先選一個模型" : !t.local && !opts.length ? "對方回覆這個模型不收思考強度，會照它自己的方式回答"
+      : old ? "這台的代理是舊版，還不能調思考強度；請管理者更新代理" : !opts.length ? "這個模型不會先思考再回答，沒有強度可以調"
+        : `自動：照模型自己的設定${t.local ? `（現在是${t.thinkDefault ? "會先思考" : "直接回答"}）` : ""}。關：直接回答，最快。低到高：先想再答，越高想得越久，難題答得比較好。`
+          + (t.local ? "" : "第三方API的模型不一定收這個設定，不收時會告訴你。");
   };
-  thinkB.onclick = () => {
-    cur.settings = { ...(cur.settings || {}), think: !thinkOn() };
-    syncThink();
+  thinkS.onchange = (e) => {
+    cur.settings = { ...(cur.settings || {}), think: e.target.value || undefined };
     if (cur.id) saveChat(cur);
   };
-  const thinkBody = (t) => (t?.local && t.think ? { chat_template_kwargs: { enable_thinking: thinkOn() } } : {});
+  const thinkBody = (t) => { const v = thinkLevel(cur, t); return v ? { think_level: v } : {}; };
 
   const box = el("div", "chat-box");
   mainCol.appendChild(box);
@@ -880,7 +998,6 @@ async function viewChat() {
   noteRow.hidden = true;
   const setNote = (s) => { noteRow.textContent = s; noteRow.hidden = !s; };
 
-  const ctl = { busy: () => cur.busy };
   const drawAll = () => {
     box.textContent = "";
     if (!cur.msgs.length) {
@@ -902,6 +1019,20 @@ async function viewChat() {
       box.appendChild(d);
     }
     cur.msgs.forEach((m, i) => box.appendChild(chatBubble(m, i, acts)));
+    // 問題存下來了、回答還沒開始網頁就關掉：留一個重新回答的入口
+    if (!cur.busy && cur.msgs.length && cur.msgs[cur.msgs.length - 1].role === "user") {
+      const p = el("p", "note", "這個問題還沒有回答。");
+      const b = el("button", "btn sm primary", "現在回答");
+      b.onclick = () => {
+        p.remove();
+        const reply = { role: "assistant", content: "", pending: true };
+        cur.msgs.push(reply);
+        box.appendChild(chatBubble(reply, cur.msgs.length - 1, acts));
+        answer(reply, cur.msgs.slice(0, -1));
+      };
+      p.appendChild(b);
+      box.appendChild(p);
+    }
     box.scrollTop = box.scrollHeight;
   };
 
@@ -911,6 +1042,7 @@ async function viewChat() {
   ta.rows = 2;
   ta.value = cur.draft || "";
   ta.oninput = (e) => { cur.draft = e.target.value; };
+  inputResizer(inputRow, ta);
   const tools = el("div", "chat-tools");
   const attach = el("input");
   attach.type = "file";
@@ -921,6 +1053,9 @@ async function viewChat() {
   const toolPick = el("button", "btn sm tool-pick", "選擇工具");
   toolPick.setAttribute("aria-haspopup", "true");
   toolPick.title = "逐項開關模型可以用的工具，MCP服務依服務分組";
+  const kbB = el("button", "btn sm toggle", "知識庫");
+  kbB.setAttribute("aria-haspopup", "true");
+  kbB.title = "勾選要查的知識庫：回答前先到裡面找，答案會附出處，點編號看得到原文";
   const pcB = el("button", "btn sm toggle", "操作電腦");
   const imgB = el("button", "btn sm toggle", "畫圖");
   const vidB = el("button", "btn sm toggle", "影片");
@@ -931,6 +1066,9 @@ async function viewChat() {
     pcB.setAttribute("aria-pressed", String(cur.mode === "computer"));
     pcB.title = "讓看得懂圖的模型看這台的螢幕、控制滑鼠鍵盤，一步一步完成你交代的事；預設每一步都先問你";
     toolB.setAttribute("aria-pressed", String(!!cur.settings?.tools));
+    const nKb = cur.settings?.kbs?.length || 0;
+    kbB.setAttribute("aria-pressed", String(nKb > 0));
+    kbB.textContent = nKb ? `知識庫（${nKb}）` : "知識庫";
     const t = tgt();
     toolB.disabled = !t;
     toolPick.hidden = !t || !cur.settings?.tools || (!t.local && !curNode());
@@ -938,7 +1076,7 @@ async function viewChat() {
       : isAdmin() ? "讓模型呼叫工具：查主控台、讀網頁、聯網搜尋、讀寫Agent工作資料夾、執行指令；寫檔與執行指令會先問你"
         : "讓模型呼叫工具：讀網頁、聯網搜尋、讀寫你自己的Agent工作資料夾；寫檔會先問你";
     ta.placeholder = cur.mode === "computer" ? "交代電腦要做的事，例：打開記事本，寫一段會議通知並存到桌面。Enter 送出"
-      : cur.mode === "image" ? "描述想要的畫面，可以說「直式」「畫4張」；附一張圖，或接著說「把背景換成海邊」就是改圖。Enter 送出"
+      : cur.mode === "image" ? "描述想要的畫面，可以說「直式」「畫4張」（一次最多8張）；附一張圖，或接著說「把背景換成海邊」就是改圖。Enter 送出"
       : cur.mode === "video" ? "描述影片內容，可以說「直式」「5秒」；附一張圖當第一格。Enter 送出"
       : "問點什麼（Enter 送出，Shift+Enter 換行）；要畫圖或做影片先按下面的「畫圖」「影片」，或打 /畫、/影片";
   };
@@ -961,6 +1099,13 @@ async function viewChat() {
   imgB.onclick = () => { cur.mode = cur.mode === "image" ? "chat" : "image"; syncMode(); ta.focus(); };
   vidB.onclick = () => { cur.mode = cur.mode === "video" ? "chat" : "video"; syncMode(); ta.focus(); };
   toolB.onclick = () => { cur.settings = { ...(cur.settings || {}), tools: !cur.settings?.tools }; if (!cur.settings.tools) delete cur.settings.tools; syncMode(); };
+  const setKbs = (ids) => {
+    cur.settings = { ...(cur.settings || {}), kbs: ids };
+    if (!ids.length) delete cur.settings.kbs;
+    syncMode();
+    if (cur.id) saveChat(cur);
+  };
+  kbB.onclick = () => openKbMenu(kbB, cur.settings?.kbs, setKbs);
   toolPick.onclick = (e) => { e.stopPropagation(); const t = tgt(); const nid = t?.local ? t.n.id : curNode()?.id; if (nid) openToolMenu(toolPick, nid); };
   const drawDocs = () => {
     docsRow.textContent = "";
@@ -977,8 +1122,22 @@ async function viewChat() {
       c.append(im, x);
       docsRow.appendChild(c);
     });
+    const from = cur.summary?.upto || 0;
+    const plan = docPlan(cur, [...cur.msgs.slice(from).filter((m) => !m.pending && !m.error), { role: "user", content: ta.value, docs: cur.docs.filter((d) => !d.busy) }], tgt());
     cur.docs.forEach((d, i) => {
-      const c = el("span", "chat-doc", d.busy ? `${d.name}（讀取中…）` : `${d.name}・${int(d.chars)} 字${d.truncated ? "（太長，只取前段）" : ""}`);
+      const n = plan.get(d) ?? 0;
+      const c = el("span", "chat-doc", d.busy ? `${d.name}（讀取中…）` : docLabel(d, n));
+      if (!d.busy && n < d.full) {
+        c.classList.add("cut");
+        const k = el("button", "link-btn", "改放進知識庫");
+        k.title = "提問時只找出相關的段落給模型，不必整份塞進去";
+        k.onclick = () => kbFromFiles([d.file], (kid) => {
+          cur.docs.splice(cur.docs.indexOf(d), 1);
+          drawDocs();
+          setKbs([...new Set([...(cur.settings?.kbs || []), kid])]);
+        });
+        c.appendChild(k);
+      }
       if (!d.busy) {
         const x = el("button", null, "×");
         x.setAttribute("aria-label", `拿掉 ${d.name}`);
@@ -990,8 +1149,8 @@ async function viewChat() {
     docsRow.hidden = !cur.images.length && !cur.docs.length;
   };
   attBtn.onclick = () => attach.click();
-  attach.accept = ".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log,.html,.xml,.yaml,.yml,.py,.js,.ts,.sh,.sql,image/png,image/jpeg,image/webp";
-  attBtn.title = `附文件（PDF、Word、Excel、PowerPoint、純文字、程式碼）或圖片（看圖、改圖、影片第一格）；一則最多${CHAT_IMG_MAX}張圖、5個檔案，也可以把檔案拖進視窗任何地方`;
+  attach.accept = DOC_ACCEPT + ",image/png,image/jpeg,image/webp";
+  attBtn.title = `附文件（${KB_FILE_EXAMPLES}）或圖片（看圖、改圖、影片第一格）；一則最多${CHAT_IMG_MAX}張圖、5個檔案，也可以把檔案拖進視窗任何地方`;
   attach.onchange = (e) => { const files = [...e.currentTarget.files]; e.currentTarget.value = ""; addFiles(files); };
   // 拖檔進輸入區、在輸入框貼上截圖：跟按「附件」走同一條路（同樣的大小與數量上限）
   inputRow.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); inputRow.classList.add("drop"); } });
@@ -1019,13 +1178,13 @@ async function viewChat() {
       }
       if (/^image\//.test(f.type)) { toast(`${f.name}：圖片只收PNG、JPEG、WebP`, "bad"); continue; }
       if (cur.docs.length >= 5) { toast("一則最多附 5 個檔案", "bad"); break; }
-      if (f.size > 15 * 1024 * 1024) { toast(`${f.name} 超過 15 MB`, "bad"); continue; }
-      const d = { name: f.name, busy: true };
+      if (f.size > 15 * 1024 * 1024) { toast(`${f.name}超過15 MB；這麼大的檔案請放進知識庫，提問時再勾選它`, "bad"); continue; }
+      const d = { name: f.name, busy: true, file: f };
       cur.docs.push(d);
       drawDocs();
       try {
         const r = await api("/api/extract", { method: "POST", body: { name: f.name, b64: await readB64(f) } });
-        Object.assign(d, { busy: false, text: r.text, chars: r.chars, truncated: r.truncated, pages: r.pages });
+        Object.assign(d, { busy: false, text: r.text, chars: r.text.length, full: r.chars, truncated: r.truncated });
       } catch (ex) {
         cur.docs.splice(cur.docs.indexOf(d), 1);
         toast(`${f.name}：${ex.message}`, "bad");
@@ -1038,7 +1197,7 @@ async function viewChat() {
   stopB.hidden = true;
   // 工具每個人都有（能用哪些由主控台依身分決定）；操作電腦只有管理員能用：一般使用者不顯示，伺服器端也擋
   const mic = voiceButton(ta);
-  tools.append(attach, attBtn, toolB, toolPick, ...(isAdmin() ? [pcB] : []), imgB, vidB, ...(mic ? [mic] : []), el("span", "spacer"), stopB, send);
+  tools.append(attach, attBtn, kbB, toolB, toolPick, ...(isAdmin() ? [pcB] : []), imgB, vidB, ...(mic ? [mic] : []), el("span", "spacer"), stopB, send);
   dropTarget("附到這則對話", (files) => addFiles(files));
   inputRow.append(docsRow, ta, tools);
   drawDocs();
@@ -1046,13 +1205,13 @@ async function viewChat() {
   sel.onchange = (e) => {
     const v = e.target.value;
     if (v.startsWith("load:")) { loadFromChat(v.slice(5)); return; }
-    cur.target = v; syncMode(); syncStatus(); syncThink(); if (cur.id) saveChat(cur);
+    cur.target = v; syncMode(); syncStatus(); syncThink(); drawDocs(); if (!cur.msgs.length) drawAll(); if (cur.id) saveChat(cur);
   };
   // 已下載、還沒在跑的模型也列進來，選了就載入：不必先跑去執行頁（維運與管理員才能換模型）
   const ln = curNode();
   if (canOperate() && ln?.online) {
     api(`/api/node/${ln.id}/library`).then((lib) => {
-      const idle = (lib.gguf || []).concat(lib.strata || [], lib.basalt || []).filter((m) => !m.in_use);
+      const idle = (lib.gguf || []).concat(lib.strata || [], lib.basalt || []).filter((m) => !m.in_use && !m.embedding);
       if (!idle.length || !sel.isConnected) return;
       const g = el("optgroup");
       g.label = `${ln.name}已下載・選了就載入`;
@@ -1110,31 +1269,59 @@ async function viewChat() {
   };
   const paintOf = (m) => () => paintReply(m, box, false, acts);
 
-  // 產生一則回答（新的、重新生成、調整回答共用）：history 已組好；version＝留下舊版本
-  async function answer(reply, msgsForCtx, extra, version) {
+  // 產生一則回答（新的、重新生成、調整回答、接著寫共用）。msgs：這則之前的對話
+  // rewrite：拿現在這個回答照這句話改寫；version：留下舊版本；more：接在這則已經寫的後面
+  async function answer(reply, msgs, { rewrite, version, more } = {}) {
     const t = tgt();
     if (!t) { toast("這則對話的模型目前沒有在執行，先在上面換一個", "bad"); return; }
+    const was = reply.content, st = cur.settings || {};
+    let hits = rewrite || more ? reply.cites || [] : [];
     if (version) {
-      if (!reply.alts?.length) reply.alts = [{ content: reply.content, reasoning: reply.reasoning, stat: reply.stat }];
-      Object.assign(reply, { content: "", reasoning: undefined, stat: undefined, error: undefined, pending: true });
-      paintReply(reply, box, false, acts);
+      if (!reply.alts?.length) reply.alts = [altOf(reply)];
+      useAlt(reply, { content: "", error: undefined, pending: true });
     }
+    Object.assign(reply, { cut: undefined, error: undefined, _open: true });
+    paintReply(reply, box, false, acts);
     lock(true);
     const t0 = performance.now(), t0w = Date.now();
+    let savedAt = t0, gap = PARTIAL_SAVE_MS;
+    const paint = () => {
+      paintReply(reply, box, false, acts);
+      if (reply.alts || performance.now() - savedAt < gap) return;
+      const at = performance.now();
+      savedAt = Infinity;                                  // 上一次還沒存完就不再排下一次
+      saveChat(cur, true).then(() => { savedAt = performance.now(); gap = Math.max(PARTIAL_SAVE_MS, (savedAt - at) * 20); });
+    };
     cur.ctl = new AbortController();
+    const signal = cur.ctl.signal;
     try {
+      let know = "";
+      if (st.kbs?.length && !rewrite && !more) {
+        setNote("正在查知識庫…");
+        const r = await kbLookup(cur, msgs, t, signal);
+        setNote("");
+        hits = r.hits; know = r.context;
+        if (r.note) reply.kb_note = r.note;
+      }
       const before = cur.summary;
-      let history = await maybeCompress(cur, t, msgsForCtx, setNote);
+      const history = await maybeCompress(cur, t, msgs, setNote, estTokens(know) + (rewrite || more ? estTokens(was) : 0));
       if (cur.summary !== before) { drawAll(); syncStatus(); }
-      if (extra) history = history.concat(extra);
-      if (cur.settings?.tools) {
+      if (msgs[msgs.length - 1]?.docs) paintMsg(msgs[msgs.length - 1], true, acts);        // 附件標籤換成這次真的帶了多少字
+      if (know) putBefore(history, know);
+      if (hits.length) reply.cites = hits;                 // 寫到一半就看得到可以點的編號
+      if (rewrite) history.push({ role: "assistant", content: was }, { role: "user", content: rewrite });
+      // 接著寫：已經寫很長的只帶最後一段，不然連問題都放不下
+      const tail = () => { const n = Math.floor((t.ctx || 32768) * 0.35); return estTokens(reply.content) > n ? "…" + reply.content.slice(-fitText(reply.content, n)) : reply.content; };
+      const onward = () => history.concat({ role: "assistant", content: tail() }, { role: "user", content: CONTINUE_ASK });
+      if (st.tools && !more) {
         // 系統提示詞與長對話的摘要都在 system 那一則：一起交給助理，壓縮過的前情才不會掉
         const sys = history.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
         const who = t.local ? { node: t.n.id, slot: t.s.id } : { provider: t.prov.id, model: t.model };
-        let r = await api("/api/assistant", { method: "POST", signal: cur.ctl.signal, body: { ...who,
+        const level = thinkLevel(cur, t);
+        let r = await api("/api/assistant", { method: "POST", signal, body: { ...who,
           messages: history.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: m.content })),
-          system: sys, sampling: sampleBody(cur, t), tool_allow: cur.settings?.tool_allow || [], tools_off: toolsOff(), mcp_off: mcpOff(),
-          ...(t.think ? { think: thinkOn() } : {}) } });
+          system: sys, sampling: sampleBody(cur, t), tool_allow: st.tool_allow || [], tools_off: toolsOff(), mcp_off: mcpOff(),
+          ...(level ? { think: level } : {}) } });
         // 會動到電腦的工具（寫檔、執行指令）：主控台停下來問，答了再接著跑；同一則回答可能問好幾次
         while (r.ask) {
           setNote(r.ask.tool === "mcp" ? `模型想呼叫「${r.ask.server}」的工具，等你決定…` : `模型想${TOOL_KIND_ZH[r.ask.kind] || "動作"}，等你決定…`);
@@ -1143,46 +1330,66 @@ async function viewChat() {
           if (ans.always) {
             cur.settings = { ...(cur.settings || {}), tool_allow: [...new Set([...(cur.settings?.tool_allow || []), r.ask.kind])] };
           }
-          r = await api("/api/assistant/continue", { method: "POST", signal: cur.ctl.signal, body: { run: r.run, ...ans } });
+          r = await api("/api/assistant/continue", { method: "POST", signal, body: { run: r.run, ...ans } });
         }
         const used = (r.steps || []).map((x) => (x.label || TOOL_LABEL[x.tool] || x.tool) + (x.denied ? "（你拒絕了）" : ""));
         reply.steps = stepCards(r.steps);
         // MCP工具回傳的圖：第一張存進這則回答（標成工具回傳，下一輪不當成使用者附的圖），其他張數寫在統計裡
         if (r.images?.length) Object.assign(reply, { image: r.images[0], tool_img: true });
-        Object.assign(reply, { content: r.content, reasoning: r.reasoning, pending: false,
+        Object.assign(reply, { content: r.content, reasoning: r.reasoning, pending: false, ...(r.finish === "length" ? { cut: "length" } : {}),
           stat: [used.length ? `用了：${[...new Set(used)].join("、")}` : "沒有用到工具", r.images?.length > 1 ? `工具回了${r.images.length}張圖，這裡顯示第一張` : null,
             `${fmt((performance.now() - t0) / 1000, 1)} 秒`].filter(Boolean).join("・") });
         return;
       }
-      const body = { messages: history, stream: true, ...sampleBody(cur, t), ...thinkBody(t), ...(t.prov ? { model: t.model } : {}) };
-      const { timings, usage } = await streamInto(t, body, reply, paintOf(reply), cur.ctl.signal);
-      const sp = timings?.predicted_per_second;
+      let ask = more ? onward() : history, sp = 0, wrote = 0;
+      for (let round = 0; ; round++) {
+        const had = reply.content;
+        const r = await streamInto(t, { messages: ask, stream: true, ...sampleBody(cur, t), ...thinkBody(t), ...(t.prov ? { model: t.model } : {}) }, reply, paint, signal);
+        if (had) reply.content = joinOver(had, reply.content.slice(had.length));
+        sp = r.timings?.predicted_per_second || 0;
+        wrote += r.usage?.completion_tokens || 0;
+        if (r.noThink && !S.thinkNo?.[t.key]) {
+          S.thinkNo = { ...(S.thinkNo || {}), [t.key]: true };
+          syncThink();
+          toast(`${t.model}不收思考強度，這次照它自己的方式回答`, "warn");
+        }
+        if (r.finish !== "length") break;
+        // 自己填了最大回覆長度的，到了就停；沒填的是對方的上限，替使用者接著寫
+        if (!t.prov || st.max_tokens || round >= CONTINUE_MAX || reply.content === had) { reply.cut = "length"; break; }
+        setNote(`回答太長被對方截斷，正在接著寫（第${round + 1}次，最多${CONTINUE_MAX}次）…`);
+        ask = onward();
+      }
       reply.live = null;
       if (sp) {
         cur.lastSpeed = sp;
         // 執行頁的狀態列用：這顆在這台最近一次實際的生成速度
         if (t.local) S.lastTps = { ...(S.lastTps || {}), [`${t.n.id}:${t.s.id}`]: sp };
       }
-      reply.stat = [usage?.completion_tokens ? `${usage.completion_tokens} tokens` : null, `${fmt((performance.now() - t0) / 1000, 1)} 秒`,
+      reply.stat = [wrote ? `${wrote} tokens` : null, `${fmt((performance.now() - t0) / 1000, 1)} 秒`,
         sp ? `${fmt(sp, 1)} tok/s` : null].filter(Boolean).join("・");
     } catch (ex) {
-      reply.pending = false;
-      if (ex.name === "AbortError") reply.stat = "已停止";
+      if (ex.name === "AbortError") Object.assign(reply, { stat: "已停止", ...(reply.content ? { cut: "stopped" } : {}) });
       else {
         if (ex.data?.steps) reply.steps = stepCards(ex.data.steps);
         const why = await whyCut(t, t0w);
         reply.error = why ? `${ex.message}。${why}` : ex.message;
+        if (reply.content) reply.cut = "lost";
       }
     } finally {
       cur.ctl = null;
       reply.live = null;
-      if (!reply.content && !reply.error && reply.stat !== "已停止") reply.content = "（沒有回答）";
+      settleCites(reply, hits);
+      if (!reply.content && !reply.error && reply.stat !== "已停止") {
+        reply.content = reply.cut === "length" ? "（還在思考，回答長度就用完了。把「思考」調低，或到「對話設定」調高最大回覆長度，再重新生成。）" : "（沒有回答）";
+        reply.cut = undefined;
+      }
       reply.pending = false;
-      if (reply.alts) {
-        reply.alts.push({ content: reply.content, reasoning: reply.reasoning, stat: reply.stat });
+      delete reply._open;
+      if (version) {
+        reply.alts.push(altOf(reply));
         if (reply.alts.length > 10) reply.alts.splice(0, reply.alts.length - 10);     // 主控台最多存 10 個版本：丟最舊的
         reply.alt = reply.alts.length - 1;
-      }
+      } else if (reply.alts) reply.alts[reply.alt ?? reply.alts.length - 1] = altOf(reply);
       setNote("");
       lock(false);
       paintReply(reply, box, true, acts);
@@ -1199,12 +1406,16 @@ async function viewChat() {
     if (cur.mode === "computer") { await runComputer(text); return; }
     const lastG = lastGenImage(cur);
     const intent = detectGen(text, cur.images.length > 0, cur.mode, !!lastG);
+    if (intent?.kind === "image" && askedCount(intent.text) > GEN_COUNT_MAX) toast(`一次最多${GEN_COUNT_MAX}張，先畫${GEN_COUNT_MAX}張`, "warn");
     if (!t && !intent) { toast("還沒有載入對話模型：在上面選一顆，或按「畫圖」「影片」直接產生", "bad"); return; }
     if (cur.images.length && !intent && t.local && !t.vision) { visionHelp(t, () => { ta.focus(); }); return; }
     const user = { role: "user", content: text, ...(cur.images.length ? { images: cur.images.slice() } : {}),
-      ...(cur.docs.length ? { docs: cur.docs.map(({ name, text: tx, chars, truncated }) => ({ name, text: tx, chars, truncated })) } : {}) };
+      ...(cur.docs.length ? { docs: cur.docs.map(({ name, text: tx, chars, full, truncated }) => ({ name, text: tx, chars, full, truncated })) } : {}) };
     if (!cur.msgs.length) cur.title = text.replace(/\s+/g, " ").slice(0, 30);
+    const prev = cur.msgs[cur.msgs.length - 1];
     cur.msgs.push(user);
+    if (prev?.cut) paintReply(prev, box, true, acts);       // 已經問下一題了，上一則的「接著寫」要收掉
+    box.querySelector(":scope > .note")?.remove();
     const reply = { role: "assistant", content: "", pending: true };
     cur.msgs.push(reply);
     let initImages = intent ? cur.images.slice() : [];
@@ -1212,9 +1423,11 @@ async function viewChat() {
       try { initImages = [await genImageUrl(lastG)]; intent.base = { node: lastG.node, job: lastG.job }; } catch (_) { intent.edit = false; }
     }
     ta.value = ""; cur.draft = ""; cur.images = []; cur.docs = []; drawDocs();
-    if (box.querySelector(".chat-empty")) box.textContent = "";
+    if (!matchMedia("(pointer: coarse)").matches) ta.focus();          // 按「送出」鈕也能接著打；手機不搶，不然鍵盤又彈出來
+    if (box.querySelector(".chat-empty") || cur.msgs.length === 2) box.textContent = "";
     box.append(chatBubble(user, cur.msgs.length - 2, acts), chatBubble(reply, cur.msgs.length - 1, acts));
     box.scrollTop = box.scrollHeight;
+    saveChat(cur, true);                                                // 問題先落地：回答到一半網頁關掉也還在
     if (intent) {
       lock(true);
       try { await runGen(cur, t, reply, intent.text || text, intent, initImages, paintOf(reply)); } finally {
@@ -1364,24 +1577,26 @@ async function viewChat() {
   // ---- 每則訊息的動作
   const acts = {
     busy: () => cur.busy,
+    last: (m) => cur.msgs[cur.msgs.length - 1] === m,
     copy: (m) => copyText(m.content || ""),
     regen: (i) => {
       const m = cur.msgs[i];
       if (cur.summary && i < cur.summary.upto) cur.summary = null;     // 改的是壓縮進摘要的那段：摘要作廢，下次再重算
       if (m.gen) return regenMedia(i);
-      answer(m, cur.msgs.slice(0, i), null, true);
+      answer(m, cur.msgs.slice(0, i), { version: true });
     },
     rewrite: (i, kind) => {
       const m = cur.msgs[i];
       if (cur.summary && i < cur.summary.upto) cur.summary = null;
       const rw = REWRITE.find((x) => x[0] === kind);
-      answer(m, cur.msgs.slice(0, i + 1), [{ role: "user", content: rw[2] }], true);
+      answer(m, cur.msgs.slice(0, i), { version: true, rewrite: rw[2] + (m.cites?.length ? "句子後面的[數字]是出處編號，照原來的位置保留。" : "") });
     },
+    more: (i) => { if (!cur.busy) answer(cur.msgs[i], cur.msgs.slice(0, i), { more: true }); },
     alt: (i, d) => {
       const m = cur.msgs[i];
       const k = Math.max(0, Math.min(m.alts.length - 1, (m.alt ?? m.alts.length - 1) + d));
       m.alt = k;
-      Object.assign(m, { content: m.alts[k].content, reasoning: m.alts[k].reasoning, stat: m.alts[k].stat });
+      useAlt(m, m.alts[k]);
       paintReply(m, box, true, acts);
       saveChat(cur);
     },
@@ -1401,7 +1616,7 @@ async function viewChat() {
       };
       if (n === 1) { go(); return; }
       modal({ title: "刪除這個問題和它的回答", danger: true, confirmText: "刪除", onConfirm: go,
-        bodyNode: el("p", null, "這個問題和下面的回答會一起刪掉，刪了不能復原。") });
+        bodyNode: el("p", null, "這個問題和下面的回答會一起刪掉。") });
     },
     decide: async (m, allow, always) => {
       const cp = m.computer;
@@ -1581,95 +1796,6 @@ function askTool(a) {
   });
 }
 
-function exportChatJson(cur) {
-  if (!cur.msgs.length) { toast("這則對話還是空的", "bad"); return; }
-  const it = (CHAT2.list || []).find((x) => x.id === cur.id) || {};
-  const doc = { format: "xconsole-chat", version: 1, exported_at: new Date().toISOString(), id: cur.id, title: cur.title || "對話",
-    model: cur.target, fav: !!it.fav, category: it.category || "", tags: it.tags || [], settings: cur.settings || {},
-    ...(cur.summary ? { summary: cur.summary } : {}), messages: cur.msgs.filter((m) => !m.pending).map(packMsg) };
-  download(`${(cur.title || "對話").replace(/[\\/:*?"<>|]/g, "_").slice(0, 40)}.json`, JSON.stringify(doc, null, 2), "application/json;charset=utf-8");
-}
-
-function openChatSettings(cur, t, done) {
-  const st = cur.settings || {};
-  const d = el("div", "chat-set");
-  const sys = el("textarea");
-  sys.rows = 4;
-  sys.maxLength = 8000;
-  sys.placeholder = "例：你是一名資深的 Python 工程師，回答簡潔，程式碼要有中文註解。\n或：請用條列方式回答。";
-  sys.value = st.system || "";
-  d.appendChild(fieldBox("系統提示詞", sys, "每次對話都會先告訴模型。用來設定角色、語氣、回答格式。留空＝不設定。"));
-  const adv = el("details", "chat-adv");
-  adv.appendChild(el("summary", null, "進階：模型參數"));
-  adv.appendChild(el("p", "small muted", "留空＝用模型自己的預設值（大多數情況下最好）。改了效果不好，按「恢復預設」即可。"
-    + (t && !t.local ? "　第三方 API 只會送出溫度、Top P、新話題、最大回覆長度與隨機種子。" : "")));
-  const grid = el("div", "form-row");
-  const inputs = {};
-  CHAT_PARAMS.forEach(([k, label, hint, lo, hi, step]) => {
-    const i = numInput(st[k] ?? "", "預設");
-    i.min = String(lo); i.max = String(hi); i.step = String(step);
-    i.setAttribute("aria-label", label);
-    if (t && !t.local && !STD_PARAMS.includes(k)) i.disabled = true;
-    inputs[k] = i;
-    grid.appendChild(fieldBox(label, i, hint));
-  });
-  adv.appendChild(grid);
-  if (CHAT_PARAMS.some(([k]) => st[k] !== undefined)) adv.open = true;
-  d.appendChild(adv);
-  const asDef = el("label", "check-row");
-  const cb = el("input");
-  cb.type = "checkbox";
-  const def = chatDefaults();
-  const hasDef = chatDefKey(def) !== chatDefKey({});
-  const wasDef = hasDef && chatDefKey(def) === chatDefKey(st);
-  cb.checked = wasDef;
-  asDef.append(cb, document.createTextNode("之後的新對話也用這組設定"));
-  d.appendChild(asDef);
-  d.appendChild(el("p", "small muted", wasDef ? "這組就是新對話的預設；取消勾選並儲存，新對話就回到不帶設定"
-    : hasDef ? "新對話目前用的是另一組預設；勾選並儲存會換成這一組" : "新對話目前不帶任何設定"));
-  const reset = el("button", "btn sm", "恢復預設");
-  reset.onclick = () => { sys.value = ""; Object.values(inputs).forEach((i) => { i.value = ""; }); };
-  d.appendChild(reset);
-  modal({ title: "對話設定", bodyNode: d, hasInput: true, confirmText: "儲存", onConfirm: () => {
-    const out = {};
-    for (const [k, label, , lo, hi] of CHAT_PARAMS) {
-      const raw = inputs[k].value.trim();
-      if (raw === "") continue;
-      const v = Number(raw);
-      if (!Number.isFinite(v) || v < lo || v > hi || (["top_k", "max_tokens", "seed"].includes(k) && !Number.isInteger(v))) {
-        toast(`${label} 要在 ${lo}～${hi} 之間${["top_k", "max_tokens", "seed"].includes(k) ? "的整數" : ""}`, "bad");
-        return;
-      }
-      out[k] = v;
-    }
-    if (sys.value.trim()) out.system = sys.value.trim();
-    if (st.tools) out.tools = true;
-    if (st.think !== undefined) out.think = st.think;
-    if (st.tool_allow?.length) out.tool_allow = st.tool_allow;
-    cur.settings = out;
-    try {
-      if (cb.checked) { const { tools, tool_allow, ...keep } = out; localStorage.setItem(CHAT_DEF_KEY, JSON.stringify(keep)); }
-      else if (wasDef) localStorage.removeItem(CHAT_DEF_KEY);
-    } catch (_) { /* 無痕視窗存不了 */ }
-    toast(cb.checked ? "已套用到這則對話，之後的新對話也用這組設定" : wasDef ? "已套用到這則對話，新對話不再帶這組設定" : "已套用到這則對話", "ok");
-    done();
-  } });
-}
-
-function exportChat(cur) {
-  if (!cur.msgs.length) { toast("這則對話還是空的", "bad"); return; }
-  const lines = [`# ${cur.title || "對話"}`, ""];
-  if (cur.settings?.system) lines.push(`> 系統提示詞：${cur.settings.system.replace(/\n/g, " ")}`, "");
-  cur.msgs.forEach((m) => {
-    lines.push(m.role === "user" ? "## 我" : "## 模型", "");
-    (m.docs || []).forEach((d) => lines.push(`（附件：${d.name}）`));
-    const nImg = msgImgs(m).length;
-    if (nImg) lines.push(nImg > 1 ? `（附了${nImg}張圖）` : "（附了一張圖）");
-    lines.push(m.gen ? genText(m.gen) : (m.content || ""), "");
-  });
-  download(`${(cur.title || "對話").replace(/[\\/:*?"<>|]/g, "_").slice(0, 40)}.md`, lines.join("\n"), "text/markdown;charset=utf-8");
-}
-
 /* ---- 一則訊息：文字與程式碼區塊分開畫；回答下方是動作列 */
 
 function chatBubble(m, i, acts) {
@@ -1680,10 +1806,25 @@ function chatBubble(m, i, acts) {
   return b;
 }
 
+// node在捲動區裡的位置；頁面可能放大，換回捲動區自己的尺寸
+function topIn(box, node) {
+  const b = box.getBoundingClientRect();
+  return box.scrollTop + (node.getBoundingClientRect().top - b.top) / (b.height / (box.offsetHeight || 1) || 1);
+}
+// 使用者停在底部才跟著捲；選了「停在問題」就捲到問題頂到最上面為止，從頭讀不必往回捲
 function paintReply(m, box, final, acts) {
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   paintMsg(m, final, acts);
-  if (near) box.scrollTop = box.scrollHeight;
+  if (!near) return;
+  const asked = m._el?.previousElementSibling;
+  box.scrollTop = lsGet(CHAT_SCROLL_KEY) === "stay" && asked?.classList.contains("msg") ? Math.min(box.scrollHeight, topIn(box, asked) - 8) : box.scrollHeight;
+}
+
+// 附件標籤：字數、原檔多長、這次真的帶了多少
+function docLabel(d, sent) {
+  const full = d.full || d.chars || 0;
+  return `${d.name}・${int(full)}字` + (d.lost ? "（內容沒存下來，要再問請重新附上）"
+    : d.text && sent != null && sent < full ? `（太長，模型只看得到前${int(sent)}字）` : "");
 }
 
 function paintMsg(m, final, acts) {
@@ -1706,7 +1847,7 @@ function paintMsg(m, final, acts) {
   } else if (m.image_lost) b.appendChild(el("p", "small muted", "這則附的圖當時沒有存下來；要繼續問這張圖請重新附上。"));
   if (m.docs?.length) {
     const row = el("div", "chat-docs");
-    m.docs.forEach((d) => row.appendChild(el("span", "chat-doc", `${d.name}・${int(d.chars || 0)} 字${d.lost ? "（內容沒存下來，要再問請重新附上）" : ""}`)));
+    m.docs.forEach((d) => row.appendChild(el("span", "chat-doc", docLabel(d, d.sent))));
     b.appendChild(row);
   }
   if (m.gen) { paintGen(m, b, acts); return; }
@@ -1719,12 +1860,26 @@ function paintMsg(m, final, acts) {
     b.appendChild(d);
   }
   if (m.steps?.length) b.appendChild(stepList(m.steps));
-  if (m.role === "assistant") renderRich(b, m.content || (m.pending ? "…" : ""), !final && !m.stat && !m.error);
+  if (m.role === "assistant") renderRich(b, m.content || (m.pending ? "…" : ""), !final && !m.stat && !m.error, m.cites);
   else b.appendChild(el("div", "msg-text", m.content));
+  if (final && m.cut) b.appendChild(cutNote(m, acts));
+  if (final && m.kb_note) b.appendChild(el("p", "small muted", m.kb_note));
+  if (final && m.cites?.length) b.appendChild(citeList(m.cites));
   if (m.stat) b.appendChild(el("div", "msg-stat small muted", m.stat));
   else if (!final && m.live) b.appendChild(el("div", "msg-stat small muted mono", m.live));
   if (m.error) b.appendChild(el("p", "note bad", m.error));
   if (final && !m.pending && acts) b.appendChild(msgActs(m, acts));
+}
+
+// 沒寫完的回答：講停在哪、為什麼；最後一則可以直接接著寫
+function cutNote(m, acts) {
+  const p = el("p", "note" + (m.cut === "stopped" ? "" : " warn"), { length: "回答到了長度上限，停在這裡。", lost: "回答到一半就中斷了，這是中斷前存下來的部分。", stopped: "你按了停止，停在這裡。" }[m.cut]);
+  if (acts?.last(m)) {
+    const b = el("button", "btn sm", "接著寫");
+    b.onclick = () => acts.more(m._i);
+    p.appendChild(b);
+  }
+  return p;
 }
 
 // 用了哪些工具：預設收起，展開看每一步的參數與錯誤

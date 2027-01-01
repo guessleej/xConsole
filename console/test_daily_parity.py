@@ -135,10 +135,10 @@ def main():
 
     # ---- 畫面守衛
     app, pages, chat, shell = src("app.js"), src("pages.js"), src("chat.js"), src("shell.js")
+    more = src("chatmore.js")
     rec = app[app.index('const fit = el("div", "rec-fit")'):][:600]
     check("推薦列：速度小於 1 顯示「不到1 tok/s」，不會出現「約 0.0 tok/s」", 'p.tok_s < 1 ? "不到1 tok/s"' in rec, rec[:300])
-    check("對話：有匯出 JSON（含收藏、分類、標籤、訊息）", "function exportChatJson" in chat and 'format: "xconsole-chat"' in chat
-          and "messages: cur.msgs" in chat)
+    check("對話：有匯出 JSON（含收藏、分類、標籤、訊息）", "function exportChatJson(" in more and 'format: "xconsole-chat"' in more and "messages" in fn_body(more, "function exportChatJson("))
     check("  匯出 Markdown 與匯出 JSON 兩個按鈕都在", '"匯出Markdown"' in chat and '"匯出JSON"' in chat)
     check("對話：拖檔進輸入區與貼上截圖走同一條附件路", re.search(r'addEventListener\("drop"', chat) and re.search(r'addEventListener\("paste"', chat)
           and chat.count("addFiles(") >= 4)
@@ -146,9 +146,8 @@ def main():
     img = fn_body(chat, "async function chatImage(")
     check("  沿用附件的大小與數量上限", "cur.images.length >= CHAT_IMG_MAX" in add and "20 * 1024 * 1024" in img and "15 * 1024 * 1024" in add
           and "cur.docs.length >= 5" in add)
-    check("對話：思考開關每次請求帶 chat_template_kwargs.enable_thinking", "chat_template_kwargs: { enable_thinking: thinkOn() }" in chat
-          and "...thinkBody(t)" in chat and "think: thinkOn()" in chat)
-    check("  模型不支援時反灰並說明", "thinkB.disabled = !ok" in chat and "思考：不支援" in chat)
+    check("對話：思考強度每次請求都帶，由主控台翻成各模型認得的寫法", "think_level" in chat and "...thinkBody(t)" in chat and "chat_template_kwargs" not in chat)
+    check("  模型不支援時反灰並說明", "thinkS.disabled = " in chat and "思考：不支援" in chat)
     ask = fn_body(chat, "function askTool(")
     check("工具的詢問視窗：有「本次對話不再詢問同類操作」、不能點背景關閉", "本次對話不再詢問同類操作" in ask and "hasInput: true" in ask)
     check("對話左欄：全部／收藏篩選、分類篩選、訊息數", '"全部"' in chat and '"收藏"' in chat and "chat-cat" in chat and "it.n_msgs" in chat)

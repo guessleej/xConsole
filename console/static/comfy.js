@@ -1110,8 +1110,8 @@ function comfyClass() {
     try {
       const out = await api("/api/comfy/bundle/batch", { method: "POST", body: { action, nodes } });
       const bad = out.results.filter((r) => !r.ok);
-      toast(bad.length ? `${out.results.length - bad.length}台${okText}；${bad.map((r) => `${r.name}：${r.error}`).join("；")}`
-        : `${out.results.length}台${okText}`, bad.length ? "bad" : "ok");
+      toast(bad.length ? `${okText}：${out.results.length - bad.length}台；沒成功的：${bad.map((r) => `${r.name}：${r.error}`).join("；")}`
+        : `${okText}：${out.results.length}台`, bad.length ? "bad" : "ok");
     } catch (ex) { toast(ex.message, "bad"); }
     btn.disabled = false;
     setTimeout(load, 1500);

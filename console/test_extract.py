@@ -135,6 +135,33 @@ case("程式碼：.py 照純文字讀", E.extract("a.py", b"print(1)\r\n")["text
 bad("a.txt", b"\x00\x01\x02binary", "二進位")
 bad("a.doc", b"\xd0\xcf\x11\xe0", "舊版 Office")
 bad("a.exe", b"MZ", "不支援")
+
+# ---- 知識庫常見的其他格式
+ODT = ('<office:text><text:h text:outline-level="1">請假辦法</text:h><text:p>特休<text:span>七天</text:span>&amp;事假</text:p></office:text>')
+r = E.extract("a.odt", ozip({"content.xml": ODT}))
+case("ODT：標題與段落，跨樣式的字接得起來", r["text"] == "# 請假辦法\n特休七天&事假", r["text"])
+ODS = ('<table:table table:name="薪資"><table:table-row><table:table-cell><text:p>姓名</text:p></table:table-cell><table:table-cell/>'
+       '<table:table-cell><text:p>底薪</text:p></table:table-cell></table:table-row></table:table>')
+r = E.extract("a.ods", ozip({"content.xml": ODS}))
+case("ODS：一列一行、空格保留欄位", r["text"] == "## 工作表：薪資\n姓名\t\t底薪", r["text"])
+r = E.extract("a.odp", ozip({"content.xml": '<draw:page a="1"><text:p>甲</text:p></draw:page><draw:page><text:p>乙</text:p></draw:page>'}))
+case("ODP：標頁碼", r["text"] == "## 第 1 頁\n甲\n## 第 2 頁\n乙", r["text"])
+OPF = ('<package><manifest><item id="b" href="2.xhtml"/><item id="a" href="t/1.xhtml"/></manifest>'
+       '<spine><itemref idref="a"/><itemref idref="b"/></spine></package>')
+r = E.extract("a.epub", ozip({"META-INF/container.xml": '<rootfile full-path="O/c.opf"/>', "O/c.opf": OPF,
+                              "O/t/1.xhtml": "<html><head><title>x</title></head><h1>第一章</h1><p>開頭</p></html>", "O/2.xhtml": "<p>第二&nbsp;章</p>"}))
+case("EPUB：照書脊順序，不含網頁標頭", r["text"].replace("\xa0", " ") == "# 第一章\n開頭\n\n第二 章", r["text"])
+RTF = r"{\rtf1\ansi\ansicpg950{\fonttbl{\f0 Arial;}}{\*\gen X;}\uc1 " + "".join(f"\\'{b:02x}" for b in "中文".encode("cp950")) + r"\par \u-28753?\b bold\b0  a\{b\}}"
+r = E.extract("a.rtf", RTF.encode("latin-1"))
+case("RTF：代碼頁與Unicode兩種中文都對，字型表不混進來", r["text"] == "中文\n" + chr(-28753 & 0xFFFF) + "bold a{b}", repr(r["text"]))
+EML = "Subject: =?utf-8?b?" + base64.b64encode("報價".encode()).decode() + "?=\r\nFrom: a@example.com\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n內文"
+r = E.extract("a.eml", EML.encode())
+case("EML：主旨解碼、有內文", "主旨：報價" in r["text"] and r["text"].endswith("內文"), r["text"])
+r = E.extract("a.ipynb", b'{"cells":[{"source":["a=1\\n","b=2"],"outputs":[{"data":"HUGE"}]}]}')
+case("筆記本：只留程式，不留執行結果", r["text"] == "a=1\nb=2", r["text"])
+bad("a.odt", b"not zip", "對不上")
+case("長度上限可以由呼叫端決定", E.extract("a.txt", "字".encode() * 300, 100)["chars"] == 300 and len(E.extract("a.txt", "字".encode() * 300, 100)["text"]) == 100)
+
 bad("空.txt", b"   \n", "沒有文字")
 
 # ---- 3. 壓縮炸彈與偽裝
