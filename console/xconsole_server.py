@@ -4353,8 +4353,9 @@ def comfy_wf_list(admin=True):
     return [comfy_wf_public(r, admin) for r in STORE.comfy_wf_list(with_body=True)]
 
 
-def comfy_check(api, info):
+def comfy_check(api, info, show=None):
     a = comfy.analyze(api, info, comfy_models_dir())
+    a["fields"] = comfy.pick_fields(a["every"], show)
     block, warn = comfy.problems_text(a)
     return a, block, warn
 
@@ -4393,6 +4394,33 @@ def comfy_import(body, by):
            "body": json.dumps({"api": api, "source": fmt, "fields": a["fields"], "warnings": warn}, ensure_ascii=False)}
     STORE.comfy_wf_put(row)
     return 200, {"ok": True, "workflow": comfy_wf_public(STORE.comfy_wf_get(row["id"])), "warnings": warn}
+
+
+def comfy_wf_fields(wid, body=None):
+    """管理者挑這個工作流要給人填哪些欄位。body＝None 只讀清單；show＝None 回到自動判斷。"""
+    row = STORE.comfy_wf_get(wid)
+    if not row:
+        return 404, {"error": "沒有這個工作流"}
+    doc = json.loads(row["body"])
+    try:
+        a = comfy.analyze(doc["api"], comfy_info(comfy_conn(timeout=60)), comfy_models_dir())
+    except comfy.ComfyError as exc:
+        return exc.code, {"error": "要先連上ComfyUI才能挑欄位：" + exc.msg}
+    if body is not None:
+        try:
+            show = comfy.check_show(a["every"], body.get("show"))
+        except ValueError as exc:
+            return 400, {"error": str(exc)}
+        doc.update(show=show, fields=comfy.pick_fields(a["every"], show), warnings=comfy.problems_text(a)[1])
+        STORE.comfy_wf_put({**row, "body": json.dumps(doc, ensure_ascii=False)})
+        return 200, {"ok": True, "workflow": comfy_wf_public(STORE.comfy_wf_get(wid))}
+    on = {f["id"]: f["label"] for f in comfy.pick_fields(a["every"], doc.get("show"))}
+    rows = [{"id": f["id"], "node": f["node"], "title": f["title"], "input": f["input"], "kind": f["kind"],
+             "label": on.get(f["id"]) or f["label"], "on": f["id"] in on, "must": bool(f.get("required")),
+             "value": f["value"] if isinstance(f.get("value"), (int, float)) else str(f.get("value") or "")[:80]} for f in a["every"]]
+    at = list(on)
+    rows.sort(key=lambda r: at.index(r["id"]) if r["on"] else len(at))
+    return 200, {"fields": rows, "picked": doc.get("show") is not None, "max": comfy.MAX_SHOW}
 
 
 def _comfy_doc(job):
@@ -4446,10 +4474,11 @@ def comfy_generate(user, body, admin=False):
         live = sum(1 for j in COMFY_RUNS.values() if j["user"] == user)
     if live >= COMFY_LIVE_PER_USER:
         return 429, {"error": f"同時最多 {COMFY_LIVE_PER_USER} 件在跑，等前面的跑完再送"}
-    api = json.loads(wf["body"])["api"]
+    doc = json.loads(wf["body"])
+    api = doc["api"]
     try:
         conn = comfy_conn(timeout=60)
-        a, block, warn = comfy_check(api, comfy_info(conn))
+        a, block, warn = comfy_check(api, comfy_info(conn), doc.get("show"))
     except comfy.ComfyError as exc:
         return exc.code, {"error": exc.msg}
     if block or warn:
@@ -7481,15 +7510,27 @@ class Handler(BaseHTTPRequestHandler):
     def _send_file(self, full, ctype):
         """大檔分塊送，不一次讀進記憶體（Windows執行環境包幾十MB）。"""
         size = os.path.getsize(full)
-        self.send_response(200)
+        try:
+            want = studioapi.byte_range(self.headers.get("Range"), size)      # 影片拖進度條時只要其中一段
+        except studioapi.Bad as ex:
+            return self._send(416, json.dumps({"error": str(ex)}, ensure_ascii=False).encode(), "application/json; charset=utf-8",
+                              {"Content-Range": f"bytes */{size}"})
+        start, end = want or (0, size - 1)
+        self.send_response(206 if want else 200)
         self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        if want:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.send_header("Cache-Control", "no-store")
         self._sec_headers()
         self.end_headers()
+        left = end - start + 1
         with open(full, "rb") as fh:
-            for b in iter(lambda: fh.read(1 << 20), b""):
+            fh.seek(start)
+            while left and (b := fh.read(min(left, 1 << 20))):
                 self.wfile.write(b)
+                left -= len(b)
         return None
 
     def _json(self, code, obj, cookie=None):
@@ -9138,6 +9179,9 @@ class Handler(BaseHTTPRequestHandler):
             if f.get("node") == comfy_cfg().get("bundled"):         # 內建的那份：學生自己的電腦也問得到（不必能瀏覽資料夾）
                 return self._json(*call_node(f["node"], "/comfy/bundle/models", timeout=60))
             return self._json(*call_node(f["node"], "/comfy/scan", "POST", {"path": f["path"]}, timeout=60))
+        m = re.fullmatch(r"/api/comfy/workflows/([0-9a-f]{12})/fields", path)
+        if m:
+            return self._json(*comfy_wf_fields(m.group(1)))
         if path == "/api/comfy/jobs":
             jobs = comfy_jobs(None if self.is_admin else self.user)
             return self._json(200, {"jobs": [comfy_public(j, self.is_admin) for j in jobs]})
@@ -10204,6 +10248,14 @@ class Handler(BaseHTTPRequestHandler):
             code, out = comfy_import(body, self.user)
             self._audit("comfy.workflow.import", (out.get("workflow") or {}).get("id") or "", code == 200,
                         {"name": str(body.get("name") or "")[:60], "message": out.get("error"), "warnings": len(out.get("warnings") or [])})
+            return self._json(code, out)
+        m = re.fullmatch(r"/api/comfy/workflows/([0-9a-f]{12})/fields", path)
+        if m:
+            if "show" not in body:
+                return self._json(400, {"error": "沒有說要顯示哪些欄位"})
+            code, out = comfy_wf_fields(m.group(1), body)
+            self._audit("comfy.workflow.fields", m.group(1), code == 200,
+                        {"fields": len(body["show"]) if isinstance(body["show"], list) else None, "message": out.get("error")})
             return self._json(code, out)
         m = re.fullmatch(r"/api/comfy/workflows/([0-9a-f]{12})/(update|delete)", path)
         if m:

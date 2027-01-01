@@ -25,6 +25,9 @@ MAX_FILE = 1 << 30
 MAX_JOB_BYTES = 2 << 30
 MAX_OUTPUTS = 32
 MAX_NODES = 3000
+MAX_OPTIONS = 300                     # 選單欄位最多列幾個選項
+MAX_SHOW = 40                         # 管理者最多挑幾個欄位給人填
+LINE_MAX = 500
 JOB_TIMEOUT = 6 * 3600
 WS_FRAME_MAX = 64 << 20               # 預覽圖走二進位訊框，會到幾MB
 STALL_LIMIT = 90                      # ComfyUI完全斷線這麼久就判定失敗
@@ -32,6 +35,7 @@ CANCEL_WAIT = 600                     # 取消只在節點之間生效，一個�
 
 URL_RX = re.compile(r"[\x00-\x20\x7f]")
 NAME_RX = re.compile(r"[^\x00-\x1f\x7f<>]{1,60}")
+LABEL_RX = re.compile(r"[^\x00-\x1f\x7f<>]{1,40}")
 FILE_RX = re.compile(r"[^/\\\x00-\x1f\x7f]{1,255}")
 SUBFOLDER_RX = re.compile(r"[^\\\x00-\x1f\x7f]{0,255}")
 WIDGET_TYPES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
@@ -685,10 +689,11 @@ def _title(n, nid):
 
 def analyze(api, info, models_dir=""):
     """檢查工作流缺什麼，並找出網頁上可以調整的欄位。回 dict：
-    missing_nodes、missing_models［{node, title, input, value, folder, where}］、bad_values、outputs、kind、fields。"""
+    missing_nodes、missing_models［{node, title, input, value, folder, where}］、bad_values、outputs、kind、
+    every（所有能填的欄位，auto＝自動判斷要顯示的）、fields（只有自動判斷的那幾個）。"""
     where = (models_dir.rstrip("/\\") + "/") if models_dir else "ComfyUI資料夾裡的 models/"
     missing_nodes = sorted({n["class_type"] for n in api.values() if n["class_type"] not in info})
-    missing_models, bad_values, outputs, fields = [], [], [], []
+    missing_models, bad_values, outputs, every = [], [], [], []
     rl = roles(api)
     for nid, n in api.items():
         cls = n["class_type"]
@@ -703,8 +708,8 @@ def analyze(api, info, models_dir=""):
                 continue
             opts = options(typ, cfg)
             if cls in IMAGE_LOADERS and name == "image":
-                fields.append({"id": f"{nid}.{name}", "node": nid, "input": name, "kind": "image",
-                               "label": "輸入圖片" if title.startswith(cls) else title, "required": opts is not None and v not in opts})
+                every.append({"id": f"{nid}.{name}", "node": nid, "input": name, "kind": "image", "auto": True, "title": title,
+                              "label": "輸入圖片" if title.startswith(cls) else title, "required": opts is not None and v not in opts})
                 continue
             if opts is not None and v not in opts:
                 folder = MODEL_FOLDERS.get(name) or CLASS_FOLDERS.get(cls) or ("對應的子資料夾" if str(v).lower().endswith(MODEL_EXT) else "")
@@ -714,34 +719,73 @@ def analyze(api, info, models_dir=""):
                 else:
                     bad_values.append({**row, "options": [str(o)[:80] for o in opts[:8]]})
                 continue
-            if typ == "STRING" and cfg.get("multiline") and isinstance(v, str):
-                role = rl.get(nid)
-                fields.append({"id": f"{nid}.{name}", "node": nid, "input": name, "kind": "text", "value": v[:20000],
-                               "role": role or "", "label": {"positive": "提示詞", "negative": "不要出現的內容"}.get(role) or f"{title}・{name}"})
-            elif typ == "INT" and name in SEED_NAMES:
-                fields.append({"id": f"{nid}.{name}", "node": nid, "input": name, "kind": "seed", "value": v, "label": "種子"})
-            elif typ in ("INT", "FLOAT") and name in NUM_LABELS and isinstance(v, (int, float)) and not isinstance(v, bool):
-                f = {"id": f"{nid}.{name}", "node": nid, "input": name, "kind": "number", "int": typ == "INT", "value": v,
-                     "label": NUM_LABELS[name]}
-                for k in ("min", "max", "step"):
-                    if isinstance(cfg.get(k), (int, float)) and not isinstance(cfg.get(k), bool):
-                        f[k] = cfg[k]
-                fields.append(f)
-    order = {"text": 0, "image": 1, "number": 2, "seed": 3}
-    fields.sort(key=lambda f: (order[f["kind"]], f.get("role") != "positive", f["kind"] == "number" and f["label"] not in ("寬", "高")))
-    _dedupe_labels(fields, api)
+            f = _field(typ, cfg, opts, name, v, rl.get(nid))
+            if f:
+                every.append({"id": f"{nid}.{name}", "node": nid, "input": name, "title": title, **f, "label": f.get("label") or f"{title}・{name}"})
+    fields = pick_fields(every, None)
     kind = "video" if any(api[o]["class_type"] in VIDEO_OUTPUTS for o in outputs) else "image"
     return {"missing_nodes": missing_nodes, "missing_models": missing_models, "bad_values": bad_values,
-            "outputs": outputs, "kind": kind, "fields": fields}
+            "outputs": outputs, "kind": kind, "every": every, "fields": fields}
 
 
-def _dedupe_labels(fields, api):
+def _field(typ, cfg, opts, name, v, role):
+    """一個能直接填的輸入 → 網頁上的欄位；接線用的、看不懂的型別回 None。auto＝不用挑就會顯示。"""
+    if opts is not None:
+        return {"kind": "choice", "value": v, "options": opts[:MAX_OPTIONS], "auto": False} if all(isinstance(o, str) for o in opts) else None
+    if typ == "BOOLEAN" and isinstance(v, bool):
+        return {"kind": "bool", "value": v, "auto": False}
+    if typ == "STRING" and isinstance(v, str):
+        if not cfg.get("multiline"):
+            return {"kind": "line", "value": v[:LINE_MAX], "auto": False}
+        return {"kind": "text", "value": v[:20000], "role": role or "", "auto": True,
+                "label": {"positive": "提示詞", "negative": "不要出現的內容"}.get(role)}
+    if typ == "INT" and name in SEED_NAMES:
+        return {"kind": "seed", "value": v, "label": "種子", "auto": True}
+    if typ in ("INT", "FLOAT") and isinstance(v, (int, float)) and not isinstance(v, bool):
+        f = {"kind": "number", "int": typ == "INT", "value": v, "label": NUM_LABELS.get(name), "auto": name in NUM_LABELS}
+        f.update({k: cfg[k] for k in ("min", "max", "step") if isinstance(cfg.get(k), (int, float)) and not isinstance(cfg.get(k), bool)})
+        return f
+    return None
+
+
+def pick_fields(every, show):
+    """網頁上要出現哪些欄位。show＝None 用自動判斷的；管理者挑過就照他的［{id, label}］，不先選圖就跑不了的欄位一定留著。"""
+    by = {f["id"]: f for f in every}
+    if show is None:
+        order = {"text": 0, "image": 1, "number": 2, "seed": 3}
+        got = sorted((dict(f) for f in every if f["auto"]),
+                     key=lambda f: (order[f["kind"]], f.get("role") != "positive", f["kind"] == "number" and f["label"] not in ("寬", "高")))
+    else:
+        got = [{**by[s["id"]], **({"label": s["label"], "named": True} if s.get("label") else {})} for s in show if s["id"] in by]
+        have = {f["id"] for f in got}
+        got += [dict(f) for f in every if f.get("required") and f["id"] not in have]
     seen = {}
-    for f in fields:
+    for f in got:
+        f.pop("auto", None)
         seen[f["label"]] = seen.get(f["label"], 0) + 1
-    for f in fields:
-        if seen[f["label"]] > 1:
-            f["label"] = f"{f['label']}（{_title(api[f['node']], f['node'])}）"
+    for f in got:
+        if seen[f["label"]] > 1 and not f.pop("named", None):
+            f["label"] = f"{f['label']}（{f['title']}）"
+        f.pop("named", None)
+    return got
+
+
+def check_show(every, show):
+    """管理者挑的欄位 → 乾淨的［{id, label}］；不對就丟 ValueError。None＝回到自動判斷。"""
+    if show is None:
+        return None
+    ids, out = {f["id"] for f in every}, []
+    if not isinstance(show, list) or len(show) > MAX_SHOW:
+        raise ValueError(f"最多挑 {MAX_SHOW} 個欄位")
+    for s in show:
+        fid = s.get("id") if isinstance(s, dict) else None
+        label = s.get("label") or "" if isinstance(s, dict) else None
+        if fid not in ids or any(x["id"] == fid for x in out):
+            raise ValueError("有欄位不在這個工作流裡，請重新打開再挑一次")
+        if not isinstance(label, str) or label.strip() and not LABEL_RX.fullmatch(label.strip()):
+            raise ValueError("欄位名稱最多 40 個字，不能有 < > 或控制字元")
+        out.append({"id": fid, "label": label.strip()})
+    return out
 
 
 def problems_text(a):
@@ -779,6 +823,18 @@ def apply_values(api, fields, values, images):
         if f["kind"] == "text":
             if not isinstance(v, str) or len(v) > 20000 or re.search(r"[\x00-\x08\x0b-\x1f\x7f]", v):
                 return None, f"「{f['label']}」最多 20000 字，不能有控制字元"
+            node["inputs"][f["input"]] = v
+        elif f["kind"] == "choice":
+            if v not in f["options"] and v != f["value"]:
+                return None, f"「{f['label']}」只能選列出來的選項"
+            node["inputs"][f["input"]] = v
+        elif f["kind"] == "bool":
+            if not isinstance(v, bool):
+                return None, f"「{f['label']}」只能是開或關"
+            node["inputs"][f["input"]] = v
+        elif f["kind"] == "line":
+            if not isinstance(v, str) or len(v) > LINE_MAX or re.search(r"[\x00-\x1f\x7f]", v) or ".." in re.split(r"[/\\]", v):
+                return None, f"「{f['label']}」最多 {LINE_MAX} 字、只能一行，不能指到上一層資料夾"
             node["inputs"][f["input"]] = v
         elif f["kind"] == "seed":
             try:
