@@ -87,6 +87,63 @@ def main():
         got = (C.parse_action(raw) or {}).get("action")
         check(f"解析模型回答：{raw[:24]!r}", got == want, got)
 
+    # ---- 讓開使用者、畫面沒變的提醒、用名稱開程式
+    flat, other = bytes([120] * (64 * 36)), bytearray([120] * (64 * 36))
+    other[10 * 64 + 20] = 250
+    far = C.same_view(flat, bytes(other), ((1200, 600), 1280))
+    near = C.same_view(flat, bytes(other), ((20 * 20 + 5, 10 * 20 + 5), 1280))
+    check("縮圖比對：整張看得出變了、只看別處算沒變、看變的地方算變了", C.same_view(flat, bytes(other)) is False and far is True and near is False)
+    check("  沒有縮圖可比（舊版代理）不判斷", C.same_view(b"", b"") is None)
+
+    def busy_env(script, sigs, busy):
+        """busy：第幾次動手時使用者正在用電腦；sigs：每一次截圖的縮圖。"""
+        cn, mc, audit, rec = fake_env(script)
+        rec.update(shots=0, tries=0, prompts=[])
+
+        def call_node(node, path, method="GET", body=None, timeout=40):
+            if path == "/desktop/act":
+                rec["tries"] += 1
+                if rec["tries"] in busy:
+                    rec["paused"] = rec.get("paused", 0) + 1
+                    return 409, {"error": "使用者正在用", "user_active": True, "wait": 0.3}
+            code, out = cn(node, path, method, body, timeout)
+            if path == "/desktop/screenshot":
+                out = {**out, "sig": C.base64.b64encode(sigs[min(rec["shots"], len(sigs) - 1)]).decode()}
+                rec["shots"] += 1
+            return code, out
+
+        def model_call(t, req):
+            rec["prompts"].append(req["messages"][1]["content"][0]["text"])
+            return mc(t, req)
+        return call_node, model_call, audit, rec
+
+    def go(env):
+        cn, mc, audit, rec = env
+        C.TASKS.clear()
+        ask, C._wait = C._wait, lambda *a: True
+        try:
+            _, out = C.start("admin", "1.1.1.1", "n1", {"kind": "local", "node": "n1", "slot": "s"}, "開記事本", "m", cn, mc, audit)
+            t = C.TASKS[out["id"]]
+            wait_state(t, ("done", "failed", "stopped"), 20)
+        finally:
+            C._wait = ask
+        return t, rec
+    click = '{"action":"click","x":400,"y":200}'
+    t, rec = go(busy_env([click], [flat], (1, 2)))
+    check("使用者在用電腦：先停，停手後畫面沒變就接著做同一步，不重問模型", t.state == "done" and rec["paused"] == 2 and len(rec["acts"]) == 1 and rec["asked"] == 2, rec)
+    check("  有說明為什麼停", any("停手3秒" in str(e.get("text")) for e in t.log) and t.paused is False)
+    changed = bytes([40] * (64 * 36))
+    t, rec = go(busy_env([click, '{"action":"done","result":"好"}'], [flat, changed], (1,)))
+    check("停手後畫面變了：那一步不做，重新看畫面問模型", t.state == "done" and not rec["acts"] and "畫面變了" in rec["prompts"][1], rec["prompts"][1:])
+    t, rec = go(busy_env([click, click], [flat], ()))
+    check("做完畫面沒變：下一次提醒模型換做法", "畫面沒有變" in rec["prompts"][1], rec["prompts"][1:])
+    t, rec = go(busy_env([click, click], [flat, changed, changed], ()))
+    check("  畫面有變就不提醒", "畫面沒有變" not in rec["prompts"][1])
+    t, rec = go(fake_env(['{"action":"open_app","app":"記事本"}']))
+    check("用名稱開程式：名稱交給代理比對", rec["acts"][0]["action"] == "open_app" and rec["acts"][0]["app"] == "記事本", rec["acts"])
+    check("  沒給名稱先擋", C.check_action({"action": "open_app"}, 10, 10) is not None)
+    C.TASKS.clear()
+
     # ---- 允許、拒絕、這次都允許、完成
     script = ['{"thought":"點開始","action":"click","x":10,"y":700}',
               '{"action":"type","text":"機密 0912345678"}',
