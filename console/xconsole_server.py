@@ -9938,7 +9938,7 @@ class Handler(BaseHTTPRequestHandler):
                 code, out = exc.code, {"error": exc.msg}
             self._audit("comfy.bundle.use", nid, code == 200, {"message": out.get("error")} if code != 200 else {})
             return self._json(code, out)
-        m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel|basalt/(?:install|install/cancel|download|delete))", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel|strata/update|basalt/(?:install|install/cancel|download|delete))", path)
         if m:
             if m.group(2) == "slots/add" and not self.is_admin:
                 # 維運只能建空欄位（啟動模型時自動建的那一格），不能登記既有服務（那要填服務名稱、埠、記錄檔）
@@ -9949,7 +9949,7 @@ class Handler(BaseHTTPRequestHandler):
             act = {"machine": "machine.settings", "slots/add": "slot.add", "profiles/save": "profile.save",
                    "llama/build": "llama.build", "llama/build/cancel": "llama.build_cancel",
                    "sd/build": "sd.build", "sd/build/cancel": "sd.build_cancel",
-                   "strata/install": "strata.install", "strata/install/cancel": "strata.install_cancel",
+                   "strata/install": "strata.install", "strata/install/cancel": "strata.install_cancel", "strata/update": "strata.update",
                    "basalt/install": "basalt.install", "basalt/install/cancel": "basalt.install_cancel",
                    "basalt/download": "basalt.download", "basalt/delete": "basalt.delete"}.get(m.group(2)) or (
                 "profile.delete" if m.group(2).startswith("profiles/") else
@@ -9957,7 +9957,7 @@ class Handler(BaseHTTPRequestHandler):
             self._audit(act, f"{m.group(1)}/{m.group(2)}", code == 200,
                         {k: body.get(k) for k in ("memory_model", "ram_floor_gib", "vram_floor_gib", "bandwidth_gbs", "ram_bandwidth_gbs", "gguf_root",
                                                   "llama_server", "sd_cli", "strata_root", "agent_enabled", "type", "unit", "role", "tier", "port", "key", "name",
-                                                  "family", "model", "context", "vision", "slot") if k in body}
+                                                  "family", "model", "context", "vision", "slot", "path", "label") if k in body}
                         | ({"message": out.get("error")} if code != 200 else {}))
             return self._json(code, out)
 

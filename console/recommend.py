@@ -27,7 +27,7 @@ Q4_GIB_PER_B = 0.57       # Q4_K_M 每十億參數約 0.57 GiB，用來換算「
 # 以前湊到常見尺寸（…70、120、235），算出 131B 卻寫 120B，機器上跑著 128B 的模型時標題自相矛盾
 USES = {"chat": "對話與知識", "code": "寫程式", "vision": "看圖與 OCR"}
 CN_ORIGIN = ("qwen", "deepseek", "glm", "chatglm", "kimi", "moonshot", "minimax", "hunyuan",
-             "internlm", "baichuan", "doubao", "ernie", "seed-oss")
+             "internlm", "baichuan", "doubao", "ernie", "seed-oss", "hy4", "ling-3.2")
 REPO_RX = re.compile(r"[A-Za-z0-9][\w.-]{0,95}/[A-Za-z0-9][\w.-]{0,95}")
 
 
@@ -777,7 +777,7 @@ SD_MAX_SECS = 20
 SD_REGIONS = ("US", "EU", "GB", "KR")
 # 畫圖引擎版本：sd.cpp 正式版標籤 master-<編號>-<commit>，新架構從某一版才讀得懂
 SD_BUILD_MAX = 1_000_000
-SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w*?|BF16|F16|F32|FP16|FP8\w*)\.(?:gguf|safetensors|sft)$", re.I)
+SD_QUANT_RX = re.compile(r"[-_.]((?:UD-)?I?Q\d\w{0,24}|BF16|F16|F32|FP16|FP8\w{0,24})\.(?:gguf|safetensors|sft)$", re.I)
 SAFE_PATH_RX = re.compile(r"[\w.+-]+(?:/[\w.+-]+)*")
 
 
