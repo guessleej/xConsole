@@ -102,9 +102,10 @@ function i18nData(obj) {
   const seen = (o, depth) => {
     if (!o || typeof o !== "object" || depth > 6) return;
     if (Array.isArray(o)) { o.slice(0, 2000).forEach((x) => seen(x, depth + 1)); return; }
+    const ours = o.scope === "builtin" || o.source?.kind === "builtin";   // 內建的名稱是介面字，要翻
     for (const [k, v] of Object.entries(o)) {
       if (typeof v === "string") {
-        if (I18N_DATA_KEYS.has(k) && v.length <= 200 && /[㐀-鿿]/.test(v)) I18N.data.add(v.trim());
+        if (!ours && I18N_DATA_KEYS.has(k) && v.length <= 200 && /[㐀-鿿]/.test(v)) I18N.data.add(v.trim());
       } else seen(v, depth + 1);
     }
   };

@@ -1205,7 +1205,7 @@ input.switch:checked::after { transform: translateX(18px); }
 .agent-grid { display: grid; grid-template-columns: minmax(0, 1fr) var(--agent-side, 320px); gap: 16px; align-items: start; position: relative; }
 .agent-main { display: flex; flex-direction: column; }
 .agent-log {
-  height: clamp(320px, calc(100vh / var(--z) - 360px), 640px); overflow-y: auto; overscroll-behavior: contain;
+  height: clamp(320px, calc(100vh / var(--z) - 430px), 640px); overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 10px; margin-bottom: 10px;
 }
 .agent-step { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-radius: var(--radius-sm); }
@@ -1252,6 +1252,53 @@ input.switch:checked::after { transform: translateX(18px); }
 .agent-preview-img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: var(--radius-sm); }
 .agent-preview-text { max-height: 60vh; overflow: auto; white-space: pre-wrap; font-size: 14px; }
 .agent-slash[hidden] { display: none; }
+.agent-send { display: flex; gap: 8px; margin-left: auto; }
+.agent-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.agent-opts select { width: 100%; min-width: 0; max-width: none; }
+.agent-main .chat-bar select { flex: 1 1 140px; min-width: 0; max-width: 260px; }
+.agent-by { flex: none; align-self: flex-start; display: inline-block; padding: 1px 8px; border-radius: 6px; background: rgba(37, 99, 235, .12); color: var(--info-ink); font-size: 14px; font-weight: 700; }
+.msg .agent-by { margin-bottom: 4px; }
+.agent-empty { margin: 0; max-width: none; text-align: left; }
+.tpl-cats { gap: 8px; margin: 12px 0; }
+.tpl-cats .chip-btn[aria-pressed="true"] { background: var(--primary-fill); color: #fff; }
+.tpl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.tpl-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; border: 0; border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.tpl-card:hover, .tpl-card:focus-visible { background: var(--bg-hover); }
+.tpl-card .small { color: var(--ink-2); }
+.tpl-card .chip { margin-top: auto; }
+.team-bar input { flex: 0 1 240px; }
+.team-bar select { width: auto; }
+.team-bar .tabbar { margin: 0; }
+.team-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.team-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--panel); }
+.team-card p { margin: 0; }
+.team-card .chip { white-space: nowrap; }
+.team-card .slot-actions { margin-top: auto; align-items: center; }
+.team-top { display: flex; align-items: center; gap: 8px; }
+.team-top b { min-width: 0; overflow-wrap: anywhere; }
+.role-edit { width: 100%; }
+.role-prompt { max-height: 50vh; overflow: auto; }
+.role-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 14px; }
+.role-tools .check-row { margin: 4px 0; }
+.role-improve { margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--panel); }
+.role-improve summary { cursor: pointer; font-weight: 700; }
+.role-improve .skill-import-row { margin-top: 8px; }
+.role-improve select { width: auto; max-width: 240px; }
+.team-members { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.team-member { display: flex; align-items: center; gap: 8px; }
+.team-member select { flex: 1; min-width: 0; }
+.skills-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.skills-page .skill-list { max-height: max(320px, calc(100vh / var(--z) - 330px)); }
+.skills-page .chip-row .check-row { margin: 0; }
+.bg-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.bg-row .chip, .bg-row .link-btn { flex: none; }
+.bg-row .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-out { max-height: 50vh; min-height: 120px; overflow: auto; }
+.ask-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 10px 0; max-height: 46vh; overflow: auto; }
+.ask-list dt { color: var(--ink-2); }
+.ask-list dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 900px) { .skills-page { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .ask-list { grid-template-columns: minmax(0, 1fr); } }
 .agent-slash-item { display: flex; align-items: baseline; gap: 10px; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
 .agent-slash-item:hover, .agent-slash-item:focus-visible { background: var(--bg-hover); }
 .skill-import { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
@@ -1259,6 +1306,7 @@ input.switch:checked::after { transform: translateX(18px); }
 .skill-import-row input[type="text"] { flex: 1 1 320px; }
 .skill-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
 .skill-row { padding: 10px 12px; background: var(--panel); border-radius: var(--radius-sm); }
+.skill-links { display: flex; }
 .skill-row.off { color: var(--ink-2); }
 .skill-row p { margin: 4px 0 0; }
 .skill-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

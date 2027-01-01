@@ -521,15 +521,20 @@ def ui_part():
     st = os.path.join(HERE, "static")
     kit = open(os.path.join(st, "agentkit.js"), encoding="utf-8").read()
     js = open(os.path.join(st, "pages.js"), encoding="utf-8").read()
+    team = open(os.path.join(st, "agentteam.js"), encoding="utf-8").read()
     html = open(os.path.join(st, "index.html"), encoding="utf-8").read()
     check("畫面：agentkit.js有載入、在pages.js之後", 0 <= html.find('src="pages.js"') < html.find('src="agentkit.js"'))
     check("  權限只有「工作資料夾」與「僅限查看」兩個選項，沒有完全權限", '["workspace", "權限：工作資料夾"]' in kit and '["read", "權限：僅限查看"]' in kit
           and "完全權限" not in kit + js and '"full"' not in kit)
     check("  斜線指令：/init、/continue、/memory", all(c in kit for c in ('"/init"', '"/continue"', '"/memory"')))
     check("  側欄有專案記憶區，可以在網頁上編輯AGENTS.md", '"專案記憶"' in kit and "/agent/memory/save" in kit)
-    check("  技能視窗：GitHub、zip、主控台資料夾三種匯入，提醒只匯入信任的來源",
-          all(s in kit for s in ('kind: "github"', 'kind: "zip"', 'kind: "folder"', "信任")))
+    check("  技能頁：GitHub、zip、主控台資料夾三種匯入，提醒只匯入信任的來源",
+          all(s in team for s in ('kind: "github"', 'kind: "zip"', 'kind: "folder"', "信任")))
     check("  Agent頁接上：權限、技能鈕、記憶區、斜線指令", all(s in js for s in ("agentKit(", "kit.modeSel", "kit.skillsBtn", "kit.memBox", "kit.slash(")))
+    check("  專家與團隊頁、技能頁都有載入並接到導覽", 'src="agentteam.js"' in html
+          and all(f"function {n}(" in team for n in ("viewTeam", "viewSkills", "templateBoard", "fillWho")))
+    check("  切到別的功能再回來，打到一半的字與附件還在", "S.agentDraft" in js and js.count("draft.text = ") >= 2)
+    check("  核准瀏覽器的送出、下載時，網址與內容用資料顯示，不當成介面字", "browserAskBody" in js + team and "i18nSkip" in team)
 
 
 def main():

@@ -66,8 +66,24 @@ function citeList(cites) {
   return d;
 }
 
+// 出處是工作資料夾的檔案或網頁：顯示做事當時讀到的內容，網頁另外給連結
+function openSource(c) {
+  const d = el("div", "cite-doc"), t = el("div", "cite-raw", c.text || "（沒有留下內容）");
+  t.dataset.i18nSkip = "";
+  if (/^https?:\/\//i.test(c.url || "")) {
+    const a = el("a", "small", c.url);
+    a.href = c.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    d.appendChild(a);
+  }
+  d.append(el("p", "small muted", c.src === "web" ? "Agent當時讀到的網頁內容（節錄）：" : "Agent當時讀到的檔案內容（節錄）："), t);
+  readModal(`出處${c.n}：${citeLabel(c)}`, d).querySelector(".modal").classList.add("wide");
+}
+
 // 原文：引用的那一段與前後幾段，可以往前往後翻；檔案已經刪掉就顯示回答當時存下來的那一段
 async function openCite(c) {
+  if (!c.kb) { openSource(c); return; }
   const d = el("div", "cite-doc");
   const head = el("p", "small muted", [c.kb_name, c.head].filter(Boolean).join("・"));
   head.dataset.i18nSkip = "";

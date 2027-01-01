@@ -71,6 +71,8 @@ const PAGES = {
   chat: { t: "對話", why: "跟模型聊天、附檔、畫圖", i: "chat" },
   kb: { t: "知識庫", why: "放進自己的檔案，提問時先查再答、附出處", i: "book" },
   agent: { t: "Agent任務", why: "交代一件事，它自己規劃、寫檔、跑指令", i: "bot" },
+  team: { t: "專家與團隊", why: "換做事方式：找一位專家，或讓幾位輪流做", i: "users" },
+  skills: { t: "技能", why: "教Agent固定的做法，一鍵裝好或自己寫", i: "book" },
   schedule: { t: "定時任務", why: "到時間自動叫模型做一件事，結果存成對話或推送到手機", i: "clock" },
   sd: { t: "畫圖與影片模型", why: "先下載一顆，畫圖與影片才做得出來", i: "box" },
   image: { t: "畫圖", why: "寫一句描述就產出圖", i: "image" },
@@ -107,7 +109,8 @@ function uiAreas() {
   const admin = isAdmin(), role = myRole();
   const desk = { id: "desk", label: "工作台", items: [page("home"), ...(multiNode() ? [page("one")] : []), page("monitor")] };
   const chat = { id: "chat", label: "對話", items: [page("chat"), page("kb")] };
-  const agent = { id: "agent", label: "Agent", items: [page("agent"), page("schedule")] };
+  const agent = { id: "agent", label: "Agent", items: [page("agent", "交代工作"), page("team", "挑幫手與技能"), page("skills", "挑幫手與技能"),
+    page("schedule", "排定時間做")] };
   const create = { id: "create", label: "創作", items: [...(admin ? [page("sd", "準備模型")] : []),
     page("image", "畫圖"), page("canvas", "畫圖"), page("voice", "做語音"), page("video", "做影片"), page("lipsync", "做影片"), page("remake", "做影片")] };
   const me = { id: "me", label: "個人", menu: true, items: [page("mykeys"), page("account")] };

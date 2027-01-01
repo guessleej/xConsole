@@ -8634,6 +8634,8 @@ function render() {
   else if (v === "chat") viewChat();
   else if (v === "kb") viewKb();
   else if (v === "agent") viewAgent();
+  else if (v === "team") viewTeam();
+  else if (v === "skills") viewSkills();
   else if (v === "schedule") viewSchedule();
   else if (v === "image") viewCreate("image");
   else if (v === "video") viewCreate("video");
@@ -9855,7 +9857,7 @@ async function refresh() {
       render();
       return;
     }
-    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "schedule", "image", "voice", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
+    if (["settings", "apis", "chat", "kb", "models", "run", "agent", "team", "skills", "schedule", "image", "voice", "video", "monitor"].includes(S.view) || S.view.startsWith("api:")) {
       renderNav();
       S.live?.();                // 有登記局部更新的頁（執行頁的狀態列）只換那一塊
     } else quietRender();
