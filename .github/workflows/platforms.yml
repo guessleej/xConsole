@@ -109,6 +109,9 @@ jobs:
       - name: 語音（每個平台的安裝檔、路徑、取消、聲音檔讀取）
         shell: bash
         run: python agent/test_voice.py && python console/test_voice.py
+      - name: 手機與Telegram（每個平台的檔案讀寫、分段送檔）
+        shell: bash
+        run: python console/test_phone.py && python console/test_phone_api.py && python console/test_telegrambot.py
       - name: 安裝腳本產得出來、語法正確（Linux／macOS 的 bash 與 Windows 的 PowerShell）
         shell: bash
         run: |

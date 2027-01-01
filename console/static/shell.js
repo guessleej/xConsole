@@ -17,6 +17,7 @@ const UI_ICON = {
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2ZM4 20a2 2 0 0 0 2 2h13v-4M8 7h7M8 11h5"/>',
   chat: '<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
   canvas: '<path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
@@ -72,6 +73,7 @@ const PAGES = {
   kb: { t: "知識庫", why: "放進自己的檔案，提問時先查再答、附出處", i: "book" },
   agent: { t: "Agent任務", why: "交代一件事，它自己規劃、寫檔、跑指令", i: "bot" },
   schedule: { t: "定時任務", why: "到時間自動叫模型做一件事，結果存成對話或推送到手機", i: "clock" },
+  away: { t: "手機與Telegram", why: "離開座位也能看進度、按允許、接著交代", i: "phone" },
   sd: { t: "畫圖與影片模型", why: "先下載一顆，畫圖與影片才做得出來", i: "box" },
   image: { t: "畫圖", why: "寫一句描述就產出圖", i: "image" },
   canvas: { t: "畫布", why: "把圖擺在一起，選幾張當參考接著改", i: "canvas" },
@@ -107,7 +109,7 @@ function uiAreas() {
   const admin = isAdmin(), role = myRole();
   const desk = { id: "desk", label: "工作台", items: [page("home"), ...(multiNode() ? [page("one")] : []), page("monitor")] };
   const chat = { id: "chat", label: "對話", items: [page("chat"), page("kb")] };
-  const agent = { id: "agent", label: "Agent", items: [page("agent"), page("schedule")] };
+  const agent = { id: "agent", label: "Agent", items: [page("agent", "交代工作"), page("schedule", "排時間自動做"), page("away", "離開座位也能管")] };
   const create = { id: "create", label: "創作", items: [...(admin ? [page("sd", "準備模型")] : []),
     page("image", "畫圖"), page("canvas", "畫圖"), page("voice", "做語音"), page("video", "做影片"), page("lipsync", "做影片"), page("remake", "做影片")] };
   const me = { id: "me", label: "個人", menu: true, items: [page("mykeys"), page("account")] };

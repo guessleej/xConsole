@@ -110,7 +110,7 @@ if "BAD" in t:
     emit(error="no_speech", detail="x")
     sys.exit(2)
 if "CRASH" in t and j.get("mps"):
-    os.abort()
+    os._exit(134)
 rows = [{"start": 0.0, "end": 1.5, "text": "\\u5927\\u5bb6\\u597d", "speaker": 1}, {"start": 3661.25, "end": 3663.0, "text": "\\u60a8\\u597d", "speaker": 2}]
 if j["task"] != "asr":
     rows = [{"start": 0.0, "end": 1.0, "text": t}]

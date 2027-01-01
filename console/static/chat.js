@@ -238,10 +238,24 @@ function saveChat(cur, partial) {
   const run = async () => {
     const kept = cur.msgs.filter((m) => !m.pending || m.alts?.length);
     if (!kept.length) return;
-    const r = await api("/api/chats/save", { method: "POST", body: { id: cur.id, title: cur.title, target: cur.target,
-      msgs: kept.map(packMsg), settings: cur.settings, summary: cur.summary } });
+    const put = () => api("/api/chats/save", { method: "POST", body: { id: cur.id, title: cur.title, target: cur.target,
+      msgs: kept.map(packMsg), settings: cur.settings, summary: cur.summary, ...(cur.updated ? { base: cur.updated } : {}) } });
+    let r;
+    try { r = await put(); } catch (ex) {
+      if (!ex.data?.stale) throw ex;
+      // 手機上剛說了別的話：那邊的內容在前，這裡還沒存過的接在後面，兩邊都不會少
+      const now = await api("/api/chats/" + cur.id);
+      const mine = cur.msgs.slice(cur.savedN || 0);
+      cur.msgs.splice(0, cur.msgs.length, ...now.msgs, ...mine);
+      cur.updated = now.updated;
+      kept.splice(0, kept.length, ...cur.msgs.filter((m) => !m.pending || m.alts?.length));
+      r = await put();
+      cur.merged = true;
+    }
     const first = !cur.id;
     cur.id = r.id;
+    cur.updated = r.updated;
+    cur.savedN = kept.length;
     // 新附圖存好換成blob編號："3"＝第3則的image，"3.1"＝第3則images的第2張
     Object.entries(r.images || {}).forEach(([at, ref]) => {
       const [i, k] = at.split(".").map(Number);
@@ -264,10 +278,34 @@ function saveChat(cur, partial) {
 async function openChat(id) {
   const r = await api("/api/chats/" + id);
   const cur = newChat(r.target);
-  Object.assign(cur, { id: r.id, title: r.title, settings: r.settings || {}, summary: r.summary || null,
+  Object.assign(cur, { id: r.id, title: r.title, settings: r.settings || {}, summary: r.summary || null, updated: r.updated,
     msgs: (r.msgs || []).map((m) => ({ ...m })) });
+  cur.savedN = cur.msgs.length;
   return cur;
 }
+
+// 同一則對話在別的地方（手機）有新的內容：讀回來，打到一半的字與附件留著
+async function freshenChat() {
+  const cur = CHAT2.cur;
+  const it = cur?.id && !cur.busy && cur.updated && CHAT2.list.find((x) => x.id === cur.id);
+  if (!it || (it.updated === cur.updated && !cur.merged)) return false;
+  let now;
+  try { now = await openChat(cur.id); } catch (_) { return false; }
+  if (CHAT2.cur !== cur || cur.busy) return false;
+  CHAT2.cur = Object.assign(now, { draft: cur.draft, images: cur.images, docs: cur.docs, mode: cur.mode });
+  return true;
+}
+async function pullChat(cur) {
+  await cur?._save;
+  if (!cur?.id || cur.busy) return false;
+  await loadChatList();
+  if (CHAT2.cur !== cur || !(await freshenChat())) return false;
+  if (S.view === "chat") viewChat();
+  return true;
+}
+document.addEventListener("visibilitychange", (_e) => {
+  if (!document.hidden && S.view === "chat") pullChat(CHAT2.cur);
+});
 
 const imgSrc = (ref) => (ref?.startsWith("blob:") ? `/api/chats/blob/${ref.slice(5)}` : ref);
 async function imgDataUrl(ref) {
@@ -699,6 +737,7 @@ async function viewChat() {
   }
   await migrateOldChats();
   await loadChatList();                         // 每次進來都重抓：管理者可能剛清除了這台的對話
+  await freshenChat();
   if (S.view !== v) return;
   main.textContent = "";
   const wrap = el("div", "wrap chat-wrap");
@@ -1402,6 +1441,8 @@ async function viewChat() {
     const text = ta.value.trim();
     if (!text || cur.busy) return;
     if (cur.docs.some((d) => d.busy)) { toast("附件還在讀取，等一下再送", "bad"); return; }
+    cur.draft = ta.value;
+    if (await pullChat(cur)) { toast("這則對話在手機上有新的內容，已經讀回來。看過再按送出", "warn"); return; }
     const t = tgt();
     if (cur.mode === "computer") { await runComputer(text); return; }
     const lastG = lastGenImage(cur);

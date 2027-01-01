@@ -1,0 +1,92 @@
+/* 手機頁：單手操作，常用的都在下半部。顏色與按鈕沿用style.css */
+
+html:has(.ph), .ph { height: 100%; overflow: hidden; }
+.ph {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  box-sizing: border-box;
+}
+.ph *, .ph *::before { box-sizing: border-box; }
+
+.ph-top { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 14px; background: var(--card); box-shadow: var(--shadow-sm); z-index: 2; }
+.ph-top h1 { flex: 1; min-width: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-back { border: 0; background: transparent; color: var(--ink); width: 44px; height: 44px; margin-left: -12px; display: grid; place-items: center; }
+.ph-acts { display: flex; gap: 8px; }
+.ph svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.ph-main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px; }
+.ph-main > * + * { margin-top: 12px; }
+.ph-main h2 { font-size: 17px; }
+.ph .card { padding: 14px; }
+.ph .card > * + * { margin-top: 10px; }
+.ph p { margin: 0; }
+
+.ph-tabs { display: flex; background: var(--card); box-shadow: 0 -4px 14px rgba(22, 32, 42, .07); padding-bottom: env(safe-area-inset-bottom); z-index: 2; }
+.ph-tabs button { flex: 1; border: 0; background: transparent; color: var(--ink-3); min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 14px; position: relative; }
+.ph-tabs button[aria-current="page"] { color: var(--primary-ink); font-weight: 700; }
+.ph-tabs i { position: absolute; top: 5px; left: calc(50% + 8px); min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--primary-fill); color: #fff; font: 700 14px/20px var(--sans); }
+
+.ph .btn { min-height: 44px; padding: 8px 16px; font-size: 16px; }
+.ph .btn.wide { width: 100%; }
+.ph .code-head .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+.ph-hide { position: fixed; left: -9999px; }
+.ph-row { display: flex; gap: 10px; align-items: center; }
+.ph-row > .btn { flex: 1; }
+.ph input, .ph select, .ph textarea { width: 100%; font-size: 16px; min-height: 46px; }
+.ph input[type="search"], .ph .lang-pick { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); font-family: inherit; }
+.ph input[type="search"] { appearance: none; }
+.ph textarea { font-family: inherit; }
+.ph label { display: block; font-size: 15px; font-weight: 600; }
+.ph label > :is(input, select, textarea) { margin-top: 6px; font-weight: 400; }
+.ph .toasts { top: calc(60px + env(safe-area-inset-top)); bottom: auto; left: 14px; right: 14px; align-items: center; pointer-events: none; }
+
+.ph-offline { background: rgba(217, 119, 6, .16); color: var(--ink); padding: 9px 14px; font-size: 15px; }
+.ph-offline summary { cursor: pointer; }
+.ph-offline ul, .ph .card ul, .ph .card ol { margin: 6px 0 0; padding-left: 22px; }
+
+.ph-item { display: block; width: 100%; text-align: left; border: 0; border-radius: var(--radius); background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); padding: 12px 14px; }
+.ph-item b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 16px; }
+.ph-item span { display: block; font-size: 14px; color: var(--ink-3); margin-top: 3px; }
+.ph-list > * + * { margin-top: 10px; }
+
+.ph-ask { background: #fff4e0; }
+:root[data-theme="dark"] .ph-ask { background: #33270f; }
+.ph-ask pre { margin: 0; max-height: 34dvh; overflow: auto; background: #0f1820; color: #e8eef3; border-radius: 10px; padding: 10px 12px; font: 14px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ph-code { text-align: center; font: 700 44px/1.2 var(--mono); letter-spacing: .12em; }
+
+.ph-log { overflow-wrap: anywhere; font-size: 15px; }
+.ph-log > * + * { margin-top: 8px; }
+.ph-log .you { background: rgba(37, 99, 235, .10); border-radius: 12px; padding: 9px 12px; white-space: pre-wrap; }
+.ph-log .tool { color: var(--ink-2); }
+.ph-log .fail { color: var(--primary-ink); }
+.ph-log details { color: var(--ink-3); }
+.ph-log details pre { white-space: pre-wrap; margin: 4px 0 0; font: 14px/1.5 var(--mono); max-height: 40dvh; overflow: auto; }
+
+.ph-foot { background: var(--card); box-shadow: 0 -4px 14px rgba(22, 32, 42, .07); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; z-index: 1; }
+.ph-foot textarea { flex: 1; min-width: 0; min-height: 46px; height: 46px; max-height: 34dvh; resize: none; field-sizing: content; }
+.ph-foot select { margin-bottom: 8px; }
+.ph-foot .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.ph-msg { overflow-wrap: anywhere; }
+.ph-msg.user { width: fit-content; max-width: 88%; margin-left: auto; background: rgba(37, 99, 235, .12); border-radius: 14px; padding: 10px 13px; white-space: pre-wrap; }
+.ph-msg p { white-space: pre-wrap; }
+.ph-msg p + p, .ph-msg p + div, .ph-msg div + p { margin-top: 8px; }
+.ph-msg h3 { font-size: 17px; margin: 12px 0 4px; }
+.ph-msg code.in { background: var(--bg-hover); border-radius: 5px; padding: 1px 5px; font: 15px var(--mono); }
+.ph-msg .stat { font-size: 14px; color: var(--ink-3); margin-top: 6px; }
+.ph-msg details { color: var(--ink-3); font-size: 15px; white-space: pre-wrap; }
+.ph-msg img, .ph-file img { max-width: 100%; border-radius: 10px; display: block; margin-top: 8px; }
+.ph .code-block pre { max-height: 60dvh; }
+.ph .code-head span { flex: 1; font-size: 14px; }
+
+.ph-screen { overflow: auto; max-height: 62dvh; background: #0f1820; border-radius: 10px; }
+.ph-screen img { display: block; width: 100%; }
+.ph-screen[data-zoom="2"] img { width: 200%; }
+.ph-screen[data-zoom="3"] img { width: 350%; }
+.ph-file pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--mono); max-height: 60dvh; overflow: auto; }
+
+@media (min-width: 720px) {
+  .ph-main > *, .ph-foot > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+}

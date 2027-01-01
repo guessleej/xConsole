@@ -55664,6 +55664,1496 @@
 "ja": "埋め込みモデルがベクトルを返しませんでした",
 "ko": "임베딩 모델이 벡터를 반환하지 않았습니다"
 },
+"手機與Telegram": {
+"en": "Phone and Telegram",
+"ja": "スマホとTelegram",
+"ko": "휴대폰과 Telegram"
+},
+"離開座位也能看進度、按允許、接著交代": {
+"en": "Check progress, approve steps and hand over more work while you are away",
+"ja": "席を離れていても、進み具合の確認、許可、追加の依頼ができます",
+"ko": "자리를 비워도 진행 상황 확인, 허용, 추가 지시를 할 수 있습니다"
+},
+"交代工作": {
+"en": "Hand over work",
+"ja": "仕事を頼む",
+"ko": "작업 맡기기"
+},
+"排時間自動做": {
+"en": "Run on a schedule",
+"ja": "時間を決めて自動実行",
+"ko": "시간을 정해 자동 실행"
+},
+"離開座位也能管": {
+"en": "Manage it while away",
+"ja": "席を離れても管理",
+"ko": "자리를 비워도 관리"
+},
+"這則對話在手機上有新的內容，已經讀回來。看過再按送出": {
+"en": "This chat has new messages from your phone. They have been loaded. Review them, then send again",
+"ja": "このチャットにスマホからの新しい内容があり、読み込みました。確認してからもう一度送信してください",
+"ko": "이 채팅에 휴대폰에서 추가된 새 내용을 불러왔습니다. 확인한 뒤 다시 보내세요"
+},
+"QR碼": {
+"en": "QR code",
+"ja": "QRコード",
+"ko": "QR 코드"
+},
+"手機": {
+"en": "Phone",
+"ja": "スマホ",
+"ko": "휴대폰"
+},
+"看進度、按允許或拒絕、看檔案、跟模型對話": {
+"en": "See progress, allow or deny steps, open files, chat with models",
+"ja": "進み具合の確認、許可・拒否、ファイルの閲覧、モデルとのチャット",
+"ko": "진행 확인, 허용·거부, 파일 보기, 모델과 채팅"
+},
+"不想開網頁的人，用訊息交辦": {
+"en": "For people who prefer messaging over a web page",
+"ja": "ページを開かず、メッセージで頼みたい人向け",
+"ko": "웹 페이지 대신 메시지로 맡기고 싶은 분께"
+},
+"最後一次使用：{0}": {
+"en": "Last used: {0}",
+"ja": "最終使用：{0}",
+"ko": "마지막 사용: {0}"
+},
+"交代的事": {
+"en": "What to do",
+"ja": "頼みたいこと",
+"ko": "맡길 일"
+},
+"請先寫要交代的事": {
+"en": "Write what needs doing first",
+"ja": "先に、頼みたいことを書いてください",
+"ko": "먼저 맡길 일을 적으세요"
+},
+"管理者關掉了手機連線。": {
+"en": "The administrator has turned off phone access.",
+"ja": "管理者がスマホ接続をオフにしています。",
+"ko": "관리자가 휴대폰 연결을 껐습니다."
+},
+"這台現在只有自己能用，手機連不進來。先打開「區網存取」，手機才找得到這台。": {
+"en": "Only this computer can reach xConsole right now, so phones cannot connect. Turn on LAN access first so your phone can find it.",
+"ja": "今はこのパソコンからしか使えないため、スマホは接続できません。先に「LANアクセス」をオンにしてください。",
+"ko": "지금은 이 컴퓨터에서만 쓸 수 있어 휴대폰이 연결할 수 없습니다. 먼저 LAN 접속을 켜세요."
+},
+"去打開區網存取": {
+"en": "Turn on LAN access",
+"ja": "LANアクセスをオンにする",
+"ko": "LAN 접속 켜러 가기"
+},
+"可以看「{0}」的畫面": {
+"en": "Can view the screen of “{0}”",
+"ja": "「{0}」の画面を見られます",
+"ko": "“{0}” 화면을 볼 수 있음"
+},
+"停止看畫面": {
+"en": "Stop screen viewing",
+"ja": "画面の閲覧を停止",
+"ko": "화면 보기 중지"
+},
+"讓它看畫面": {
+"en": "Let it view a screen",
+"ja": "画面を見せる",
+"ko": "화면 보여주기"
+},
+"手機改名": {
+"en": "Rename phone",
+"ja": "スマホの名前を変更",
+"ko": "휴대폰 이름 변경"
+},
+"撤銷「{0}」": {
+"en": "Revoke “{0}”",
+"ja": "「{0}」を取り消す",
+"ko": "“{0}” 해제"
+},
+"這支手機馬上連不進來。要再用，得重新掃QR碼。": {
+"en": "This phone is disconnected right away. To use it again, scan a new QR code.",
+"ja": "このスマホはすぐに接続できなくなります。また使うには、QRコードを読み取り直してください。",
+"ko": "이 휴대폰은 바로 연결이 끊깁니다. 다시 쓰려면 QR 코드를 새로 스캔해야 합니다."
+},
+"連一支手機": {
+"en": "Connect a phone",
+"ja": "スマホをつなぐ",
+"ko": "휴대폰 연결"
+},
+"手機的身分就是你的帳號，改不了系統設定。手機不見了就按「撤銷」。改密碼會把全部手機一起移除。": {
+"en": "The phone acts as your account and cannot change system settings. If you lose it, press “Revoke”. Changing your password removes all phones.",
+"ja": "スマホはあなたのアカウントとして動き、システム設定は変えられません。なくしたら「取り消す」を押してください。パスワードを変えると、すべてのスマホが外れます。",
+"ko": "휴대폰은 내 계정으로 동작하며 시스템 설정은 바꿀 수 없습니다. 잃어버리면 “해제”를 누르세요. 비밀번호를 바꾸면 모든 휴대폰이 해제됩니다."
+},
+"手機打不開？": {
+"en": "Page won't open on your phone?",
+"ja": "スマホで開けないときは",
+"ko": "휴대폰에서 열리지 않나요?"
+},
+"手機要跟這台在同一個Wi-Fi，或先連上你們的VPN。有些訪客Wi-Fi會隔開彼此的裝置。": {
+"en": "The phone must be on the same Wi-Fi as this computer, or connected to your VPN. Some guest Wi-Fi networks keep devices apart.",
+"ja": "スマホはこのパソコンと同じWi-Fiにつなぐか、先にVPNへ接続してください。来客用Wi-Fiでは、端末どうしが通信できないことがあります。",
+"ko": "휴대폰이 이 컴퓨터와 같은 Wi-Fi에 있거나 먼저 VPN에 연결되어 있어야 합니다. 게스트 Wi-Fi는 기기끼리 통신을 막기도 합니다."
+},
+"這台的防火牆要允許xConsole的連線，出現詢問時按「允許」。": {
+"en": "This computer's firewall must allow xConsole. If asked, choose “Allow”.",
+"ja": "このパソコンのファイアウォールでxConsoleの通信を許可してください。確認が出たら「許可」を押します。",
+"ko": "이 컴퓨터의 방화벽이 xConsole 연결을 허용해야 합니다. 물어보면 “허용”을 누르세요."
+},
+"這台用的是暫用憑證，手機會先出現「連線不是私人連線」。選「進階」或「顯示詳細資訊」，再按繼續前往。管理者換上正式憑證後就不會再出現。": {
+"en": "This console uses a temporary certificate, so the phone first shows “connection is not private”. Choose “Advanced” or “Show details”, then continue. The warning goes away once the administrator installs a proper certificate.",
+"ja": "仮の証明書を使っているため、スマホに「接続はプライベートではありません」と出ます。「詳細設定」または「詳細を表示」を選び、そのまま進んでください。管理者が正式な証明書に替えると出なくなります。",
+"ko": "임시 인증서를 쓰고 있어 휴대폰에 먼저 “연결이 비공개로 설정되어 있지 않습니다”가 표시됩니다. “고급” 또는 “세부정보 보기”를 눌러 계속하세요. 관리자가 정식 인증서로 바꾸면 더는 나오지 않습니다."
+},
+"用手機的相機掃這個QR碼，打開跳出來的網址。": {
+"en": "Scan this QR code with your phone's camera and open the link.",
+"ja": "スマホのカメラでこのQRコードを読み取り、表示されたリンクを開いてください。",
+"ko": "휴대폰 카메라로 이 QR 코드를 스캔하고 나타난 주소를 여세요."
+},
+"手機用哪個網址連進來": {
+"en": "Address the phone uses",
+"ja": "スマホが接続するアドレス",
+"ko": "휴대폰이 접속할 주소"
+},
+"掃了打不開，就換另一個試試": {
+"en": "If it won't open, try another one",
+"ja": "開けないときは、別のものを試してください",
+"ko": "열리지 않으면 다른 주소로 바꿔 보세요"
+},
+"QR碼只能用一次，{0}分{1}秒後失效": {
+"en": "The QR code works once and expires in {0} min {1} s",
+"ja": "QRコードは1回だけ有効です。あと{0}分{1}秒で無効になります",
+"ko": "QR 코드는 한 번만 쓸 수 있으며 {0}분 {1}초 뒤 만료됩니다"
+},
+"重新產生QR碼": {
+"en": "Make a new QR code",
+"ja": "QRコードを作り直す",
+"ko": "QR 코드 새로 만들기"
+},
+"「{0}」連上了": {
+"en": "“{0}” is connected",
+"ja": "「{0}」がつながりました",
+"ko": "“{0}” 연결됨"
+},
+"已經拒絕，那支手機沒有連上。": {
+"en": "Denied. That phone was not connected.",
+"ja": "拒否しました。そのスマホは接続されていません。",
+"ko": "거부했습니다. 그 휴대폰은 연결되지 않았습니다."
+},
+"數字相同，同意": {
+"en": "Numbers match, allow",
+"ja": "数字が同じなので許可",
+"ko": "숫자가 같음, 허용"
+},
+"數字不同，拒絕": {
+"en": "Numbers differ, deny",
+"ja": "数字が違うので拒否",
+"ko": "숫자가 다름, 거부"
+},
+"「{0}」要連到你的帳號。請看手機上的數字，跟這裡一樣才按同意。": {
+"en": "“{0}” wants to connect to your account. Check the number on the phone and allow it only if it matches this one.",
+"ja": "「{0}」があなたのアカウントに接続しようとしています。スマホの数字がここと同じときだけ許可してください。",
+"ko": "“{0}”이(가) 내 계정에 연결하려고 합니다. 휴대폰의 숫자가 여기와 같을 때만 허용하세요."
+},
+"現在沒有連得上的機器": {
+"en": "No machine is reachable right now",
+"ja": "接続できるマシンがありません",
+"ko": "지금 연결되는 기기가 없습니다"
+},
+"「{0}」可以看到這台電腦的整個畫面，只能看，不能操作。30分鐘後自動關掉。": {
+"en": "“{0}” will see this computer's whole screen. It can only look, not control. It turns off after 30 minutes.",
+"ja": "「{0}」にこのパソコンの画面全体が見えます。見るだけで、操作はできません。30分で自動的にオフになります。",
+"ko": "“{0}”에서 이 컴퓨터의 전체 화면을 볼 수 있습니다. 보기만 가능하고 조작은 할 수 없으며, 30분 뒤 자동으로 꺼집니다."
+},
+"看哪一台": {
+"en": "Which machine",
+"ja": "どのマシンを見るか",
+"ko": "어느 기기를 볼지"
+},
+"xConsole的網頁要開著才有效，每一頁上面都會顯示誰在看，隨時可以按停止。": {
+"en": "This works only while the xConsole page is open. Every page shows who is watching, and you can stop it at any time.",
+"ja": "xConsoleのページを開いている間だけ有効です。どのページにも誰が見ているかが表示され、いつでも停止できます。",
+"ko": "xConsole 페이지가 열려 있을 때만 작동합니다. 모든 페이지에 누가 보고 있는지 표시되며 언제든 중지할 수 있습니다."
+},
+"讓手機看電腦畫面": {
+"en": "Let the phone view this screen",
+"ja": "スマホに画面を見せる",
+"ko": "휴대폰에 화면 보여주기"
+},
+"「{0}」正在看「{1}」的畫面": {
+"en": "“{0}” is viewing the screen of “{1}”",
+"ja": "「{0}」が「{1}」の画面を見ています",
+"ko": "“{0}”이(가) “{1}” 화면을 보고 있습니다"
+},
+"「{0}」可以看「{1}」的畫面": {
+"en": "“{0}” can view the screen of “{1}”",
+"ja": "「{0}」は「{1}」の画面を見られます",
+"ko": "“{0}”이(가) “{1}” 화면을 볼 수 있습니다"
+},
+"管理者關掉了Telegram。": {
+"en": "The administrator has turned off Telegram.",
+"ja": "管理者がTelegramをオフにしています。",
+"ko": "관리자가 Telegram을 껐습니다."
+},
+"Telegram不是端對端加密，你交代的事、回覆與檔案都會經過Telegram的伺服器。機密內容請改用手機頁。": {
+"en": "Telegram is not end-to-end encrypted. Your requests, replies and files pass through Telegram's servers. Use the phone page for confidential work.",
+"ja": "Telegramは端末間で暗号化されません。依頼、返事、ファイルはTelegramのサーバーを通ります。機密の内容はスマホ用ページを使ってください。",
+"ko": "Telegram은 종단 간 암호화가 아닙니다. 맡긴 내용, 답변, 파일이 Telegram 서버를 거칩니다. 기밀 내용은 휴대폰 페이지를 이용하세요."
+},
+"改過密碼，要重新綁定才會再回應": {
+"en": "Your password changed. Link it again to get replies",
+"ja": "パスワードが変わりました。もう一度ひも付けると応答します",
+"ko": "비밀번호가 바뀌었습니다. 다시 연결해야 응답합니다"
+},
+"等你在Telegram按開始": {
+"en": "Waiting for you to press Start in Telegram",
+"ja": "Telegramで「開始」が押されるのを待っています",
+"ko": "Telegram에서 시작을 누르기를 기다리는 중"
+},
+"還沒綁定，現在只能收定時任務的結果": {
+"en": "Not linked yet. It can only receive scheduled task results",
+"ja": "まだひも付いていません。今は定期タスクの結果を受け取るだけです",
+"ko": "아직 연결되지 않아 예약 작업 결과만 받을 수 있습니다"
+},
+"綁定：{0}・交辦已關閉": {
+"en": "Linked: {0}・work requests off",
+"ja": "ひも付け：{0}・依頼の受付はオフ",
+"ko": "연결: {0}・작업 지시 꺼짐"
+},
+"綁定": {
+"en": "Link",
+"ja": "ひも付け",
+"ko": "연결"
+},
+"綁定：{0}・工作資料夾「{1}」": {
+"en": "Linked: {0}・work folder “{1}”",
+"ja": "ひも付け：{0}・作業フォルダー「{1}」",
+"ko": "연결: {0}・작업 폴더 “{1}”"
+},
+"綁定：{0}・還沒選工作資料夾與模型": {
+"en": "Linked: {0}・work folder and model not chosen yet",
+"ja": "ひも付け：{0}・作業フォルダーとモデルが未選択",
+"ko": "연결: {0}・작업 폴더와 모델을 아직 고르지 않음"
+},
+"重新綁定": {
+"en": "Link again",
+"ja": "もう一度ひも付け",
+"ko": "다시 연결"
+},
+"解除綁定": {
+"en": "Unlink",
+"ja": "ひも付けを解除",
+"ko": "연결 해제"
+},
+"解除綁定@{0}": {
+"en": "Unlink @{0}",
+"ja": "@{0}のひも付けを解除",
+"ko": "@{0} 연결 해제"
+},
+"解除之後它不再收你的交代。權杖還留著，定時任務照樣可以推送到這裡。": {
+"en": "It will stop taking your requests. The token is kept, so scheduled tasks can still send results here.",
+"ja": "解除すると、あなたの依頼を受けなくなります。トークンは残るので、定期タスクの結果は引き続き届きます。",
+"ko": "해제하면 더는 작업 지시를 받지 않습니다. 토큰은 남아 있어 예약 작업 결과는 계속 받을 수 있습니다."
+},
+"加一個機器人": {
+"en": "Add a bot",
+"ja": "ボットを追加",
+"ko": "봇 추가"
+},
+"跟定時任務的「推送管道」是同一份設定，要刪除或改名請到那裡。": {
+"en": "Shared with the “Push channels” of scheduled tasks. Delete or rename it there.",
+"ja": "定期タスクの「通知先」と同じ設定です。削除や名前の変更はそちらで行ってください。",
+"ko": "예약 작업의 “푸시 채널”과 같은 설정입니다. 삭제나 이름 변경은 그곳에서 하세요."
+},
+"在Telegram搜尋@BotFather，傳/newbot給它。": {
+"en": "In Telegram, search for @BotFather and send it /newbot.",
+"ja": "Telegramで@BotFatherを検索し、/newbotと送ります。",
+"ko": "Telegram에서 @BotFather를 검색해 /newbot을 보냅니다."
+},
+"照它問的取名字，最後它會給你一長串權杖。": {
+"en": "Answer its questions about the name. It then gives you a long token.",
+"ja": "聞かれたとおりに名前を付けると、最後に長いトークンが届きます。",
+"ko": "묻는 대로 이름을 지으면 마지막에 긴 토큰을 줍니다."
+},
+"把那一整串貼在下面。": {
+"en": "Paste the whole token below.",
+"ja": "そのトークン全体を下に貼り付けます。",
+"ko": "그 토큰 전체를 아래에 붙여 넣으세요."
+},
+"權杖（Bot Token）": {
+"en": "Token (Bot Token)",
+"ja": "トークン（Bot Token）",
+"ko": "토큰(Bot Token)"
+},
+"加密存在這台主控台，之後不會再顯示。": {
+"en": "Stored encrypted on this console and never shown again.",
+"ja": "このコンソールに暗号化して保存し、以後は表示しません。",
+"ko": "이 콘솔에 암호화해 저장하며 다시 표시하지 않습니다."
+},
+"加一個Telegram機器人": {
+"en": "Add a Telegram bot",
+"ja": "Telegramボットを追加",
+"ko": "Telegram 봇 추가"
+},
+"在這台打開Telegram": {
+"en": "Open Telegram on this computer",
+"ja": "このパソコンでTelegramを開く",
+"ko": "이 컴퓨터에서 Telegram 열기"
+},
+"用裝了Telegram的手機掃這個QR碼，打開@{0}，按「開始」。": {
+"en": "Scan this QR code with the phone that has Telegram, open @{0} and press “Start”.",
+"ja": "Telegramの入ったスマホでこのQRコードを読み取り、@{0}を開いて「開始」を押してください。",
+"ko": "Telegram이 설치된 휴대폰으로 이 QR 코드를 스캔해 @{0}을 열고 “시작”을 누르세요."
+},
+"掃不了的話，把下面這一行傳給機器人。它只認第一個傳對的人，10分鐘內有效。": {
+"en": "If you can't scan it, send the line below to the bot. It accepts only the first person to send it, and it expires in 10 minutes.",
+"ja": "読み取れないときは、下の1行をボットに送ってください。最初に正しく送った人だけを認め、10分で無効になります。",
+"ko": "스캔할 수 없으면 아래 한 줄을 봇에게 보내세요. 처음으로 맞게 보낸 사람만 인정하며 10분간 유효합니다."
+},
+"綁定你的Telegram": {
+"en": "Link your Telegram",
+"ja": "Telegramをひも付ける",
+"ko": "내 Telegram 연결"
+},
+"綁定好了：{0}": {
+"en": "Linked: {0}",
+"ja": "ひも付けました：{0}",
+"ko": "연결됨: {0}"
+},
+"還沒有工作資料夾。先到「Agent任務」建立一個，再回來選。": {
+"en": "There is no work folder yet. Create one in “Agent tasks”, then come back and choose it.",
+"ja": "作業フォルダーがまだありません。「Agentタスク」で作ってから、ここで選んでください。",
+"ko": "아직 작업 폴더가 없습니다. “Agent 작업”에서 만든 뒤 돌아와 고르세요."
+},
+"機器人的設定": {
+"en": "Bot settings",
+"ja": "ボットの設定",
+"ko": "봇 설정"
+},
+"去建立": {
+"en": "Create one",
+"ja": "作りに行く",
+"ko": "만들러 가기"
+},
+"這台現在沒有開著的模型，先到「執行模型」啟動一個。": {
+"en": "No model is running on this machine. Start one in “Run models” first.",
+"ja": "起動中のモデルがありません。先に「モデルの実行」で起動してください。",
+"ko": "지금 켜진 모델이 없습니다. 먼저 “모델 실행”에서 하나를 시작하세요."
+},
+"收我在Telegram交代的工作": {
+"en": "Take work I send in Telegram",
+"ja": "Telegramからの依頼を受け付ける",
+"ko": "Telegram에서 맡긴 작업 받기"
+},
+"做好之後把檔案一起傳給我": {
+"en": "Send me the files when done",
+"ja": "終わったらファイルも送る",
+"ko": "끝나면 파일도 함께 보내기"
+},
+"在電腦上交辦的工作，也到Telegram通知我": {
+"en": "Also notify me in Telegram about work started on the computer",
+"ja": "パソコンで頼んだ仕事もTelegramに知らせる",
+"ko": "컴퓨터에서 맡긴 작업도 Telegram으로 알리기"
+},
+"在哪個資料夾做": {
+"en": "Work folder",
+"ja": "どのフォルダーで作業するか",
+"ko": "어느 폴더에서 작업할지"
+},
+"檔案最大50 MB，一次最多傳5個。寫檔與執行指令之前，機器人都會先問你。": {
+"en": "Files up to 50 MB, at most 5 at a time. The bot always asks before writing files or running commands.",
+"ja": "ファイルは50 MBまで、一度に5個までです。ファイルの書き込みやコマンドの実行前には、必ずボットが確認します。",
+"ko": "파일은 최대 50 MB, 한 번에 5개까지입니다. 파일을 쓰거나 명령을 실행하기 전에 봇이 항상 먼저 묻습니다."
+},
+"@{0}的設定": {
+"en": "Settings for @{0}",
+"ja": "@{0}の設定",
+"ko": "@{0} 설정"
+},
+"已儲存，可以到Telegram交代工作了": {
+"en": "Saved. You can now hand over work in Telegram",
+"ja": "保存しました。Telegramで仕事を頼めます",
+"ko": "저장했습니다. 이제 Telegram에서 작업을 맡길 수 있습니다"
+},
+"整台主控台共用": {
+"en": "Applies to the whole console",
+"ja": "このコンソール全体に適用",
+"ko": "콘솔 전체에 적용"
+},
+"讓大家用手機連": {
+"en": "Let people connect with a phone",
+"ja": "スマホでの接続を許可",
+"ko": "휴대폰 연결 허용"
+},
+"讓大家用Telegram機器人": {
+"en": "Let people use Telegram bots",
+"ja": "Telegramボットの利用を許可",
+"ko": "Telegram 봇 사용 허용"
+},
+"從外面連進來的網址（沒有就留空）": {
+"en": "Address for outside access (leave empty if none)",
+"ja": "外部から接続するアドレス（なければ空欄）",
+"ko": "외부에서 접속하는 주소(없으면 비워 두세요)"
+},
+"你們自己的VPN或反向代理的網址。手機的內容有另外加密，反向代理看不到；手機頁的程式是從那裡送出去的，所以那台要是自己管的。": {
+"en": "The address of your own VPN or reverse proxy. Phone content is encrypted separately, so the proxy cannot read it. The phone page itself is delivered through it, so it must be a server you manage.",
+"ja": "自社のVPNやリバースプロキシのアドレスです。スマホの内容は別に暗号化するので、プロキシからは読めません。ただしスマホ用ページのプログラムはそこを通るため、自分で管理しているサーバーにしてください。",
+"ko": "직접 운영하는 VPN이나 리버스 프록시의 주소입니다. 휴대폰 내용은 따로 암호화되어 프록시가 볼 수 없습니다. 다만 휴대폰 페이지 프로그램은 그곳을 거쳐 전달되므로 직접 관리하는 서버여야 합니다."
+},
+"現在共有{0}支手機配對過。關掉之後馬上全部斷開，再打開不必重新配對。": {
+"en": "{0} phones are paired. Turning this off disconnects them all at once; turning it on again needs no new pairing.",
+"ja": "ペアリング済みのスマホは{0}台です。オフにするとすぐにすべて切断されます。オンに戻せば、ペアリングし直す必要はありません。",
+"ko": "페어링된 휴대폰은 {0}대입니다. 끄면 바로 모두 끊기며, 다시 켜면 새로 페어링할 필요가 없습니다."
+},
+"複製失敗，請長按選取": {
+"en": "Could not copy. Press and hold to select",
+"ja": "コピーできません。長押しして選択してください",
+"ko": "복사하지 못했습니다. 길게 눌러 선택하세요"
+},
+"這個瀏覽器不讓網頁存資料（例如私密瀏覽），沒辦法記住這支手機": {
+"en": "This browser does not let pages store data (for example private browsing), so this phone cannot be remembered",
+"ja": "このブラウザーはデータを保存できません（プライベートブラウズなど）。このスマホを記憶できません",
+"ko": "이 브라우저는 데이터 저장을 막고 있어(예: 비공개 브라우징) 이 휴대폰을 기억할 수 없습니다"
+},
+"存不進這支手機的瀏覽器": {
+"en": "Could not save in this phone's browser",
+"ja": "スマホのブラウザーに保存できません",
+"ko": "이 휴대폰 브라우저에 저장하지 못했습니다"
+},
+"主控台沒有回應": {
+"en": "The console did not respond",
+"ja": "コンソールから応答がありません",
+"ko": "콘솔이 응답하지 않습니다"
+},
+"連不到主控台": {
+"en": "Cannot reach the console",
+"ja": "コンソールに接続できません",
+"ko": "콘솔에 연결할 수 없습니다"
+},
+"收到的內容順序不對": {
+"en": "The data arrived in the wrong order",
+"ja": "受信した内容の順序が正しくありません",
+"ko": "받은 내용의 순서가 맞지 않습니다"
+},
+"連線中斷": {
+"en": "Connection lost",
+"ja": "接続が切れました",
+"ko": "연결이 끊겼습니다"
+},
+"主控台剛剛重新啟動過，不確定這一則有沒有送到。請先看一下清單，沒有的話再送一次": {
+"en": "The console has just restarted, so it is unclear whether this was delivered. Check the list first and send it again only if it is missing",
+"ja": "コンソールが再起動したため、届いたか分かりません。一覧を確認し、なければもう一度送ってください",
+"ko": "콘솔이 방금 다시 시작되어 전달되었는지 확실하지 않습니다. 목록을 먼저 확인하고 없으면 다시 보내세요"
+},
+"連不到主控台，正在重新連線": {
+"en": "Cannot reach the console, reconnecting",
+"ja": "コンソールに接続できません。再接続しています",
+"ko": "콘솔에 연결할 수 없어 다시 연결하는 중"
+},
+"手機要跟主控台在同一個Wi-Fi，或先連上公司、學校的VPN。有些訪客Wi-Fi會隔開彼此的裝置，請換一個。": {
+"en": "The phone must be on the same Wi-Fi as the console, or connected to your company or school VPN. Some guest Wi-Fi networks keep devices apart; try another one.",
+"ja": "スマホはコンソールと同じWi-Fiにつなぐか、先に会社や学校のVPNへ接続してください。来客用Wi-Fiでは端末どうしが通信できないことがあります。別のWi-Fiを試してください。",
+"ko": "휴대폰이 콘솔과 같은 Wi-Fi에 있거나 먼저 회사·학교 VPN에 연결되어 있어야 합니다. 게스트 Wi-Fi는 기기끼리 통신을 막기도 하니 다른 Wi-Fi로 바꿔 보세요."
+},
+"主控台那台電腦要開著、沒有睡眠，xConsole也要在執行。": {
+"en": "The console computer must be on and awake, with xConsole running.",
+"ja": "コンソールのパソコンの電源が入っていて、スリープしておらず、xConsoleが動いている必要があります。",
+"ko": "콘솔 컴퓨터가 켜져 있고 절전 상태가 아니며 xConsole이 실행 중이어야 합니다."
+},
+"那台電腦的防火牆要允許xConsole的連線。請管理者確認。": {
+"en": "That computer's firewall must allow xConsole. Ask the administrator to check.",
+"ja": "そのパソコンのファイアウォールでxConsoleの通信が許可されている必要があります。管理者に確認してください。",
+"ko": "그 컴퓨터의 방화벽이 xConsole 연결을 허용해야 합니다. 관리자에게 확인을 요청하세요."
+},
+"主控台用的是暫用憑證時，瀏覽器隔一陣子會再擋一次。用瀏覽器打開這個網址，照畫面按「繼續前往」，再回來這裡。": {
+"en": "With a temporary certificate, the browser blocks the page again from time to time. Open this address in the browser, choose to continue, then come back here.",
+"ja": "仮の証明書の場合、ブラウザーが時々あらためて止めます。このアドレスをブラウザーで開き、「続行」を選んでから戻ってください。",
+"ko": "임시 인증서를 쓰면 브라우저가 가끔 다시 막습니다. 브라우저에서 이 주소를 열어 계속 진행한 뒤 돌아오세요."
+},
+"{0}。一直連不上時看這裡": {
+"en": "{0}. If it keeps failing, look here",
+"ja": "{0}。つながらないときはこちら",
+"ko": "{0}. 계속 연결되지 않으면 여기를 보세요"
+},
+"連到電腦": {
+"en": "Connect to a computer",
+"ja": "パソコンにつなぐ",
+"ko": "컴퓨터에 연결"
+},
+"在電腦上打開xConsole，到「Agent › 手機與Telegram」。": {
+"en": "On the computer, open xConsole and go to “Agent › Phone and Telegram”.",
+"ja": "パソコンでxConsoleを開き、「Agent › スマホとTelegram」へ進みます。",
+"ko": "컴퓨터에서 xConsole을 열고 “Agent › 휴대폰과 Telegram”으로 갑니다."
+},
+"按「連一支手機」，畫面會出現QR碼。": {
+"en": "Press “Connect a phone” to show a QR code.",
+"ja": "「スマホをつなぐ」を押すと、QRコードが表示されます。",
+"ko": "“휴대폰 연결”을 누르면 QR 코드가 나타납니다."
+},
+"用這支手機的相機掃它，打開跳出來的網址。": {
+"en": "Scan it with this phone's camera and open the link.",
+"ja": "このスマホのカメラで読み取り、表示されたリンクを開きます。",
+"ko": "이 휴대폰 카메라로 스캔하고 나타난 주소를 엽니다."
+},
+"掃電腦上的QR碼": {
+"en": "Scan the QR code on the computer",
+"ja": "パソコンのQRコードを読み取る",
+"ko": "컴퓨터의 QR 코드 스캔"
+},
+"已經複製了配對連結？貼在這裡": {
+"en": "Already copied the pairing link? Paste it here",
+"ja": "ペアリング用リンクをコピー済みなら、ここに貼り付け",
+"ko": "페어링 링크를 이미 복사했나요? 여기에 붙여 넣으세요"
+},
+"用這個連結配對": {
+"en": "Pair with this link",
+"ja": "このリンクでペアリング",
+"ko": "이 링크로 페어링"
+},
+"這不是配對連結。請到電腦上重新產生QR碼，再掃一次": {
+"en": "This is not a pairing link. Make a new QR code on the computer and scan it again",
+"ja": "ペアリング用リンクではありません。パソコンでQRコードを作り直し、もう一度読み取ってください",
+"ko": "페어링 링크가 아닙니다. 컴퓨터에서 QR 코드를 새로 만들어 다시 스캔하세요"
+},
+"配對這支手機": {
+"en": "Pair this phone",
+"ja": "このスマホをペアリング",
+"ko": "이 휴대폰 페어링"
+},
+"這個瀏覽器沒辦法加密，不能配對。請更新手機系統，或改用Safari、Chrome打開，網址要是https開頭。": {
+"en": "This browser cannot encrypt, so it cannot be paired. Update your phone, or open the page in Safari or Chrome. The address must start with https.",
+"ja": "このブラウザーは暗号化できないため、ペアリングできません。スマホを更新するか、SafariまたはChromeで開いてください。アドレスはhttpsで始まる必要があります。",
+"ko": "이 브라우저는 암호화를 할 수 없어 페어링할 수 없습니다. 휴대폰을 업데이트하거나 Safari 또는 Chrome에서 여세요. 주소는 https로 시작해야 합니다."
+},
+"按下面的「複製配對連結」。": {
+"en": "Press “Copy pairing link” below.",
+"ja": "下の「ペアリング用リンクをコピー」を押します。",
+"ko": "아래의 “페어링 링크 복사”를 누릅니다."
+},
+"按Safari的分享鈕，選「加入主畫面」。": {
+"en": "Press Safari's share button and choose “Add to Home Screen”.",
+"ja": "Safariの共有ボタンを押し、「ホーム画面に追加」を選びます。",
+"ko": "Safari의 공유 버튼을 눌러 “홈 화면에 추가”를 고릅니다."
+},
+"從主畫面打開剛加的圖示，貼上連結。": {
+"en": "Open the new icon on the home screen and paste the link.",
+"ja": "ホーム画面に追加したアイコンを開き、リンクを貼り付けます。",
+"ko": "홈 화면에 추가된 아이콘을 열고 링크를 붙여 넣습니다."
+},
+"直接在Safari用": {
+"en": "Use it in Safari",
+"ja": "Safariでそのまま使う",
+"ko": "Safari에서 바로 쓰기"
+},
+"最快。之後從Safari打開同一個網址就能用。": {
+"en": "The fastest way. Open the same address in Safari next time.",
+"ja": "いちばん早い方法です。次回もSafariで同じアドレスを開けば使えます。",
+"ko": "가장 빠른 방법입니다. 다음에도 Safari에서 같은 주소를 열면 됩니다."
+},
+"就在這裡用": {
+"en": "Use it here",
+"ja": "ここで使う",
+"ko": "여기서 쓰기"
+},
+"像App一樣放在主畫面": {
+"en": "Put it on the home screen like an app",
+"ja": "アプリのようにホーム画面に置く",
+"ko": "앱처럼 홈 화면에 두기"
+},
+"iPhone的主畫面圖示跟Safari是分開的，要在圖示裡面配對。": {
+"en": "On iPhone, a home screen icon is separate from Safari, so pair inside the icon.",
+"ja": "iPhoneでは、ホーム画面のアイコンとSafariは別扱いです。アイコンから開いてペアリングしてください。",
+"ko": "iPhone에서는 홈 화면 아이콘과 Safari가 따로 동작하므로 아이콘 안에서 페어링해야 합니다."
+},
+"複製配對連結": {
+"en": "Copy pairing link",
+"ja": "ペアリング用リンクをコピー",
+"ko": "페어링 링크 복사"
+},
+"Android手機": {
+"en": "Android phone",
+"ja": "Androidスマホ",
+"ko": "Android 휴대폰"
+},
+"我的手機": {
+"en": "My phone",
+"ja": "自分のスマホ",
+"ko": "내 휴대폰"
+},
+"這支手機已經連過一台主控台。重新配對之後，會改用新的這一台。": {
+"en": "This phone is already connected to a console. Pairing again switches it to the new one.",
+"ja": "このスマホはすでに別のコンソールにつながっています。ペアリングし直すと、新しいほうに切り替わります。",
+"ko": "이 휴대폰은 이미 다른 콘솔에 연결되어 있습니다. 다시 페어링하면 새 콘솔로 바뀝니다."
+},
+"這支手機叫什麼": {
+"en": "Name of this phone",
+"ja": "このスマホの名前",
+"ko": "이 휴대폰 이름"
+},
+"電腦上的清單會用這個名字，之後可以改。": {
+"en": "The computer lists the phone under this name. You can change it later.",
+"ja": "パソコンの一覧にこの名前で表示されます。後で変えられます。",
+"ko": "컴퓨터 목록에 이 이름으로 표시되며 나중에 바꿀 수 있습니다."
+},
+"開始配對": {
+"en": "Start pairing",
+"ja": "ペアリングを開始",
+"ko": "페어링 시작"
+},
+"這台主控台的身分跟QR碼對不上，為了安全先停下來。請確認網址，到電腦上重新產生QR碼": {
+"en": "This console does not match the QR code, so pairing was stopped for safety. Check the address and make a new QR code on the computer",
+"ja": "このコンソールはQRコードの内容と一致しません。安全のため中止しました。アドレスを確認し、パソコンでQRコードを作り直してください",
+"ko": "이 콘솔이 QR 코드와 일치하지 않아 안전을 위해 멈췄습니다. 주소를 확인하고 컴퓨터에서 QR 코드를 새로 만드세요"
+},
+"看一下電腦的畫面": {
+"en": "Look at the computer screen",
+"ja": "パソコンの画面を見てください",
+"ko": "컴퓨터 화면을 확인하세요"
+},
+"電腦上的數字跟這裡一樣，就在電腦上按「數字相同，同意」。不一樣就按「拒絕」。": {
+"en": "If the computer shows the same number, press “Numbers match, allow” there. If not, press “Deny”.",
+"ja": "パソコンの数字がここと同じなら、パソコンで「数字が同じなので許可」を押します。違うときは「拒否」を押してください。",
+"ko": "컴퓨터의 숫자가 여기와 같으면 컴퓨터에서 “숫자가 같음, 허용”을 누르세요. 다르면 “거부”를 누르세요."
+},
+"電腦上按了拒絕。要再試一次，請重新產生QR碼": {
+"en": "Denied on the computer. To try again, make a new QR code",
+"ja": "パソコンで拒否されました。もう一度試すには、QRコードを作り直してください",
+"ko": "컴퓨터에서 거부했습니다. 다시 하려면 QR 코드를 새로 만드세요"
+},
+"配對完成": {
+"en": "Paired",
+"ja": "ペアリングしました",
+"ko": "페어링 완료"
+},
+"等你決定": {
+"en": "Waiting for your decision",
+"ja": "あなたの判断待ち",
+"ko": "결정을 기다리는 중"
+},
+"主控台重新啟動，中斷了": {
+"en": "Interrupted by a console restart",
+"ja": "コンソールの再起動で中断",
+"ko": "콘솔이 다시 시작되어 중단됨"
+},
+"要執行這條指令": {
+"en": "Run this command",
+"ja": "このコマンドを実行します",
+"ko": "이 명령을 실행하려 합니다"
+},
+"要寫入這個檔案": {
+"en": "Write this file",
+"ja": "このファイルに書き込みます",
+"ko": "이 파일에 쓰려 합니다"
+},
+"檔案共{0}字，這裡只有前面{1}字。要看完整內容請到電腦上看。": {
+"en": "The file has {0} characters; only the first {1} are shown here. Open it on the computer to see everything.",
+"ja": "ファイルは全{0}文字で、ここには先頭の{1}文字だけ表示しています。全体はパソコンで見てください。",
+"ko": "파일은 총 {0}자이며 여기에는 앞 {1}자만 보입니다. 전체는 컴퓨터에서 보세요."
+},
+"要修改這個檔案": {
+"en": "Change this file",
+"ja": "このファイルを変更します",
+"ko": "이 파일을 수정하려 합니다"
+},
+"－ 原本\n{0}\n\n＋ 改成\n{1}": {
+"en": "− Before\n{0}\n\n+ After\n{1}",
+"ja": "－ 変更前\n{0}\n\n＋ 変更後\n{1}",
+"ko": "－ 이전\n{0}\n\n＋ 이후\n{1}"
+},
+"要呼叫外部工具": {
+"en": "Call an external tool",
+"ja": "外部ツールを呼び出します",
+"ko": "외부 도구를 호출하려 합니다"
+},
+"工作資料夾「{0}」・{1}": {
+"en": "Work folder “{0}”・{1}",
+"ja": "作業フォルダー「{0}」・{1}",
+"ko": "작업 폴더 “{0}”・{1}"
+},
+"這是有風險的動作：{0}": {
+"en": "This is a risky action: {0}",
+"ja": "危険を伴う操作です：{0}",
+"ko": "위험할 수 있는 작업입니다: {0}"
+},
+"已允許": {
+"en": "Allowed",
+"ja": "許可しました",
+"ko": "허용함"
+},
+"這一題已經回答過了": {
+"en": "This one has already been answered",
+"ja": "すでに回答済みです",
+"ko": "이미 답한 항목입니다"
+},
+"允許這一次": {
+"en": "Allow once",
+"ja": "今回だけ許可",
+"ko": "이번만 허용"
+},
+"工作": {
+"en": "Work",
+"ja": "仕事",
+"ko": "작업"
+},
+"交代一件工作": {
+"en": "Hand over a task",
+"ja": "仕事を頼む",
+"ko": "작업 맡기기"
+},
+"還沒有工作。按上面的按鈕交代一件，做好會列在這裡。": {
+"en": "No work yet. Press the button above to hand over a task; finished work is listed here.",
+"ja": "まだ仕事はありません。上のボタンから頼むと、終わったものがここに並びます。",
+"ko": "아직 작업이 없습니다. 위 버튼으로 맡기면 완료된 작업이 여기에 나옵니다."
+},
+"・外部服務": {
+"en": "・external service",
+"ja": "・外部サービス",
+"ko": "・외부 서비스"
+},
+"還沒有可以用的工作資料夾。請到電腦上的「Agent任務」建立一個，再回來交代。": {
+"en": "There is no work folder you can use. Create one in “Agent tasks” on the computer, then come back.",
+"ja": "使える作業フォルダーがありません。パソコンの「Agentタスク」で作ってから、もう一度開いてください。",
+"ko": "쓸 수 있는 작업 폴더가 없습니다. 컴퓨터의 “Agent 작업”에서 만든 뒤 돌아오세요."
+},
+"這台現在沒有開著的模型。請到電腦上的「執行模型」啟動一個。": {
+"en": "No model is running. Start one in “Run models” on the computer.",
+"ja": "起動中のモデルがありません。パソコンの「モデルの実行」で起動してください。",
+"ko": "지금 켜진 모델이 없습니다. 컴퓨터의 “모델 실행”에서 시작하세요."
+},
+"可以在資料夾裡寫檔": {
+"en": "Can write files in the folder",
+"ja": "フォルダー内に書き込める",
+"ko": "폴더 안에 파일 쓰기 가능"
+},
+"只能看，不能改檔案": {
+"en": "Read only, no file changes",
+"ja": "見るだけ（ファイルは変更しない）",
+"ko": "보기만 가능, 파일 수정 불가"
+},
+"例：整理這個資料夾的檔案，寫一份摘要": {
+"en": "Example: tidy up the files in this folder and write a summary",
+"ja": "例：このフォルダーのファイルを整理して、要約を書く",
+"ko": "예: 이 폴더의 파일을 정리하고 요약 작성"
+},
+"可以做到什麼程度": {
+"en": "How much it may do",
+"ja": "どこまで任せるか",
+"ko": "어디까지 할 수 있는지"
+},
+"寫檔與執行指令之前都會先問你，在手機上按允許才會做。": {
+"en": "It always asks before writing files or running commands, and waits for you to allow it on the phone.",
+"ja": "ファイルの書き込みやコマンドの実行前には必ず確認します。スマホで許可すると実行します。",
+"ko": "파일을 쓰거나 명령을 실행하기 전에 항상 묻고, 휴대폰에서 허용해야 실행합니다."
+},
+"開始做": {
+"en": "Start",
+"ja": "始める",
+"ko": "시작"
+},
+"工作開始做了": {
+"en": "Work started",
+"ja": "仕事を始めました",
+"ko": "작업을 시작했습니다"
+},
+"正在寫{0}": {
+"en": "Writing {0}",
+"ja": "{0}を書いています",
+"ko": "{0} 쓰는 중"
+},
+"現在這一步：{0}": {
+"en": "Current step: {0}",
+"ja": "今の手順：{0}",
+"ko": "현재 단계: {0}"
+},
+"正在產生圖片或影片": {
+"en": "Generating an image or video",
+"ja": "画像または動画を作っています",
+"ko": "이미지나 동영상을 만드는 중"
+},
+"正在想下一步": {
+"en": "Working out the next step",
+"ja": "次の手順を考えています",
+"ko": "다음 단계를 생각하는 중"
+},
+"\n（後面還有，請到電腦上看）": {
+"en": "\n(There is more. See it on the computer)",
+"ja": "\n（続きがあります。パソコンで見てください）",
+"ko": "\n(뒤에 더 있습니다. 컴퓨터에서 보세요)"
+},
+"沒有成功，看原因": {
+"en": "Did not work, see why",
+"ja": "うまくいきませんでした。理由を見る",
+"ko": "실패함, 이유 보기"
+},
+"看結果": {
+"en": "See result",
+"ja": "結果を見る",
+"ko": "결과 보기"
+},
+"做出來的檔案": {
+"en": "Files it made",
+"ja": "できたファイル",
+"ko": "만들어진 파일"
+},
+"補充一句，或接著交代": {
+"en": "Add a note or hand over the next step",
+"ja": "補足や次の依頼を書く",
+"ko": "덧붙이거나 이어서 맡기기"
+},
+"收到，做下一步時會看到": {
+"en": "Got it. It will be read at the next step",
+"ja": "受け取りました。次の手順で確認します",
+"ko": "받았습니다. 다음 단계에서 반영합니다"
+},
+"接著做了": {
+"en": "Continuing",
+"ja": "続きを始めました",
+"ko": "이어서 진행합니다"
+},
+"改過": {
+"en": "Changed",
+"ja": "変更あり",
+"ko": "수정됨"
+},
+"正在從電腦拿檔案": {
+"en": "Getting the file from the computer",
+"ja": "パソコンからファイルを取得しています",
+"ko": "컴퓨터에서 파일을 가져오는 중"
+},
+"已拿到{0}，共{1}": {
+"en": "Received {0} of {1}",
+"ja": "{1}のうち{0}を受信",
+"ko": "{1} 중 {0} 받음"
+},
+"複製內容": {
+"en": "Copy content",
+"ja": "内容をコピー",
+"ko": "내용 복사"
+},
+"這種檔案沒辦法直接在這裡看，先存下來再打開。": {
+"en": "This kind of file can't be shown here. Save it first, then open it.",
+"ja": "この種類のファイルはここでは表示できません。保存してから開いてください。",
+"ko": "이 종류의 파일은 여기서 볼 수 없습니다. 먼저 저장한 뒤 여세요."
+},
+"存到手機": {
+"en": "Save to phone",
+"ja": "スマホに保存",
+"ko": "휴대폰에 저장"
+},
+"沒有回答成功：{0}": {
+"en": "No answer: {0}",
+"ja": "回答できませんでした：{0}",
+"ko": "답변하지 못함: {0}"
+},
+"看圖片": {
+"en": "View image",
+"ja": "画像を見る",
+"ko": "이미지 보기"
+},
+"對話裡的圖片": {
+"en": "Image in the chat",
+"ja": "チャット内の画像",
+"ko": "채팅 속 이미지"
+},
+"找以前的對話": {
+"en": "Search past chats",
+"ja": "以前のチャットを探す",
+"ko": "이전 채팅 찾기"
+},
+"開新對話": {
+"en": "New chat",
+"ja": "新しいチャット",
+"ko": "새 채팅"
+},
+"沒有找到": {
+"en": "Nothing found",
+"ja": "見つかりません",
+"ko": "찾지 못했습니다"
+},
+"還沒有對話。電腦上聊過的也會列在這裡。": {
+"en": "No chats yet. Chats from the computer are listed here too.",
+"ja": "まだチャットはありません。パソコンでのチャットもここに並びます。",
+"ko": "아직 채팅이 없습니다. 컴퓨터에서 한 채팅도 여기에 나옵니다."
+},
+"跟模型說話": {
+"en": "Talk to the model",
+"ja": "モデルに話しかける",
+"ko": "모델에게 말하기"
+},
+"上一句還在回答，等它寫完或按停止": {
+"en": "The last answer is still being written. Wait for it or press Stop",
+"ja": "前の回答を書いています。終わるのを待つか、停止を押してください",
+"ko": "이전 답변을 쓰는 중입니다. 끝나기를 기다리거나 중지를 누르세요"
+},
+"現在沒有開著的模型。請到電腦上的「執行模型」啟動一個": {
+"en": "No model is running. Start one in “Run models” on the computer",
+"ja": "起動中のモデルがありません。パソコンの「モデルの実行」で起動してください",
+"ko": "지금 켜진 모델이 없습니다. 컴퓨터의 “모델 실행”에서 시작하세요"
+},
+"現在沒有開著的模型。請到電腦上的「執行模型」啟動一個。": {
+"en": "No model is running. Start one in “Run models” on the computer.",
+"ja": "起動中のモデルがありません。パソコンの「モデルの実行」で起動してください。",
+"ko": "지금 켜진 모델이 없습니다. 컴퓨터의 “모델 실행”에서 시작하세요."
+},
+"電腦畫面": {
+"en": "Screen",
+"ja": "パソコン画面",
+"ko": "컴퓨터 화면"
+},
+"放大": {
+"en": "Zoom in",
+"ja": "拡大",
+"ko": "확대"
+},
+"縮回原本大小": {
+"en": "Back to normal size",
+"ja": "元の大きさに戻す",
+"ko": "원래 크기로"
+},
+"電腦現在的畫面": {
+"en": "What the computer shows now",
+"ja": "今のパソコンの画面",
+"ko": "지금 컴퓨터 화면"
+},
+"{0}・只能看，不能操作。電腦上看得到你正在看，還能看{1}分鐘": {
+"en": "{0}・view only, no control. The computer shows that you are watching. {1} minutes left",
+"ja": "{0}・見るだけで操作はできません。見ていることはパソコンにも表示されます。あと{1}分",
+"ko": "{0}・보기만 가능하며 조작할 수 없습니다. 보고 있다는 사실이 컴퓨터에 표시됩니다. {1}분 남음"
+},
+"跟手機系統一樣": {
+"en": "Same as the phone",
+"ja": "スマホの設定に合わせる",
+"ko": "휴대폰 설정 따르기"
+},
+"開燈": {
+"en": "Light",
+"ja": "明るい",
+"ko": "밝게"
+},
+"關燈": {
+"en": "Dark",
+"ja": "暗い",
+"ko": "어둡게"
+},
+"連到哪裡": {
+"en": "Connected to",
+"ja": "接続先",
+"ko": "연결된 곳"
+},
+"身分是{0}。手機能看、能做的，跟這個帳號一樣，改不了系統設定。": {
+"en": "Signed in as {0}. The phone can see and do only what this account can, and cannot change system settings.",
+"ja": "{0}として接続しています。スマホで見られる・できる範囲はこのアカウントと同じで、システム設定は変えられません。",
+"ko": "{0} 계정입니다. 휴대폰은 이 계정과 같은 범위만 보고 할 수 있으며 시스템 설정은 바꿀 수 없습니다."
+},
+"畫面顏色": {
+"en": "Colors",
+"ja": "画面の色",
+"ko": "화면 색"
+},
+"不用這支手機了": {
+"en": "Done with this phone",
+"ja": "このスマホを使うのをやめる",
+"ko": "이 휴대폰을 더는 쓰지 않기"
+},
+"移除之後要重新掃QR碼才能再連。手機不見時，請到電腦上的「手機與Telegram」按「撤銷」。": {
+"en": "After removal you need a new QR code to connect again. If the phone is lost, press “Revoke” in “Phone and Telegram” on the computer.",
+"ja": "外すと、次につなぐときにQRコードの読み取りが必要です。なくしたときは、パソコンの「スマホとTelegram」で「取り消す」を押してください。",
+"ko": "제거하면 다시 연결할 때 QR 코드를 새로 스캔해야 합니다. 휴대폰을 잃어버렸다면 컴퓨터의 “휴대폰과 Telegram”에서 “해제”를 누르세요."
+},
+"移除這支手機": {
+"en": "Remove this phone",
+"ja": "このスマホを外す",
+"ko": "이 휴대폰 제거"
+},
+"再按一次就移除": {
+"en": "Press again to remove",
+"ja": "もう一度押すと外します",
+"ko": "한 번 더 누르면 제거"
+},
+"現在連不到主控台，請連上之後再移除，或到電腦上按「撤銷」": {
+"en": "Cannot reach the console. Remove the phone once connected, or press “Revoke” on the computer",
+"ja": "コンソールに接続できません。つながってから外すか、パソコンで「取り消す」を押してください",
+"ko": "콘솔에 연결할 수 없습니다. 연결된 뒤 제거하거나 컴퓨터에서 “해제”를 누르세요"
+},
+"已經移除這支手機": {
+"en": "This phone has been removed",
+"ja": "このスマホを外しました",
+"ko": "이 휴대폰을 제거했습니다"
+},
+"xConsole 手機版": {
+"en": "xConsole for phones",
+"ja": "xConsole スマホ版",
+"ko": "xConsole 휴대폰용"
+},
+"請打開瀏覽器的JavaScript。": {
+"en": "Please turn on JavaScript in your browser.",
+"ja": "ブラウザーのJavaScriptをオンにしてください。",
+"ko": "브라우저의 JavaScript를 켜 주세요."
+},
+"回上一頁": {
+"en": "Back",
+"ja": "前のページへ",
+"ko": "이전 페이지로"
+},
+"分頁": {
+"en": "Tabs",
+"ja": "タブ",
+"ko": "탭"
+},
+"這個機器人還沒綁定你的Telegram：到「手機與Telegram」按「綁定」": {
+"en": "This bot is not linked to your Telegram yet. Press “Link” in “Phone and Telegram”",
+"ja": "このボットはまだあなたのTelegramにひも付いていません。「スマホとTelegram」で「ひも付け」を押してください",
+"ko": "이 봇은 아직 내 Telegram과 연결되지 않았습니다. “휴대폰과 Telegram”에서 “연결”을 누르세요"
+},
+"對外網址要像https://ai.example.edu.tw，可以帶埠，後面不能再有路徑": {
+"en": "The address should look like https://ai.example.edu.tw. A port is fine, but no path after it",
+"ja": "アドレスはhttps://ai.example.edu.twの形で入力してください。ポートは付けられますが、後ろにパスは付けられません",
+"ko": "주소는 https://ai.example.edu.tw 형식이어야 합니다. 포트는 붙일 수 있지만 뒤에 경로는 붙일 수 없습니다"
+},
+"這個動作已經處理過或換成別的了，請看最新的那一個": {
+"en": "This step was already handled or has changed. Look at the latest one",
+"ja": "この操作は処理済みか、別の内容に変わりました。最新のものを見てください",
+"ko": "이미 처리되었거나 다른 작업으로 바뀌었습니다. 가장 최근 항목을 보세요"
+},
+"管理者關掉了手機連線": {
+"en": "The administrator has turned off phone access",
+"ja": "管理者がスマホ接続をオフにしました",
+"ko": "관리자가 휴대폰 연결을 껐습니다"
+},
+"電腦": {
+"en": "Computer",
+"ja": "パソコン",
+"ko": "컴퓨터"
+},
+"手機要求{0}失敗：{1}": {
+"en": "Phone request {0} failed: {1}",
+"ja": "スマホからの要求{0}に失敗：{1}",
+"ko": "휴대폰 요청 {0} 실패: {1}"
+},
+"主控台處理時出錯了，請再試一次": {
+"en": "Something went wrong on the console. Please try again",
+"ja": "コンソールの処理でエラーが起きました。もう一度試してください",
+"ko": "콘솔에서 처리 중 오류가 났습니다. 다시 시도하세요"
+},
+"管理者關掉了Telegram": {
+"en": "The administrator has turned off Telegram",
+"ja": "管理者がTelegramをオフにしました",
+"ko": "관리자가 Telegram을 껐습니다"
+},
+"沒有這個機器人": {
+"en": "No such bot",
+"ja": "このボットはありません",
+"ko": "그런 봇이 없습니다"
+},
+"不知道這台的網址。請管理者到「設定 › HTTPS憑證」填這台的網址": {
+"en": "The address of this console is unknown. Ask the administrator to enter it in “Settings › HTTPS certificate”",
+"ja": "このコンソールのアドレスが分かりません。管理者に「設定 › HTTPS証明書」での入力を依頼してください",
+"ko": "이 콘솔의 주소를 알 수 없습니다. 관리자에게 “설정 › HTTPS 인증서”에서 주소를 입력해 달라고 하세요"
+},
+"權杖格式不對。要貼@BotFather給的那一整串，像123456789:AA…": {
+"en": "The token format is wrong. Paste the whole string from @BotFather, like 123456789:AA…",
+"ja": "トークンの形式が違います。@BotFatherから届いた文字列全体（例：123456789:AA…）を貼り付けてください",
+"ko": "토큰 형식이 맞지 않습니다. @BotFather가 준 전체 문자열(예: 123456789:AA…)을 붙여 넣으세요"
+},
+"沒有這支手機": {
+"en": "No such phone",
+"ja": "このスマホはありません",
+"ko": "그런 휴대폰이 없습니다"
+},
+"這則對話在別的地方（例如手機）有新的內容，先讀回來再存": {
+"en": "This chat has new content from another device (such as a phone). Load it before saving",
+"ja": "このチャットには別の端末（スマホなど）からの新しい内容があります。読み込んでから保存してください",
+"ko": "이 채팅에 다른 기기(예: 휴대폰)의 새 내용이 있습니다. 먼저 불러온 뒤 저장하세요"
+},
+"公鑰不對": {
+"en": "The public key is invalid",
+"ja": "公開鍵が正しくありません",
+"ko": "공개 키가 올바르지 않습니다"
+},
+"這支手機的連線已經失效：可能被撤銷、帳號停用，或改過密碼。請在電腦上重新配對": {
+"en": "This phone is no longer connected. It may have been revoked, the account disabled, or the password changed. Pair it again on the computer",
+"ja": "このスマホの接続は無効になりました。取り消し、アカウント停止、パスワード変更などが考えられます。パソコンでもう一度ペアリングしてください",
+"ko": "이 휴대폰의 연결이 더는 유효하지 않습니다. 해제되었거나 계정이 중지되었거나 비밀번호가 바뀌었을 수 있습니다. 컴퓨터에서 다시 페어링하세요"
+},
+"這個QR碼已經過期或用過了，請在電腦上重新顯示一個": {
+"en": "This QR code has expired or was already used. Show a new one on the computer",
+"ja": "このQRコードは期限切れか使用済みです。パソコンで表示し直してください",
+"ko": "이 QR 코드는 만료되었거나 이미 사용되었습니다. 컴퓨터에서 새로 표시하세요"
+},
+"試太多次了，請10分鐘後再掃一次QR碼": {
+"en": "Too many attempts. Scan a QR code again in 10 minutes",
+"ja": "試行回数が多すぎます。10分後にもう一度QRコードを読み取ってください",
+"ko": "시도가 너무 많습니다. 10분 뒤 QR 코드를 다시 스캔하세요"
+},
+"這一則已經收過了": {
+"en": "This message was already received",
+"ja": "この内容は受信済みです",
+"ko": "이미 받은 메시지입니다"
+},
+"連線已經過期，重新接上": {
+"en": "The connection expired and is being renewed",
+"ja": "接続の期限が切れました。つなぎ直します",
+"ko": "연결이 만료되어 다시 연결합니다"
+},
+"一個帳號最多{0}支手機，請先撤銷不用的": {
+"en": "An account can have up to {0} phones. Revoke one you no longer use",
+"ja": "1つのアカウントで使えるスマホは{0}台までです。使わないものを取り消してください",
+"ko": "계정당 휴대폰은 최대 {0}대입니다. 쓰지 않는 것을 먼저 해제하세요"
+},
+"已經有一支手機在用這個QR碼了，請在電腦上重新顯示一個": {
+"en": "Another phone is already using this QR code. Show a new one on the computer",
+"ja": "別のスマホがこのQRコードを使っています。パソコンで表示し直してください",
+"ko": "다른 휴대폰이 이 QR 코드를 쓰고 있습니다. 컴퓨터에서 새로 표시하세요"
+},
+"手機還沒連上，或已經回答過了": {
+"en": "The phone has not connected yet, or this was already answered",
+"ja": "スマホがまだつながっていないか、すでに回答済みです",
+"ko": "휴대폰이 아직 연결되지 않았거나 이미 답했습니다"
+},
+"連線太頻繁，請一分鐘後再試": {
+"en": "Too many connections. Try again in a minute",
+"ja": "接続が多すぎます。1分後にもう一度試してください",
+"ko": "연결이 너무 잦습니다. 1분 뒤 다시 시도하세요"
+},
+"這支手機已經被撤銷，請在電腦上重新配對": {
+"en": "This phone was revoked. Pair it again on the computer",
+"ja": "このスマホは取り消されました。パソコンでもう一度ペアリングしてください",
+"ko": "이 휴대폰은 해제되었습니다. 컴퓨터에서 다시 페어링하세요"
+},
+"訊息解不開": {
+"en": "The message could not be decrypted",
+"ja": "内容を復号できません",
+"ko": "메시지를 해독할 수 없습니다"
+},
+"配對碼不對，請重新掃一次QR碼": {
+"en": "The pairing code is wrong. Scan the QR code again",
+"ja": "ペアリングコードが違います。QRコードを読み取り直してください",
+"ko": "페어링 코드가 맞지 않습니다. QR 코드를 다시 스캔하세요"
+},
+"手機・{0}秒": {
+"en": "Phone・{0} s",
+"ja": "スマホ・{0}秒",
+"ko": "휴대폰・{0}초"
+},
+"請先選一個模型": {
+"en": "Choose a model first",
+"ja": "先にモデルを選んでください",
+"ko": "먼저 모델을 고르세요"
+},
+"（操作電腦：{0}）": {
+"en": "(Computer control: {0})",
+"ja": "（パソコン操作：{0}）",
+"ko": "(컴퓨터 조작: {0})"
+},
+"手機上沒有這個功能": {
+"en": "This is not available on the phone",
+"ja": "スマホではこの機能を使えません",
+"ko": "휴대폰에서는 쓸 수 없는 기능입니다"
+},
+"這件工作沒有這個檔案": {
+"en": "This task has no such file",
+"ja": "この仕事にそのファイルはありません",
+"ko": "이 작업에 그런 파일이 없습니다"
+},
+"（圖片或影片沒有產生成功）": {
+"en": "(The image or video was not generated)",
+"ja": "（画像または動画を作れませんでした）",
+"ko": "(이미지나 동영상을 만들지 못했습니다)"
+},
+"沒有這張圖": {
+"en": "No such image",
+"ja": "この画像はありません",
+"ko": "그런 이미지가 없습니다"
+},
+"請輸入要說的話（最多20000字）": {
+"en": "Enter your message (up to 20000 characters)",
+"ja": "メッセージを入力してください（20000文字まで）",
+"ko": "보낼 말을 입력하세요(최대 20000자)"
+},
+"這個模型現在沒有開著，或你不能用，請換一個": {
+"en": "This model is not running or not available to you. Choose another",
+"ja": "このモデルは起動していないか、使う権限がありません。別のものを選んでください",
+"ko": "이 모델은 켜져 있지 않거나 사용할 수 없습니다. 다른 모델을 고르세요"
+},
+"這一則已經寫完了": {
+"en": "This answer is already complete",
+"ja": "この回答はすでに書き終わっています",
+"ko": "이 답변은 이미 완료되었습니다"
+},
+"看電腦畫面只有管理員能用": {
+"en": "Only administrators can view the computer screen",
+"ja": "パソコンの画面を見られるのは管理者だけです",
+"ko": "컴퓨터 화면은 관리자만 볼 수 있습니다"
+},
+"這台還沒打開「操作電腦」。請先到「機器」這台的設定打開，再回來": {
+"en": "“Computer control” is off on this machine. Turn it on in this machine's settings under “Machines”, then come back",
+"ja": "このマシンの「パソコン操作」がオフです。「マシン」の設定でオンにしてから戻ってください",
+"ko": "이 기기의 “컴퓨터 조작”이 꺼져 있습니다. “기기”의 설정에서 켠 뒤 돌아오세요"
+},
+"還沒打開。請在電腦上的「手機與Telegram」按這支手機的「讓它看畫面」": {
+"en": "Not turned on yet. On the computer, go to “Phone and Telegram” and press “Let it view a screen” for this phone",
+"ja": "まだオンになっていません。パソコンの「スマホとTelegram」で、このスマホの「画面を見せる」を押してください",
+"ko": "아직 켜지 않았습니다. 컴퓨터의 “휴대폰과 Telegram”에서 이 휴대폰의 “화면 보여주기”를 누르세요"
+},
+"主控台回{0}": {
+"en": "The console returned {0}",
+"ja": "コンソールの応答：{0}",
+"ko": "콘솔 응답: {0}"
+},
+"帳號已停用，或需要先到電腦上改密碼": {
+"en": "The account is disabled, or its password must be changed on the computer first",
+"ja": "アカウントが停止されているか、先にパソコンでパスワードを変える必要があります",
+"ko": "계정이 중지되었거나 먼저 컴퓨터에서 비밀번호를 바꿔야 합니다"
+},
+"{0}超過{1} MB；這台的代理是舊版，請到電腦上拿，或請管理者更新那台": {
+"en": "{0} is over {1} MB and this machine runs an older agent. Get the file on the computer, or ask the administrator to update that machine",
+"ja": "{0}は{1} MBを超えています。このマシンのエージェントが古い版のため、パソコンで受け取るか、管理者に更新を依頼してください",
+"ko": "{0}이(가) {1} MB를 넘습니다. 이 기기의 에이전트가 이전 버전이니 컴퓨터에서 받거나 관리자에게 업데이트를 요청하세요"
+},
+"{0}有{1} MB，最多只能傳{2} MB，請到電腦上拿": {
+"en": "{0} is {1} MB. The limit is {2} MB, so get it on the computer",
+"ja": "{0}は{1} MBです。送れるのは{2} MBまでなので、パソコンで受け取ってください",
+"ko": "{0}은(는) {1} MB입니다. 최대 {2} MB까지만 보낼 수 있으니 컴퓨터에서 받으세요"
+},
+"這則對話太長了，請開新對話": {
+"en": "This chat is too long. Start a new one",
+"ja": "このチャットは長くなりすぎました。新しいチャットを始めてください",
+"ko": "채팅이 너무 깁니다. 새 채팅을 시작하세요"
+},
+"模型沒有給出回答，請再問一次或換一個模型": {
+"en": "The model gave no answer. Ask again or choose another model",
+"ja": "モデルから回答がありません。もう一度聞くか、別のモデルを選んでください",
+"ko": "모델이 답하지 않았습니다. 다시 묻거나 다른 모델을 고르세요"
+},
+"這台現在沒有可以看的桌面": {
+"en": "This machine has no screen to show right now",
+"ja": "このマシンには今見られる画面がありません",
+"ko": "이 기기에는 지금 볼 수 있는 화면이 없습니다"
+},
+"工作停下來了。": {
+"en": "The work has stopped.",
+"ja": "仕事が止まりました。",
+"ko": "작업이 멈췄습니다."
+},
+"工作完成了。": {
+"en": "The work is done.",
+"ja": "仕事が終わりました。",
+"ko": "작업이 완료되었습니다."
+},
+"同時最多{0}則在回答，等一則寫完再問": {
+"en": "Up to {0} answers can run at once. Wait for one to finish",
+"ja": "同時に回答できるのは{0}件までです。1件終わってから聞いてください",
+"ko": "동시에 {0}개까지 답변할 수 있습니다. 하나가 끝난 뒤 물어보세요"
+},
+"Telegram的回應看不懂（{0}）": {
+"en": "Could not understand Telegram's reply ({0})",
+"ja": "Telegramの応答を読み取れません（{0}）",
+"ko": "Telegram의 응답을 이해할 수 없습니다({0})"
+},
+"Telegram不認這個權杖，可能被重新產生過。請到「手機與Telegram」換成新的": {
+"en": "Telegram rejected this token. It may have been regenerated. Replace it in “Phone and Telegram”",
+"ja": "Telegramがこのトークンを認めません。再発行された可能性があります。「スマホとTelegram」で新しいものに替えてください",
+"ko": "Telegram이 이 토큰을 인정하지 않습니다. 다시 발급되었을 수 있으니 “휴대폰과 Telegram”에서 새 토큰으로 바꾸세요"
+},
+"Telegram不認這個權杖，請檢查有沒有複製完整": {
+"en": "Telegram rejected this token. Check that you copied all of it",
+"ja": "Telegramがこのトークンを認めません。全体をコピーできているか確認してください",
+"ko": "Telegram이 이 토큰을 인정하지 않습니다. 전부 복사했는지 확인하세요"
+},
+"另一個程式也在用這個機器人收訊息。請先停掉它，或跟@BotFather另外申請一個": {
+"en": "Another program is receiving messages with this bot. Stop it first, or get another bot from @BotFather",
+"ja": "別のプログラムがこのボットでメッセージを受信しています。先に止めるか、@BotFatherで別のボットを作ってください",
+"ko": "다른 프로그램이 이 봇으로 메시지를 받고 있습니다. 먼저 멈추거나 @BotFather에서 다른 봇을 만드세요"
+},
+"Telegram背景工作出錯：{0}": {
+"en": "Telegram background job failed: {0}",
+"ja": "Telegramのバックグラウンド処理でエラー：{0}",
+"ko": "Telegram 백그라운드 작업 오류: {0}"
+},
+"Telegram訊息處理失敗：": {
+"en": "Telegram message failed: ",
+"ja": "Telegramのメッセージ処理に失敗：",
+"ko": "Telegram 메시지 처리 실패: "
+},
+"直接打字就是交辦一件工作，例如「把報價單.csv整理成摘要.md」。\n\n/status　看現在做到哪裡\n/stop　停掉正在做的工作\n/help　看這份說明\n\n工作進行中再傳一句，會當成補充。做完之後直接「回覆」結果那一則，就是接著交代。\n寫檔、執行指令與刪檔都會先問你，按「允許」才會做。": {
+"en": "Just type to hand over a task, for example “turn quote.csv into summary.md”.\n\n/status　see progress\n/stop　stop the current work\n/help　show this help\n\nA message sent during work is treated as an addition. After it finishes, reply to the result to continue.\nIt always asks before writing files, running commands or deleting files, and acts only after you press “Allow”.",
+"ja": "そのまま入力すると仕事を頼めます。例：「見積書.csvを要約.mdにまとめて」。\n\n/status　進み具合を見る\n/stop　今の仕事を止める\n/help　この説明を見る\n\n作業中に送った内容は補足になります。終わった後に結果へ「返信」すると続きを頼めます。\nファイルの書き込み、コマンドの実行、削除の前には必ず確認し、「許可」を押すまで実行しません。",
+"ko": "그냥 입력하면 작업을 맡길 수 있습니다. 예: “견적서.csv를 요약.md로 정리해 줘”.\n\n/status　진행 상황 보기\n/stop　진행 중인 작업 중지\n/help　이 설명 보기\n\n작업 중에 보낸 말은 보충으로 처리합니다. 끝난 뒤 결과에 답장하면 이어서 맡길 수 있습니다.\n파일 쓰기, 명령 실행, 삭제 전에는 항상 묻고 “허용”을 눌러야 실행합니다."
+},
+"「{0}」要呼叫{1}的{2}，可以嗎？": {
+"en": "“{0}” wants to call {2} on {1}. Allow it?",
+"ja": "「{0}」が{1}の{2}を呼び出します。よろしいですか",
+"ko": "“{0}”에서 {1}의 {2}을(를) 호출하려 합니다. 허용할까요?"
+},
+"\n注意：{0}": {
+"en": "\nNote: {0}",
+"ja": "\n注意：{0}",
+"ko": "\n주의: {0}"
+},
+"「{0}」要執行這條指令，可以嗎？{1}": {
+"en": "“{0}” wants to run this command. Allow it?{1}",
+"ja": "「{0}」でこのコマンドを実行します。よろしいですか{1}",
+"ko": "“{0}”에서 이 명령을 실행하려 합니다. 허용할까요?{1}"
+},
+"「{0}」要寫入{1}（{2}字），可以嗎？": {
+"en": "“{0}” wants to write {1} ({2} characters). Allow it?",
+"ja": "「{0}」で{1}に書き込みます（{2}文字）。よろしいですか",
+"ko": "“{0}”에서 {1}에 쓰려 합니다({2}자). 허용할까요?"
+},
+"「{0}」要修改{1}，可以嗎？": {
+"en": "“{0}” wants to change {1}. Allow it?",
+"ja": "「{0}」で{1}を変更します。よろしいですか",
+"ko": "“{0}”에서 {1}을(를) 수정하려 합니다. 허용할까요?"
+},
+"原本：\n{0}\n\n改成：\n{1}": {
+"en": "Before:\n{0}\n\nAfter:\n{1}",
+"ja": "変更前：\n{0}\n\n変更後：\n{1}",
+"ko": "이전:\n{0}\n\n이후:\n{1}"
+},
+"開始做了（工作資料夾「{0}」）。需要你決定的時候會在這裡問你。": {
+"en": "Started (work folder “{0}”). It will ask here when it needs your decision.",
+"ja": "始めました（作業フォルダー「{0}」）。判断が必要なときはここで聞きます。",
+"ko": "시작했습니다(작업 폴더 “{0}”). 결정이 필요하면 여기서 묻겠습니다."
+},
+"正在做": {
+"en": "Working",
+"ja": "作業中",
+"ko": "작업 중"
+},
+"沒做完": {
+"en": "Not finished",
+"ja": "終わっていません",
+"ko": "끝내지 못함"
+},
+"\n\n（內容太長，這裡只看得到前面一段；要看全部請到電腦上）": {
+"en": "\n\n(Too long to show in full here. See the rest on the computer)",
+"ja": "\n\n（長いため、ここには先頭だけ表示しています。全体はパソコンで見てください）",
+"ko": "\n\n(내용이 길어 앞부분만 보입니다. 전체는 컴퓨터에서 보세요)"
+},
+"綁定好了，之後這裡只聽你的。\n\n{0}": {
+"en": "Linked. From now on this bot listens only to you.\n\n{0}",
+"ja": "ひも付けました。これからはあなたの指示だけを受け付けます。\n\n{0}",
+"ko": "연결했습니다. 이제 이 봇은 내 말만 듣습니다.\n\n{0}"
+},
+"轉傳的內容不會當成交代。要做的話請自己打一句，說明要做什麼。": {
+"en": "Forwarded messages are not treated as requests. Type what you want done in your own words.",
+"ja": "転送された内容は依頼として扱いません。してほしいことを自分の言葉で書いてください。",
+"ko": "전달된 메시지는 지시로 보지 않습니다. 원하는 일을 직접 적어 주세요."
+},
+"目前只看得懂文字。檔案請先放進電腦上的工作資料夾，再告訴我檔名。": {
+"en": "Only text is supported for now. Put files in the work folder on the computer, then send the file name.",
+"ja": "今は文字だけに対応しています。ファイルは先にパソコンの作業フォルダーに入れ、ファイル名を送ってください。",
+"ko": "지금은 글자만 이해합니다. 파일은 컴퓨터의 작업 폴더에 먼저 넣고 파일 이름을 알려 주세요."
+},
+"這一則是{0}分鐘前送出的，那時主控台沒有開著，所以沒有執行：\n{1}\n\n還要做的話請再送一次。": {
+"en": "This was sent {0} minutes ago while the console was off, so it was not run:\n{1}\n\nSend it again if you still want it done.",
+"ja": "これは{0}分前、コンソールが動いていない間に送られたため、実行していません：\n{1}\n\nまだ必要なら、もう一度送ってください。",
+"ko": "콘솔이 꺼져 있던 {0}분 전에 보낸 메시지라 실행하지 않았습니다:\n{1}\n\n아직 필요하면 다시 보내 주세요."
+},
+"已經停下來了：{0}": {
+"en": "Stopped: {0}",
+"ja": "止めました：{0}",
+"ko": "중지했습니다: {0}"
+},
+"沒有{0}這個指令。\n\n{1}": {
+"en": "There is no {0} command.\n\n{1}",
+"ja": "{0}というコマンドはありません。\n\n{1}",
+"ko": "{0} 명령은 없습니다.\n\n{1}"
+},
+"收到，已經補充給正在做的工作。": {
+"en": "Got it. Added to the current work.",
+"ja": "受け取りました。今の仕事に補足しました。",
+"ko": "받았습니다. 진행 중인 작업에 덧붙였습니다."
+},
+"現在沒有在做的工作。": {
+"en": "Nothing is running right now.",
+"ja": "今進めている仕事はありません。",
+"ko": "진행 중인 작업이 없습니다."
+},
+"{0}：{1}\n已經做了{2}分鐘，用了{3}步。": {
+"en": "{0}: {1}\n{2} minutes so far, {3} steps.",
+"ja": "{0}：{1}\n{2}分経過、{3}ステップ実行しました。",
+"ko": "{0}: {1}\n{2}분 동안 {3}단계를 진행했습니다."
+},
+"已允許，繼續做": {
+"en": "Allowed, continuing",
+"ja": "許可しました。続けます",
+"ko": "허용했습니다. 계속합니다"
+},
+"已拒絕，不會做這一步": {
+"en": "Denied. This step will not run",
+"ja": "拒否しました。この手順は行いません",
+"ko": "거부했습니다. 이 단계는 하지 않습니다"
+},
+"要核准的內容.txt": {
+"en": "to-approve.txt",
+"ja": "許可する内容.txt",
+"ko": "승인할-내용.txt"
+},
+"結果.md": {
+"en": "result.md",
+"ja": "結果の内容.md",
+"ko": "결과.md"
+},
+"結果比較長，放在檔案裡": {
+"en": "The result is long, so it is in the file",
+"ja": "結果が長いため、ファイルに入れました",
+"ko": "결과가 길어 파일에 담았습니다"
+},
+"\n\n還差一步：回到電腦上的「手機與Telegram」，選好要用的工作資料夾與模型。": {
+"en": "\n\nOne more step: in “Phone and Telegram” on the computer, choose the work folder and model.",
+"ja": "\n\nあと1つです。パソコンの「スマホとTelegram」で、使う作業フォルダーとモデルを選んでください。",
+"ko": "\n\n한 단계 남았습니다. 컴퓨터의 “휴대폰과 Telegram”에서 사용할 작업 폴더와 모델을 고르세요."
+},
+"還沒選要用哪個工作資料夾與模型。請到電腦上的「手機與Telegram」設定，再回來交代。": {
+"en": "No work folder or model is chosen yet. Set them in “Phone and Telegram” on the computer, then come back.",
+"ja": "使う作業フォルダーとモデルがまだ決まっていません。パソコンの「スマホとTelegram」で設定してから、もう一度頼んでください。",
+"ko": "작업 폴더와 모델을 아직 고르지 않았습니다. 컴퓨터의 “휴대폰과 Telegram”에서 설정한 뒤 다시 맡겨 주세요."
+},
+"\n\n上一件（{0}）：{1}": {
+"en": "\n\nPrevious task ({0}): {1}",
+"ja": "\n\n前の仕事（{0}）：{1}",
+"ko": "\n\n이전 작업({0}): {1}"
+},
+"直接打字就能交辦。": {
+"en": "Just type to hand over a task.",
+"ja": "そのまま入力すれば仕事を頼めます。",
+"ko": "그냥 입력하면 작업을 맡길 수 있습니다."
+},
+"這一題已經回答過或過期了": {
+"en": "This was already answered or has expired",
+"ja": "回答済みか、期限切れです",
+"ko": "이미 답했거나 만료되었습니다"
+},
+"放太久過期了，會重新問一次": {
+"en": "It expired after waiting too long. It will ask again",
+"ja": "時間が経って期限切れになりました。もう一度確認します",
+"ko": "오래되어 만료되었습니다. 다시 묻겠습니다"
+},
+"\n\n全文在上面的檔案裡，請先看過再決定。": {
+"en": "\n\nThe full text is in the file above. Read it before deciding.",
+"ja": "\n\n全文は上のファイルにあります。読んでから決めてください。",
+"ko": "\n\n전문은 위 파일에 있습니다. 먼저 읽고 결정하세요."
+},
+"\n\n（你設定不自動傳檔案，請到電腦或手機頁看）": {
+"en": "\n\n(Automatic file sending is off. See the files on the computer or the phone page)",
+"ja": "\n\n（ファイルの自動送信はオフです。パソコンかスマホ用ページで見てください）",
+"ko": "\n\n(파일 자동 전송이 꺼져 있습니다. 컴퓨터나 휴대폰 페이지에서 보세요)"
+},
+"做出來的檔案：\n": {
+"en": "Files it made:\n",
+"ja": "できたファイル：\n",
+"ko": "만들어진 파일:\n"
+},
+"\n還有{0}個檔案，請到電腦或手機頁看。": {
+"en": "\n{0} more files. See them on the computer or the phone page.",
+"ja": "\nほかに{0}個のファイルがあります。パソコンかスマホ用ページで見てください。",
+"ko": "\n파일이 {0}개 더 있습니다. 컴퓨터나 휴대폰 페이지에서 보세요."
+},
+"這些沒有傳：": {
+"en": "These were not sent:",
+"ja": "送れなかったもの：",
+"ko": "보내지 못한 파일:"
+},
 "{0}：{1}台；沒成功的：{2}": {
 "en": "{0}: {1} machines; did not succeed: {2}",
 "ja": "{0}：{1}台。うまくいかなかったもの：{2}",
