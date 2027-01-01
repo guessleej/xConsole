@@ -304,8 +304,7 @@ SD_CATALOG = recommend.Catalog(os.path.join(STATE_DIR, "sd_catalog.json"),
 
 def load_json(path, default=None):
     try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
+        return datadir.patient(datadir.read_json, path)
     except Exception:  # noqa: BLE001
         return default
 
@@ -316,7 +315,7 @@ def save_json(path, obj, mode=0o600):
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(obj, fh, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    datadir.patient(os.replace, tmp, path)
 
 
 # ---------------------------------------------------------------- 設定

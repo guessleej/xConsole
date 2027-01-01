@@ -10,6 +10,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -100,6 +101,30 @@ check("   搬回預設位置", place == st, (place, m3.load()))
 code, out, _ = m3.act("clean")
 check("   刪掉舊的那一份：預設位置的金鑰與資料都還在", code == 200 and not os.path.exists(to) and os.path.exists(os.path.join(st, "secret.key"))
       and os.path.exists(os.path.join(st, "xconsole.db")), os.listdir(st))
+
+# 一邊存進度、一邊有人在看：Windows上兩邊撞在一起也不能失敗，更不能看成沒有進度
+pj, seen, stop = os.path.join(TMP, "p.json"), [], threading.Event()
+D._save(pj, {"n": 0})
+
+
+def watch():
+    while not stop.is_set():
+        seen.append("n" in D._load(pj))
+
+
+ts = [threading.Thread(target=watch) for _ in range(2)]
+for t in ts:
+    t.start()
+try:
+    for i in range(200):
+        D._save(pj, {"n": i})
+    err = ""
+except OSError as ex:
+    err = str(ex)
+stop.set()
+for t in ts:
+    t.join()
+check("   存進度的同時有人在看，兩邊都不出錯", not err and seen and all(seen), (err, len(seen), seen.count(False)))
 
 # ---- 3. 真的主控台
 PORT, LINK = port(), port()

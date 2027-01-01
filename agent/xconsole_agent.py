@@ -8848,14 +8848,34 @@ def build_prereqs(kind="llama", compiling=False):
             "backend": backend, "flags": flags, "env": env, "notes": notes, "jobs": max(1, (os.cpu_count() or 2) // 2)}
 
 
+def _job_end(path, st):
+    """寫下結果與放掉「安裝中」要一起完成：分開做的話，看到完成就按下一步的人會被說成還在安裝。"""
+    st["ended"] = time.time()
+    with _BUILD_LOCK:
+        try:
+            save_json(path, st)
+        finally:
+            _BUILD.update(thread_alive=False, proc=None)
+
+
+def _job_read(path, kind):
+    """回 (進度檔, 是不是還在跑)。看起來像中斷時鎖起來再看一次：可能剛好在寫結果，或正要開始。"""
+    def look():
+        return load_json(path, None) or {}, bool(_BUILD.get("thread_alive")) and _BUILD.get("kind") == kind
+    st, mine = look()
+    if st.get("state") == "running" and not mine:
+        with _BUILD_LOCK:
+            st, mine = look()
+    return st, mine
+
+
 def build_progress(kind="llama"):
     """編譯進度（輪詢用，便宜）：工作狀態與記錄最後 40 行。代理重啟過的話，標成中斷。"""
-    st = load_json(ENGINES[kind]["file"], {}) or {}
-    mine = _BUILD.get("thread_alive") and _BUILD.get("kind") == kind
+    st, mine = _job_read(ENGINES[kind]["file"], kind)
     if st.get("state") == "running" and not mine:
         st.update(state="interrupted", error="代理重啟過，編譯中斷；再按一次會接著下載好的原始碼繼續")
     log = st.get("log")
-    return {"job": st, "running": bool(mine), "other": (_BUILD.get("kind") if _BUILD.get("thread_alive") and not mine else None),
+    return {"job": st, "running": mine, "other": (_BUILD.get("kind") if _BUILD.get("thread_alive") and not mine else None),
             "log_tail": tail_lines(log, 40) if log and os.path.exists(log) else []}
 
 
@@ -8928,10 +8948,7 @@ def _build_run(st, pre, log, kind="llama"):
                     fh.write(f"打包給同機型的機器時出錯（這台照常能用）：{ex}\n")
     except Exception as ex:  # noqa: BLE001
         st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:300])
-    st["ended"] = time.time()
-    save_json(eng["file"], st)
-    with _BUILD_LOCK:
-        _BUILD["thread_alive"] = False
+    _job_end(eng["file"], st)
 
 
 # ---- Windows：推理引擎要的系統元件與看得懂的錯誤
@@ -9541,10 +9558,8 @@ def _compile_instead(st, log, kind, why):
         job, pre = r
         _build_run({**job, "log": log, "started": st["started"], "fallback": text}, pre, log, kind)
         return
-    st.update(state="failed", error=f"{text}，但沒辦法開始：{r['error']}"[:500], resumable=False, ended=time.time())
-    save_json(ENGINES[kind]["file"], st)
-    with _BUILD_LOCK:
-        _BUILD["thread_alive"] = False
+    st.update(state="failed", error=f"{text}，但沒辦法開始：{r['error']}"[:500], resumable=False)
+    _job_end(ENGINES[kind]["file"], st)
 
 
 def _prebuilt_run(st, log, kind="llama"):
@@ -9651,10 +9666,7 @@ def _prebuilt_run(st, log, kind="llama"):
         else:
             st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:300],
                       resumable=st.get("phase") == "下載")
-    st["ended"] = time.time()
-    save_json(eng["file"], st)
-    with _BUILD_LOCK:
-        _BUILD["thread_alive"] = False
+    _job_end(eng["file"], st)
 
 
 def use_cpu_engine():
@@ -10090,10 +10102,10 @@ def strata_managed_unit(unit, slot_id):
 
 
 def strata_install_status():
-    st = load_json(STRATA_FILE, None) or {"state": "none"}
-    if st.get("state") == "running" and not (_BUILD.get("thread_alive") and _BUILD.get("kind") == "strata"):
+    st, mine = _job_read(STRATA_FILE, "strata")
+    st.setdefault("state", "none")
+    if st["state"] == "running" and not mine:
         st.update(state="interrupted", error="代理重新啟動過，安裝中斷了；按「繼續安裝」會從斷掉的地方接著下載", resumable=True)
-        save_json(STRATA_FILE, st)
     st.pop("asset", None)
     return st
 
@@ -10448,10 +10460,7 @@ def _strata_run(st, src_override=None):
     except Exception as ex:  # noqa: BLE001
         st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:600])
         note(f"沒有完成：{ex}" if isinstance(ex, RuntimeError) else traceback.format_exc())
-    st["ended"] = time.time()
-    save()
-    with _BUILD_LOCK:
-        _BUILD.update(thread_alive=False, proc=None)
+    _job_end(STRATA_FILE, st)
 
 
 def strata_start_hint(slot):
@@ -11024,18 +11033,15 @@ def _install_run(kind, st, name, make):
         shutil.rmtree(part, ignore_errors=True)
         st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:600])
         note(f"沒有完成：{ex}" if isinstance(ex, RuntimeError) else traceback.format_exc())
-    st["ended"] = time.time()
-    save_json(_install_file(kind), st)
-    with _BUILD_LOCK:
-        _BUILD.update(thread_alive=False, proc=None)
+    _job_end(_install_file(kind), st)
 
 
 def install_state(kind):
     """安裝進度：狀態、百分比、記錄最後幾行。代理重啟過就標成中斷。"""
-    st = load_json(_install_file(kind), None) or {"state": "none"}
-    if st.get("state") == "running" and not (_BUILD.get("thread_alive") and _BUILD.get("kind") == kind):
+    st, mine = _job_read(_install_file(kind), kind)
+    st.setdefault("state", "none")
+    if st["state"] == "running" and not mine:
         st.update(state="interrupted", error="代理重新啟動過，安裝中斷了；再按「安裝」會從斷掉的地方接著下載")
-        save_json(_install_file(kind), st)
     tail = [mask_keys(x) for x in tail_lines(st["log"], 40)] if st.get("log") and os.path.exists(st["log"]) else []
     pct = next((int(m.group(1)) for x in reversed(tail) if (m := re.match(r"\[\s*(\d+)%\]", x))), None)
     return {**{k: v for k, v in st.items() if k != "root"}, "pct": pct, "log_tail": tail}
@@ -12509,10 +12515,7 @@ def _import_run(st, log, kind):
     except Exception as ex:  # noqa: BLE001
         shutil.rmtree(tmp, ignore_errors=True)
         st.update(state="cancelled" if _BUILD["cancel"] else "failed", error=str(ex)[:300])
-    st["ended"] = time.time()
-    save_json(eng["file"], st)
-    with _BUILD_LOCK:
-        _BUILD["thread_alive"] = False
+    _job_end(eng["file"], st)
 
 
 def engine_import_install(kind, name, expect=""):
