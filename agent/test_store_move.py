@@ -229,6 +229,30 @@ case("   刪掉舊的：只刪搬過的，別人的資料夾不動", until("done
      and A.move_state()["freed_gib"] >= 0, A.move_state())
 A.move_act("dismiss", {})
 
+# 切換的最後一步才失敗：設定已經指到新位置，這時候不准把新位置刪掉
+half, real_sync = os.path.join(HOME, "disk2b", "gguf"), A.store_sync
+os.makedirs(os.path.dirname(half))
+
+
+def sync_fails():
+    raise OSError(5, "Input/output error")
+
+
+A.store_sync = sync_fails
+A.move_start({"path": half})
+until("failed")
+code, out = A.move_act("abandon", {})
+case("   最後一步失敗：不准放棄，兩邊的檔都在", code == 409 and "接著搬" in out["error"] and os.path.isfile(NEWM)
+     and os.path.isfile(os.path.join(half, "acme--big", "big.gguf")) and A.gguf_root() == half, (code, out))
+A.store_sync = real_sync
+A.move_act("resume", {})
+case("   接著搬：做完最後一步", until("switched") and A.gguf_root() == half, A.move_state())
+A.move_act("revert", {"force": True})
+until("reverted")
+A.move_act("clean", {})
+until("done")
+A.move_act("dismiss", {})
+
 # 搬到一半放棄：新位置清乾淨
 third = os.path.join(HOME, "disk3", "gguf")
 os.makedirs(os.path.join(HOME, "disk3"))

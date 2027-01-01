@@ -6471,6 +6471,8 @@ def move_act(act, body):
     elif act == "abandon":
         if phase not in ("paused", "failed"):
             return 409, {"error": "已經切換過去了，要回舊位置請按「改回舊位置」"}
+        if any(_under(gguf_root(), b) for _, b in st["rows"]):       # 切換到最後一步才失敗：設定已經指過去了，刪了就沒有模型可用
+            return 409, {"error": "設定已經改到新位置，不能刪掉它。請按「接著搬」把最後一步做完，再按「改回舊位置」"}
         for _, b in st["rows"]:
             shutil.rmtree(b, ignore_errors=True)
         _move_save(st, phase="none")

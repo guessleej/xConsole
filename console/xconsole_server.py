@@ -9484,8 +9484,8 @@ class Handler(BaseHTTPRequestHandler):
             if not self.is_admin:                    # 第三方 API 用的是單位付費的金鑰：只有管理員能用
                 return self._json(200, {"items": [], "presets": []})
             pol = provider_policy()
-            used = STORE.provider_usage() if self.is_admin else {}
-            return self._json(200, {"items": [{**provider_public(p, pol), **({"usage": used.get(p["id"])} if self.is_admin else {})}
+            used = STORE.provider_usage()
+            return self._json(200, {"items": [{**provider_public(p, pol), "usage": used.get(p["id"])}
                                               for p in STORE.provider_list()],
                                     "presets": PROVIDER_PRESETS, "allowed": pol[0], "policy_error": pol[1]})
         m = re.fullmatch(r"/api/node/([\w.-]+)/recommend", path)
