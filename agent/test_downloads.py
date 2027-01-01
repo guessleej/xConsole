@@ -281,6 +281,14 @@ mirror.reset(fail=0)
 hf.reset()
 j = run(token="hf_secret_token")
 case("6. 存取權杖不送給鏡像", j["state"] == "done" and mirror.auth and not any(mirror.auth), [a for a in mirror.auth if a])
+def after_redirect(to):
+    req = A.urllib.request.Request("https://huggingface.co/acme/Big/x", headers={"Authorization": "Bearer hf_secret_token"})
+    return A._HFRedirect().redirect_request(req, None, 302, "Found", {}, to).get_header("Authorization")
+
+
+case("   官方轉址到別的主機：權杖拿掉；名字相近的主機也一樣",
+     not any(after_redirect(u) for u in ("https://cdn.example.com/x", "https://evilhuggingface.co/x", "https://huggingface.co.example.com/x")))
+case("   轉到官方自己的網域：照常帶著", after_redirect("https://cdn-lfs.hf.co/x") == "Bearer hf_secret_token")
 case("   紀錄檔裡也沒有權杖", "hf_secret_token" not in open(A.DOWNLOADS_FILE, encoding="utf-8").read())
 clean()
 
