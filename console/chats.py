@@ -528,13 +528,9 @@ def provider_think(host, level, req):
     elif host == "deepseek.com" or host.endswith(".deepseek.com"):
         add = {"thinking": {"type": "disabled" if level == "off" else "enabled"}}
     elif host == "api.anthropic.com" or host.endswith(".anthropic.com"):
-        budget = {"low": 1024, "medium": 4096, "high": 16384}.get(level)
-        add = {"thinking": {"type": "enabled", "budget_tokens": budget} if budget else {"type": "disabled"}}
-        if budget:
-            # 思考的額度算在回答長度裡，而且思考時對方只收預設溫度
-            req["max_tokens"] = max(req.get("max_tokens") or 0, budget + 8192)
-            req.pop("temperature", None)
-            req.pop("top_p", None)
+        add = {"thinking": {"type": "disabled"}} if level == "off" else {"thinking": {"type": "adaptive"}, "output_config": {"effort": level}}
+        req.pop("temperature", None)                 # 會思考的模型只收預設的取樣設定
+        req.pop("top_p", None)
     else:
         add = {"reasoning_effort": "none" if level == "off" else level}
     req.update(add)

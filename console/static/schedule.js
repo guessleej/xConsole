@@ -22,12 +22,13 @@ function schedTargets() {
   (S.fleet?.nodes || []).forEach((n) => llmSlots(n).filter((s) => s.unit).forEach((s) => out.push({
     key: `local:${n.id}:${s.id}`, label: `${s.model || s.role}（${n.name}）${s.busy ? "" : "・沒在跑"}`,
     target: { kind: "local", node: n.id, slot: s.id } })));
-  if (isAdmin()) (S.providers || []).filter((p) => p.key_set).forEach((p) => out.push({
-    key: `provider:${p.id}`, label: `第三方API・${p.name}・${p.default_model || ""}（${originText(p)}）`,
-    target: { kind: "provider", id: p.id } }));
+  if (isAdmin()) (S.providers || []).filter((p) => p.key_set).forEach((p) => provPicks(p).forEach((m) => {
+    const target = { kind: "provider", id: p.id, ...(m.id === p.default_model ? {} : { model: m.id }) };
+    out.push({ key: targetKey(target), label: `第三方API・${provName(p, m.id)}（${originText({ ...p, model: m.id })}）`, target });
+  }));
   return out;
 }
-const targetKey = (t) => (t?.kind === "provider" ? `provider:${t.id}` : t ? `local:${t.node}:${t.slot}` : "");
+const targetKey = (t) => (t?.kind === "provider" ? `provider:${t.id}${t.model ? `|${t.model}` : ""}` : t ? `local:${t.node}:${t.slot}` : "");
 
 // 含輸入欄位的視窗：不准點背景關（填到一半點到背景整張表單會蒸發）；Esc 或「取消」才關。出錯時留在原處給人改
 function schedDialog(title, body, buttons) {

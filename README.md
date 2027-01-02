@@ -132,7 +132,9 @@
 | Windows 10／11 | `xConsole_<版本>_x64-setup.exe` | 使用者自己的 `%LOCALAPPDATA%\xConsole`；開始功能表與桌面捷徑，「設定 › 應用程式」可以解除安裝 |
 | Windows 11 on ARM（RTX Spark、高通Snapdragon筆電） | `xConsole_<版本>_windows-arm64-setup.exe` | 同上；已經裝 x64 版的直接裝這個蓋過去，設定與模型都留著。另一個 `_arm64-setup.exe` 是給舊版線上更新用的，不必自己下載 |
 | macOS（Apple Silicon） | `xConsole_<版本>_aarch64.dmg` | 拖進「應用程式」 |
-| Linux | `.AppImage`（點兩下就跑）或 `.deb` | — |
+| Linux（Ubuntu 22.04以上） | `.AppImage`（點兩下就跑）或 `.deb` | — |
+| Windows，電腦不能連外 | `xConsole_<版本>_windows-x64-offline.exe`（ARM筆電是`windows-arm64-offline`） | 跟一般安裝檔一樣，內附WebView2，安裝時不必上網 |
+| Windows，不想安裝 | `xConsole_<版本>_windows-x64-portable.zip`（ARM筆電是`windows-arm64-portable`） | 解壓縮後直接開`xConsole.exe`；設定與模型都放在同一個資料夾的`data` |
 
 - 安裝檔內含獨立的 Python 3.12 與主控台、節點代理；打開應用程式就帶起它們，關掉視窗會縮到系統匣（模型照常服務），系統匣選「結束 xConsole」才停。可以在系統匣勾「開機自動啟動」。
 - 這台自己的視窗不用登入。別台電腦要連進來，到「設定 › 帳號與安全」設一組密碼、打開「區網存取」，走 HTTPS＋密碼。
@@ -140,10 +142,21 @@
 - 記憶體：Windows／macOS 不夠時作業系統會改用硬碟分頁（變慢、不會當機），所以底線只是「建議留」，剩不到 1.5 GiB 才擋；沒指定上下文時放不下會自動縮到 16K、8K 再試。Linux 統一記憶體機（DGX Spark、Jetson、AI 395）照舊是硬底線，因為吃爆會整台卡死。
 - 模型頁可以直接貼 Hugging Face 網址或「作者/模型」；原始權重（沒有 GGUF）的 repo 會列出社群轉好的 GGUF 版本讓人挑。
 - 資料（設定、模型、引擎、對話）放在 `%LOCALAPPDATA%\tw.xcloudinfo.xconsole`（macOS：`~/Library/Application Support/tw.xcloudinfo.xconsole`），解除安裝不會刪。
-- 更新：「設定 › 版本與更新」下載新版安裝檔、核對 GitHub 公布的 sha256 再打開它。
+- 更新：「設定 › 版本與更新」下載新版安裝檔、核對 GitHub 公布的 sha256 再打開它。免安裝版不會自己更新，那一頁會寫出換版的四個步驟。
+- 同時只會開一份：再點一次圖示是把原本的視窗叫回來。螢幕比較小時視窗會自動縮到放得下並置中；外接螢幕拔掉後也會回到看得到的地方。
 - 學校或公司用大量部署裝過系統代理的電腦（`install.sh --console`、`install.ps1`以SYSTEM執行）：桌面版打開時會認出來，不再帶起自己的代理，改經本機使用者通道接系統代理（Linux `/run/xconsole/user/agent.sock`、macOS `/Library/Application Support/xConsole/run/agent.sock`、Windows具名管道`xconsole-user`）。這條通道只給坐在電腦前的人用，只能看狀態、群組鎖定、已安裝的模型與對話；換模型、改設定要請管理者在學校或公司的主控台做，每筆請求寫進系統代理的`user-channel.log`。
 - 安裝檔由 CI（`.github/workflows/desktop.yml`）在三個平台各自建；Windows 那台會實際靜默安裝、啟動、確認主控台與代理起得來、結束後不留行程、再解除安裝。打 `v` 標籤時附到同一個正式版。原始碼在 `desktop/`（Tauri 2），內含的 Python 由 `desktop/scripts/prepare_payload.py` 準備（核對 sha256）。
-- 安裝檔目前沒有程式碼簽章：Windows 第一次開會出現 SmartScreen「已保護您的電腦」，按「其他資訊 › 仍要執行」；macOS 要在「系統設定 › 隱私權與安全性」按「仍要打開」。要拿掉這一步得買程式碼簽章憑證（Windows）與 Apple 開發者帳號（macOS）。
+- 安裝檔目前沒有程式碼簽章，每一版附的`SIGNING-STATUS.txt`會寫明哪些簽了、哪些沒簽。Windows 第一次開會出現 SmartScreen「已保護您的電腦」，按「其他資訊 › 仍要執行」；macOS 要在「系統設定 › 隱私權與安全性」按「仍要打開」。
+- macOS的簽章與公證流程已經寫在`desktop.yml`，在GitHub的secrets填好下面五個就會生效，只有`v`標籤才送公證；沒填照舊打包並標示未簽章。Windows仍缺程式碼簽章憑證。
+
+| secret | 內容 |
+|---|---|
+| `APPLE_SIGN_P12_BASE64` | Developer ID Application憑證（含私鑰）匯出的`.p12`，轉成base64 |
+| `APPLE_SIGN_P12_PASSWORD` | 匯出`.p12`時設的密碼 |
+| `APPLE_NOTARY_KEY_BASE64` | App Store Connect API金鑰（`.p8`），轉成base64 |
+| `APPLE_NOTARY_KEY_ID`、`APPLE_NOTARY_ISSUER_ID` | 那把金鑰的Key ID與Issuer ID |
+
+- Linux版在Ubuntu 22.04的容器裡建（`desktop/scripts/build_linux.sh`），建好會檢查用到的系統函式庫不超過22.04附的版本。
 
 ### 伺服器版安裝：Ubuntu、macOS、Windows 都可以（多台機群、開機就跑、沒人登入也服務）
 
@@ -184,7 +197,7 @@ Windows那台不必先裝Python：主控台備妥「Windows工作站執行環境
 | | Linux | macOS | Windows |
 |---|---|---|---|
 | 模型服務誰看管 | systemd（`xc-<欄位>-llama.service`） | 代理自己（`Supervisor`） | 代理自己（`Supervisor`） |
-| 推理引擎 | DGX Spark（GB10）下載官方預編譯版（CUDA 13），試算不過就改成在這台編譯；其他在這台編譯（CUDA／ROCm跟著驅動；Intel顯示卡、或AMD沒有ROCm時用Vulkan） | 下載官方預編譯版（Metal） | 下載云碩驗證過的固定版本（CUDA 13／12、Vulkan或CPU，依顯示卡與驅動自動選，拿不到就往下退） |
+| 推理引擎 | DGX Spark（GB10）與一般PC（x64）的NVIDIA顯示卡下載官方預編譯版（CUDA 13／12），試算不過就改成在這台編譯；其他在這台編譯（CUDA／ROCm跟著驅動；Intel顯示卡、或AMD沒有ROCm時用Vulkan） | 下載官方預編譯版（Metal） | 下載云碩驗證過的固定版本（CUDA 13／12、Vulkan或CPU，依顯示卡與驅動自動選，拿不到就往下退） |
 | 不能連外時 | 三個系統都一樣：在別台下載官方安裝包，從「安裝推理引擎」視窗手動匯入（核對 sha256） | | |
 | 分辨 SSD 與機械硬碟 | `/sys/block/*/queue/rotational` | `diskutil info` 的 SolidState | `Get-PhysicalDisk` 的 MediaType |
 | Strata 引擎 | 有（AI 395） | 沒有 | 沒有 |
@@ -196,12 +209,14 @@ Windows那台不必先裝Python：主控台備妥「Windows工作站執行環境
 狀態存在 `~/.xconsole/units.json`，代理重開時照 PID 與程式名稱認回還在跑的模型，不會再帶起第二份去搶同一個埠。
 預編譯版下載後核對sha256，對不上就不裝；解壓縮時任何檔案會落到資料夾外面就整個拒絕。
 
-**推理引擎的固定版本**：下載預編譯版的機器（macOS、Windows、DGX Spark）裝的llama.cpp與stable-diffusion.cpp不是官方當下的最新版，而是`agent/engines.json`寫死的那一版
+**推理引擎的固定版本**：下載預編譯版的機器（macOS、Windows、DGX Spark、一般PC的Linux＋NVIDIA）裝的llama.cpp與stable-diffusion.cpp不是官方當下的最新版，而是`agent/engines.json`寫死的那一版
 （每一種的檔名、大小、sha256）。官方改檔名、換CUDA小版本、拿掉某個平台，都不會讓「一鍵安裝」失敗。
 - 取清單：先取GitHub上main的`agent/engines.json`（改動一律經過PR與CI），取不到用代理旁邊隨附的那份；兩邊都沒有才照舊問官方最新版。
 - 順序：這台最快的在前，拿不到就往下退。Windows NVIDIA（驅動580以上）＝CUDA 13 → CUDA 12 → Vulkan → CPU；舊驅動從CUDA 12起；AMD／Intel＝Vulkan → CPU。每一種先看固定版本，沒有才看官方最新版。
 - 下載來源：先下載xConsole正式版裡的備份（`engines-<引擎>-<版本>`預先發行版，原檔未修改），不在、連不上或sha256對不上就改下載官方原檔。
-- Linux的官方CUDA版只用在實測過的顯示卡架構（`LINUX_CUDA_CAPS`，目前只有DGX Spark的sm_121，驅動580以上、glibc 2.38以上）。官方檔沒編進去的架構（例：Jetson AGX Thor的sm_110）照樣列得出顯示卡、載得進模型，第一次運算才中止，所以裝好後會用一個現場產生的迷你模型在顯示卡上實際算一次。下載、核對、試算任何一步不過，同一個工作自動改成在這台編譯，原因寫在安裝視窗與記錄裡；只有使用者自己按暫停不會改。DGX Spark實測b13067（Gemma 4 26B Q8_0）：生成47.4～48.6 tok/s、讀提示1,866～1,908 tok/s；同一台原本就有的自己編版本（不同版的llama.cpp）是46.0～47.0與1,964～1,998。
+- 一般PC（x64）的Linux＋NVIDIA：驅動580以上、顯示卡架構7.5以上用CUDA 13；較舊的卡或驅動（525以上、架構5.0到8.9）用CUDA 12；glibc要2.38以上（Ubuntu 24.04起），Ubuntu 22.04照舊在這台編譯。兩版都裝好後實算一次，不過就改成在這台編譯。這條路還沒有在實機跑過。
+- Windows on ARM一律裝ARM版，不會拿x64版用模擬的方式跑。
+- ARM版Linux的官方CUDA版只用在實測過的顯示卡架構（`LINUX_CUDA_CAPS`，目前只有DGX Spark的sm_121，驅動580以上、glibc 2.38以上）。官方檔沒編進去的架構（例：Jetson AGX Thor的sm_110）照樣列得出顯示卡、載得進模型，第一次運算才中止，所以裝好後會用一個現場產生的迷你模型在顯示卡上實際算一次。下載、核對、試算任何一步不過，同一個工作自動改成在這台編譯，原因寫在安裝視窗與記錄裡；只有使用者自己按暫停不會改。DGX Spark實測b13067（Gemma 4 26B Q8_0）：生成47.4～48.6 tok/s、讀提示1,866～1,908 tok/s；同一台原本就有的自己編版本（不同版的llama.cpp）是46.0～47.0與1,964～1,998。
 - 要多開一種架構：先在那種機器上跑過官方版（答案對、層在顯示卡上、速度不比自己編的明顯慢），再加進`LINUX_CUDA_CAPS`。
 - Linux在這台編譯時同樣用固定的那一版（標籤的commit也要對得上），否則用官方最新版。
 - CI（`.github/workflows/engines.yml`，在自建runner跑）：清單一改進main就把每個檔備份到xConsole的正式版；每天檢查備份齊不齊、官方最新版還認不認得出每一種，官方改了檔名會先在這裡變紅；每週一挑官方最新一版每一種都齊的，推一個分支並開issue，由人開PR、三平台安裝驗收過了才合併。
@@ -574,16 +589,21 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | 測試 | 在哪跑 | 項數 | 測什麼 |
 |---|---|---|---|
 | `agent/test_admit.py` | 任何機器 | 15 | 三種記憶體架構的准入公式、KV 兩種量級、底線邊界 |
-| `console/test_ui_guard.py` | 任何機器 | 25 | 掃所有前端 JS：彈窗不准點背景關閉、Enter 擋輸入法、自動更新不整頁重建、頂列最多六個大區、照動線排（工作台 → 模型 → 對話 → Agent → 創作 → 設定）、每一頁都放進某一步、進場動畫只由切頁觸發、樣式表大括號成對、中國來源一律走同一個紅底標籤（群組總覽與群組設定也標） |
+| `console/test_ui_guard.py` | 任何機器 | 35 | 掃所有前端 JS：彈窗不准點背景關閉、Enter 擋輸入法、自動更新不整頁重建、頂列最多六個大區、照動線排（工作台 → 模型 → 對話 → Agent → 創作 → 設定）、每一頁都放進某一步、進場動畫只由切頁觸發、樣式表大括號成對、中國來源一律走同一個紅底標籤（群組總覽與群組設定也標） |
 | `agent/test_voice.py` | 任何機器 | 108 | 語音：安裝與續傳、雜湊不對就不裝、排隊與准入、取消、重做、逐字稿編輯與匯出、參考聲音、只有本人看得到內容、磁碟與記憶體不夠時擋下 |
 | `console/test_voice.py` | 任何機器 | 33 | 語音的路由與權限：未登入、別人的工作、一般使用者不能安裝、管理員看不到別人的標題、複製聲音的同意寫進操作紀錄、聲音檔分段讀取 |
 | `console/test_voice_runner.py` | 裝了語音套件的機器跑45項，其他機器跳過聲音的部分 | 45 | 執行端：分句、字幕、說話者對應、繁簡與標點、解碼擋播放清單、語速 |
 | `console/test_phone.py` | 任何機器（要 cryptography） | 60 | 手機連線的協定：配對碼一次有效與過期、核對數字、加密、重送與截斷、撤銷、連線數量上限、QR碼編碼 |
 | `console/test_phone_api.py` | 任何機器（要 cryptography） | 84 | 手機能做的事：白名單、別人的工作與對話看不到、核准只認那一次、邊寫邊出現、傳檔、看畫面、停用帳號與改密碼後失效 |
 | `console/test_telegrambot.py` | 任何機器（要 cryptography） | 57 | Telegram機器人（本機假伺服器）：綁定、陌生人與群組不回應、核准按鈕一次有效、傳檔、權杖不外洩、關機期間的訊息不執行 |
+| `agent/test_downloads.py` | 任何機器 | 46 | 下載：多條連線、斷線重連、續傳、換路線、不支援分段時退回單線、壞檔刪掉、權杖不送到別的主機、FAT32與磁碟滿的說明 |
+| `agent/test_store_move.py` | 任何機器 | 38 | 搬模型與資源回收筒：試算、複製核對、暫停與接著搬、切換與改回、硬碟拔掉、只刪搬過的檔、還原與到期清除 |
+| `console/test_datadir.py` | 任何機器 | 28 | 搬主控台資料：不收的位置、複製與切換、切換失敗用回舊位置、硬碟沒接上時的提示頁、金鑰不跟著搬 |
+| `console/test_provider_native.py` | 任何機器 | 43 | 第三方API：原生Messages協定與OpenAI格式互轉、串流、工具、快取命中、勾選過的模型才准用、輸出上限、用量統計 |
+| `test/test_desktop_pack.py` | 任何機器 | 12 | 桌面版打包：免安裝版與離線版的檔名不會被舊版更新程式拿錯、簽章順序、系統函式庫版本、企業版不進公開附件 |
 | `agent/test_platform.py` | Linux／macOS／Windows | 32 | 硬體讀數、代理自己看管模型服務（帶起來、掛了重開、停掉、代理重開後認回、起不來停在失敗） |
 | `test/e2e_install.py` | 裝好的機器 | 16 | 經網頁 API 走完：登入 → 確認架構 → 推薦 → 裝推理引擎 → 下載模型 → 換上 → 問一句話 → 停掉 |
-| `agent/test_engine_pins.py` | 任何機器 | 82 | 推理引擎固定版本：隨附清單每一種都齊、格式檢查擋得住的、線上與隨附的取用順序、Windows顯示卡與驅動的退版順序、清單沒有時改用官方最新版、兩個下載來源（備份不在或內容不對改官方）、Linux編譯釘版本、官方不再出的平台（Intel Mac）沿用最後一份；Linux哪些機器用官方版、試算不過／沒用到顯示卡／sha256不對時自動改成在這台編譯、編譯時把版本號告訴llama.cpp（只抓一個commit時它會把自己算成第1版，抓到不相符的網頁介面檔而編不下去） |
+| `agent/test_engine_pins.py` | 任何機器 | 96 | 推理引擎固定版本：隨附清單每一種都齊、格式檢查擋得住的、線上與隨附的取用順序、Windows顯示卡與驅動的退版順序、清單沒有時改用官方最新版、兩個下載來源（備份不在或內容不對改官方）、Linux編譯釘版本、官方不再出的平台（Intel Mac）沿用最後一份；Linux哪些機器用官方版、試算不過／沒用到顯示卡／sha256不對時自動改成在這台編譯、編譯時把版本號告訴llama.cpp（只抓一個commit時它會把自己算成第1版，抓到不相符的網頁介面檔而編不下去） |
 | `agent/test_comfy_bundle.py` | 任何機器 | 75 | 內建ComfyUI：固定版本清單、依顯示卡挑版本、說明檔雜湊、解壓縮擋路徑跳脫與硬連結、從資料夾安裝、起服務、代理轉送（一般請求、本文、WebSocket、權杖）、換版留模型、解除安裝、練習用的模型、學生電腦只能看、內部鏡像與退回GitHub；自己裝的ComfyUI下載入門模型、共用畫圖模型只動xConsole那一段 |
 | `console/test_sd.py` | 任何機器 | 69 | 畫圖與影片：挑檔與量化、元件跟著主體、三種記憶體架構的准入與`--max-vram`、中國來源（含文字編碼器與VAE）、`sd-cli`參數、進度解析、共用檔刪除、看門狗中止、啟動失敗不卡住、macOS／Windows預編譯版挑檔 |
 | `agent/test_platform.py` 裡的匯入、搜尋、思考模式 | 三個系統 | 12 | 分塊、續傳位置、同名不覆蓋、不是 GGUF 刪掉、路徑穿越；搜尋字元；新舊版思考模式旗標 |

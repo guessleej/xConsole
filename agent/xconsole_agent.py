@@ -989,9 +989,27 @@ def mac_displays():
         return []
 
 
+_NATIVE_ARCH = []
+
+
+def _win_native_arm():
+    """Windows實際的處理器是不是ARM64。x64版的Python在ARM筆電上是模擬執行的，platform.machine()會說自己是AMD64。"""
+    import ctypes
+    k = getattr(getattr(ctypes, "windll", None), "kernel32", None)
+    if not hasattr(k, "IsWow64Process2"):
+        return False
+    me, native = ctypes.c_ushort(), ctypes.c_ushort()
+    k.GetCurrentProcess.restype = ctypes.c_void_p
+    ok = k.IsWow64Process2(ctypes.c_void_p(k.GetCurrentProcess()), ctypes.byref(me), ctypes.byref(native))
+    return bool(ok) and native.value == 0xAA64
+
+
 def platform_machine():
+    """這台電腦實際的處理器架構（小寫）：引擎與執行環境都照這個挑。"""
     import platform
-    return platform.machine().lower()
+    if not _NATIVE_ARCH:
+        _NATIVE_ARCH.append("arm64" if OS == "windows" and _win_native_arm() else platform.machine().lower())
+    return _NATIVE_ARCH[0]
 
 
 GPU_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
@@ -3869,6 +3887,9 @@ def model_caps(old, m):
     return sorted(caps | ({"看圖"} if m.get("vision") else set()) | ({"思考"} if m.get("think_control") or m.get("thinking") else set()))
 
 
+GGUF_STR_MAX = 16 << 20        # 檔頭裡最長的字串是對話樣板，幾十KB；壞檔寫的長度會大到吃光記憶體
+
+
 def gguf_meta(path, tensors=False):
     """讀 GGUF 檔頭的 key-value（不讀權重）。tokenizer 那種幾十萬筆的陣列直接跳過。
     path 也可以是已開好的檔案物件（例：從 Hugging Face 用 Range 抓回來的前幾 MB）。
@@ -3884,6 +3905,8 @@ def gguf_meta(path, tensors=False):
 
             def rstr():
                 n, = struct.unpack("<Q", f.read(8))
+                if n > GGUF_STR_MAX:
+                    raise ValueError("檔頭壞了")
                 return f.read(n).decode("utf-8", "replace")
 
             def rval(t):
@@ -3924,7 +3947,7 @@ def gguf_meta(path, tensors=False):
                 out["_tensors"] = infos
                 out["_data_start"] = -(-f.tell() // align) * align
             return out
-    except (OSError, struct.error, ValueError):
+    except (OSError, struct.error, ValueError, KeyError, OverflowError):
         return None
 
 
@@ -6174,9 +6197,14 @@ def library():
                            "ready": m["ready"], "in_use": in_use.get(os.path.abspath(m["native"])), "own": bool(m.get("own")),
                            "free": bool(STRATA_FREE_RX.search(m["native"])), "vendor": m["vendor"], "cn_origin": m["cn_origin"], "arch": m["arch"]})
     basalt = basalt_library(reg, loads)
-    os.makedirs(root, exist_ok=True)
-    free_gib, total_gib = disk_free(root)
-    return {"root": root, "free_gib": free_gib, "hdd": store_hdd(root),
+    store, trash = store_info(reg, ggufs), trash_list()
+    if store["offline"]:
+        free_gib = total_gib = None
+    else:
+        os.makedirs(root, exist_ok=True)
+        free_gib, total_gib = disk_free(root)
+    return {"root": root, "free_gib": free_gib, "hdd": store_hdd(root), "store": store, "move": move_public(),
+            "trash": {"count": len(trash["items"]), "total_gib": trash["total_gib"], "days": trash["days"]},
             "total_gib": total_gib,
             "gguf": ggufs, "strata": strata, "basalt": basalt, "problems": problems,
             "model_dirs": [{"path": d, "exists": os.path.isdir(d),
@@ -6184,6 +6212,807 @@ def library():
             "dir_suggestions": model_dir_suggestions(reg),
             "llama_server": exe, "downloads": jobs, "engine_spec": spec_modes,
             "safe_levels": SAFE_LEVELS, "auto_restart": auto_restart_on(reg)}
+
+
+# ---- 存放區放在外接硬碟：拔掉時不當成模型不見，插回來自動認回
+# 認的是硬碟上標記檔裡的編號，不是位置：Windows 的磁碟代號、macOS 的掛載名稱重插之後都可能換。
+STORE_MARK = ".xconsole-store"
+STORE_LAST = os.path.join(STATE_DIR, "store-last.json")
+
+
+def _exist_up(path):
+    """這個路徑往上找，第一個真的存在的資料夾；整顆碟都不在（Windows 沒有那個代號）回 None。"""
+    p = os.path.abspath(path)
+    while not os.path.isdir(p):
+        up = os.path.dirname(p)
+        if up == p:
+            return None
+        p = up
+    return p
+
+
+def mount_of(path):
+    """這個路徑在哪一顆碟（掛載點）。"""
+    p = _exist_up(path)
+    if p is None:
+        return os.path.splitdrive(os.path.abspath(path))[0] + os.sep
+    dev = os.stat(p).st_dev
+    while os.path.dirname(p) != p and os.stat(os.path.dirname(p)).st_dev == dev:
+        p = os.path.dirname(p)
+    return p
+
+
+def is_external(path):
+    """不在系統碟、也不在家目錄那顆碟上：可能會被拔掉。"""
+    p = _exist_up(path)
+    if p is None:
+        return False
+    own = {os.stat(x).st_dev for x in (HOME, os.path.abspath(os.sep)) if os.path.isdir(x)}
+    return os.stat(p).st_dev not in own
+
+
+def _store_id(root):
+    got = (load_text(os.path.join(root, STORE_MARK)) or "").strip()
+    return got if re.fullmatch(r"[0-9a-f]{32}", got) else None
+
+
+def store_offline(reg=None):
+    """存放區的外接硬碟沒接上時回它原本的位置，正常回 None。"""
+    reg = reg or registry()
+    m, root = reg["machine"], gguf_root(reg)
+    if not m.get("store_id") or m.get("store_path") != root:
+        return None
+    return None if os.path.isdir(root) and _store_id(root) == m["store_id"] else root
+
+
+def store_guard():
+    """要寫進存放區的動作先問這裡：硬碟沒接上就回 (409, 說明)。"""
+    root = store_offline()
+    return (409, {"error": f"放模型的外接硬碟沒接上（{root}）。把硬碟接回來，xConsole會自動認出它；硬碟壞了或不用了，"
+                           "到「模型 › 存放區」改成別的位置", "store_offline": True}) if root else None
+
+
+@_locked
+def store_sync():
+    """記下外接存放區是哪一顆碟；拔掉之後在別的掛載位置找到同一顆就改過去。回目前狀態有沒有變。"""
+    reg = registry()
+    m, root = reg["machine"], gguf_root(reg)
+    same = m.get("store_path") == root
+    here = os.path.isdir(root) and is_external(root)
+    have = _store_id(root) if here else None
+    if here and (not same or have in (None, m.get("store_id"))):
+        sid = have or (m.get("store_id") if same else None) or secrets.token_hex(16)
+        rel = os.path.relpath(os.path.realpath(root), os.path.realpath(mount_of(root)))
+        if have != sid:
+            try:
+                with open(os.path.join(root, STORE_MARK), "w", encoding="utf-8") as fh:
+                    fh.write(sid)
+            except OSError:
+                return False                        # 唯讀的碟：不記識別，照一般資料夾用
+        want = {"store_id": sid, "store_path": root, "store_rel": rel}
+        if any(m.get(k) != v for k, v in want.items()):
+            m.update(want)
+            save_json(REGISTRY, reg)
+            return True
+        return False
+    if not same or not m.get("store_id"):
+        return False
+    for mnt, _ in _mounts():
+        cand = os.path.join(mnt, m.get("store_rel") or "")
+        if cand != root and os.path.isdir(cand) and _store_id(cand) == m["store_id"] and not check_root(cand)[1]:
+            cand = os.path.realpath(cand)
+            paths_moved([(os.path.dirname(root), os.path.dirname(cand))])
+            reg = registry()
+            reg["machine"].update(gguf_root=cand, store_path=cand)
+            save_json(REGISTRY, reg)
+            return True
+    return False
+
+
+def _swap_path(text, pairs):
+    """字串裡的舊位置換成新位置：整個就是它、在它底下，或是「--參數=位置」的寫法。"""
+    for old, new in pairs:
+        head, eq, tail = text.partition("=") if text.startswith("-") else ("", "", text)
+        if tail == old or tail.startswith((old + os.sep, old + "/")):
+            return head + eq + new + tail[len(old):]
+    return text
+
+
+def _swap_paths(obj, pairs):
+    if isinstance(obj, str):
+        return _swap_path(obj, pairs)
+    if isinstance(obj, list):
+        return [_swap_paths(x, pairs) for x in obj]
+    if isinstance(obj, dict):
+        return {_swap_path(k, pairs): _swap_paths(v, pairs) for k, v in obj.items()}
+    return obj
+
+
+@_locked
+def paths_moved(pairs):
+    """模型換了位置之後，把欄位設定、登錄檔與紀錄裡的舊位置一起改掉。pairs：[(舊, 新)]。"""
+    files = {*glob.glob(os.path.join(ENGINE_DIR, "*.json")), *glob.glob(os.path.join(STATE_DIR, "*.json")),
+             *(s["config"] for s in registry()["slots"] if s.get("config"))} - {MOVE_FILE}
+    for f in files:
+        d = load_json(f, None)
+        new = _swap_paths(d, pairs) if d is not None else None
+        if new != d:
+            save_json(f, new)
+            if OS != "windows":
+                os.chmod(f, 0o600)
+    with _DL_LOCK:
+        for j in _DL.values():
+            if j.get("dest"):
+                j["dest"] = _swap_path(j["dest"], pairs)
+
+
+def store_info(reg, ggufs):
+    """給模型庫頁：硬碟在不在；不在的時候附上次看到的清單，畫面才不會寫成「還沒有模型」。"""
+    root = store_offline(reg)
+    if root:
+        return {"offline": True, "path": root, "last": load_json(STORE_LAST, []) or []}
+    if reg["machine"].get("store_path") == gguf_root(reg):
+        rows = [{k: m.get(k) for k in ("id", "name", "quant", "size_gib")} for m in ggufs if not m.get("external")]
+        if rows != load_json(STORE_LAST, None):
+            save_json(STORE_LAST, rows)
+    return {"offline": False}
+
+
+# ---- 資源回收筒：刪掉的模型先搬到同一顆碟的隱藏資料夾，保留幾天再真的刪
+TRASH_DIR = ".xconsole-trash"
+TRASH_DAYS = 14
+TRASH_ID = re.compile(r"[0-9a-f]{12}")
+_TRASH_LOCK = threading.Lock()
+
+
+def trash_keep():
+    v = registry()["machine"].get("trash_days")
+    return TRASH_DAYS if v is None else int(v)
+
+
+def trash_roots():
+    """每一種模型各自的資料夾。回收筒放在裡面：同一顆碟，搬進去與搬回來都是瞬間完成。"""
+    return {"gguf": gguf_root(), "sd": sd_root(), "basalt": basalt_root(), "lipsync": lip_root(), "voice": voice_root()}
+
+
+def trash_put(kind, paths, name, extra=None):
+    """把這些檔搬進回收筒（保留天數設 0 就直接刪）。回 (共幾個位元組, 回收筒編號或 None)。"""
+    root = os.path.realpath(trash_roots()[kind])
+    rows = [{"to": os.path.relpath(os.path.realpath(p), root).replace(os.sep, "/"), "size": os.path.getsize(p)} for p in paths]
+    size = sum(r["size"] for r in rows)
+    if not paths:
+        return 0, None
+    if not trash_keep():
+        for p in paths:
+            os.remove(p)
+        return size, None
+    with _TRASH_LOCK:
+        tid = secrets.token_hex(6)
+        box = os.path.join(root, TRASH_DIR, tid)
+        os.makedirs(box, mode=0o700)
+        now = int(time.time())
+        # 說明檔先寫：搬到一半斷電，已經搬進來的還找得到原本的位置
+        save_json(os.path.join(box, "item.json"), {"id": tid, "kind": kind, "name": name, "at": now, "files": rows, "extra": extra})
+        done = []
+        try:
+            for i, p in enumerate(paths):
+                os.replace(p, os.path.join(box, str(i)))
+                done.append((os.path.join(box, str(i)), p))
+        except OSError:
+            for a, b in done:
+                os.replace(a, b)
+            shutil.rmtree(box, ignore_errors=True)
+            raise
+    return size, tid
+
+
+def _trash_boxes():
+    """(種類, 資料夾, 說明)。說明檔壞掉的也列出來，不然占著空間卻清不掉。"""
+    out, seen = [], set()
+    for kind, root in trash_roots().items():
+        base = os.path.join(os.path.realpath(root), TRASH_DIR)
+        if base in seen or not os.path.isdir(base):
+            continue
+        seen.add(base)
+        for tid in sorted(os.listdir(base)):
+            box = os.path.join(base, tid)
+            if TRASH_ID.fullmatch(tid) and os.path.isdir(box) and not os.path.islink(box):
+                d = load_json(os.path.join(box, "item.json"), None)
+                out.append((kind, box, d if isinstance(d, dict) else {}))
+    return out
+
+
+def trash_list():
+    days, items = trash_keep(), []
+    for kind, box, d in _trash_boxes():
+        size = sum(os.path.getsize(os.path.join(box, f)) for f in os.listdir(box) if f.isdigit())
+        at = d.get("at") if isinstance(d.get("at"), int) else int(os.path.getmtime(box))
+        items.append({"id": os.path.basename(box), "kind": kind, "name": str(d.get("name") or "說明檔壞了，只能清掉")[:200],
+                      "bytes": size, "size_gib": round(size / GIB, 2), "at": at, "until": at + max(days, 1) * 86400,
+                      "ok": isinstance(d.get("files"), list)})
+    items.sort(key=lambda x: -x["at"])
+    return {"items": items, "days": days, "total_gib": round(sum(x["bytes"] for x in items) / GIB, 2)}
+
+
+def _trash_box(tid):
+    return next(((k, b, d) for k, b, d in _trash_boxes() if os.path.basename(b) == tid), None) if TRASH_ID.fullmatch(str(tid or "")) else None
+
+
+def trash_restore(tid):
+    """搬回原本的位置。原位已經有別的檔就不動，不蓋掉任何東西。"""
+    with _TRASH_LOCK:
+        hit = _trash_box(tid)
+        if not hit:
+            return 404, {"error": "資源回收筒裡沒有這一筆，可能已經過期清掉了"}
+        kind, box, d = hit
+        root, moves = trash_roots()[kind], []
+        try:
+            for i, f in enumerate(d["files"]):
+                src = os.path.join(box, str(i))
+                if os.path.isfile(src):
+                    moves.append((src, inside(root, str(f["to"])), f))
+        except (KeyError, TypeError, ValueError):
+            return 400, {"error": "這一筆的說明檔壞了，不知道原本放在哪，沒辦法還原"}
+        # 大小一樣的當成已經重新下載過（例：好幾個模型共用的元件），不必再搬一次
+        moves = [(a, b, f) for a, b, f in moves if not (os.path.isfile(b) and os.path.getsize(b) == f.get("size"))]
+        taken = next((b for _, b, _ in moves if os.path.exists(b)), None)
+        if taken:
+            return 409, {"error": f"原本的位置已經有同名的檔（{os.path.basename(taken)}），先把它改名或刪掉再還原"}
+        for a, b, _ in moves:
+            os.makedirs(os.path.dirname(b), exist_ok=True)
+            os.replace(a, b)
+        if kind == "sd" and isinstance(d.get("extra"), dict):
+            with _SD_LOCK:
+                rows = sd_manifest(registry())
+                for k, v in d["extra"].items():
+                    rows.setdefault(k, v)
+                _sd_save(rows, registry())
+        shutil.rmtree(box)
+    return 200, {"ok": True, "name": d.get("name")}
+
+
+def trash_purge(body):
+    """真的刪掉：{"id"} 一筆，或 {"all": true} 全部。"""
+    with _TRASH_LOCK:
+        hit = None if body.get("all") is True else _trash_box(body.get("id"))
+        boxes = [b for _, b, _ in _trash_boxes()] if body.get("all") is True else [hit[1]] if hit else []
+        if body.get("all") is not True and not boxes:
+            return 404, {"error": "資源回收筒裡沒有這一筆，可能已經清掉了"}
+        freed = 0
+        for b in boxes:
+            freed += sum(os.path.getsize(os.path.join(b, f)) for f in os.listdir(b))
+            shutil.rmtree(b)
+    return 200, {"ok": True, "freed_gib": round(freed / GIB, 1)}
+
+
+def trash_sweep(now=None):
+    """過了保留天數的真的刪掉。"""
+    now = now or time.time()
+    for x in trash_list()["items"]:
+        if now > x["until"]:
+            trash_purge({"id": x["id"]})
+
+
+@_locked
+def trash_days_set(body):
+    v = body.get("days")
+    if type(v) is not int or not 0 <= v <= 90:
+        return 400, {"error": "保留天數要在0～90之間（0＝不保留，直接刪除）"}
+    reg = registry()
+    reg["machine"]["trash_days"] = v
+    save_json(REGISTRY, reg)
+    return 200, {"ok": True, "days": v}
+
+
+STORE_EVERY = 10
+
+
+# ---- 整個模型存放區搬到別的磁碟：先複製並逐檔核對，最後才切換；舊的由人確認才刪
+# 進度寫在檔案裡，關機或當機之後從停下來的地方接著搬。切換之前任何一步失敗，都還是用舊位置。
+MOVE_FILE = os.path.join(STATE_DIR, "store-move.json")
+MOVE_SIBLINGS = ("sd", "strata", "basalt", "lipsync", "voice", "comfyui")      # 跟著存放區走、放在它旁邊的資料夾
+MOVE_SPARE = 2 * GIB                          # 搬完至少還要剩這麼多，硬碟塞滿連記錄都寫不下去
+MOVE_PART = ".xc-part"
+MOVE_TEXT_MAX = 1 << 20
+_MOVE = {"thread": None, "stop": False}
+_MOVE_LOCK = threading.Lock()
+MOVE_ACTIVE = ("copying", "waiting", "switching", "cleaning")
+MOVE_HOLD = re.compile(r"/library/(upload|mmproj|table|download|delete|trash/\w+|dirs)|/library/download/[0-9a-f]{8}/retry|/slots/add|/machine"
+                       r"|/slot/[\w.-]+/(model|edit|delete)|/basalt/(install|download|delete)|/strata/(install|update)|/comfy/(starter|share|bundle/(install|starter))"
+                       r"|/sd/(download|delete|upload|generate|lora/delete)|/lipsync/(setup|variant|delete|upload|reuse|generate)|/remake/\w+"
+                       r"|/voice/(?!(setup/)?cancel$)[\w/-]+")
+MOVE_HOLD_ALL = re.compile(r"/slot/.*|/all/.*|/chat/.*|/relay/.*|/profile/.*|/profiles/.*|/comfy/.*|/comfyui(/.*)?|/self/.*|/group/sync")
+
+
+class MoveStop(Exception):
+    pass
+
+
+class MoveError(Exception):
+    pass
+
+
+def move_state():
+    st = load_json(MOVE_FILE, None)
+    return st if isinstance(st, dict) else {"phase": "none"}
+
+
+def _move_save(st, **kw):
+    if kw.get("phase"):
+        _SUGGEST["at"] = 0
+    st.update(kw)
+    save_json(MOVE_FILE, st)
+
+
+def move_hold(path):
+    """搬家時先不要做的動作：會改到存放區的整段都擋，正在切換的那一小段連模型的啟動與對話也擋。回說明或None。"""
+    phase = move_state()["phase"]
+    if phase not in MOVE_ACTIVE:
+        return None
+    if phase == "switching" and MOVE_HOLD_ALL.fullmatch(path):
+        return "正在切換到新的存放位置，模型會停一下再自動開回來，請等一會兒"
+    return "模型正在搬到別的磁碟，搬完才能做這個動作；到「模型 › 存放區」可以看進度或暫停" if MOVE_HOLD.fullmatch(path) else None
+
+
+def _move_walk(root):
+    """root底下的每一項：(相對位置, 種類, 大小, 修改時間)。不跟著符號連結走出去。"""
+    for dp, dns, fns in os.walk(root):
+        for n in [d for d in dns if os.path.islink(os.path.join(dp, d))]:
+            dns.remove(n)
+            fns.append(n)
+        rel = os.path.relpath(dp, root)
+        if rel != ".":
+            yield rel, "dir", 0, 0
+        for n in fns:
+            if n.endswith(MOVE_PART) or (rel == "." and n == STORE_MARK):
+                continue
+            full, r = os.path.join(dp, n), n if rel == "." else os.path.join(rel, n)
+            try:
+                if os.path.islink(full):
+                    yield r, "link", 0, 0
+                elif os.path.isfile(full):
+                    st = os.stat(full)
+                    yield r, "file", st.st_size, st.st_mtime
+            except FileNotFoundError:
+                continue                            # 剛好在這時候被刪掉
+
+
+def move_rows(new, reg=None):
+    """要搬的資料夾：[(舊, 新)]，第一組是存放區本身，其他是放在它旁邊的。"""
+    reg = reg or registry()
+    old = os.path.realpath(gguf_root(reg))
+    rows = [(old, new)]
+    for n in MOVE_SIBLINGS:
+        p = os.path.join(os.path.dirname(old), n)
+        if os.path.isdir(p) and not os.path.islink(p) and p != old and not (n == "strata" and reg["machine"].get("strata_root")):
+            rows.append((p, os.path.join(os.path.dirname(new), n)))
+    return rows
+
+
+def move_busy():
+    """正在寫存放區的工作：這些做完才能切換。"""
+    out = []
+    with _DL_LOCK:
+        if any(j.get("state") in ("running", "queued") for j in _DL.values()):
+            out.append("還有模型在下載")
+    if _BUILD.get("thread_alive"):
+        out.append("正在安裝推理引擎")
+    for box, name in ((_COMFY["job"], "正在安裝ComfyUI"), (_LIP["setup"], "正在安裝對口型"), (_VOICE["setup"], "正在安裝語音")):
+        if box and box.get("state") == "running":
+            out.append(name)
+    if any(j.get("state") in ("running", "queued") for j in sd_jobs_list()):
+        out.append("正在畫圖或做影片")
+    if any(j.get("state") in ("running", "queued") for j in _voice_rows()):
+        out.append("正在做語音")
+    return out
+
+
+def _move_users(pairs, reg):
+    """用到要搬的檔案、而且正在跑的服務：[(單元, 名稱, 欄位id或None)]。"""
+    out = []
+    for sl in reg["slots"]:
+        cfg = load_json(sl["config"], None) if sl.get("config") else None
+        if sl.get("unit") and cfg is not None and _swap_paths(cfg, pairs) != cfg and unit_active(sl["unit"]):
+            out.append((sl["unit"], sl.get("role") or sl["id"], sl["id"]))
+    st = load_json(COMFY_STATE, None)
+    if st and _swap_paths(st, pairs) != st and unit_active(COMFY_UNIT):
+        out.append((COMFY_UNIT, "ComfyUI", None))
+    return out
+
+
+def move_check(raw, reg=None):
+    """先算給人看：搬哪些、多大、放不放得下、哪些模型會停一下。不動任何東西。回 (HTTP碼, 內容)。"""
+    reg = reg or registry()
+    bad = store_guard()
+    if bad:
+        return bad
+    if not str(raw or "").strip():
+        return 400, {"error": "請選要搬到哪裡"}
+    new, err = _place_ok(raw, True)
+    if err:
+        return 400, {"error": err}
+    rows = move_rows(new, reg)
+    if any(_under(a, b) or _under(b, a) for a, _ in rows for _, b in rows):
+        return 400, {"error": "新位置跟現在的位置重疊，請選另一個資料夾"}
+    for _, b in rows:
+        if os.path.lexists(b) and (not os.path.isdir(b) or any(n != STORE_MARK for n in os.listdir(b))):
+            return 409, {"error": f"{b} 裡面已經有東西。為了不蓋掉它，請換一個空的資料夾"}
+    up = _exist_up(new)
+    if up is None or not os.access(up, os.W_OK):
+        return 400, {"error": f"代理的帳號寫不進 {new}，請先調整這個資料夾的權限"}
+    out, total, count, big, links = [], 0, 0, 0, 0
+    for a, b in rows:
+        size = n = 0
+        for _, kind, sz, _ in _move_walk(a):
+            size, n, big, links = size + sz, n + (kind == "file"), max(big, sz), links + (kind == "link")
+        total, count = total + size, count + n
+        out.append({"from": a, "to": b, "gib": round(size / GIB, 2), "files": n})
+    err = fs_limit_error(new, big)
+    if not err and links and fs_type(new) in (*FAT_TYPES, "exfat"):
+        err = "畫圖、語音這類功能的環境裡有捷徑檔，這顆硬碟的格式（FAT32、exFAT）放不了。請換一顆硬碟，或選系統原生格式的"
+    free = shutil.disk_usage(up).free
+    if not err and free < total + MOVE_SPARE:
+        err = f"新位置剩{free / GIB:.1f} GiB，要搬的有{total / GIB:.1f} GiB，再加上預留的2 GiB，放不下"
+    return 200, {"ok": not err, "error": err, "path": new, "rows": out, "total_gib": round(total / GIB, 2), "total_bytes": total,
+                 "files": count, "free_gib": round(free / GIB, 1), "external": is_external(new), "busy": move_busy(),
+                 "stops": [u[1] for u in _move_users(_move_pairs(rows, reg), reg)]}
+
+
+def _move_pairs(rows, reg):
+    """設定檔裡可能出現的每一種寫法：實際位置、登錄檔裡的寫法、~開頭的。"""
+    raw = gguf_root(reg)
+    out = []
+    for a, b in rows:
+        alias = raw if a == rows[0][0] else os.path.join(os.path.dirname(raw), os.path.basename(a))
+        for x in (a, alias):
+            out.append((x, b))
+            if x.startswith(HOME + os.sep):
+                out.append(("~" + x[len(HOME):], b))
+    return list(dict.fromkeys(out))
+
+
+def _drop_cache(fd):
+    """核對時要讀到硬碟上真的寫進去的內容，不是記憶體裡剛剛那一份。"""
+    try:
+        if hasattr(os, "posix_fadvise"):
+            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        elif OS == "darwin":
+            import fcntl
+            fcntl.fcntl(fd, 48, 1)                  # F_NOCACHE
+    except OSError:
+        pass
+
+
+def _move_file(src, dst, tick):
+    """複製一個檔並核對：讀來源時算雜湊，寫完重新從新位置讀一遍比對，一樣才改成正式檔名。"""
+    part, h = dst + MOVE_PART, hashlib.sha256()
+    with open(src, "rb") as a, open(part, "wb") as b:
+        for chunk in iter(lambda: a.read(4 << 20), b""):
+            h.update(chunk)
+            b.write(chunk)
+            tick(len(chunk))
+        b.flush()
+        if b.tell() > 1 << 20:
+            os.fsync(b.fileno())
+    back = hashlib.sha256()
+    with open(part, "rb") as f:
+        _drop_cache(f.fileno())
+        for chunk in iter(lambda: f.read(4 << 20), b""):
+            back.update(chunk)
+            tick(0)
+    if back.digest() != h.digest():
+        os.remove(part)
+        raise MoveError(f"「{os.path.basename(src)}」寫到新位置之後讀回來不一樣，這顆硬碟可能有問題。模型還是用舊位置，沒有受影響")
+    shutil.copystat(src, part)
+    os.replace(part, dst)
+
+
+def _move_pass(st, final=False):
+    """把舊位置的內容補到新位置；已經搬過、沒有變的跳過。final時把舊位置已經沒有的也拿掉。"""
+    done, t0, last = 0, time.time(), 0.0
+    swap = [(a, b) for a, b in st["rows"]]
+    base = {"bytes": 0}
+
+    def tick(n):
+        nonlocal done, last
+        done += n
+        base["bytes"] += n
+        if _MOVE["stop"] and not final:
+            raise MoveStop
+        if time.time() - last > 1:
+            last = time.time()
+            st.update(done_bytes=done, speed=round(base["bytes"] / max(last - t0, 1)))
+            _move_save(st)
+    for a, b in st["rows"]:
+        os.makedirs(b, exist_ok=True)
+        seen = set()
+        for rel, kind, size, mtime in _move_walk(a):
+            seen.add(rel)
+            src, dst = os.path.join(a, rel), os.path.join(b, rel)
+            if kind == "dir":
+                os.makedirs(dst, mode=os.stat(src).st_mode & 0o777 | 0o700, exist_ok=True)
+                continue
+            if kind == "link":
+                want = _swap_path(os.readlink(src), swap)
+                if not os.path.islink(dst) or os.readlink(dst) != want:
+                    if os.path.lexists(dst):
+                        os.remove(dst)
+                    os.symlink(want, dst)
+                continue
+            try:
+                have = os.stat(dst)
+                if have.st_size == size and abs(have.st_mtime - mtime) <= 2:      # FAT系列的時間只記到兩秒
+                    done += size
+                    continue
+            except FileNotFoundError:
+                pass
+            st["file"] = rel
+            try:
+                _move_file(src, dst, tick)
+            except FileNotFoundError:
+                if os.path.exists(src):
+                    raise
+                seen.discard(rel)                   # 搬到一半被刪掉：不用搬了
+        if final:
+            for rel, kind, _, _ in list(_move_walk(b)):
+                if rel not in seen and kind != "dir":
+                    os.remove(os.path.join(b, rel))
+    st.update(done_bytes=done, file="")
+    _move_save(st)
+
+
+def _move_retext(st):
+    """Python環境與設定裡記著自己的完整位置：搬過去之後改成新的，不然還會去找舊位置。"""
+    pairs = [(a.encode(), b.encode()) for a, b in st["rows"]]
+    for _, b in st["rows"][1:]:
+        for rel, kind, size, _ in _move_walk(b):
+            name, where = os.path.basename(rel), os.path.basename(os.path.dirname(rel))
+            if kind != "file" or size > MOVE_TEXT_MAX or not (
+                    name.endswith((".cfg", ".pth", ".yaml", ".json")) or where in ("bin", "Scripts")):
+                continue
+            p = os.path.join(b, rel)
+            with open(p, "rb") as fh:
+                raw = fh.read()
+            if b"\0" in raw:
+                continue
+            new = raw
+            for x, y in pairs:
+                new = re.sub(re.escape(x) + rb"(?![\w.-])", lambda _m, y=y: y, new)
+            if new != raw:
+                with open(p, "wb") as fh:
+                    fh.write(new)
+
+
+def _move_apply(pairs, root):
+    paths_moved(pairs)
+    with REG_LOCK:
+        reg = registry()
+        m = reg["machine"]
+        m["gguf_root"] = root
+        for k in ("store_id", "store_path", "store_rel"):
+            m.pop(k, None)
+        save_json(REGISTRY, reg)
+    store_sync()
+
+
+def _move_restart(st):
+    """把剛剛停下來的開回去，並看它真的回得出話。"""
+    rows, slots = [], {s["id"]: s for s in registry()["slots"]}
+    for unit, name, sid in st.get("stopped") or []:
+        rc, _, err = sysctl(unit, "start")
+        ok, why = (rc == 0, err)
+        if ok and sid in slots and slots[sid].get("port"):
+            ok, why = wait_healthy(slots[sid], seconds=300)
+        rows.append({"name": name, "ok": bool(ok), "error": "" if ok else str(why or "")[:300]})
+    st.pop("stopped", None)
+    _move_save(st, restart=rows)
+
+
+def _move_switch(st, pairs, root, phase):
+    """真正切換：停掉用到的模型、補上最後的差異、改設定、開回來。st["phase"]在改設定之前都還是switching。"""
+    st["stopped"] = st.get("stopped") or _move_users(pairs, registry())
+    _move_save(st, phase="switching")
+    try:
+        for unit, _, _ in st["stopped"]:
+            sysctl(unit, "stop", timeout=120)
+        if phase == "switched":
+            _move_pass(st, final=True)
+            _move_retext(st)
+        _move_apply(pairs, root)
+        _move_save(st, phase=phase, switched_at=int(time.time()), error=None)
+    finally:
+        _move_restart(st)
+
+
+def _move_run():
+    st = move_state()
+    try:
+        if st["phase"] == "cleaning":
+            _move_clean(st)
+            return
+        if st["phase"] == "switching" and st.get("back"):
+            _move_back(st)
+            return
+        if st["phase"] in MOVE_ACTIVE:
+            if st["phase"] != "switching":
+                _move_save(st, phase="copying", error=None)
+                _move_pass(st)
+                while move_busy():
+                    if _MOVE["stop"]:
+                        raise MoveStop
+                    _move_save(st, phase="waiting", waiting=move_busy())
+                    time.sleep(2)
+            _move_switch(st, [tuple(p) for p in st["pairs"]], st["rows"][0][1], "switched")
+    except MoveStop:
+        _move_save(st, phase="paused")
+    except (MoveError, OSError) as ex:
+        why = str(ex) if isinstance(ex, MoveError) else _move_reason(ex, st)
+        if st.get("back") or st["phase"] in ("cleaning", "switched", "reverted"):      # 已經在新位置上：沒做完的是後面那一步，不是搬家本身
+            st["back"] = st["phase"] == "reverted" or (st["phase"] == "cleaning" and st.get("back"))
+            _move_save(st, phase="reverted" if st["back"] else "switched", error=f"這一步沒做完：{getattr(ex, 'strerror', None) or ex}")
+        else:
+            _move_save(st, phase="failed", error=why)
+
+
+def _move_reason(ex, st):
+    import errno
+    if ex.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)) or getattr(ex, "winerror", None) == 112:
+        return "新位置的硬碟滿了。清出空間後按「接著搬」，已經搬好的不用重來；模型還是用舊位置"
+    if not os.path.isdir(os.path.dirname(st["rows"][0][1])):
+        return "新位置的硬碟不見了，可能被拔掉。接回來後按「接著搬」；模型還是用舊位置"
+    return f"讀寫硬碟時出錯（{ex.strerror or ex}）。按「接著搬」再試一次；模型還是用舊位置"
+
+
+def _move_go():
+    with _MOVE_LOCK:
+        t = _MOVE["thread"]
+        if t and t.is_alive():
+            return False
+        _MOVE["stop"] = False
+        _MOVE["thread"] = threading.Thread(target=_move_run, daemon=True, name="store-move")
+        _MOVE["thread"].start()
+        return True
+
+
+def move_start(body):
+    if move_state()["phase"] not in ("none", "done"):
+        return 409, {"error": "上一次的搬家還沒有結束，先把它處理完"}
+    reg = registry()
+    code, plan = move_check(body.get("path"), reg)
+    if code != 200:
+        return code, plan
+    if not plan["ok"]:
+        return 409, {"error": plan["error"]}
+    rows = [(r["from"], r["to"]) for r in plan["rows"]]
+    _move_save({}, phase="copying", rows=rows, pairs=_move_pairs(rows, reg), raw=reg["machine"].get("gguf_root") or "",
+               total_bytes=plan["total_bytes"], done_bytes=0, at=int(time.time()), by=str(body.get("by") or "")[:64])
+    _move_go()
+    return 202, move_public()
+
+
+def _move_left(keep, drop):
+    """drop裡面、keep沒有的檔：刪掉就真的沒有了。"""
+    out = []
+    for (k, d) in zip(keep, drop):
+        for rel, kind, size, _ in _move_walk(d):
+            if kind != "file":
+                continue
+            other = os.path.join(k, rel)
+            same = os.path.isfile(other) and (size <= MOVE_TEXT_MAX or os.path.getsize(other) == size)
+            if not same:
+                out.append((os.path.join(d, rel), size))
+    return out
+
+
+def _move_sides(st):
+    """(留著的那一邊, 可以刪的那一邊)。"""
+    olds, news = [a for a, _ in st["rows"]], [b for _, b in st["rows"]]
+    return (olds, news) if st.get("back") else (news, olds)
+
+
+def _move_back(st):
+    olds = [a for a, _ in st["rows"]]
+    _move_switch(st, [(b, a) for a, b in st["rows"]], st.get("raw") or olds[0], "reverted")
+
+
+def _move_clean(st):
+    """刪掉不用的那一份。另一邊沒有的檔一律留著，不猜它能不能刪。"""
+    keep, drop = _move_sides(st)
+    left = {p for p, _ in _move_left(keep, drop)}
+    freed = 0
+    for d in drop:
+        for rel, kind, size, _ in list(_move_walk(d)):
+            p = os.path.join(d, rel)
+            if kind != "dir" and p not in left:
+                os.remove(p)
+                freed += size
+        mark = os.path.join(d, STORE_MARK)
+        if os.path.isfile(mark):
+            os.remove(mark)
+        for dp, _, _ in os.walk(d, topdown=False):
+            try:
+                os.rmdir(dp)
+            except OSError:
+                pass                                # 還有留著的檔，資料夾也留著
+    _move_save(st, phase="done", freed_gib=round(freed / GIB, 2), kept=len(left), kept_in=drop[0] if left else "")
+
+
+def move_act(act, body):
+    st = move_state()
+    phase = st["phase"]
+    if act == "pause":
+        if phase not in ("copying", "waiting"):
+            return 409, {"error": "現在這一步不能暫停"}
+        _MOVE["stop"] = True
+        return 200, {"ok": True}
+    if _MOVE["thread"] and _MOVE["thread"].is_alive():
+        return 409, {"error": "正在把模型開回來，等一下再按" if phase in ("switched", "reverted") else "還在搬，先按暫停"}
+    if act == "resume":
+        if phase not in ("paused", "failed"):
+            return 409, {"error": "沒有停下來的搬家可以接著做"}
+        _move_save(st, phase="copying", error=None)
+    elif act == "abandon":
+        if phase not in ("paused", "failed"):
+            return 409, {"error": "已經切換過去了，要回舊位置請按「改回舊位置」"}
+        if any(_under(gguf_root(), b) for _, b in st["rows"]):       # 切換到最後一步才失敗：設定已經指過去了，刪了就沒有模型可用
+            return 409, {"error": "設定已經改到新位置，不能刪掉它。請按「接著搬」把最後一步做完，再按「改回舊位置」"}
+        for _, b in st["rows"]:
+            shutil.rmtree(b, ignore_errors=True)
+        _move_save(st, phase="none")
+        return 200, {"ok": True}
+    elif act == "revert":
+        if phase != "switched":
+            return 409, {"error": "沒有可以改回去的搬家"}
+        if not all(os.path.isdir(a) for a, _ in st["rows"]):
+            return 409, {"error": "舊位置已經不在了，改不回去"}
+        if move_busy():
+            return 409, {"error": "、".join(move_busy()) + "，等它做完再改回去"}
+        extra = _move_left([a for a, _ in st["rows"]], [b for _, b in st["rows"]])
+        if extra and body.get("force") is not True:
+            return 409, {"error": f"搬過去之後新增了{len(extra)}個檔（{sum(s for _, s in extra) / GIB:.1f} GiB）。改回舊位置的話，這些檔會留在新位置，不會跟著回來", "extra": len(extra)}
+        _move_save(st, phase="switching", back=True)
+    elif act == "clean":
+        if phase not in ("switched", "reverted"):
+            return 409, {"error": "現在沒有可以刪的舊資料"}
+        keep, drop = _move_sides(st)
+        if not _under(gguf_root(), keep[0]) or any(_under(gguf_root(), d) for d in drop):
+            return 409, {"error": "存放區後來又改過位置，不敢替你刪，請自己確認後再刪"}
+        if store_offline() or not all(os.path.isdir(k) for k in keep):
+            return 409, {"error": "現在用的那一份所在的硬碟沒接上，這時候刪掉另一份就沒有模型可用了。把硬碟接回來再刪"}
+        _move_save(st, phase="cleaning")
+    elif act == "dismiss":
+        if phase not in ("done", "switched", "reverted"):
+            return 409, {"error": "搬家還沒有結束"}
+        _move_save(st, phase="none")
+        return 200, {"ok": True}
+    else:
+        return 404, {"error": "找不到"}
+    _move_go()
+    return 202, move_public()
+
+
+def move_public():
+    st = move_state()
+    if st["phase"] == "none":
+        return {"phase": "none"}
+    out = {k: st.get(k) for k in ("phase", "done_bytes", "total_bytes", "speed", "file", "error", "waiting", "restart", "at", "switched_at",
+                                  "freed_gib", "kept", "kept_in", "back")}
+    out.update({"from": st["rows"][0][0], "to": st["rows"][0][1], "rows": [{"from": a, "to": b} for a, b in st["rows"]]})
+    return out
+
+
+def store_loop():
+    """外接硬碟插拔與回收筒到期：每十秒看一次硬碟在不在，每小時清一次過期的。"""
+    swept = 0.0
+    while True:
+        try:
+            store_sync()
+            if time.time() - swept > 3600 and not store_offline():
+                swept = time.time()
+                trash_sweep()
+        except Exception as ex:  # noqa: BLE001  這條掛了，硬碟插回來就認不出來
+            print("存放區檢查：", ex, file=sys.stderr)
+        time.sleep(STORE_EVERY)
 
 
 # ---- 下載（Hugging Face）
@@ -6207,8 +7036,9 @@ def downloads_list():
     with _DL_LOCK:
         rows = sorted(({k: v for k, v in j.items() if not k.startswith("_")} for j in _DL.values()),
                       key=lambda j: -j["created"])[:20]
+    away = store_offline()                          # 外接硬碟拔掉時檔案只是暫時看不到，不能寫「已刪除」
     for j in rows:
-        gone = _dl_gone(j) if j.get("state") == "done" else None
+        gone = _dl_gone(j) if j.get("state") == "done" and not away else None
         if gone:
             j["gone"] = gone                        # 下載完成後檔案被刪了（全部或一部分）：不能還寫「完成」
     return rows
@@ -6234,13 +7064,13 @@ def _dl_gone(j):
     return None if not missing else "all" if missing == len(files) else "some"
 
 
-def _hf_file_url(repo, path, rev="main"):
+def _hf_file_url(repo, path, rev="main", base=None):
     """Hugging Face 檔案網址。repo 已比對過格式、path 取自它自己的檔案清單；這裡再逐段編碼，
     任何字元都只能留在路徑裡，不能改到主機或查詢字串。"""
     if not HF_REPO_RX.fullmatch(repo) or ".." in path.split("/"):
         raise ValueError("Hugging Face 名稱或檔名不合法")
     q = urllib.parse.quote
-    return f"{hf_base()}/{q(repo, safe='/')}/resolve/{q(rev, safe='')}/{q(path, safe='/')}"
+    return f"{base or hf_base()}/{q(repo, safe='/')}/resolve/{q(rev, safe='')}/{q(path, safe='/')}"
 
 
 class _HFRedirect(urllib.request.HTTPRedirectHandler):
@@ -6286,7 +7116,7 @@ def _hf_get(url, token="", rng=None, timeout=30):
     if token and (_is_hf_host(url) or url.startswith(HF_BASE + "/")):
         h["Authorization"] = f"Bearer {token}"
     if rng:
-        h["Range"] = f"bytes={rng}-"
+        h["Range"] = f"bytes={rng}" if "-" in str(rng) else f"bytes={rng}-"
     return _HF_OPENER.open(urllib.request.Request(url, headers=h), timeout=timeout)
 
 
@@ -6299,14 +7129,330 @@ def _sha256_file(path):
 
 
 def _hf_shas(repo, token=""):
-    """Hugging Face 公布的每個大檔 SHA-256（LFS 的 oid）。拿不到（鏡像沒有這支 API）就回空的，下載照常但不核對。"""
-    try:
-        with _hf_get(f"{hf_base()}/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token) as resp:
-            items = json.loads(resp.read(8 * 1024 * 1024) or b"[]")
-    except Exception:  # noqa: BLE001
-        return {}
-    return {x["path"]: x["lfs"]["oid"] for x in items if isinstance(x, dict) and isinstance(x.get("lfs"), dict)
-            and re.fullmatch(r"[0-9a-f]{64}", str(x["lfs"].get("oid") or ""))}
+    """Hugging Face 公布的每個大檔 SHA-256（LFS 的 oid）。先問官方再問鏡像：內容從鏡像拿時，雜湊才不會也是鏡像說了算。
+    都拿不到就回空的，下載照常但不核對。"""
+    for base in dict.fromkeys(sorted((b for _, b in hf_bases()), key=lambda b: b != HF_BASE)):
+        try:
+            with _hf_get(f"{base}/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token, timeout=15) as resp:
+                items = json.loads(resp.read(8 * 1024 * 1024) or b"[]")
+            got = {x["path"]: x["lfs"]["oid"] for x in items if isinstance(x, dict) and isinstance(x.get("lfs"), dict)
+                   and re.fullmatch(r"[0-9a-f]{64}", str(x["lfs"].get("oid") or ""))}
+        except Exception:  # noqa: BLE001
+            continue
+        if got:
+            return got
+    return {}
+
+
+def hf_bases():
+    """下載可以走的路線，照順序：主控台的內部鏡像、這台設定的鏡像、官方。群組沒有准許直接連 Hugging Face 時只留內部鏡像。"""
+    out = []
+    mb = mirror_base()
+    if mb:
+        out.append(("主控台的內部鏡像", mb))
+    srcs = (group_state().get("settings") or {}).get("sources") or ["huggingface"]
+    if "huggingface" in srcs or not mb:
+        own = registry()["machine"].get("hf_mirror")
+        if own:
+            out.append(("這台設定的鏡像", own))
+        out.append(("Hugging Face官方", HF_BASE))
+    return out
+
+
+def hf_json(path, token="", timeout=30):
+    """問 Hugging Face 的 API，這條路線問不到就換下一條；全部不行丟最後一個錯誤。"""
+    last = None
+    for _, base in hf_bases():
+        try:
+            with _hf_get(base + path, token, timeout=timeout) as resp:
+                return json.load(resp)
+        except PeerWait:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last
+
+
+def hf_routes(repo, path, token, rev="main"):
+    """一個檔的每條路線：(名稱, 開連線的函式, 幾條線)。內部鏡像只開一條，整間教室一起拿時主控台才撐得住。"""
+    def opener(url):
+        def go(a, b):
+            return _hf_get(url, token, rng=f"{a}-{b}" if b is not None else (a or None), timeout=60)
+        return go
+    return [(name, opener(_hf_file_url(repo, path, rev, base)), 1 if name == "主控台的內部鏡像" else DL_LINES) for name, base in hf_bases()]
+
+
+# ---- 大檔下載：分好幾條連線、斷線自動重連、換路線、續傳
+DL_LINES = 4                                    # 同一個檔同時開幾條連線
+DL_SEG = 32 << 20                               # 一段多大
+DL_MULTI = 64 << 20                             # 這麼大以上才分線，小檔多開連線反而慢
+DL_RETRY = 4                                    # 同一條路線連續幾次沒有進度就換下一條
+DL_WAIT = 2                                     # 第一次重連前等幾秒，之後加倍，最多30秒
+DL_FLUSH = 10                                   # 隔幾秒把進度寫進硬碟
+
+
+class DlDisk(OSError):
+    """寫不進這台的硬碟：重連或換路線都沒有用。"""
+
+
+class DlWhole(Exception):
+    """對方不支援分段，只給整個檔。"""
+
+
+def dl_reason(ex):
+    """下載失敗的原因，講使用者看得懂、知道下一步的話。"""
+    if isinstance(ex, urllib.error.HTTPError):
+        return {401: "要登入才能下載，請填Hugging Face令牌", 403: "沒有權限，請先到模型頁面同意條款，再填Hugging Face令牌",
+                404: "那裡沒有這個檔", 429: "下載的人太多，被限制了"}.get(ex.code) or (
+                    f"對方的伺服器出錯（{ex.code}）" if ex.code >= 500 else f"對方拒絕（{ex.code}）")
+    why = getattr(ex, "reason", ex)
+    if isinstance(why, socket.gaierror):
+        return "找不到這個網站，請看這台有沒有連上網路"
+    if isinstance(why, ssl.SSLError):
+        return "對方的安全憑證驗不過，可能是公司或學校的防火牆擋在中間"
+    if isinstance(why, (TimeoutError, socket.timeout)):
+        return "等太久沒有回應"
+    if isinstance(why, ConnectionRefusedError):
+        return "對方拒絕連線"
+    if isinstance(why, (ConnectionError, http.client.HTTPException)):
+        return "連線中斷"
+    return str(why)[:160] or "連線中斷"
+
+
+class Pull:
+    """把一個檔下載到 part。每段下載到哪記在 part.map，斷線、取消、重開機之後只補缺的。
+    舊版留下的 part 沒有 map，一定是從頭連續的一段。"""
+
+    def __init__(self, part, size, sha="", stop=None, tick=None, note=None):
+        self.part, self.map, self.size, self.sha = part, part + ".map", size, sha or ""
+        self.stop, self.tick, self.note = stop or (lambda: False), tick or (lambda: None), note or (lambda **k: None)
+        self.lock, self.flock, self.saved, self.th = threading.Lock(), threading.Lock(), time.monotonic(), Throttle()
+        self.got = [0] * max(1, -(-size // DL_SEG))
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        if os.path.exists(self.map):
+            m = load_json(self.map, None)
+            m = m if isinstance(m, dict) else {}
+            rows = m.get("got")
+            if have and m.get("size") == size and m.get("seg") == DL_SEG and m.get("sha") == self.sha and isinstance(rows, list) \
+                    and len(rows) == len(self.got) and all(type(g) is int and 0 <= g <= self._len(i) for i, g in enumerate(rows)):
+                self.got = rows
+        elif have <= size:
+            for i in range(len(self.got)):
+                self.got[i] = min(self._len(i), max(0, have - i * DL_SEG))
+        self.total = sum(self.got)
+
+    def _len(self, i):
+        return min(DL_SEG, self.size - i * DL_SEG)
+
+    def reset(self):
+        with self.lock:
+            self.got, self.total = [0] * len(self.got), 0
+        self._save()
+
+    def _save(self):
+        """先讓檔案內容真的寫到硬碟才記進度：反過來的話，停電之後會以為那幾段已經有了。"""
+        with self.flock:
+            with self.lock:
+                rows = list(self.got)
+            if len(rows) < 2 and not os.path.exists(self.map):
+                return
+            try:
+                if os.path.exists(self.part):
+                    with open(self.part, "r+b") as fh:
+                        os.fsync(fh.fileno())
+                save_json(self.map, {"size": self.size, "seg": DL_SEG, "sha": self.sha, "got": rows})
+            except OSError as ex:
+                raise DlDisk(disk_reason(ex)) from ex
+
+    def _drain(self, resp, fh, a, b):
+        """把回應裡 a～b（不含 b）的內容寫進檔案同樣的位置。"""
+        while a < b:
+            if self.stop():
+                raise InterruptedError("已取消")
+            chunk = resp.read(min(1 << 20, b - a, self.th.chunk()))
+            if not chunk:
+                raise ConnectionError("連線中斷")
+            try:
+                fh.seek(a)
+                fh.write(chunk)
+            except OSError as ex:
+                raise DlDisk(disk_reason(ex)) from ex
+            with self.lock:
+                at, left = a, len(chunk)
+                while left:
+                    n = min(left, DL_SEG - at % DL_SEG)
+                    self.got[at // DL_SEG] += n
+                    at, left = at + n, left - n
+                self.total += len(chunk)
+                due = time.monotonic() - self.saved > DL_FLUSH
+                if due:
+                    self.saved = time.monotonic()
+            a += len(chunk)
+            self.tick()
+            if due:
+                self._save()
+            self.th.tick(len(chunk))
+
+    def _open(self, opener, a, b):
+        resp = opener(a, b)
+        if a or b is not None:
+            m = re.match(r"bytes (\d+)-", resp.headers.get("Content-Range") or f"bytes {a}-")
+            if resp.status != 206 or not m or int(m.group(1)) != a:
+                resp.close()
+                raise DlWhole()
+        return resp
+
+    def _single(self, opener):
+        with open(self.part, "r+b", buffering=0) as fh:
+            while self.total < self.size:
+                i = next(k for k, g in enumerate(self.got) if g < self._len(k))
+                a = i * DL_SEG + self.got[i]
+                nxt = next((k for k in range(i + 1, len(self.got)) if self.got[k]), None)
+                end = self.size if nxt is None else nxt * DL_SEG
+                with self._open(opener, a, None if nxt is None else end - 1) as resp:
+                    self._drain(resp, fh, a, end)
+
+    def _multi(self, opener, lines):
+        todo = iter([i for i, g in enumerate(self.got) if g < self._len(i)])
+        ready, errs = threading.Event(), []
+
+        def line(first):
+            try:
+                if not first:
+                    ready.wait()                 # 第一條確定對方支援分段，其他條才開
+                with open(self.part, "r+b", buffering=0) as fh:
+                    while not errs:
+                        if self.stop():
+                            raise InterruptedError("已取消")
+                        with self.lock:
+                            i = next(todo, None)
+                        if i is None:
+                            return
+                        a, b = i * DL_SEG + self.got[i], i * DL_SEG + self._len(i)
+                        with self._open(opener, a, b - 1) as resp:
+                            ready.set()
+                            self._drain(resp, fh, a, b)
+            except Exception as ex:  # noqa: BLE001
+                errs.append(ex)
+            finally:
+                ready.set()
+        ts = [threading.Thread(target=line, args=(k == 0,), daemon=True) for k in range(lines)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+        if errs:
+            raise next((e for e in errs if isinstance(e, (InterruptedError, DlDisk, PeerWait, DlWhole))), errs[0])
+
+    def _route(self, opener, lines):
+        fails = 0
+        while self.total < self.size:
+            before = self.total
+            try:
+                if lines > 1 and self.size >= DL_MULTI:
+                    self._multi(opener, lines)
+                else:
+                    self._single(opener)
+            except DlWhole:
+                self.reset()
+                lines = 1
+            except (InterruptedError, DlDisk, PeerWait):
+                raise
+            except (OSError, http.client.HTTPException) as ex:
+                if isinstance(ex, urllib.error.HTTPError) and 400 <= ex.code < 500 and ex.code not in (408, 429):
+                    raise
+                fails = 1 if self.total > before else fails + 1
+                if fails > DL_RETRY:
+                    raise
+                lines = max(1, lines // 2)
+                self.note(retry=fails, why=dl_reason(ex))
+                end = time.monotonic() + min(30, DL_WAIT * 2 ** (fails - 1))
+                while time.monotonic() < end:
+                    if self.stop():
+                        raise InterruptedError("已取消") from ex
+                    time.sleep(min(0.5, max(0.0, end - time.monotonic())))
+
+    def run(self, routes):
+        """照順序試每條路線，下載到齊才回。全部不行時丟 OSError，寫出每一條為什麼不行。"""
+        try:
+            if not os.path.exists(self.part):
+                open(self.part, "xb").close()
+            if not self.total:
+                os.truncate(self.part, 0)
+        except OSError as ex:
+            raise DlDisk(disk_reason(ex)) from ex
+        why = []
+        self._save()
+        try:
+            for name, opener, lines in routes:
+                if why and not self.sha and self.total:
+                    self.reset()                 # 沒有雜湊可以核對：兩個來源的內容不能接在一起
+                self.note(route=name, retry=0, why=None)
+                try:
+                    self._route(opener, lines)
+                    return
+                except (InterruptedError, DlDisk, PeerWait):
+                    raise
+                except (OSError, http.client.HTTPException) as ex:
+                    why.append(f"{name}：{dl_reason(ex)}")
+        finally:
+            if self.total < self.size:
+                self._save()
+        raise OSError("；".join(why) or "沒有可以下載的地方")
+
+    def finish(self):
+        if os.path.exists(self.map):
+            os.remove(self.map)
+
+
+def part_drop(out):
+    """刪掉一個檔的暫存與進度檔。回釋出幾個位元組。"""
+    freed = 0
+    for p in (out + ".part", out + ".part.map"):
+        if os.path.isfile(p):
+            freed += os.path.getsize(p)
+            os.remove(p)
+    return freed
+
+
+# ---- 硬碟格式與寫入失敗的原因
+FAT_TYPES = ("msdos", "vfat", "fat32", "fat", "fat16")
+FAT_MAX = (4 << 30) - 1
+
+
+def fs_type(path):
+    """這個位置的硬碟格式（小寫，例 apfs、exfat、msdos、ext4）；查不出來回空字串。"""
+    mnt = mount_of(path)
+    if OS == "linux":
+        return next((f[2] for f in (ln.split() for ln in reversed((load_text("/proc/mounts") or "").splitlines()))
+                     if len(f) > 2 and f[1].replace("\\040", " ") == mnt), "")
+    if OS == "darwin":
+        _, out, _ = sh(["/sbin/mount"], timeout=10)
+        m = re.search(rf" on {re.escape(mnt)} \((\w+)", out or "")
+        return m.group(1).lower() if m else ""
+    import ctypes
+    buf = ctypes.create_unicode_buffer(64)
+    ok = ctypes.windll.kernel32.GetVolumeInformationW(mnt, None, 0, None, None, None, buf, 64)
+    return buf.value.lower() if ok else ""
+
+
+def fs_limit_error(path, size):
+    """這顆硬碟的格式放不放得下這麼大的單一檔案；放不下回原因與怎麼辦。"""
+    if size <= FAT_MAX or fs_type(path) not in FAT_TYPES:
+        return None
+    return ("這顆硬碟是FAT32格式，單一檔案最多4 GB，放不下這個模型。請換一顆硬碟，"
+            "或把它重新格式化成exFAT（格式化會清掉裡面的資料，請先備份）")
+
+
+def disk_reason(ex):
+    import errno
+    if ex.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)) or getattr(ex, "winerror", None) == 112:
+        return "硬碟滿了，請先清出空間再按重試；已經下載的會接著用"
+    if ex.errno == errno.EFBIG or getattr(ex, "winerror", None) == 223:
+        return "這顆硬碟是FAT32格式，單一檔案最多4 GB，放不下這個模型。請換一顆硬碟，或把它重新格式化成exFAT（格式化會清掉裡面的資料，請先備份）"
+    if ex.errno in (errno.ENOENT, errno.EIO, errno.ENXIO, getattr(errno, "ENODEV", -1)):
+        return "寫不進硬碟：外接硬碟可能被拔掉了，接回來再按重試"
+    return f"寫不進硬碟：{explain_oserror(ex)}"
 
 
 def hf_files(repo, token=""):
@@ -6314,14 +7460,13 @@ def hf_files(repo, token=""):
     if not HF_REPO_RX.fullmatch(repo or ""):
         return 400, {"error": "名稱格式是「作者/模型」，例：unsloth/gemma-4-E4B-it-GGUF"}
     try:
-        with _hf_get(f"{hf_base()}/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token) as resp:
-            tree = json.load(resp)
+        tree = hf_json(f"/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token)
     except urllib.error.HTTPError as exc:
         msg = {401: "要登入才看得到（請貼 Hugging Face 權杖）", 403: "要先到 Hugging Face 頁面同意授權條款",
                404: "找不到這個 repo"}.get(exc.code, f"Hugging Face 回 {exc.code}")
         return 400, {"error": msg}
     except Exception as exc:  # noqa: BLE001
-        return 502, {"error": f"連不到 Hugging Face：{str(exc)[:120]}"}
+        return 502, {"error": f"連不到 Hugging Face：{dl_reason(exc)}"}
     files = [{"path": x["path"], "size": (x.get("lfs") or {}).get("size") or x.get("size") or 0}
              for x in tree if x.get("type") == "file" and x["path"].endswith(".gguf")]
     groups, mmproj = {}, []
@@ -6397,8 +7542,7 @@ def hf_profile(repo, token="", match=""):
     prof["cn_origin"] = prof.get("cn_origin") or any(c in repo.lower() for c in CN_ORIGIN)
     card = {}
     try:
-        with _hf_get(f"{hf_base()}/api/models/{urllib.parse.quote(repo, safe='/')}", token, timeout=20) as resp:
-            mi = json.load(resp)
+        mi = hf_json(f"/api/models/{urllib.parse.quote(repo, safe='/')}", token, timeout=20)
         lic = (mi.get("cardData") or {}).get("license") or next(
             (t.split(":", 1)[1] for t in mi.get("tags") or [] if t.startswith("license:")), None)
         card = {"license": lic if isinstance(lic, str) else None, "released": (mi.get("createdAt") or "")[:7] or None}
@@ -6415,12 +7559,10 @@ def hf_search(q, token=""):
     q = (q or "").strip()
     if not HF_SEARCH_RX.fullmatch(q):
         return 400, {"error": "關鍵字 1～80 字，只能有英數、空白與 . _ + - /"}
-    url = (f"{hf_base()}/api/models?search={urllib.parse.quote(q)}&filter=gguf&sort=downloads&direction=-1&limit=24")
     try:
-        with _hf_get(url, token, timeout=20) as resp:
-            rows = json.load(resp)
+        rows = hf_json(f"/api/models?search={urllib.parse.quote(q)}&filter=gguf&sort=downloads&direction=-1&limit=24", token, timeout=20)
     except Exception as exc:  # noqa: BLE001
-        return 502, {"error": f"連不到 Hugging Face：{str(exc)[:120]}"}
+        return 502, {"error": f"連不到 Hugging Face：{dl_reason(exc)}"}
     out = [{"repo": r.get("id") or r.get("modelId"), "downloads": r.get("downloads"), "likes": r.get("likes"),
             "updated": (r.get("lastModified") or r.get("createdAt") or "")[:10],
             "cn_origin": any(c in str(r.get("id") or "").lower() for c in CN_ORIGIN)}
@@ -6470,6 +7612,9 @@ def upload_status(folder, name):
 
 
 def upload_chunk(folder, name, offset, total, data):
+    err = store_guard()
+    if err:
+        return err
     try:
         d, final, part = _up_paths(folder, name)
     except ValueError as ex:
@@ -6679,6 +7824,9 @@ def start_download(repo, stem, mmproj=None, token="", pin=None):
     if pin is not None and not (isinstance(pin, dict) and len(pin) <= 64 and all(
             isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in pin.items())):
         return 400, {"error": "指定的SHA-256格式不對"}
+    err = store_guard()
+    if err:
+        return err
     code, info = hf_files(repo, token)
     if code != 200:
         return code, info
@@ -6691,6 +7839,9 @@ def start_download(repo, stem, mmproj=None, token="", pin=None):
     need = pick["size_gib"] + (info["mmproj_sizes"].get(mmproj, 0) if mmproj else 0)
     if info["free_gib"] is not None and need + 10 >= info["free_gib"]:
         return 400, {"error": f"磁碟不夠：要 {round(need, 1)} GiB，存放區只剩 {info['free_gib']} GiB（另需保留 10 GiB）"}
+    err = fs_limit_error(gguf_root(), pick["size_gib"] * GIB) if len(pick["files"]) == 1 else None
+    if err:
+        return 400, {"error": err}
     owner, name = repo.split("/", 1)
     # 資料夾帶作者：alice/model-GGUF 與 bob/model-GGUF 同名檔案不能互相蓋掉或被誤認成已下載
     folder = _slug(f"{owner}--{name.removesuffix('-GGUF').removesuffix('-gguf')}")
@@ -6703,7 +7854,7 @@ def start_download(repo, stem, mmproj=None, token="", pin=None):
         files = pick["files"] + ([mmproj] if mmproj else [])
         _DL[jid] = {"id": jid, "repo": repo, "stem": stem, "folder": folder, "files": files, "dest": dest,
                     "total": 0, "done": 0, "state": "queued", "created": int(time.time()), "error": None,
-                    "_token": token, "_cancel": False, "_pin": pin or {}}
+                    "_token": token, "_cancel": False, "pin": pin or {}}
     threading.Thread(target=_download_job, args=(jid, dest), daemon=True).start()
     return 200, {"ok": True, "id": jid, "folder": folder, "size_gib": pick["size_gib"]}
 
@@ -6748,6 +7899,9 @@ def start_part_download(model_id, kind="mmproj", repo="", token=""):
     label = {"mmproj": "看圖組件", "mtp": "MTP草稿檔"}.get(kind)
     if not label:
         return 400, {"error": "只能補看圖組件或MTP草稿檔"}
+    err = store_guard()
+    if err:
+        return err
     _, models, _ = scan_gguf()
     m = next((x for x in models if x["id"] == model_id), None)
     if not m:
@@ -6834,81 +7988,113 @@ def _job_files(j, dest, mkdir=True):
     return out
 
 
+def _hf_size(routes):
+    """這個檔多大：問第一條答得出來的路線。"""
+    why = []
+    for name, opener, _ in routes:
+        try:
+            with opener(0, None) as resp:
+                size = int(resp.headers.get("Content-Length") or 0)
+            if size > 0:
+                return size
+            why.append(f"{name}：沒有說檔案多大")
+        except PeerWait:
+            raise
+        except (OSError, http.client.HTTPException) as ex:
+            why.append(f"{name}：{dl_reason(ex)}")
+    raise OSError("；".join(why))
+
+
 def _download_job(jid, dest):
     j = _DL[jid]
     j["state"] = "running"
     _dl_save()
     try:
-        files = _job_files(j, dest)
-        sizes = {}
-        for repo, f, _ in files:
-            with _hf_get(_hf_file_url(repo, f, j.get("rev") or "main"), j["_token"], timeout=60) as resp:
-                sizes[repo, f] = int(resp.headers.get("Content-Length") or 0)
+        files = [(repo, f, out, hf_routes(repo, f, j["_token"], j.get("rev") or "main")) for repo, f, out in _job_files(j, dest)]
+        sizes = {(repo, f): _hf_size(routes) for repo, f, _, routes in files}
         j["total"] = sum(sizes.values())
+        err = fs_limit_error(dest, max(sizes.values(), default=0))
+        if err:
+            raise DlDisk(err)
         shas = {}
-        for repo in {r for r, _, _ in files}:
+        for repo in {r for r, _, _, _ in files}:
             shas.update({(repo, k): v for k, v in _hf_shas(repo, j["_token"]).items()})
-        done_before = 0
-        samples = []
+        done_before, samples, last = 0, [], [0.0, 0.0]
         j["file_count"] = len(files)
-        for i, (repo, f, out) in enumerate(files):
+        for i, (repo, f, out, routes) in enumerate(files):
             j["file_index"] = i
-            if os.path.exists(out) and os.path.getsize(out) == sizes[repo, f]:
-                done_before += sizes[repo, f]
+            size, name = sizes[repo, f], os.path.basename(f)
+            if os.path.exists(out) and os.path.getsize(out) == size:
+                done_before += size
                 j["done"] = done_before
                 continue
+            want = (j.get("pin") or {}).get(name) or j.get("sha256") or shas.get((repo, f))
             part = out + ".part"
-            have = os.path.getsize(part) if os.path.exists(part) else 0
-            with _hf_get(_hf_file_url(repo, f, j.get("rev") or "main"), j["_token"],
-                         rng=have if have else None, timeout=60) as resp:
-                mode = "ab" if have and resp.status == 206 else "wb"
-                if mode == "wb":
-                    have = 0
-                th = Throttle()
-                with open(part, mode) as fh:
-                    last = 0
-                    while True:
-                        if j["_cancel"]:
-                            raise InterruptedError("已取消")
-                        chunk = resp.read(th.chunk())
-                        if not chunk:
-                            break
-                        fh.write(chunk)
-                        th.tick(len(chunk))
-                        have += len(chunk)
-                        j["done"] = done_before + have
-                        if time.time() - last > 1:
-                            _dl_tick(j, samples)
-                        if time.time() - last > 5:
-                            _dl_save()
-                            last = time.time()
-            if os.path.getsize(part) != sizes[repo, f]:
-                raise IOError(f"{os.path.basename(f)} 大小不對（{os.path.getsize(part)}／{sizes[repo, f]}），可能連線中斷，重新下載會接續")
-            want = (j.get("_pin") or {}).get(os.path.basename(f)) or j.get("sha256") or shas.get((repo, f))
+
+            def tick(before=done_before):
+                j["done"] = before + pull.total
+                now = time.time()
+                if now - last[0] > 1:
+                    last[0] = now
+                    _dl_tick(j, samples)
+                if now - last[1] > 5:
+                    last[1] = now
+                    _dl_save()
+            pull = Pull(part, size, want, lambda: j["_cancel"], tick, lambda **kw: j.update(kw))
+            pull.run(routes)
+            if os.path.getsize(part) != size:
+                raise OSError(f"{name} 大小不對（{os.path.getsize(part)}／{size}），請按重試")
             if want:
-                j["verifying"] = os.path.basename(f)
+                j["verifying"] = name
                 got = _sha256_file(part)
                 j.pop("verifying", None)
                 if not secrets.compare_digest(got, want):
-                    os.remove(part)               # 內容不對就不留：下次從頭下載
-                    raise IOError(f"{os.path.basename(f)} 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請重新下載")
-                j.setdefault("verified", []).append(os.path.basename(f))
+                    part_drop(out)
+                    raise OSError(f"{name} 的 SHA-256 跟 Hugging Face 公布的不同，已刪除，請按重試重新下載")
+                j.setdefault("verified", []).append(name)
+            pull.finish()
             os.replace(part, out)
             if want and _under(out, gguf_root()):
                 verified_mark(out, want)                  # 同群組互傳只送核對過的檔
-            done_before += sizes[repo, f]
+            done_before += size
+            j["done"] = done_before
         j["state"] = "done"
     except InterruptedError as exc:
         j["state"], j["error"] = "cancelled", str(exc)
     except PeerWait as exc:
         j["state"], j["error"], j["pending"] = "failed", str(exc)[:240], True     # 內部鏡像還在準備：群組下一輪再來
     except Exception as exc:  # noqa: BLE001
-        j["state"], j["error"] = "failed", str(exc)[:240]
+        j["state"], j["error"] = "failed", str(exc)[:400]
     finally:
         j["_token"] = ""                                   # 權杖只在下載期間放在記憶體
-        j["finished"] = int(time.time())
-        j["speed_bps"], j["eta_sec"] = 0, None
+        j.update(finished=int(time.time()), speed_bps=0, eta_sec=None, retry=0, why=None)
+        j.pop("verifying", None)
         _dl_save()
+
+
+def retry_download(jid, token=""):
+    """沒下載完的那一筆接著下載：同一批檔、同一個位置，已經有的部分不重來。"""
+    downloads_list()
+    err = store_guard()
+    if err:
+        return err
+    with _DL_LOCK:
+        j = _DL.get(jid)
+        if not j:
+            return 404, {"error": "沒有這筆下載紀錄"}
+        if j.get("state") not in ("failed", "cancelled", "interrupted") or not j.get("dest"):
+            return 409, {"error": "這筆不用重試：已經下載完，或還在下載"}
+        if any(x["state"] in ("running", "queued") for x in _DL.values()):
+            return 409, {"error": "已經有一個下載在進行，等它下完再重試"}
+        j.update(state="queued", error=None, finished=None, _token=str(token or ""), _cancel=False)
+        j.pop("pending", None)
+    try:
+        os.makedirs(j["dest"], exist_ok=True)
+    except OSError as ex:
+        j.update(state="failed", error=disk_reason(ex))
+        return 400, {"error": j["error"]}
+    threading.Thread(target=_download_job, args=(jid, j["dest"]), daemon=True).start()
+    return 200, {"ok": True, "id": jid}
 
 
 def cancel_download(jid):
@@ -6944,16 +8130,14 @@ def remove_download(jid):
         except (KeyError, ValueError, TypeError):
             outs = []
         for out in outs:
-            part = out + ".part"
-            if out not in busy and os.path.isfile(part):         # 另一筆正在下載同一個檔：它的暫存不能刪
-                freed += os.path.getsize(part)
-                os.remove(part)
+            if out not in busy:                            # 另一筆正在下載同一個檔：它的暫存不能刪
+                freed += part_drop(out)
     _dl_save()
     return 200, {"ok": True, "freed_gib": round(freed / GIB, 1)}
 
 
 def delete_model(model_id):
-    """刪除存放區裡的一顆 GGUF（不可復原）。有欄位正在用、或是 Strata 家族，都不准從這裡刪。"""
+    """刪除存放區裡的一顆 GGUF：先進資源回收筒。有欄位正在用、或是 Strata 家族，都不准從這裡刪。"""
     reg = registry()
     _, models, problems = scan_gguf(reg)
     m = next((x for x in models if x["id"] == model_id), None)
@@ -6977,26 +8161,22 @@ def delete_model(model_id):
             return 400, {"error": "路徑不在存放區內"}
         if os.path.dirname(full) != os.path.realpath(root):
             return 400, {"error": "只能刪存放區第一層的模型資料夾"}
-    removed, freed = [], 0
-    for f in os.listdir(full):
+    names, take, freed = os.listdir(full), [], 0
+    for f in names:
         low = f.lower()                                   # 跟掃描一樣不分大小寫（MODEL.GGUF 也列得出來，就要刪得掉）
-        base = f[:-5] if low.endswith(".gguf") else f[:-10] if low.endswith(".gguf.part") else None
-        if base is not None and SHARD_RX.sub("", base) == stem:
-            p = inside(full, f)
-            freed += os.path.getsize(p)
-            os.remove(p)
-            removed.append(f)
-    rest = [f for f in os.listdir(full) if f.lower().endswith(".gguf") and not is_mmproj(f)]
-    if not rest:
-        for f in os.listdir(full):
-            if is_mmproj(f) and f.lower().endswith(".gguf"):      # 只刪 mmproj 的 GGUF，同名的其他檔不動
-                p = inside(full, f)
-                freed += os.path.getsize(p)
-                os.remove(p)
-                removed.append(f)
-        if folder != "." and not os.listdir(full):
-            os.rmdir(full)
-    return 200, {"ok": True, "removed": removed, "freed_gib": round(freed / GIB, 1)}
+        cut = next((n for end, n in ((".gguf", 5), (".gguf.part", 10), (".gguf.part.map", 14)) if low.endswith(end)), None)
+        if cut and SHARD_RX.sub("", f[:-cut]) == stem:
+            if cut == 5:
+                take.append(f)
+            else:
+                freed += os.path.getsize(inside(full, f))
+                os.remove(inside(full, f))                # 沒下載完的半個檔沒有還原的價值
+    if not [f for f in names if f.lower().endswith(".gguf") and not is_mmproj(f) and f not in take]:
+        take += [f for f in names if is_mmproj(f) and f.lower().endswith(".gguf") and f not in take]      # 只刪 mmproj 的 GGUF，同名的其他檔不動
+    size, tid = trash_put("gguf", [inside(full, f) for f in take], model_id)
+    if folder != "." and not os.listdir(full):
+        os.rmdir(full)
+    return 200, {"ok": True, "removed": take, "freed_gib": round((freed + size) / GIB, 1), "trash": tid}
 
 
 # ---------------------------------------------------------------- 准入控制
@@ -7281,7 +8461,12 @@ def do_control(slot_id, action, force=False):
     if action not in ("start", "stop", "restart"):
         return 400, {"error": f"不支援的動作：{action}"}
 
+    if move_state()["phase"] == "switching":
+        return 409, {"error": move_hold("/slot/x/start")}
     if action in ("start", "restart"):
+        gone = store_offline(reg)
+        if gone and str((slot_config(slot) or {}).get("_native") or "").startswith(os.path.dirname(gone) + os.sep):
+            return store_guard()
         verdict = admit(slot_id, reg)
         if not verdict["allow"] and not force:
             return 409, {"error": "擋下來了", "admit": verdict}
@@ -7795,16 +8980,21 @@ PREBUILT_ALL = {
               ("win-cuda-13.x-arm64", "cudart-llama-bin-win-cuda-13.x-arm64.zip"),
               ("win-vulkan-arm64", None), ("win-cpu-arm64", None),
               ("macos-arm64", None), ("macos-x64", None),
-              ("ubuntu-cuda-13.x-arm64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-arm64.tar.gz")],
+              ("ubuntu-cuda-13.x-arm64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-arm64.tar.gz"),
+              ("ubuntu-cuda-13.x-x64", "cudart-llama-{tag}-bin-ubuntu-cuda-13.x-x64.tar.gz"),
+              ("ubuntu-cuda-12.x-x64", "cudart-llama-{tag}-bin-ubuntu-cuda-12.x-x64.tar.gz")],
     "sd": [("macos-arm64", None), ("win-cuda12-x64", "cudart-sd-bin-win-cu12-x64.zip"),
            ("win-vulkan-x64", None), ("win-cpu-x64", None)],
 }
 
 
-# Linux 只有在實測過的顯示卡架構才用官方版。官方檔沒編進去的架構（例：Jetson AGX Thor 的 sm_110）照樣認得到顯示卡、
-# 載得進模型，到第一次運算才失敗，所以新增架構之前要先實機跑過。
+# ARM版Linux只有實測過的顯示卡架構才用官方版：官方檔沒編進去的架構（例：Jetson AGX Thor的sm_110）照樣認得到顯示卡、
+# 載得進模型，到第一次運算才失敗。一般PC（x64）的卡都在官方編譯的範圍內，裝好還會實算一次，算不動就改成在這台編譯。
 LINUX_CUDA_CAPS = {"12.1"}          # sm_121：DGX Spark（GB10）
 LINUX_CUDA_DRIVER = 580             # CUDA 13 要的最低驅動
+LINUX_CUDA12_DRIVER = 525           # CUDA 12 要的最低驅動
+LINUX_CUDA13_CAP = 7.5              # CUDA 13 不再支援更舊的架構（例：Tesla P100的sm_60），那些卡用CUDA 12
+LINUX_CUDA12_CAPS = (5.0, 9.0)      # CUDA 12 官方版編得到的架構；更新的卡只有CUDA 13版有
 LINUX_CUDA_GLIBC = (2, 38)          # 官方在 Ubuntu 24.04 編，更舊的系統載不進來
 
 
@@ -7812,19 +9002,28 @@ def linux_prebuilt_chain(kind):
     """Linux 可以用的官方預編譯版；不適用回 None（在這台編譯）。"""
     import platform
     ov = gpu_override()
-    if kind != "llama" or platform_machine() not in ("arm64", "aarch64") or ov == "cpu" or accel() == "vulkan" \
-            or (isinstance(ov, dict) and ov.get("vendor") != "nvidia"):
+    a = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x64", "amd64": "x64"}.get(platform_machine())
+    if kind != "llama" or not a or ov == "cpu" or accel() == "vulkan" or (isinstance(ov, dict) and ov.get("vendor") != "nvidia"):
         return None
     glibc = re.match(r"(\d+)\.(\d+)", platform.libc_ver()[1])
     if glibc and tuple(map(int, glibc.groups())) < LINUX_CUDA_GLIBC:
         return None
     rc, out, _ = sh(["nvidia-smi", "--query-gpu=compute_cap,driver_version", "--format=csv,noheader"], timeout=15)
     cards = [re.fullmatch(r"(\d+\.\d+), *(\d+)[\d.]*", ln.strip()) for ln in out.splitlines() if ln.strip()] if rc == 0 else []
-    if not cards or not all(m and m.group(1) in LINUX_CUDA_CAPS and int(m.group(2)) >= LINUX_CUDA_DRIVER for m in cards):
+    if not cards or not all(cards):
         return None
-    variant = "ubuntu-cuda-13.x-arm64"
+    caps, drv = [float(m.group(1)) for m in cards], int(cards[0].group(2))
+    if a == "arm64":
+        cu = "13" if drv >= LINUX_CUDA_DRIVER and all(m.group(1) in LINUX_CUDA_CAPS for m in cards) else None
+    elif drv >= LINUX_CUDA_DRIVER and min(caps) >= LINUX_CUDA13_CAP:
+        cu = "13"
+    else:
+        cu = "12" if drv >= LINUX_CUDA12_DRIVER and all(LINUX_CUDA12_CAPS[0] <= c < LINUX_CUDA12_CAPS[1] for c in caps) else None
+    if not cu:
+        return None
+    variant = f"ubuntu-cuda-{cu}.x-{a}"
     return [(variant, dict(PREBUILT_ALL[kind])[variant],
-             f"NVIDIA 顯示卡（sm_{cards[0].group(1).replace('.', '')}），用 CUDA 13（驅動 {cards[0].group(2)}）")]
+             f"NVIDIA 顯示卡（sm_{cards[0].group(1).replace('.', '')}），用 CUDA {cu}（驅動 {drv}）")]
 
 
 def prebuilt_chain(kind="llama"):
@@ -8152,6 +9351,25 @@ def _fetch_from(url, asset, path, base_pct, span, note, stop=None, proxy=""):
     return h.hexdigest()
 
 
+def _fetch_again(url, asset, path, base_pct, span, note, stop, proxy=""):
+    """下載到一半斷線就重連接著下；連續幾次沒有進度才放棄這個來源。對方明講沒有或不准的不重試。"""
+    part, size, fails = path + ".part", int(asset.get("size") or 0), 0
+    while True:
+        before = os.path.getsize(part) if os.path.exists(part) else 0
+        try:
+            got = _fetch_from(url, asset, path, base_pct, span, note, stop, proxy)
+            if size and os.path.getsize(part) < size:
+                raise ConnectionError("連線中斷")
+            return got
+        except (OSError, http.client.HTTPException) as ex:
+            have = os.path.getsize(part) if os.path.exists(part) else 0
+            fails = 1 if have > before else fails + 1
+            if isinstance(ex, urllib.error.HTTPError) or not have or fails > DL_RETRY:
+                raise
+            note(f"{asset['name']} 下載中斷（{dl_reason(ex)}），重新連線接著下載")
+            time.sleep(min(30, DL_WAIT * 2 ** (fails - 1)))
+
+
 def fetch_asset(asset, path, base_pct, span, note, stop=None):
     """下載並核對 sha256，對上了才改名成 path。依序試每個來源（云碩的備份、官方原檔）：
     連不上、檔案不在、內容對不上都換下一個；全部失敗才算失敗。"""
@@ -8167,7 +9385,7 @@ def fetch_asset(asset, path, base_pct, span, note, stop=None):
         here = urllib.parse.urlparse(via or url).netloc
         nxt = urllib.parse.urlparse(tries[i + 1][1] or tries[i + 1][0]).netloc if i + 1 < len(tries) else None
         try:
-            got = _fetch_from(url, asset, path, base_pct, span, note, stop, via)
+            got = _fetch_again(url, asset, path, base_pct, span, note, stop, via)
         except (OSError, http.client.HTTPException) as ex:
             if not nxt:
                 raise
@@ -9786,8 +11004,8 @@ def delete_basalt_model(name):
         return 404, {"error": "沒有這顆Basalt模型"}
     if basalt_users().get(os.path.abspath(m["path"])):
         return 409, {"error": "有欄位正在使用這顆，先換成別的模型再刪"}
-    os.remove(m["path"])
-    return 200, {"ok": True, "freed_gib": m["size_gib"]}
+    _, tid = trash_put("basalt", [m["path"]], name)
+    return 200, {"ok": True, "freed_gib": m["size_gib"], "trash": tid}
 
 
 def basalt_library(reg, loads):
@@ -10450,7 +11668,7 @@ def _mounts():
         out = []
         for line in (load_text("/proc/mounts") or "").splitlines():
             f = line.split()
-            if len(f) >= 3 and f[2] in ("ext4", "xfs", "btrfs", "f2fs"):
+            if len(f) >= 3 and f[2] in ("ext4", "xfs", "btrfs", "f2fs", "exfat", "vfat", "ntfs", "ntfs3", "fuseblk"):
                 mnt = f[1].replace("\\040", " ")
                 if not mnt.startswith(("/boot", "/snap")):
                     out.append((mnt, f[0]))
@@ -10465,7 +11683,7 @@ def _mounts():
     out = []
     for letter in "CDEFGHIJKLMNOPQRSTUVWXYZ":
         root = f"{letter}:\\"
-        if os.path.isdir(root) and ctypes.windll.kernel32.GetDriveTypeW(root) == 3:      # 3＝固定磁碟，不列光碟、USB、網路磁碟
+        if os.path.isdir(root) and ctypes.windll.kernel32.GetDriveTypeW(root) in (2, 3):      # 固定磁碟與隨身碟、外接硬碟；不列光碟、網路磁碟
             out.append((root, root))
     return out
 
@@ -10486,7 +11704,7 @@ def storage_choices():
         under_home = mnt in ("/", HOME[:3]) or HOME.startswith(mnt.rstrip("/\\") + os.sep)
         path = os.path.join(HOME, "models", "gguf") if under_home else os.path.join(mnt, "models", "gguf")
         out.append({"mount": mnt, "device": dev, "total_gib": total, "free_gib": free,
-                    "hdd": disk_is_hdd(mnt, dev), "path": path,
+                    "hdd": disk_is_hdd(mnt, dev), "path": path, "external": is_external(mnt), "fat": fs_type(mnt) in FAT_TYPES,
                     "writable": os.access(path if os.path.isdir(path) else mnt, os.W_OK)})
     return sorted(out, key=lambda x: (x["hdd"] is True, -x["free_gib"]))
 
@@ -10672,6 +11890,8 @@ def model_dir_suggestions(reg=None):
             except OSError:
                 continue
             linked |= {os.path.normcase(os.path.realpath(os.path.join(full, f))) for f in names if f.lower().endswith(".gguf")}
+    # 搬家留著的那一份是同一批檔，加進來會變成兩份
+    moved = [x for row in move_state().get("rows") or [] for x in row]
     out = []
     for d in known_model_dirs():
         real = os.path.realpath(d)
@@ -10679,7 +11899,7 @@ def model_dir_suggestions(reg=None):
                 or any(_under(real, x) for x in model_dirs(reg)) or check_model_dir(real)[1]:
             continue
         n, size = 0, 0
-        for _, full in _walk_dirs(real, 3, [gguf_root(reg), sd_root(reg), *model_dirs(reg)]):
+        for _, full in _walk_dirs(real, 3, [gguf_root(reg), sd_root(reg), *model_dirs(reg), *moved]):
             try:
                 for f in os.listdir(full):
                     fp = os.path.join(full, f)
@@ -13133,8 +14353,8 @@ def sd_lora_delete(name):
         return 404, {"error": "沒有這個LoRA"}
     if any(j["state"] == "running" and any(lr.get("name") == name for lr in j.get("loras") or []) for j in sd_jobs_list()):
         return 409, {"error": "正在產生的那一件用到這個LoRA，等它產完再刪"}
-    os.remove(inside(sd_lora_dir(), hit["file"]))
-    return 200, {"ok": True, "freed_gib": hit["size_gib"]}
+    _, tid = trash_put("sd", [inside(sd_lora_dir(), hit["file"])], f"LoRA　{name}")
+    return 200, {"ok": True, "freed_gib": hit["size_gib"], "trash": tid}
 
 
 def sd_pick_loras(raw, reg=None):
@@ -13200,6 +14420,9 @@ def sd_upload_status(kind, name):
 
 def sd_upload_chunk(kind, name, offset, total, data):
     """分塊收檔，續傳規則同GGUF上傳；最後一塊到齊才看檔頭、改成正式檔名。"""
+    err = store_guard()
+    if err:
+        return err
     try:
         d, final, part = _sd_up_paths(kind, name)
     except ValueError as ex:
@@ -13411,19 +14634,21 @@ def hf_tree(repo, token=""):
     if not HF_REPO_RX.fullmatch(repo or ""):
         return 400, {"error": "名稱格式是「作者/模型」"}
     try:
-        with _hf_get(f"{hf_base()}/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token) as resp:
-            tree = json.load(resp)
+        tree = hf_json(f"/api/models/{urllib.parse.quote(repo, safe='/')}/tree/main?recursive=true", token)
     except urllib.error.HTTPError as exc:
         msg = {401: "要登入才看得到（請貼 Hugging Face 權杖）", 403: "要先到 Hugging Face 頁面同意授權條款",
                404: "找不到這個 repo"}.get(exc.code, f"Hugging Face 回 {exc.code}")
         return 400, {"error": f"{repo}：{msg}"}
     except Exception as exc:  # noqa: BLE001
-        return 502, {"error": f"連不到 Hugging Face：{str(exc)[:120]}"}
+        return 502, {"error": f"連不到 Hugging Face：{dl_reason(exc)}"}
     return 200, {"repo": repo, "files": [{"path": x["path"], "size": (x.get("lfs") or {}).get("size") or x.get("size") or 0}
                                          for x in tree if x.get("type") == "file"]}
 
 
 def sd_download(spec, token=""):
+    err = store_guard()
+    if err:
+        return err
     spec, err = sd_check_spec(spec)
     if err:
         return 400, {"error": err}
@@ -13508,20 +14733,15 @@ def sd_delete(mid, keep_files=False):
         if not m:
             return 404, {"error": "沒有這顆"}
         keep = {(p["folder"], p["file"]) for o in rows.values() for p in o["parts"]}
-        freed, removed = 0, []
-        for p in m["parts"]:
-            if keep_files or (p["folder"], p["file"]) in keep:
-                continue
-            for f in (_sd_path(root, p), _sd_path(root, p) + ".part"):
-                if os.path.isfile(f):
-                    freed += os.path.getsize(f)
-                    os.remove(f)
-                    removed.append(p["file"])
-            d = inside(root, p["folder"])
+        gone = [] if keep_files else [p for p in m["parts"] if (p["folder"], p["file"]) not in keep]
+        freed = sum(part_drop(_sd_path(root, p)) for p in gone)
+        take = [p for p in gone if os.path.isfile(_sd_path(root, p))]
+        size, tid = trash_put("sd", list(dict.fromkeys(_sd_path(root, p) for p in take)), m["title"], {mid: m})
+        for d in {inside(root, p["folder"]) for p in gone}:
             if os.path.isdir(d) and not os.listdir(d):
                 os.rmdir(d)
         _sd_save(rows, reg)
-    return 200, {"ok": True, "removed": removed, "freed_gib": round(freed / GIB, 1)}
+    return 200, {"ok": True, "removed": [p["file"] for p in take], "freed_gib": round((freed + size) / GIB, 1), "trash": tid}
 
 
 def sd_need(m, w, h, frames=1, extra=0.0):
@@ -15121,16 +16341,12 @@ def lip_delete_variant(body):
     if any(j.get("kind") == "lipsync" and j["state"] == "running" for j in sd_jobs_list()):
         return 409, {"error": "正在產對口型影片，等它完成或取消"}
     root = lip_root()
-    freed = 0
-    for f in LIP_VARIANTS[v]:
-        p = _lip_path(root, f[0])
-        for x in (p, p + ".part"):
-            if os.path.isfile(x):
-                freed += os.path.getsize(x)
-                os.remove(x)
+    files = [_lip_path(root, f[0]) for f in LIP_VARIANTS[v]]
+    freed = sum(part_drop(p) for p in files)
+    size, tid = trash_put("lipsync", [p for p in files if os.path.isfile(p)], f"對口型　{v}")
     if _lip_prefs(root).get("variant") == v:
         save_json(os.path.join(root, "prefs.json"), {**_lip_prefs(root), "variant": None})
-    return 200, {"ok": True, "freed_gib": round(freed / GIB, 1)}
+    return 200, {"ok": True, "freed_gib": round((freed + size) / GIB, 1), "trash": tid}
 
 
 class _LipCancel(Exception):
@@ -15141,31 +16357,36 @@ def _lip_fetch(job, url, dest, size, want, hf):
     """下載一個檔：.part接續（Range）、每塊看一次取消、完成後核對雜湊才改名；對不上就刪掉，不留半個壞檔。"""
     part = dest + ".part"
     os.makedirs(os.path.dirname(dest), mode=0o700, exist_ok=True)
-    have = os.path.getsize(part) if os.path.isfile(part) else 0
-    if have > size:
-        os.remove(part)
-        have = 0
-    if have < size:
-        if hf:
-            resp = _hf_get(url, "", have or None, 60)
-        else:
-            hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={have}-"} if have else {})}
-            resp = urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=60)
-        with resp:
-            if have and getattr(resp, "status", 200) != 206:
-                have = 0                                   # 伺服器不支援接續：從頭來
-            with open(part, "ab" if have else "wb") as fh:
-                while True:
-                    if job["_cancel"]:
-                        raise _LipCancel()
-                    chunk = resp.read(1 << 20)
-                    if not chunk:
-                        break
-                    fh.write(chunk)
-                    job["done_bytes"] += len(chunk)
-                    _lip_tick(job)
-    if os.path.getsize(part) != size:
-        raise RuntimeError(f"{os.path.basename(dest)}下載不完整（{os.path.getsize(part)}／{size}位元組），重新按準備會接著下載")
+    def opener(u):
+        def go(a, b):
+            rng = f"{a}-{'' if b is None else b}" if a or b is not None else None
+            if hf:
+                return _hf_get(u, "", rng, 60)
+            hdr = {"User-Agent": "xconsole-agent", **({"Range": f"bytes={rng}"} if rng else {})}
+            return urllib.request.urlopen(urllib.request.Request(u, headers=hdr), timeout=60)
+        return go
+    own = next((b for _, b in hf_bases() if url.startswith(b + "/")), None) if hf else None
+    if own and "/resolve/" in url:
+        routes = [(name, opener(b + url[len(own):]), 1 if b == GROUP_MIRROR["base"] else DL_LINES) for name, b in hf_bases()]
+    else:
+        routes = [(urllib.parse.urlparse(url).hostname or "", opener(url), DL_LINES if not hf else 1)]
+    seen = [0]
+
+    def tick():
+        job["done_bytes"] += pull.total - seen[0]
+        seen[0] = pull.total
+        _lip_tick(job)
+    pull = Pull(part, size, str(want), lambda: job["_cancel"], tick)
+    seen[0] = pull.total
+    try:
+        pull.run(routes)
+    except InterruptedError:
+        raise _LipCancel() from None
+    except DlDisk:
+        raise
+    except OSError as ex:
+        raise OSError(f"{os.path.basename(dest)}下載不完整：{ex}。重新按準備會接著下載") from ex
+    pull.finish()
     phase, job["phase"] = job["phase"], "verify"
     if not _lip_hash_ok(part, want):
         os.remove(part)
@@ -16198,6 +17419,9 @@ def voice_delete(body):
             return 409, {"error": "正在準備，等它完成或取消"}
         if any(j["state"] in ("running", "queued") and (part == "env" or part in j.get("parts", [])) for j in _voice_rows()):
             return 409, {"error": "有工作正在用它，等做完或取消再刪"}
+        for p in [part] if part != "env" else list(VOICE_PARTS):
+            files = [os.path.join(b, f) for b, _, fs in os.walk(_lip_path(root, f"parts/{p}")) for f in fs]
+            trash_put("voice", [f for f in files if os.path.isfile(f) and not os.path.islink(f)], f"語音　{p}")
         for d in ((f"parts/{part}", f"parts/{part}.tmp") if part != "env" else ("env", "parts")):
             shutil.rmtree(_lip_path(root, d), ignore_errors=True)
     return 200, {"ok": True}
@@ -17160,6 +18384,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*apikey_info(m.group(1)))
         if path == "/library":
             return self._send(200, library())
+        if path == "/library/move":
+            return self._send(200, move_public())
+        if path == "/library/trash":
+            return self._send(200, trash_list())
         if path == "/machine":
             return self._send(200, machine_info())
         m = re.fullmatch(r"/(llama|sd)/build(/progress)?", path)
@@ -17260,6 +18488,9 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0].rstrip("/") or "/"
         if not self._auth():
             return None
+        hold = move_hold(path)
+        if hold:
+            return self._send(409, {"error": hold, "moving": True})
         if path == "/comfyui" or path.startswith("/comfyui/"):
             return self._comfy_proxy()
         if safety_disabled() and re.fullmatch(r"/library/upload|/(llama|sd)/import|/sd/upload", path):
@@ -17433,6 +18664,22 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/library/download/([0-9a-f]{8})/remove", path)
         if m:
             return self._send(*remove_download(m.group(1)))
+        m = re.fullmatch(r"/library/download/([0-9a-f]{8})/retry", path)
+        if m:
+            return self._send(*retry_download(m.group(1), str(body.get("token") or "")))
+        if path == "/library/move/check":
+            return self._send(*move_check(body.get("path")))
+        if path == "/library/move":
+            return self._send(*move_start(body))
+        m = re.fullmatch(r"/library/move/(pause|resume|abandon|revert|clean|dismiss)", path)
+        if m:
+            return self._send(*move_act(m.group(1), body))
+        if path == "/library/trash/restore":
+            return self._send(*trash_restore(body.get("id")))
+        if path == "/library/trash/purge":
+            return self._send(*trash_purge(body))
+        if path == "/library/trash/days":
+            return self._send(*trash_days_set(body))
         if path == "/library/dirs":
             return self._send(*set_model_dirs(body))
         if path == "/comfy/scan":
@@ -19399,7 +20646,7 @@ SAFETY_ID_RX = re.compile(r"[0-9a-f]{24}")
 DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admin": True}
 # 停用中仍然可以做的：停止、看狀態類的檢查、接收群組設定（存起來，恢復後才套用）、更新代理、改這台的設定
 DISABLED_OK = re.compile(r"/safety|/chats/clear/[0-9a-f]{24}|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/(update|rollback|app)|/machine"
-                         r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs)|/comfy/scan"
+                         r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs|trash/(restore|purge|days))|/comfy/scan"
                          r"|/library/download/[0-9a-f]{8}/(cancel|remove)|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
                          r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/lipsync/(setup/cancel|delete)|/voice/(setup/cancel|delete|cancel|remove|ref/delete)|/sd/upload/(status|cancel)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
 
@@ -19480,6 +20727,8 @@ def _wipe(opts):
     out["logs"] = logs
     if opts.get("models"):
         out["models"] = _empty(gguf_root(reg)) + _empty(sd_root(reg))     # 只刪 xConsole 自己的存放區，其他程式的模型資料夾不動
+        for r in trash_roots().values():
+            _empty(os.path.join(r, TRASH_DIR))
     return out
 
 
@@ -19989,19 +21238,21 @@ class Throttle:
     """下載迴圈每讀一塊就 tick：超過限速就睡到平均速度降回來。每 5 秒重看一次限速（時段開始或結束時馬上跟著變）。"""
 
     def __init__(self):
-        self.cap, self.t0, self.n = rate_cap(), time.monotonic(), 0
+        self.cap, self.t0, self.n, self.lock = rate_cap(), time.monotonic(), 0, threading.Lock()
 
     def chunk(self):
         return min(8 << 20, max(64 << 10, self.cap // 4)) if self.cap else 8 << 20
 
     def tick(self, n):
-        self.n += n
-        elapsed = time.monotonic() - self.t0
-        if elapsed > 5:
-            self.cap, self.t0, self.n = rate_cap(), time.monotonic(), 0
-            return
-        if self.cap and self.n / self.cap > elapsed:
-            time.sleep(self.n / self.cap - elapsed)
+        with self.lock:                          # 分線下載時每條線共用同一個限速
+            self.n += n
+            elapsed = time.monotonic() - self.t0
+            if elapsed > 5:
+                self.cap, self.t0, self.n = rate_cap(), time.monotonic(), 0
+                return
+            wait = self.n / self.cap - elapsed if self.cap else 0
+        if wait > 0:
+            time.sleep(wait)
 
 # ---- 工作站互傳（清單 #12）
 # 同群組的機器互相傳模型檔，省下對外頻寬。送的那台另開一個只給互傳用的埠：只收同網段、只讀存放區裡核對過 sha256 的檔，
@@ -20690,6 +21941,9 @@ def main():
     threading.Thread(target=disk_watchdog, daemon=True).start()       # 用硬碟執行的模型：系統記憶體快被吃光就停掉
     threading.Thread(target=resume_loop, daemon=True).start()         # 使用者優先卸載的模型：記憶體夠了自動開回來
     threading.Thread(target=gen_watch, daemon=True).start()           # 每 5 分鐘真的生 1 個 token，抓「清單回得來但算不出來」
+    threading.Thread(target=store_loop, daemon=True).start()          # 外接硬碟插拔、回收筒到期
+    if move_state()["phase"] in MOVE_ACTIVE:
+        _move_go()                                                     # 搬到一半關機的，接著搬
     threading.Thread(target=crash_watch, daemon=True).start()         # 模型行程意外退出：記原因、照開關重啟、顯示卡出錯退兼容模式
     GROUP_WAKE.set()    # 沒有 agent-link.json 就只是每 5 秒看一次
     if "--user-channel" in sys.argv[:-1]:

@@ -65,8 +65,9 @@ eq("Intel：讀不到顯存的當成內建顯示晶片", (g[1]["name"], g[1]["vr
 A.OS = real_os
 
 igpu = [{"id": "1", "name": "Intel 內建顯示晶片", "vram_total": 0, "vram_used": 0, "vendor": "intel"}]
-orig = {k: getattr(A, k) for k in ("has_nvidia", "probe_amd_sysfs", "probe_intel_sysfs", "ram_pool", "_vulkan_ready", "shutil")}
+orig = {k: getattr(A, k) for k in ("has_nvidia", "probe_amd_sysfs", "probe_intel_sysfs", "ram_pool", "_vulkan_ready", "shutil", "linux_prebuilt_chain")}
 A.has_nvidia = lambda: False
+A.linux_prebuilt_chain = lambda kind: None      # 官方版只給NVIDIA卡；測試機有卡時也要當作沒有
 A.probe_amd_sysfs = lambda: None
 if A.OS == "linux" and not os.path.exists("/etc/nv_tegra_release"):
     eq("Intel 內建晶片：建議統一記憶體（單一池）", A.suggest_memory_model(igpu)[0], "unified_single")

@@ -17,6 +17,7 @@ global.crashText = (n, s, cr) => `崩潰：${cr.action}`;
 global.originText = (m) => (m.cn_origin ? "中國來源" : "美國・OpenAI");
 global.imgDataUrl = async (ref) => (ref.startsWith("blob:") ? `data:image/png;base64,${ref.slice(5)}` : ref);
 global.TextEncoder = TextEncoder;
+eval(app.match(/^const provName = .*$/m)[0] + "; global.provName = provName;");
 eval(chat.slice(chat.indexOf("const CHAT_IMG_MAX"), chat.indexOf("// 第三方API提供的模型清單"))
   + "; Object.assign(global, { CHAT_IMG_MAX, CHAT_IMG_HIST, CHAT_IMG_SEND, msgImgs, stepCards, whyCut, provTarget, slotVision });");
 eval(chat.slice(chat.indexOf("const estTokens"), chat.indexOf("function sampleBody")) + "; Object.assign(global, { buildHistory, recentWith });");
@@ -37,6 +38,7 @@ const p = { id: "0123456789ab", name: "OpenAI", default_model: "gpt-a" };
 check("第三方API：預設模型的鍵不帶模型名", provTarget(p).key === "prov:0123456789ab" && provTarget(p).model === "gpt-a");
 const t2 = provTarget(p, "gpt b/1");
 check("  另選的模型：鍵帶編碼過的模型名，送出用這個模型", t2.key === "prov:0123456789ab|gpt%20b%2F1" && t2.model === "gpt b/1" && t2.label === "OpenAI・gpt b/1", t2);
+check("  管理者取了顯示名稱就用它", provTarget({ ...p, models: [{ id: "gpt-a", label: "寫公文用" }] }).label === "OpenAI・寫公文用");
 check("  選回預設模型就是預設那一項", provTarget(p, "gpt-a").key === "prov:0123456789ab");
 
 // ---- 看圖：兼容模式第4級以上拿掉看圖元件
