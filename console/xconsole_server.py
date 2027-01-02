@@ -2282,6 +2282,7 @@ def node_ready(n, g, online, st):
 # 停用、恢復、清除、撤銷身分存在資料庫裡，不設期限；機器一連上就先送，送完才做群組對齊。
 # 主動連回的機器看通道在不在線；主控台連過去的機器每分鐘試一次。
 SAFETY_KINDS = {"disable": "停用", "enable": "恢復", "wipe": "清除", "chats": "清除對話", "revoke": "撤銷身分"}
+SAFETY_REVOKED = "這台的身分已撤銷，指令送不到；要先重新加入"
 SAFETY_WAKE = threading.Event()
 SAFETY_RETRY = 60
 _SAFETY_LOCKS = {}
@@ -2320,12 +2321,22 @@ def deliver_safety(nid):
                 STORE.safety_tried(c["id"], "這台的代理版本太舊，不支援安全指令，請更新代理" if code == 404
                                    else out.get("error") or f"HTTP {code}")
                 return False
+            # 先記這台的狀態再標送達：反過來的話，撤銷剛送達的那一瞬間還會收下永遠送不到的指令
+            _safety_mark(nid, c["kind"], c["by"])
             if STORE.safety_done(c["id"], out):
-                _safety_mark(nid, c["kind"], c["by"])
                 STORE.audit(c["by"], "", "node.safety_done", nid, True, {"kind": c["kind"], "id": c["id"], "result": out})
         return True
     finally:
         lock.release()
+
+
+def queue_safety(nid, kind, opts, by):
+    """排一筆安全指令。回 (這一筆, 被取代的編號)；這台已經撤銷身分就丟ValueError。"""
+    cmd, gone = STORE.safety_add(nid, kind, opts, by)
+    # 排進去之後再看一次：呼叫端檢查過之後，撤銷可能剛好送達
+    if any(n["id"] == nid and n.get("revoked") for n in fleet()["nodes"]) and STORE.safety_cancel(nid, cmd["id"], by):
+        raise ValueError(SAFETY_REVOKED)
+    return cmd, gone
 
 
 def safety_worker():
@@ -10877,10 +10888,10 @@ class Handler(BaseHTTPRequestHandler):
             if kind != "enable" and str(body.get("confirm") or "").strip() != node["name"]:
                 return self._json(400, {"error": f"請輸入這台的名稱「{node['name']}」確認"})
             if node.get("revoked"):
-                return self._json(409, {"error": "這台的身分已撤銷，指令送不到；要先重新加入"})
+                return self._json(409, {"error": SAFETY_REVOKED})
             opts = {"models": True} if kind == "wipe" and body.get("models") is True else {}
             try:
-                cmd, gone = STORE.safety_add(node["id"], kind, opts, self.user)
+                cmd, gone = queue_safety(node["id"], kind, opts, self.user)
             except ValueError as exc:
                 return self._json(409, {"error": str(exc)})
             self._audit("node.safety", node["id"], True, {"kind": kind, "id": cmd["id"], "opts": opts, "superseded": gone})
