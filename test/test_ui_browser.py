@@ -146,6 +146,7 @@ def _add_slot(data):
     for n in data.get("nodes") or []:
         st = n.setdefault("state", {}) or {}
         n["state"] = st
+        n["online"] = n.get("online") and not FLEET.get("offline")
         st["slots"] = [FLEET["slot"]] + [s for s in st.get("slots") or [] if s.get("id") != "brain"]
 
 
@@ -668,7 +669,7 @@ UNTRANSLATED = """() => { const out = new Set();
 def test_run_options(pg):
     """執行頁：三種模型分組、看圖與同時請求數會重算占用、啟動失敗的原因與修復放最上面、修好後用同樣的設定重新載入。"""
     def plan(need):
-        row = {"level": "smooth", "tok_s": 30, "place": "全部放進顯示卡", "need_gib": need, "split": {"gpu": need, "ram": 0, "disk": 0},
+        row = {"level": "smooth", "tok_s": 30, "place": "全部放進顯示卡", "need_gib": need, "split": {"gpu": need, "ram": need, "disk": 0},   # 跑測試的機器不一定有顯示卡：兩列都有數字，少一列也看得到
                "cpu_moe": 0, "kv_gib": 1, "ctx": 32768}
         return {k: {"plan": row, "by_ctx": {"32768": row}} for k in ("f16", "q8_0", "q4_0", "q8_0/k", "q4_0/k")}
     model = {"engine": "llama", "id": "org--see/see-Q4_K_M", "name": "會看圖的模型", "quant": "Q4_K_M", "size_gib": 9, "layers": 40,
@@ -719,6 +720,19 @@ def test_run_options(pg):
         pg.locator(".switch-row", has_text="看圖").locator("input").click()
         pg.wait_for_function("() => document.querySelector('.run-grid').textContent.includes('99')", timeout=8000)
         check("  關掉看圖：向主控台重算占用", "vision=false" in plans[-1], (before[:40], plans[-1:]))
+        off = "() => [...document.querySelectorAll('.switch-row')].some(r => r.textContent.includes('看圖') && !r.querySelector('input').checked)"
+        pg.evaluate("document.querySelector('.run-grid').dataset.old = '1'")
+        FLEET["slot"] = dict(SLOT, busy=True)
+        settle(pg, "refresh()")
+        pg.wait_for_selector(".run-grid:not([data-old])", timeout=8000)
+        check("  欄位狀態變了重畫：剛才關掉的看圖還是關的", pg.evaluate(off))
+        FLEET["offline"] = True
+        settle(pg, "refresh()")
+        pg.wait_for_selector("#main .note.warn:has-text('連不上')", timeout=8000)
+        FLEET.update(offline=False, slot=dict(SLOT, busy=False, state="inactive"))
+        settle(pg, "refresh()")
+        pg.wait_for_selector(".run-grid", timeout=8000)
+        check("  機器恢復連線：這一頁自己畫回來，改過的設定還在", pg.evaluate(off))
         pg.locator(".run-perf > summary").click()
         perf = pg.locator(".run-perf").inner_text()
         check("  推測解碼只列這台實測的速度，不寫預估倍數", "MTP 26.5 tok/s" in perf and "1.3" not in perf and "倍；" not in perf, perf[:200])
@@ -755,6 +769,7 @@ def test_run_options(pg):
     except Exception as e:  # noqa: BLE001
         check("執行頁的新選項走得完", False, str(e)[:300])
     finally:
+        FLEET["offline"] = False
         for url in (*routes, "**/api/node/local/engine/leftover", "**/api/node/local/live"):
             pg.unroute(url)
         FLEET["slot"] = SLOT
