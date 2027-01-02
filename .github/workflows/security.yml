@@ -336,6 +336,9 @@ jobs:
         run: |
           python -c "import json; print('\n'.join(json.load(open('console/voice_requirements.json', encoding='utf-8'))))" > "$RUNNER_TEMP/requirements-voice.txt"
           pip-audit --strict --desc --disable-pip -r "$RUNNER_TEMP/requirements-voice.txt"
+      # MLX引擎同樣裝在使用者的Mac上，版本由代理釘死
+      - name: MLX引擎的套件（有已知弱點就 fail）
+        run: pip-audit --strict --desc --no-deps --disable-pip -r requirements-mlx.txt
 
   # ── 4+5. SBOM 產出與弱點掃描 ─────────────────────────────────
   sbom:

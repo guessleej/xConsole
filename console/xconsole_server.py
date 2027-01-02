@@ -175,7 +175,7 @@ USER_ROUTES = [
 VIEWER_ROUTES = [
     ("GET", r"/api/(groups|catalog|signals)"),
     ("GET", r"/api/groups/[0-9a-f]{8}/(history|plan)"),
-    ("GET", r"/api/node/[\w.-]+/(state|counters|live|machine|library|recommend|llama/(args|plan)|engine/leftover|(llama|sd)/build(/progress)?|strata/install(/progress)?|basalt|desktop/status)"),
+    ("GET", r"/api/node/[\w.-]+/(state|counters|live|machine|library|recommend|llama/(args|plan)|engine/leftover|(llama|sd)/build(/progress)?|strata/install(/progress)?|basalt|magnitude|mlx|desktop/status)"),
     ("GET", r"/api/node/[\w.-]+/(logs|catalog)/[\w.-]+"),
     ("GET", r"/api/node/[\w.-]+/slot/[\w.-]+/progress"),
 ]
@@ -304,8 +304,7 @@ SD_CATALOG = recommend.Catalog(os.path.join(STATE_DIR, "sd_catalog.json"),
 
 def load_json(path, default=None):
     try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
+        return datadir.patient(datadir.read_json, path)
     except Exception:  # noqa: BLE001
         return default
 
@@ -316,7 +315,7 @@ def save_json(path, obj, mode=0o600):
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(obj, fh, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    datadir.patient(os.replace, tmp, path)
 
 
 # ---------------------------------------------------------------- 設定
@@ -3993,7 +3992,7 @@ def provider_json(prov, method, path, body=None, timeout=120):
         conn.close()
 
 
-HF_TOKEN_PATHS = re.compile(r"/api/node/[\w.-]+/(?:library/(?:hf|hf/tree|hf/search|download|download/[0-9a-f]{8}/retry|mmproj)|sd/download)")
+HF_TOKEN_PATHS = re.compile(r"/api/node/[\w.-]+/(?:library/(?:hf|hf/tree|hf/search|download|download/[0-9a-f]{8}/retry|mmproj)|sd/download|mlx/(?:check|download))")
 
 
 def mirror_urls():
@@ -9615,9 +9614,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/node/([\w.-]+)/strata/install(/progress)?", path)
         if m:
             return self._json(*call_node(m.group(1), f"/strata/install{m.group(2) or ''}", timeout=60))
-        m = re.fullmatch(r"/api/node/([\w.-]+)/basalt", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/(basalt|magnitude|mlx)", path)
         if m:
-            return self._json(*call_node(m.group(1), "/basalt", timeout=60))
+            return self._json(*call_node(m.group(1), f"/{m.group(2)}", timeout=60))
         if path == "/api/comfy/bundle/fleet":
             nodes = comfy_fleet_nodes()
             with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(16, len(nodes)))) as ex:
@@ -10367,7 +10366,7 @@ class Handler(BaseHTTPRequestHandler):
                 code, out = exc.code, {"error": exc.msg}
             self._audit("comfy.bundle.use", nid, code == 200, {"message": out.get("error")} if code != 200 else {})
             return self._json(code, out)
-        m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel|strata/update|basalt/(?:install|install/cancel|download|delete))", path)
+        m = re.fullmatch(r"/api/node/([\w.-]+)/(machine|slots/add|slot/[\w.-]+/(?:edit|delete)|profiles/save|profiles/[a-z][a-z0-9_-]{0,31}/delete|llama/build|llama/build/cancel|sd/build|sd/build/cancel|strata/install|strata/install/cancel|strata/update|basalt/(?:install|install/cancel|download|delete)|magnitude/install(?:/cancel)?|mlx/(?:install|install/cancel|check|download|delete))", path)
         if m:
             if m.group(2) == "slots/add" and not self.is_admin:
                 # 維運只能建空欄位（啟動模型時自動建的那一格），不能登記既有服務（那要填服務名稱、埠、記錄檔）
@@ -10375,18 +10374,23 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(403, {"error": "維運只能建空欄位；登記這台已經在跑的服務要管理員"})
                 body = {k: body[k] for k in ("type", "role", "tier", "caps") if k in body}
             code, out = call_node(m.group(1), "/" + m.group(2), "POST", body, timeout=60)
+            if m.group(2) == "mlx/check":                # 只是查詢，沒有改到東西
+                return self._json(code, out)
             act = {"machine": "machine.settings", "slots/add": "slot.add", "profiles/save": "profile.save",
                    "llama/build": "llama.build", "llama/build/cancel": "llama.build_cancel",
                    "sd/build": "sd.build", "sd/build/cancel": "sd.build_cancel",
                    "strata/install": "strata.install", "strata/install/cancel": "strata.install_cancel", "strata/update": "strata.update",
                    "basalt/install": "basalt.install", "basalt/install/cancel": "basalt.install_cancel",
-                   "basalt/download": "basalt.download", "basalt/delete": "basalt.delete"}.get(m.group(2)) or (
+                   "basalt/download": "basalt.download", "basalt/delete": "basalt.delete",
+                   "magnitude/install": "magnitude.install", "magnitude/install/cancel": "magnitude.install_cancel",
+                   "mlx/install": "mlx.install", "mlx/install/cancel": "mlx.install_cancel",
+                   "mlx/download": "mlx.download", "mlx/delete": "mlx.delete"}.get(m.group(2)) or (
                 "profile.delete" if m.group(2).startswith("profiles/") else
                 "slot.delete" if m.group(2).endswith("delete") else "slot.edit")
             self._audit(act, f"{m.group(1)}/{m.group(2)}", code == 200,
                         {k: body.get(k) for k in ("memory_model", "ram_floor_gib", "vram_floor_gib", "bandwidth_gbs", "ram_bandwidth_gbs", "gguf_root",
                                                   "llama_server", "sd_cli", "strata_root", "agent_enabled", "type", "unit", "role", "tier", "port", "key", "name",
-                                                  "family", "model", "context", "vision", "slot", "path", "label", "min_build") if k in body}
+                                                  "family", "model", "context", "vision", "slot", "path", "label", "min_build", "repo") if k in body}
                         | ({"message": out.get("error")} if code != 200 else {}))
             return self._json(code, out)
 

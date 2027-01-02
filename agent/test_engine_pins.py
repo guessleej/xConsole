@@ -9,6 +9,7 @@ import io
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -83,6 +84,48 @@ bad = copy.deepcopy(SHIPPED)
 bad["sd"]["mirror"] = "v2026.12.5"
 case("格式檢查：備份不是 engines- 開頭的發行版整份不用", A.check_pins(bad), None)
 case("格式檢查：不是清單的東西", A.check_pins(["x"]), None)
+
+
+def shipped_rules(d):
+    """已出貨的代理怎麼看這份清單，照抄固定在這裡：它們看到不認得的最上層種類就整份不用，改 check_pins 時這一份不能跟著改。"""
+    sha, mirror = r"[0-9a-f]{64}", r"engines-[\w.-]{1,80}"
+    name = r"[A-Za-z0-9][\w.+-]{0,150}\.(?:zip|tar\.gz)"
+    tags = {"llama": r"b(\d+)", "sd": r"master-(\d+)-[0-9a-f]+"}
+
+    def sound(f):
+        return re.fullmatch(name, f["name"]) and re.fullmatch(sha, f["sha256"]) and isinstance(f["size"], int) and f["size"] > 0
+    try:
+        for kind, p in d.items():
+            if kind == "version":
+                continue
+            if kind == "comfyui":
+                if not (re.fullmatch(r"engines-comfyui-[\w.-]{1,80}", p["release"]) and re.fullmatch(sha, p["manifest"]["sha256"])):
+                    return False
+            elif kind == "strata":
+                if not (re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", p["tag"]) and re.fullmatch(mirror, p["mirror"])
+                        and re.fullmatch(r"[0-9a-f]{40}", p["commit"]) and sound(p["source"])):
+                    return False
+            elif kind not in tags or not re.fullmatch(tags[kind], p["tag"]) or not re.fullmatch(mirror, p["mirror"]):
+                return False
+            elif not all(sound(f) for v in p["variants"].values() for f in (v["main"], v.get("extra")) if f):
+                return False
+        return True
+    except (AttributeError, KeyError, TypeError):
+        return False
+
+
+case("已出貨的代理照樣收這份清單", shipped_rules(SHIPPED))
+case("  新引擎放在最上層就會整份不用，所以收在 strata.more", shipped_rules({**SHIPPED, "mlx": SHIPPED["strata"]["more"]["mlx"]}), False)
+bad = copy.deepcopy(SHIPPED)
+bad["strata"]["more"]["mlx"]["wheels"]["mlx-lm"] = ["../evil", ["0"]]
+bad["strata"]["more"]["magnitude"] = "x"
+case("新引擎那兩份寫壞了，別的引擎照樣能用", A.check_pins(bad) is not None)
+saved_pins = A.engine_pins
+A.engine_pins = lambda: (bad, "online")
+A._GATE_PINS.update(at=0.0, pins=None)
+case("  那兩套改用隨附的版本", [A.gate_pin(k) for k in A.GATE_KINDS], [SHIPPED["strata"]["more"][k] for k in A.GATE_KINDS])
+A.engine_pins = saved_pins
+A._GATE_PINS.update(at=0.0, pins=None)
 
 # ---- 取清單：線上 → 隨附 → 沒有
 A.GH_RAW = BASE + "/raw"

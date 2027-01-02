@@ -1257,7 +1257,7 @@ async function viewChat() {
   const ln = curNode();
   if (canOperate() && ln?.online) {
     api(`/api/node/${ln.id}/library`).then((lib) => {
-      const idle = (lib.gguf || []).concat(lib.strata || [], lib.basalt || []).filter((m) => !m.in_use && !m.embedding);
+      const idle = (lib.gguf || []).concat(lib.strata || [], [...(lib.basalt || []), ...sideModels(lib).mlx].map((m) => ({ ...m, plan: sidePlan(m) }))).filter((m) => !m.in_use && !m.embedding);
       if (!idle.length || !sel.isConnected) return;
       const g = el("optgroup");
       g.label = `${ln.name}已下載・選了就載入`;
@@ -1290,7 +1290,7 @@ async function viewChat() {
       try {
         if (!s) s = (await api(`/api/node/${n.id}/slots/add`, { method: "POST", body: { type: "empty", role: "主模型", tier: "", caps: ["文字"] } })).slot;
         const body = m.engine === "llama" ? { engine: "llama", model: m.id, ...(m.plan?.level === "disk" ? { allow_disk: true } : {}) }
-          : { pack: m.pack, native: m.native };
+          : isSide(m) ? { engine: m.engine, model: m.id } : { pack: m.pack, native: m.native };
         const r = await api(`/api/node/${n.id}/slot/${s.id}/model`, { method: "POST", body });
         toast(`已載入${r.model || m.name}`, "ok");
         (r.warnings || []).forEach((w) => toast(w, "warn"));
@@ -1496,9 +1496,9 @@ async function viewChat() {
     const cfg = s0.config || {};
     const d = el("div");
     let fix = null;
-    if (s0.kind === "basalt") {
+    if (s0.kind in SIDE) {
       d.appendChild(el("p", null, `「${s0.model}」現在沒有開看圖，所以看不了圖。`));
-      d.appendChild(el("p", "small muted", "到「執行模型」把「看圖」打開再重新載入；顯示記憶體不夠時把上下文調短一點。這顆本來就不會看圖的話，請換一顆標了「看圖」的模型。"));
+      d.appendChild(el("p", "small muted", SIDE[s0.kind].noSee));
     } else if (s0.kind === "strata") {
       d.appendChild(el("p", null, `「${s0.model}」跑在Strata引擎上，安裝時沒有選看圖，所以看不了圖。`));
       d.appendChild(el("p", "small muted", "管理員可以在「模型庫」的存放區按「再裝一顆」，選同一個大小、看圖改成「用顯示卡算」或「用 CPU 算」，接到這個欄位重裝（模型已經下載過，不會重抓）；或在上面換一顆標了「看圖」的模型。"));

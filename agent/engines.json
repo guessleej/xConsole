@@ -189,6 +189,299 @@
     "size": 71939593,
     "sha256": "bfda6a0dd1e0cd9e119df82ce76a19be2d2903a01cb5e27c1f4ec7071a708f03"
    }
+  },
+  "more": {
+   "magnitude": {
+    "tag": "@magnitudedev/cli@0.3.60",
+    "mirror": "engines-magnitude-0.3.60",
+    "assets": {
+     "darwin-aarch64": {
+      "name": "magnitude-icn-base-darwin-arm64.tar.gz",
+      "size": 135558079,
+      "sha256": "73b88037c7105887c0b9b11cd0c3a3131837e4e54af261ab5a4158949d6cead5"
+     },
+     "darwin-x86_64": {
+      "name": "magnitude-icn-base-darwin-x64.tar.gz",
+      "size": 166663830,
+      "sha256": "6bdb73bf909242182b9b1a5b2bc7a511b98ebc6767d074a81fa920ba12cb469e"
+     },
+     "linux-aarch64": {
+      "name": "magnitude-icn-base-linux-arm64-gnu.tar.gz",
+      "size": 187388343,
+      "sha256": "28db054d35fc45f59bf3f70f5b608e9f4eb7a6cb3265e5c0f595b5b20f473e7b"
+     },
+     "linux-x86_64": {
+      "name": "magnitude-icn-base-linux-x64-gnu.tar.gz",
+      "size": 216392689,
+      "sha256": "5dc61f828b3b615499c6b71b140b0013ad977f2c314e1c00d0cbb59b4deff138"
+     },
+     "windows-aarch64": {
+      "name": "magnitude-icn-base-windows-arm64-msvc.tar.gz",
+      "size": 177976707,
+      "sha256": "a0e7bdd4d844574d236ba341477ac468fb65ca477bfbcecdd346a7b8dfc314dd"
+     },
+     "windows-x86_64": {
+      "name": "magnitude-icn-base-windows-x64-msvc.tar.gz",
+      "size": 203167190,
+      "sha256": "dfdba8a5ab5941fca8ba5b8af580f008b684877b5f3f315c248d5dcf07510f18"
+     }
+    }
+   },
+   "mlx": {
+    "tag": "v0.32.2",
+    "python": "3.12",
+    "wheels": {
+     "annotated-doc": [
+      "0.0.7",
+      [
+       "6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6"
+      ]
+     ],
+     "annotated-types": [
+      "0.9.0",
+      [
+       "aaec44242fa1ca64010f6ee8b9f5c19108ad9d0ffed1bdf51a6676c639261ed0"
+      ]
+     ],
+     "anyio": [
+      "4.17.0",
+      [
+       "211f4001d0faeb9c51acbb0555f063aa074a1b19f93ae577af258c1a4b6db765"
+      ]
+     ],
+     "click": [
+      "8.5.1",
+      [
+       "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"
+      ]
+     ],
+     "filelock": [
+      "4.7.0",
+      [
+       "4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b"
+      ]
+     ],
+     "fsspec": [
+      "2026.9.0",
+      [
+       "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f"
+      ]
+     ],
+     "h11": [
+      "0.16.0",
+      [
+       "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
+      ]
+     ],
+     "hf-xet": [
+      "1.8.2",
+      [
+       "64917f32e5e92494afec745d5cdaddf0cd9a3dbb7939eeb1b223c5a5e108457e"
+      ]
+     ],
+     "httpcore2": [
+      "2.18.4",
+      [
+       "e9f94085143ae194800c2bc0278a4be9e313cab3924ee456471f3fd05145cc4e"
+      ]
+     ],
+     "httpx2": [
+      "2.18.4",
+      [
+       "4927c24567c854a0dc8b36fdfad0c112145d201b6471da55e033bb12a1a7f689"
+      ]
+     ],
+     "huggingface-hub": [
+      "2.9.0",
+      [
+       "ef7a99c29ce9320f07957d608362496454dfaf1700d3e924d6a663ca762b3a35"
+      ]
+     ],
+     "idna": [
+      "3.22",
+      [
+       "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+      ]
+     ],
+     "jinja2": [
+      "3.1.6",
+      [
+       "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+      ]
+     ],
+     "kernels": [
+      "0.19.3",
+      [
+       "8f2bcbc0bae608f8b768fbccf95c5ecdb083c13fc5146a83d3df6f2a08048b38"
+      ]
+     ],
+     "markdown-it-py": [
+      "4.4.0",
+      [
+       "54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad"
+      ]
+     ],
+     "markupsafe": [
+      "3.0.4",
+      [
+       "0930db9bdc62d22944e10b066448bb65dc9abe9112880c7cab8da54db4284d5f"
+      ]
+     ],
+     "mdurl": [
+      "0.1.2",
+      [
+       "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+      ]
+     ],
+     "mlx": [
+      "0.32.5",
+      [
+       "098dd442a2a60b5709cbbcce041d879af7cabcc6c1332dffbfb39685c4f787a4",
+       "2d6eb9f9253459670177caada380e6ff7bada9fadd86344ed02465d1d0fc6cef",
+       "6f0173bd5e58f71f8067d9784a9e9f0fcff797bc7820d698afc07482fd4674e1",
+       "d3564cd8286642ce93d74f7a303899c15a45705278766a09c34fa155da4489c4"
+      ]
+     ],
+     "mlx-lm": [
+      "0.32.2",
+      [
+       "5c0991248cfff5872503d74f466d2532dd8cb7fb3670cb9be7a06d7305dadc04"
+      ]
+     ],
+     "mlx-metal": [
+      "0.32.5",
+      [
+       "4d1803083d1d04092ebb0fdbc1e204bbc6c4c1ddce3732a2409b33ff3b04e26c",
+       "4dc95a2960b5431ceb8f6a1bd7621449c09b71c43a4b864c92dbbf7ec8e01570",
+       "b63657c86bcdce634536717b2415464da7b944ef09134cb96e90b3dc8ad043eb",
+       "c662c3543b9c5da2cbe121269cdf099d14447a48dac2d4d3e96965df3629c787"
+      ]
+     ],
+     "numpy": [
+      "2.6.0",
+      [
+       "bc887a595883e76606346ba6e2b8430dd42fe60489ab65d0b27ad7d0de845678",
+       "d1d547b9a856331708e9d722ff6c291d93b79730d27103513b63590e186befeb"
+      ]
+     ],
+     "packaging": [
+      "26.4",
+      [
+       "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+      ]
+     ],
+     "protobuf": [
+      "7.37.1",
+      [
+       "4bd055200f6efc2ce1a7bdfc73c9849092b2c12b3a3f6be4d39cc1d1c4a7331d",
+       "e68478a816f168492354ee05fea56fd114ecf3d19014a9e8bd2afb15ecb82713"
+      ]
+     ],
+     "pydantic": [
+      "2.14.4",
+      [
+       "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc"
+      ]
+     ],
+     "pydantic-core": [
+      "2.50.5",
+      [
+       "a9bcf23628860d5a90cacdc188ee3b7d0547a38eb985214f03e7002a6ca0e558"
+      ]
+     ],
+     "pygments": [
+      "2.21.1",
+      [
+       "25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6"
+      ]
+     ],
+     "pyyaml": [
+      "6.0.5",
+      [
+       "33484b3c959ab405a3b120f664b0d8eb6aeae302b4e3fe3eab0e558d9eac7b5c"
+      ]
+     ],
+     "regex": [
+      "2026.12.32",
+      [
+       "a38f1c4445c2920a20ebec55562eb4e23bc817ad0e3d3ae7f72480fea5b48c5f",
+       "b88819803f1b550f9c6eb0ab81c317db04e8c0dcbf90baad626290e19b631f23"
+      ]
+     ],
+     "rich": [
+      "15.0.0",
+      [
+       "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb"
+      ]
+     ],
+     "safetensors": [
+      "0.8.0",
+      [
+       "c80201d22cbf405b80647a60ada77bba06c8fba2da2743ba1e89cdcc39a81f25"
+      ]
+     ],
+     "sentencepiece": [
+      "0.2.3",
+      [
+       "9b39b16b889c9d3be4f00f1a0a4283ee81ad8af745d48023e5ab18c724019c08"
+      ]
+     ],
+     "shellingham": [
+      "1.5.4",
+      [
+       "7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686"
+      ]
+     ],
+     "tokenizers": [
+      "0.23.3",
+      [
+       "68649e97d5b43c44c031d8d848874a6eecae8f8fe40ea989aa777a5a83aca716"
+      ]
+     ],
+     "tomlkit": [
+      "0.15.3",
+      [
+       "a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1"
+      ]
+     ],
+     "tqdm": [
+      "4.70.2",
+      [
+       "5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e"
+      ]
+     ],
+     "transformers": [
+      "5.27.1",
+      [
+       "fa82934c056b7cbec8f5db14b2a9ed6ea80ca9e61594f35e434ce208ed5f3ca8"
+      ]
+     ],
+     "truststore": [
+      "0.10.5",
+      [
+       "9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c"
+      ]
+     ],
+     "typer": [
+      "0.35.0",
+      [
+       "4c7dfb45d9c21c77873d92bbe2f43d0f13d32a5ecfe4c4ba9fa54c287ecd640e"
+      ]
+     ],
+     "typing-extensions": [
+      "4.16.0",
+      [
+       "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+      ]
+     ],
+     "typing-inspection": [
+      "0.4.5",
+      [
+       "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39"
+      ]
+     ]
+    }
+   }
   }
  },
  "comfyui": {
