@@ -304,7 +304,9 @@ def e2e():
         call("/api/node/ws-1/safety", {"kind": "revoke", "confirm": "教室 01"})
         st, out = call("/api/node/ws-1/safety", {"kind": "disable", "confirm": "教室 01"})
         d = wait(lambda d: d["revoked"])
-        check("撤銷身分：送達後主控台標成已撤銷", d["revoked"] and d["cmds"][0]["kind"] == "revoke", d["cmds"][:2])
+        check("撤銷身分：送達後主控台標成已撤銷", d["revoked"] and any(c["kind"] == "revoke" and c["state"] == "done" for c in d["cmds"]),
+              d["cmds"][:2])
+        check("  撤銷前後再下的指令不收，也沒有留下待送的", st == 409 and not any(c["state"] == "pending" for c in d["cmds"]), (st, d["cmds"][:2]))
         st, out = call("/api/node/ws-1/state")
         check("  之後主控台不再對它下指令", st == 409 and out.get("revoked"), (st, out))
         actx = ssl.create_default_context(cafile=os.path.join(ahome, ".xconsole", "agent-cert.pem"))
@@ -326,9 +328,33 @@ def e2e():
         shutil.rmtree(W, ignore_errors=True)
 
 
+def revoke_gap():
+    """撤銷送達的那一瞬間：標成送達之前就要看得到「已撤銷」，照舊畫面下的指令也不留在佇列。"""
+    W = tempfile.mkdtemp(prefix="xc-safety-gap-")
+    os.environ.update(HOME=W, XCONSOLE_HOME=W)
+    import xconsole_server as x
+    try:
+        x.update_fleet(lambda cfg: cfg["nodes"].append({"id": "ws-9", "name": "教室 09", "host": "127.0.0.1", "link": "pull"}))
+        revoked = lambda: bool(x.fleet()["nodes"][-1].get("revoked"))  # noqa: E731
+        x.call_node, done, seen = (lambda *a, **k: (200, {"kind": "revoke"})), x.STORE.safety_done, []
+        x.STORE.safety_done = lambda *a: (seen.append(revoked()), done(*a))[1]
+        x.STORE.safety_add("ws-9", "revoke", {}, "admin")
+        x.deliver_safety("ws-9")
+        check("標成送達之前已經記下「已撤銷」", seen == [True], seen)
+        try:
+            x.queue_safety("ws-9", "disable", {}, "admin")
+            refused = False
+        except ValueError:
+            refused = True
+        check("  撤銷剛送達時下的指令：不收，也不留在佇列", refused and not x.STORE.safety_pending("ws-9"), x.STORE.safety_pending("ws-9"))
+    finally:
+        shutil.rmtree(W, ignore_errors=True)
+
+
 if __name__ == "__main__":
     queue()
     agent_side()
     e2e()
+    revoke_gap()
     print("全部通過" if OK else "有項目失敗")
     sys.exit(0 if OK else 1)
