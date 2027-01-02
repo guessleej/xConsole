@@ -260,6 +260,8 @@ const ctxLabel = (v) => v >= 1048576 ? "1M" : `${v / 1024}K`;
 const RUN_CTX_OPTS = [8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576];
 
 const rerun = () => { if (S.view === "run") viewRun(); };
+// 機器斷線時整頁只剩一句提示：恢復連線要自己畫回來，不能等使用者重新整理
+const whenBack = (wrap, draw) => { S.live = () => { if (wrap.isConnected && curNode()?.online) draw(); }; };
 async function viewRun() {
   const main = $("#main");
   const v = S.view;
@@ -269,6 +271,7 @@ async function viewRun() {
   main.appendChild(wrap);
   if (!n || !n.online) {
     wrap.appendChild(el("p", "note warn", !n ? "還沒有機器。" : isAdmin() ? `${n.name} 連不上，換一台或到設定看這台的位址。` : `${n.name} 連不上，換一台，或請管理員確認這台有開、網路通。`));
+    whenBack(wrap, viewRun);
     return;
   }
   if (!canOperate()) wrap.appendChild(el("p", "note", "你是檢視帳號：看得到這台在跑什麼、記憶體夠不夠；啟動、停止、換模型要維運或管理員。"));
@@ -472,7 +475,9 @@ async function viewRun() {
 
   // thinking／lan 先顯示欄位現在的設定；使用者沒動過就不送，代理沿用原本的（不會悄悄改成 0.0.0.0）
   // 應用程式的視窗（一般人單機用）：新模型預設只給這台自己用、不先思考，跟代理的桌面版預設一致
-  const st = fail ? { ...fail.st, argsBox: null, base: null }
+  const kept = S.runKeep?.node === n.id && S.runKeep.model === sel.value ? S.runKeep.st : null;
+  S.runKeep = null;
+  const st = fail ? { ...fail.st, argsBox: null, base: null } : kept ? Object.assign(kept, { base: null, plans: {} })
     : { ctx: null, thinking: S.appWindow ? "off" : "auto", lan: !S.appWindow, disk: false, base: null, touched: {}, plans: {} };
   let infoFor = null;
   const draw = () => {
@@ -526,13 +531,18 @@ async function viewRun() {
       }).catch(() => {});
     }
   };
-  // 自動更新：平常只換狀態列的數字；欄位狀態真的變了（別處啟動、停止、當掉）才整頁重畫一次，選好的模型保留
+  // 自動更新：平常只換狀態列的數字；欄位狀態真的變了（別處啟動、停止、當掉）才整頁重畫一次，選好的模型與改到一半的設定保留
   const sigOf = (nn) => JSON.stringify([!!nn.state?.engine?.building, modelSlots(nn).map((s) => [s.id, s.unit, s.model, s.busy])]);
   const sig = sigOf(n);
   S.live = () => {
     const n2 = curNode();
     if (!n2 || n2.id !== n.id || !holder.isConnected || S.view !== v) return;
-    if (!n2.online || sigOf(n2) !== sig) { S.runPick = sel.value; S.runEng = engKind; viewRun(); return; }
+    if (!n2.online || sigOf(n2) !== sig) {
+      [S.runPick, S.runEng] = [sel.value, engKind];
+      S.runKeep = Object.values(st.touched).some(Boolean) || st.argsBox?.d.open ? { node: n.id, model: sel.value, st } : null;
+      viewRun();
+      return;
+    }
     const rs2 = runningSlot(n2);
     if (!rs2) return;
     const b = statusBar(n2, rs2);
@@ -754,11 +764,11 @@ function drawSettings(c, n, m, p, slot, running, st, prog, statusHolder) {
     const rows = (m.plans || {})[st.kv] || [];
     pick(`上下文長度・目前 ${st.ctx ? `${st.ctx / 1024}K` : "自動"}`, [[null, "自動"], ...rows.map((x) => [x.ctx, ctxLabel(x.ctx), !x.ok])], st.ctx,
       (v) => { st.ctx = v; st.touched.ctx = true; });
-    if (kvKeys(m).length > 1) pick("KV快取精度", kvKeys(m).map((k) => [k, k.toUpperCase()]), st.kv, (v) => { st.kv = v; });
+    if (kvKeys(m).length > 1) pick("KV快取精度", kvKeys(m).map((k) => [k, k.toUpperCase()]), st.kv, (v) => { st.kv = v; st.touched.side = true; });
     c.appendChild(el("p", "small muted", kvKeys(m).length > 1 ? "越長能讀越長的文件，但佔記憶體；按不下去的長度是這台放不下的。精度越低越省記憶體，建議用第一個。"
       : "越長能讀越長的文件，但佔記憶體；按不下去的長度是這台放不下的。"));
     if (m.engine === "magnitude" && m.load_sec == null) c.appendChild(el("p", "note warn", SIDE.magnitude.trial));
-    if (m.engine === "basalt" && m.vision) toggle("看圖", "要多用約2 GiB顯示記憶體；不用看圖時關掉，可以開更長的上下文", st.vision, (v) => { st.vision = v; });
+    if (m.engine === "basalt" && m.vision) toggle("看圖", "要多用約2 GiB顯示記憶體；不用看圖時關掉，可以開更長的上下文", st.vision, (v) => { st.vision = v; st.touched.side = true; });
   }
   if (isStrata) {
     c.appendChild(el("h4", "pick-h", `上下文長度・目前 ${st.ctx ? ctxLabel(st.ctx) : "跟現在一樣"}`));
@@ -1133,6 +1143,7 @@ async function startModel(n, m, slot, st, btn, err, prog, statusHolder, force = 
   S.busy.delete(key);
   btn.disabled = false;
   await refresh();
+  S.runKeep = null;                // 按過啟動就照存好的設定顯示，不再算「改到一半」
   if (S.view === "run") viewRun();
 }
 
@@ -3172,6 +3183,7 @@ function viewMonitor() {
   main.appendChild(wrap);
   if (!n || !n.online) {
     wrap.appendChild(el("p", "note warn", !n ? "還沒有機器。" : `${n.name} 連不上，換一台看。`));
+    whenBack(wrap, viewMonitor);
     return;
   }
   const grid = el("div", "grid mon-grid");
