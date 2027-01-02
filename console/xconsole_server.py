@@ -7786,7 +7786,7 @@ def agent_run(t):
                 return
             if t.stop:                       # 按過停止就維持「已停止」，背景晚回來的結果不改狀態
                 state, error, note = "stopped", None, None
-            t.state, t.error, t.pending, t.live = state, error, None, {}
+            t.error, t.pending, t.live = error, None, {}
             t.close_plan(state)
             t.updated = time.time()
             t.summary, cites = agent_cited(t, t.summary)
@@ -7794,11 +7794,6 @@ def agent_run(t):
                         tokens=dict(t.tok))
             summary = t.summary if state == "done" else None
             said = next((e.get("text") for e in reversed(t.log) if e.get("type") == "text"), None)
-            # 還沒交給模型的補充不丟：畫面放回輸入框
-            t.leftover = [x["text"] for x in t.inserts] or t.leftover
-            t.inserts = []
-            if not t.stop:                   # 按停止的那一刻已經發過通知
-                t.notice = {"state": state, "at": time.time()}
             t.speaker = ""
         left = agent_cleanup(t)
         if error:
@@ -7813,6 +7808,18 @@ def agent_run(t):
         STORE.audit(t.user, t.ip, "agent.task_end", f"{t.node}/{t.folder}", state == "done",
                     {"task": t.id, "state": state, "steps": t.steps, "turn": len(t.turns), "message": error,
                      "tokens_in": t.tok["in"], "tokens_out": t.tok["out"]})
+        # 紀錄都寫完才標成結束：畫面看到結束就不再來拿新的紀錄，先標的話總結與說明會漏掉
+        with t.lock:
+            if t.gen != gen:
+                return
+            t.state = "stopped" if t.stop else state
+            # 還沒交給模型的補充不丟：畫面放回輸入框
+            t.leftover = [x["text"] for x in t.inserts] or t.leftover
+            t.inserts = []
+            if not t.stop:                   # 按停止的那一刻已經發過通知
+                t.notice = {"state": state, "at": time.time()}
+            t.updated = time.time()
+        t.save()
     try:
         _tree_snapshot(t)
         mem, _ = agent_memory(t.node, t.folder)

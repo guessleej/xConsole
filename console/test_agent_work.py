@@ -143,7 +143,17 @@ def repeat_part():
 
 
 def bg_part():
+    add, late = x.AgentTask.add, []
+
+    def watched(self, kind, **kw):
+        if self.state not in x.AGENT_LIVE:
+            late.append(kind)
+        add(self, kind, **kw)
+    x.AgentTask.add = watched
     t, asked = start([do(call("start_command", command=LONG)), do(call("list_files"))])
+    time.sleep(0.3)
+    x.AgentTask.add = add
+    check("標成結束之前，總結與說明都已經寫進紀錄", not late and t.log[-1]["type"] == "stats", late)
     check("背景指令：先問過人，寫明是背景", len(asked) == 1 and asked[0]["tool"] == "run_command" and asked[0].get("bg") is True, asked)
     r = json.loads(results(1)[0])
     check("  馬上回編號，模型可以接著做別的", r.get("ok") and r.get("id"), r)
