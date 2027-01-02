@@ -19,6 +19,8 @@ FIELDS = {
     "retry": ("id",), "cancel": ("id",), "remove": ("id",), "edit": ("id", "rows", "speakers"), "to-lipsync": ("id", "name"),
     "ref/add": ("up", "name", "consent"), "ref/delete": ("id",)}
 CONSENT = "這是我本人的聲音，或已取得本人同意"
+# 格式: (下載檔的副檔名, 內容類型, 開頭標記)。Windows記事本與舊播放器要有BOM才認得是UTF-8；VTT的規格不需要
+EXPORTS = {"srt": (".srt", "application/x-subrip", "\ufeff"), "vtt": (".vtt", "text/vtt", ""), "txt": (".txt", "text/plain", "\ufeff")}
 OLD_AGENT = {"error": "這台的代理是舊版，還沒有語音功能；請管理者到「設定 › 版本與更新」更新代理", "old_agent": True}
 
 
@@ -98,10 +100,9 @@ def content(h, call, node, jid, rest, query, user, admin):
     code, out = call(node, "/voice/export", "POST", {**want, "format": arg, "names": query.get("names") != ["0"]}, timeout=60)
     if code != 200:
         return h._json(code, out)
-    mime = {"srt": "application/x-subrip", "vtt": "text/vtt", "txt": "text/plain"}[arg]
-    # Windows記事本與舊播放器要有BOM才認得是UTF-8；VTT的規格不需要
-    return h._send(200, (("\ufeff" if arg != "vtt" else "") + str(out.get("text") or "")).encode("utf-8"), f"{mime}; charset=utf-8",
-                   {"Content-Disposition": _attach(f"{_name(out.get('title'), '逐字稿')}.{arg}")})
+    suffix, mime, bom = EXPORTS[arg]
+    return h._send(200, (bom + str(out.get("text") or "")).encode("utf-8"), f"{mime}; charset=utf-8",
+                   {"Content-Disposition": _attach(_name(out.get("title"), "逐字稿") + suffix)})
 
 
 def _attach(name):
