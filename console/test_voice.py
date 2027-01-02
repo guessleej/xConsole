@@ -158,6 +158,12 @@ def main():
     check("匯出SRT：UTF-8帶BOM、檔名是標題、不帶名字", c == 200 and d.startswith(b"\xef\xbb\xbf1\n") and urllib.parse.quote("週會.srt") in h["Content-Disposition"]
           and sent[-1][1]["names"] is False, (c, d[:20], h["Content-Disposition"]))
     check("  VTT不能有BOM", not usr("GET", N + "/jobs/abcd1234/export/vtt", raw=True)[2].startswith(b"\xef\xbb\xbf"))
+    reply["/voice/export"] = (200, {"text": "x", "title": "週會\r\nSet-Cookie: a=1"})
+    for ext, mime in (("srt", "application/x-subrip"), ("vtt", "text/vtt"), ("txt", "text/plain")):
+        c, h, d = usr("GET", N + f"/jobs/abcd1234/export/{ext}", raw=True)
+        check(f"  {ext}：類型與副檔名正確，標題夾帶的換行進不了標頭", c == 200 and h["Content-Type"].startswith(mime) and "a=1" not in str(h.get("Set-Cookie"))
+              and h["Content-Disposition"] == "attachment; filename*=UTF-8''" + urllib.parse.quote(f"週會 Set-Cookie  a=1.{ext}"), dict(h))
+    del reply["/voice/export"]
     reply.update({"/voice/status": (404, {"error": "找不到"}), "/voice/start": (404, {"error": "找不到"})})
     for c, out in (usr("GET", N + "/status"), usr("POST", N + "/start", {"task": "tts"})):
         check("代理是舊版：講要更新代理", c == 409 and out.get("old_agent") and "更新代理" in out["error"], (c, out))
