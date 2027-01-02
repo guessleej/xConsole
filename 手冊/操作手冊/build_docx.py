@@ -33,6 +33,9 @@ FONT_ZH, FONT_EN, FONT_CODE = "微軟正黑體", "Microsoft JhengHei", "Consolas
 
 # ------------------------------------------------------------------ md 解析
 
+ITEM = re.compile(r"(\d+\.|-) +")
+
+
 def parse(md):
     meta, body = {}, md
     m = re.match(r"^---\n(.*?)\n---\n", md, re.S)
@@ -69,10 +72,11 @@ def parse(md):
         else:
             para = [ln]
             i += 1
-            while i < len(lines) and lines[i].strip() and not lines[i].startswith(("#", "|", ": ")):
+            while i < len(lines) and lines[i].strip() and not lines[i].startswith(("#", "|", ": ")) and not ITEM.match(lines[i]):
                 para.append(lines[i].strip())
                 i += 1
-            blocks.append(("p", "".join(para)))
+            item = ITEM.match(ln)
+            blocks.append(("li", item[1].replace("-", "•"), "".join(para)[item.end():]) if item else ("p", "".join(para)))
             continue
         i += 1
     return meta, blocks
@@ -310,10 +314,17 @@ def build(meta, blocks, pages):
             set_font(h.add_run(blk[1]), 13, True, RED); spacing(h, 14, 6, 1.25)
             bookmark(h, anchor_of(blk[1]))
             h.paragraph_format.keep_with_next = True
+        elif kind == "li":
+            p = doc.add_paragraph()
+            fmt = p.paragraph_format
+            fmt.left_indent, fmt.first_line_indent = Pt(42), Pt(-21)
+            fmt.tab_stops.add_tab_stop(Pt(42))
+            add_inline(p, f"{blk[1]}\t{blk[2]}"); spacing(p, 0, 4, 1.5)
         elif kind == "p":
             p = doc.add_paragraph()
             p.paragraph_format.first_line_indent = Pt(21)
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            p.paragraph_format.keep_with_next = bool(re.fullmatch(r"\*\*[^*]+\*\*", blk[1]))
             add_inline(p, blk[1]); spacing(p, 0, 8, 1.6)
         elif kind == "table":
             rows, cap = blk[1], blk[2]

@@ -106,10 +106,13 @@ def ask_text(t, pend):
     tool = pend.get("tool")
     if tool == "run_command":
         risk = f"\n注意：{pend['floor']}" if pend.get("floor") else ""
-        return f"「{t.folder}」要執行這條指令，可以嗎？{risk}", pend.get("command") or "", False
+        return f"「{t.folder}」要{'在背景' if pend.get('bg') else ''}執行這條指令，可以嗎？{risk}", pend.get("command") or "", False
     if tool == "write_file":
         body = pend.get("preview") or ""
         return f"「{t.folder}」要寫入{pend.get('path')}（{pend.get('chars')}字），可以嗎？", body, len(body) < int(pend.get("chars") or 0)
+    if tool == "browser":
+        head, body = remote.browser_ask(pend)
+        return f"「{t.folder}」{head}，可以嗎？", body, False
     if tool == "edit_file":
         return f"「{t.folder}」要修改{pend.get('path')}，可以嗎？", f"原本：\n{pend.get('old')}\n\n改成：\n{pend.get('new')}", False
     return f"「{t.folder}」要呼叫{pend.get('server')}的{pend.get('mcp_tool')}，可以嗎？", str(pend.get("args") or ""), str(pend.get("args") or "").endswith("\n……")

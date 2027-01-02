@@ -1606,7 +1606,7 @@ async function viewChat() {
         await new Promise((ok) => setTimeout(ok, 2000)); continue;
       }
       if (j.shot) { cp._shot = j.shot; cp._shotId = j.shot_id; cp._size = j.size; }
-      Object.assign(cp, { state: j.state, error: j.error, result: j.result, steps: j.steps, _pending: j.pending, _always: j.always,
+      Object.assign(cp, { state: j.state, error: j.error, result: j.result, steps: j.steps, _pending: j.pending, _paused: j.paused, _always: j.always,
         log: j.log.map(({ type, text }) => ({ type, text })) });
       if (cur === mine) paintReply(reply, box, false, acts);
       if (!["running", "waiting_approval"].includes(j.state)) break;
@@ -2067,6 +2067,7 @@ function paintComputer(m, b, final, acts) {
   head.textContent = `操作電腦・${cp.model || ""}・${{ starting: "準備中", running: "進行中", waiting_approval: "等你允許", done: "完成", stopped: "已停止", failed: "沒有完成" }[cp.state] || cp.state}`
     + (cp.steps ? `・已做 ${cp.steps} 步` : "");
   b.appendChild(head);
+  if (live && cp._paused) b.appendChild(el("p", "note warn", "你正在用滑鼠或鍵盤，先暫停；停手3秒後會自己接著做。"));
   if (live && cp._shot) {
     const im = el("img", "pc-shot");
     im.src = "data:image/png;base64," + cp._shot;

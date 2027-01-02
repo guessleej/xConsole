@@ -14,10 +14,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CJK = re.compile(r"[㐀-鿿豈-﫿]")
-JS = ["console/static/app.js", "console/static/shell.js", "console/static/pages.js", "console/static/chat.js", "console/static/comfy.js", "console/static/schedule.js", "console/static/place.js", "console/static/phoneadmin.js", "console/static/phone.js", "console/static/mcp.js", "console/static/agentkit.js", "console/static/canvas.js", "console/static/lipsync.js", "console/static/voice.js", "console/static/remake.js", "console/static/knowledge.js", "console/static/chatmore.js", "console/static/math.js"]
+JS = ["console/static/app.js", "console/static/shell.js", "console/static/pages.js", "console/static/chat.js", "console/static/comfy.js", "console/static/schedule.js", "console/static/place.js", "console/static/phoneadmin.js", "console/static/phone.js", "console/static/mcp.js", "console/static/agentkit.js", "console/static/agentteam.js", "console/static/canvas.js", "console/static/lipsync.js", "console/static/voice.js", "console/static/remake.js", "console/static/knowledge.js", "console/static/chatmore.js", "console/static/math.js"]
 HTML = ["console/static/index.html", "console/static/phone.html"]
+LIB = ["console/agent_library.json"]
 PY = ["console/xconsole_server.py", "console/chats.py", "console/chattools.py", "console/providers.py", "console/datadir.py", "console/schedules.py", "console/phone.py", "console/remote.py", "console/telegrambot.py", "console/mcphub.py", "console/mcprt.py", "console/cmdfloor.py", "console/comfy.py", "console/sdremote.py", "console/studioapi.py", "console/remake.py", "console/computer.py", "console/recommend.py", "console/report.py", "console/gateway.py",
-      "console/extract.py", "console/tls.py", "console/updater.py", "console/groups.py", "console/joincodes.py", "console/modules.py", "console/activation.py", "console/winrt.py", "console/mirror.py", "console/issues.py", "console/agentskills.py", "console/voice.py", "console/voice_runner.py", "console/knowledge.py", "console/websearch.py", "console/chatbackup.py", "agent/xconsole_agent.py"]
+      "console/extract.py", "console/tls.py", "console/updater.py", "console/groups.py", "console/joincodes.py", "console/modules.py", "console/activation.py", "console/winrt.py", "console/mirror.py", "console/issues.py", "console/agentskills.py", "console/agentteam.py", "console/voice.py", "console/voice_runner.py", "console/knowledge.py", "console/websearch.py", "console/chatbackup.py", "agent/xconsole_agent.py"]
 
 
 def js_strings(src):
@@ -125,6 +126,11 @@ def html_strings(src):
     return out
 
 
+def lib_strings(src):
+    """內建的專家、團隊、範本與技能包：只翻名稱與說明；做事方式、範本與技能全文是給模型與使用者改的，維持原文。"""
+    return [(r[k], False) for rows in json.loads(src).values() for r in rows for k in ("name", "title", "desc") if r.get(k)]
+
+
 def keep(s):
     if not CJK.search(s) or len(s) > 600:
         return False
@@ -135,7 +141,7 @@ def keep(s):
 
 def main():
     seen, rows = set(), []
-    for rel, fn in [(p, js_strings) for p in JS] + [(p, html_strings) for p in HTML] + [(p, py_strings) for p in PY]:
+    for rel, fn in [(p, js_strings) for p in JS] + [(p, html_strings) for p in HTML] + [(p, py_strings) for p in PY] + [(p, lib_strings) for p in LIB]:
         src = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         for s, pat in fn(src):
             # 樣板裡被 {n} 切開的每一段中文本身也收（畫面上常是好幾段拼起來的）

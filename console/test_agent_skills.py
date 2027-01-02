@@ -456,7 +456,12 @@ def user_part(model):
     st, o = u.req("POST", "/api/agent/skills/import", {"kind": "folder", "path": TMP})
     check("  不能匯入技能（只有管理員）", st == 403, (st, o))
     st, o = u.req("POST", f"/api/agent/skills/{xl['id']}/enable", {})
-    check("  不能啟用停用技能", st == 403, (st, o))
+    check("  看不到的（停用的）技能也動不了，回404", st == 404, (st, o))
+    pdf = x.SKILLS.get("pdf-helper")
+    for act in ("disable", "delete", "update"):
+        st, o = u.req("POST", f"/api/agent/skills/{pdf['id']}/{act}", {})
+        check(f"  共用的技能一般使用者不能{act}", st == 403 and x.SKILLS.get("pdf-helper") is not None, (st, o))
+    own_part(u, pdf)
     st, o = u.req("POST", "/api/node/n1/agent/memory", {"folder": "proj"})
     check("  別人的工作資料夾看不到AGENTS.md", st == 404, o)
     st, o = u.req("POST", "/api/node/n1/agent/memory/save", {"folder": "proj", "content": "改掉"})
@@ -466,19 +471,70 @@ def user_part(model):
     check("  自己的工作資料夾可以建AGENTS.md", st == 200 and o["name"] == "AGENTS.md" and o["open"] == 1, o)
 
 
+def own_part(u, pdf):
+    """自己的技能：內建技能包一鍵安裝、自己寫；別人（含管理員）看不到、用不到，同名時只有本人用到自己那一份。"""
+    st, o = u.req("GET", "/api/agent/skills")
+    packs = o.get("packs") or []
+    check("內建技能包：清單給得出來，都還沒裝", len(packs) >= 15 and not any(p["installed"] for p in packs), len(packs))
+    ids = [p["id"] for p in packs]
+    st, o = u.req("POST", "/api/agent/skills/packs", {"ids": ids, "shared": True})
+    check("  一般使用者不能裝給所有人", st == 403 and not [r for r in x.SKILLS.items() if (r.get("source") or {}).get("kind") == "builtin"], (st, o))
+    st, o = u.req("POST", "/api/agent/skills/packs", {"ids": ["../etc"]})
+    check("  不認得的技能包不收", st == 400, (st, o))
+    st, o = u.req("POST", "/api/agent/skills/packs", {"ids": ids})
+    check("  一次全部裝好，算自己的", st == 200 and len(o["items"]) == len(ids) and all(r["mine"] for r in o["items"]), (st, o.get("error")))
+    st, o = u.req("GET", "/api/agent/skills")
+    check("  清單標成已安裝", all(p["installed"] for p in o["packs"]))
+    st, o = ADMIN.req("GET", "/api/agent/skills")
+    check("  管理員的清單看不到別人自己的技能", not any(r["mine"] for r in o["items"]) and not any(p["installed"] for p in o["packs"]))
+    st, o = u.req("POST", "/api/agent/skills/write", {"name": "我的 報價", "description": "寫報價單時用", "content": "# 報價\n含稅價要另外列QZ"})
+    mine = o.get("item") or {}
+    check("自己寫技能：名稱的空格換成連字號，存成自己的", st == 200 and mine.get("name") == "我的-報價" and mine.get("mine") is True, (st, o))
+    check("  本人的Agent讀得到、系統提示有列", "含稅價要另外列QZ" in x.SKILLS.use("我的-報價", user="stu@cloudinfo.com.tw")["content"]
+          and "我的-報價" in x.SKILLS.prompt(user="stu@cloudinfo.com.tw"))
+    check("  別人的Agent用不到", x.SKILLS.use("我的-報價", user="admin") is None and "我的-報價" not in x.SKILLS.prompt(user="admin")
+          and x.SKILLS.read("我的-報價", "SKILL.md", user="admin")[2] is not None)
+    check("  管理員拿id也看不到、刪不掉", ADMIN.req("GET", f"/api/agent/skills/{mine['id']}")[0] == 404
+          and ADMIN.req("POST", f"/api/agent/skills/{mine['id']}/delete", {})[0] == 404)
+    st, o = u.req("POST", "/api/agent/skills/write", {"name": "共用的", "description": "x", "content": "y", "shared": True})
+    check("  一般使用者不能存成共用", st == 403, (st, o))
+    st, o = u.req("POST", "/api/agent/skills/write", {"name": "pdf-helper", "description": "我的版本", "content": "我自己的PDF做法"})
+    check("  跟共用的同名：只有本人用到自己那一份，共用的不受影響", st == 200
+          and "我自己的PDF做法" in x.SKILLS.use("pdf-helper", user="stu@cloudinfo.com.tw")["content"] and "照表操課ZK" in x.SKILLS.use("pdf-helper")["content"], (st, o))
+    st, o = u.req("POST", "/api/agent/skills/write", {"id": mine["id"], "name": "我的-報價", "description": "寫報價單時用", "content": "改過的內容"})
+    check("  改自己的技能：換新的、舊的不留", st == 200 and [r["name"] for r in x.SKILLS.items(user="stu@cloudinfo.com.tw")].count("我的-報價") == 1
+          and "改過的內容" in x.SKILLS.use("我的-報價", user="stu@cloudinfo.com.tw")["content"], (st, o))
+    st, o = u.req("POST", "/api/agent/skills/write", {"id": pdf["id"], "name": "改共用", "description": "x", "content": "y"})
+    check("  不能借id改共用的技能", st == 404 and x.SKILLS.get("pdf-helper") is not None, (st, o))
+    for bad in ({"name": "a/b"}, {"description": ""}, {"content": ""}, {"content": "x" * 50000}, {"description": "字" * 400}):
+        st, o = u.req("POST", "/api/agent/skills/write", {"name": "ok", "description": "d", "content": "c", **bad})
+        check(f"  不合規定的不收：{list(bad)[0]}", st == 400, (st, o))
+    st, o = u.req("POST", "/api/agent/skills/write", {"name": "注入", "description": "第一行\n---\nname: 別的", "content": "內文"})
+    check("  說明裡的換行收成一行，改不了名稱", st == 200 and o["item"]["name"] == "注入", (st, o))
+    st, o = ADMIN.req("POST", "/api/agent/skills/packs", {"ids": ids[:2], "shared": True})
+    check("管理員可以把技能包裝給所有人用", st == 200 and len([r for r in x.SKILLS.items() if (r.get("source") or {}).get("kind") == "builtin"]) == 2, (st, o))
+    x.SKILLS.drop_user("stu@cloudinfo.com.tw")
+    check("刪帳號時自己的技能一起刪，共用的留著", not any(r.get("owner") for r in x.SKILLS.items(user="stu@cloudinfo.com.tw")) and x.SKILLS.get("pdf-helper") is not None)
+
+
 def ui_part():
     st = os.path.join(HERE, "static")
     kit = open(os.path.join(st, "agentkit.js"), encoding="utf-8").read()
     js = open(os.path.join(st, "pages.js"), encoding="utf-8").read()
+    team = open(os.path.join(st, "agentteam.js"), encoding="utf-8").read()
     html = open(os.path.join(st, "index.html"), encoding="utf-8").read()
     check("畫面：agentkit.js有載入、在pages.js之後", 0 <= html.find('src="pages.js"') < html.find('src="agentkit.js"'))
     check("  權限只有「工作資料夾」與「僅限查看」兩個選項，沒有完全權限", '["workspace", "權限：工作資料夾"]' in kit and '["read", "權限：僅限查看"]' in kit
           and "完全權限" not in kit + js and '"full"' not in kit)
     check("  斜線指令：/init、/continue、/memory", all(c in kit for c in ('"/init"', '"/continue"', '"/memory"')))
     check("  側欄有專案記憶區，可以在網頁上編輯AGENTS.md", '"專案記憶"' in kit and "/agent/memory/save" in kit)
-    check("  技能視窗：GitHub、zip、主控台資料夾三種匯入，提醒只匯入信任的來源",
-          all(s in kit for s in ('kind: "github"', 'kind: "zip"', 'kind: "folder"', "信任")))
+    check("  技能頁：GitHub、zip、主控台資料夾三種匯入，提醒只匯入信任的來源",
+          all(s in team for s in ('kind: "github"', 'kind: "zip"', 'kind: "folder"', "信任")))
     check("  Agent頁接上：權限、技能鈕、記憶區、斜線指令", all(s in js for s in ("agentKit(", "kit.modeSel", "kit.skillsBtn", "kit.memBox", "kit.slash(")))
+    check("  專家與團隊頁、技能頁都有載入並接到導覽", 'src="agentteam.js"' in html
+          and all(f"function {n}(" in team for n in ("viewTeam", "viewSkills", "templateBoard", "fillWho")))
+    check("  切到別的功能再回來，打到一半的字與附件還在", "S.agentDraft" in js and js.count("draft.text = ") >= 2)
+    check("  核准瀏覽器的送出、下載時，網址與內容用資料顯示，不當成介面字", "browserAskBody" in js + team and "i18nSkip" in team)
 
 
 def main():

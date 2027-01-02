@@ -24,9 +24,11 @@ import io
 import ipaddress
 import json
 import math
+import mimetypes
 import os
 import re
 import secrets
+import selectors
 import shlex
 import shutil
 import socket
@@ -14867,81 +14869,1252 @@ class _Capped:
             return raw.decode("mbcs" if OS == "windows" else "utf-8", "replace")
 
 
-AGENT_PROCS = set()            # 執行中的 Agent 指令；主控台按「停止」時一次砍掉
-AGENT_PROCS_LOCK = threading.Lock()
+AGENT_TREES = set()            # 還有程式在跑的Agent指令；主控台按「停止」時整棵收掉
+AGENT_TREES_LOCK = threading.Lock()
+AGENT_BG = {}                  # 背景指令：編號 → 狀態與輸出
+AGENT_BG_MAX = 4
+AGENT_BG_SEC = 7200
+AGENT_BG_KEEP = 20             # 結束的留幾個給人回頭看輸出
+# 寫進子行程的環境變數，用來認出自己開的程式；同一台跑好幾份代理時各認各的
+AGENT_MARK = "XCONSOLE_AGENT_RUN=" + hashlib.sha256(STATE_DIR.encode()).hexdigest()[:12] + "."
 
 
-def agent_exec_cancel():
-    """砍掉所有執行中的 Agent 指令（同一時間只會有一個任務）。"""
-    with AGENT_PROCS_LOCK:
-        procs = list(AGENT_PROCS)
-    for p in procs:
-        kill_tree(p.pid)
-    return 200, {"ok": True, "killed": len(procs)}
+def _ps_rows():
+    """這台的行程：[(pid, ppid, pgid, 還活著, 環境裡有沒有代理寫的記號)]。只有macOS、Linux用得到。"""
+    try:
+        r = subprocess.run(["ps", "-A", "-E", "-ww", "-o", "pid=,ppid=,pgid=,stat=,command="] if OS == "darwin"
+                           else ["ps", "-A", "-o", "pid=,ppid=,pgid=,stat="], capture_output=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    rows = []
+    for line in r.stdout.decode("utf-8", "replace").splitlines():
+        f = line.split(None, 4)
+        if len(f) < 4 or not all(x.isdigit() for x in f[:3]):
+            continue
+        pid, text = int(f[0]), f[4] if len(f) > 4 else ""
+        if OS == "linux":
+            try:
+                with open(f"/proc/{pid}/environ", "rb") as fh:
+                    text = fh.read(1 << 20).decode("utf-8", "replace")
+            except OSError:
+                pass
+        at = text.find(AGENT_MARK)
+        mark = re.split(r"[\s\x00]", text[at + len(AGENT_MARK):], maxsplit=1)[0] if at >= 0 else ""
+        rows.append((pid, int(f[1]), int(f[2]), not f[3].startswith("Z"), mark))
+    return rows
 
 
-def agent_exec(folder, cmd, timeout=None):
+def _tree_pids(pid, mark=None, leader=True):
+    """一棵行程：pid的子孫、同一個行程群組，以及環境裡帶著同一個記號的（自己另開工作階段、又被系統收養的也認得出來）。
+    leader＝False表示帶頭的已經結束：編號可能被別人拿去用，這時只認群組（群組帶頭的編號沒被重用才算）與記號。"""
+    rows = _ps_rows()
+    kids = {}
+    for q, parent, _, _, _ in rows:
+        kids.setdefault(parent, []).append(q)
+    want = set(tree_from_parents(pid, kids)) if leader else set()
+    reused = not leader and any(q == pid for q, *_ in rows)
+    return [q for q, _, group, alive, m in rows
+            if alive and q != os.getpid() and (q in want or (group == pid and not reused) or (mark and m == mark))]
+
+
+class WinJob:
+    """Windows工作物件：放進去的行程與它之後開的都算同一組；代理結束時系統會把整組收掉。"""
+
+    def __init__(self, proc):
+        import ctypes
+        from ctypes import wintypes
+
+        class Basic(ctypes.Structure):
+            _fields_ = [("a", ctypes.c_int64), ("b", ctypes.c_int64), ("LimitFlags", wintypes.DWORD), ("c", ctypes.c_size_t),
+                        ("d", ctypes.c_size_t), ("e", wintypes.DWORD), ("f", ctypes.c_size_t), ("g", wintypes.DWORD), ("h", wintypes.DWORD)]
+
+        class Extended(ctypes.Structure):
+            _fields_ = [("basic", Basic), ("io", ctypes.c_uint64 * 6), ("m", ctypes.c_size_t * 4)]
+        k = self.k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateJobObjectW.restype = wintypes.HANDLE
+        k.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        k.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p]
+        k.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        k.CloseHandle.argtypes = [wintypes.HANDLE]
+        self.h = k.CreateJobObjectW(None, None)
+        if not self.h:
+            raise OSError("開不了工作物件")
+        info = Extended()
+        info.basic.LimitFlags = 0x2000                    # KILL_ON_JOB_CLOSE
+        if (not k.SetInformationJobObject(self.h, 9, ctypes.byref(info), ctypes.sizeof(info))
+                or not k.AssignProcessToJobObject(self.h, int(proc._handle))):
+            self.close()
+            raise OSError("放不進工作物件")
+
+    def count(self):
+        import ctypes
+        from ctypes import wintypes
+
+        class Account(ctypes.Structure):
+            _fields_ = [("t", ctypes.c_int64 * 4), ("faults", wintypes.DWORD), ("total", wintypes.DWORD), ("active", wintypes.DWORD),
+                        ("ended", wintypes.DWORD)]
+        acc = Account()
+        return acc.active if self.k.QueryInformationJobObject(self.h, 1, ctypes.byref(acc), ctypes.sizeof(acc), None) else 0
+
+    def kill(self):
+        self.k.TerminateJobObject(self.h, 1)
+
+    def close(self):
+        if self.h:
+            self.k.CloseHandle(self.h)
+            self.h = None
+
+
+class AgentTree:
+    """Agent開的一支程式與它底下的全部子孫：停止時要整棵收掉，不留開發伺服器、瀏覽器在背景。"""
+
+    def __init__(self, argv, tag, env=None, **kw):
+        self.tag, self.mark, self.job = str(tag or ""), secrets.token_hex(6), None
+        key, pre = AGENT_MARK.split("=", 1)
+        env = {**(agent_env() if env is None else env), key: pre + self.mark}
+        kw.update({"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True})
+        # 在systemd底下另開一個scope：不被代理服務的256 MB／25% CPU上限框住（npm install、編譯會被OOM砍）
+        self.p = subprocess.Popen(own_scope(argv), env=env, stdin=subprocess.DEVNULL, **kw)
+        if OS == "windows":
+            try:
+                self.job = WinJob(self.p)
+            except (OSError, AttributeError):
+                self.job = None
+
+    def pids(self):
+        if OS == "windows":
+            if self.job:
+                return list(range(self.job.count()))
+            return win_tree_pids(self.p.pid) if self.p.poll() is None else []
+        return _tree_pids(self.p.pid, self.mark, self.p.poll() is None)
+
+    def kill(self):
+        if OS == "windows":
+            if self.job:
+                self.job.kill()
+            else:
+                kill_tree(self.p.pid)
+        else:
+            # 先好好講，3秒還不走才強制：讓開發伺服器有機會放掉埠與暫存檔
+            for sig, wait in ((15, 3.0), (9, 2.0)):
+                pids = self.pids()
+                for q in pids:
+                    try:
+                        os.kill(q, sig)
+                    except OSError:
+                        pass
+                end = time.time() + (wait if pids else 0)
+                while time.time() < end and self.pids():
+                    time.sleep(0.1)
+        try:
+            self.p.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.p.kill()
+
+    def done(self):
+        if self.job:
+            self.job.close()
+            self.job = None
+
+
+def _tree_keep(tree):
+    with AGENT_TREES_LOCK:
+        AGENT_TREES.add(tree)
+
+
+def _tree_drop(tree):
+    """整棵都結束了才拿掉登記；還有人在跑的話留著，等停止任務時收。回「還有程式在跑」。"""
+    left = bool(tree.pids())
+    if not left:
+        with AGENT_TREES_LOCK:
+            AGENT_TREES.discard(tree)
+        tree.done()
+    return left
+
+
+def agent_exec_cancel(tag=None):
+    """收掉Agent開的程式（指令、背景指令、瀏覽器，連同它們的子孫）。tag＝只收那一件任務的；沒給就全收。"""
+    with AGENT_TREES_LOCK:
+        mine = [t for t in AGENT_TREES if tag is None or t.tag == str(tag)]
+    for b in list(AGENT_BG.values()):
+        if b["tree"] in mine and b["state"] == "running":
+            b["state"] = "stopped"
+    for t in mine:
+        t.kill()
+        _tree_drop(t)
+    browser_cancel(tag)
+    return 200, {"ok": True, "killed": len(mine)}
+
+
+def agent_sweep_orphans():
+    """上次代理沒有好好結束時留下來的程式：靠環境裡的記號認出來收掉（Windows由工作物件自動收）。"""
+    if OS != "windows":
+        for pid, _, _, alive, mark in _ps_rows():
+            if alive and mark and pid != os.getpid():
+                try:
+                    os.kill(pid, 15)
+                except OSError:
+                    pass
+
+
+def _agent_cmd(folder, cmd):
+    """指令與資料夾的共同檢查。回 (指令, 工作目錄, 錯誤回應)。"""
     if not agent_enabled():
-        return _agent_off()
+        return None, None, _agent_off()
     cmd = str(cmd or "")
     if not cmd.strip() or len(cmd) > 8000 or "\x00" in cmd:
-        return 400, {"error": "指令是空的、太長（最多 8000 字）或含不合法的字元"}
+        return None, None, (400, {"error": "指令是空的、太長（最多 8000 字）或含不合法的字元"})
+    try:
+        return cmd, agent_folder(folder), None
+    except FileNotFoundError as ex:
+        return None, None, (404, {"error": str(ex)})
+    except ValueError as ex:
+        return None, None, (400, {"error": str(ex)})
+
+
+def _pump(stream, buf):
+    """把輸出一路讀進只留頭尾的緩衝，不讓管線塞滿卡住指令。"""
+    def run():
+        try:
+            for chunk in iter(lambda: stream.read1(65536), b""):
+                buf.add(chunk)
+        except (OSError, ValueError):
+            pass
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    return th
+
+
+def agent_exec(folder, cmd, timeout=None, tag=""):
+    cmd, cwd, bad = _agent_cmd(folder, cmd)
+    if bad:
+        return bad
     try:
         t = AGENT_TIMEOUT[0] if timeout in (None, "") else int(timeout)
     except (TypeError, ValueError):
         return 400, {"error": "逾時要填秒數"}
     t = max(1, min(AGENT_TIMEOUT[1], t))
-    try:
-        cwd = agent_folder(folder)
-    except FileNotFoundError as ex:
-        return 404, {"error": str(ex)}
-    except ValueError as ex:
-        return 400, {"error": str(ex)}
-    kw = ({"creationflags": 0x08000000 | 0x00000200} if OS == "windows" else {"start_new_session": True})
     t0 = time.time()
     try:
-        # 在 systemd 底下另開一個 scope：不被代理服務的 256 MB／25% CPU 上限框住（npm install、編譯會被 OOM 砍）
-        p = subprocess.Popen(own_scope(agent_shell(cmd)), cwd=cwd, env=agent_env(), stdin=subprocess.DEVNULL,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
+        tree = AgentTree(agent_shell(cmd), tag, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as ex:
         return 500, {"error": f"指令起不來：{ex}"}
-    with AGENT_PROCS_LOCK:
-        AGENT_PROCS.add(p)
+    _tree_keep(tree)
     bufs = {"stdout": _Capped(AGENT_OUT_MAX), "stderr": _Capped(AGENT_OUT_MAX)}
-
-    def pump(stream, buf):
-        for chunk in iter(lambda: stream.read1(65536) if hasattr(stream, "read1") else stream.read(65536), b""):
-            buf.add(chunk)
-    th = [threading.Thread(target=pump, args=(p.stdout, bufs["stdout"]), daemon=True),
-          threading.Thread(target=pump, args=(p.stderr, bufs["stderr"]), daemon=True)]
-    for x in th:
-        x.start()
+    th = [_pump(tree.p.stdout, bufs["stdout"]), _pump(tree.p.stderr, bufs["stderr"])]
     timed_out = False
     try:
-        p.wait(timeout=t)
+        tree.p.wait(timeout=t)
     except subprocess.TimeoutExpired:
         timed_out = True
-        kill_tree(p.pid)
-        try:
-            p.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            if OS != "windows":
-                try:
-                    os.killpg(p.pid, 9)
-                except OSError:
-                    pass
-            p.kill()
-            p.wait(timeout=10)
-    finally:
-        with AGENT_PROCS_LOCK:
-            AGENT_PROCS.discard(p)
+        tree.kill()
+    end = time.time() + 5
     for x in th:
-        x.join(timeout=5)
-    return 200, {"code": p.returncode, "timed_out": timed_out, "timeout": t,
-                 "duration_ms": int((time.time() - t0) * 1000),
-                 "stdout": bufs["stdout"].text(), "stderr": bufs["stderr"].text(),
-                 "stdout_bytes": bufs["stdout"].total, "stderr_bytes": bufs["stderr"].total,
-                 "truncated": any(b.total > AGENT_OUT_MAX for b in bufs.values())}
+        x.join(timeout=max(0.1, end - time.time()))
+    out = {"code": tree.p.returncode, "timed_out": timed_out, "timeout": t,
+           "duration_ms": int((time.time() - t0) * 1000),
+           "stdout": bufs["stdout"].text(), "stderr": bufs["stderr"].text(),
+           "stdout_bytes": bufs["stdout"].total, "stderr_bytes": bufs["stderr"].total,
+           "truncated": any(b.total > AGENT_OUT_MAX for b in bufs.values())}
+    if _tree_drop(tree):
+        out["left_running"] = True
+    return 200, out
+
+
+def agent_bg_start(folder, cmd, tag=""):
+    """在背景跑一條指令：馬上回編號，之後用編號查進度、停止。"""
+    cmd, cwd, bad = _agent_cmd(folder, cmd)
+    if bad:
+        return bad
+    if sum(1 for b in AGENT_BG.values() if b["state"] == "running") >= AGENT_BG_MAX:
+        return 409, {"error": f"同時最多跑{AGENT_BG_MAX}個背景指令，先停掉不用的再開"}
+    try:
+        tree = AgentTree(agent_shell(cmd), tag, env={**agent_env(), "PYTHONUNBUFFERED": "1"}, cwd=cwd,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except OSError as ex:
+        return 500, {"error": f"指令起不來：{ex}"}
+    _tree_keep(tree)
+    buf = _Capped(AGENT_OUT_MAX)
+    b = {"id": secrets.token_hex(4), "tree": tree, "buf": buf, "command": cmd, "state": "running", "code": None,
+         "started": time.time(), "ended": None, "done": threading.Event()}
+    for old in [k for k, v in AGENT_BG.items() if v["state"] != "running"][:max(0, len(AGENT_BG) - AGENT_BG_KEEP)]:
+        AGENT_BG.pop(old, None)
+    AGENT_BG[b["id"]] = b
+    limit = AGENT_BG_SEC
+
+    def watch():
+        th = _pump(tree.p.stdout, buf)
+        try:
+            tree.p.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            b["state"] = "timeout"
+            tree.kill()
+        th.join(timeout=3)
+        b["code"], b["ended"] = tree.p.returncode, time.time()
+        if b["state"] == "running":
+            b["state"] = "exited"
+        b["left_running"] = _tree_drop(tree)
+        b["done"].set()
+    threading.Thread(target=watch, daemon=True).start()
+    return 200, {"id": b["id"]}
+
+
+def agent_bg_status(bid, wait=0):
+    b = AGENT_BG.get(str(bid or ""))
+    if not b:
+        return 404, {"error": "沒有這個背景指令（代理重新啟動過，或是太久以前的）"}
+    try:
+        b["done"].wait(max(0.0, min(60.0, float(wait or 0))))
+    except (TypeError, ValueError):
+        return 400, {"error": "等待時間要是秒數"}
+    return 200, {"id": b["id"], "command": b["command"], "state": b["state"], "code": b["code"],
+                 "sec": int((b["ended"] or time.time()) - b["started"]), "output": b["buf"].text(), "bytes": b["buf"].total,
+                 "left_running": bool(b.get("left_running"))}
+
+
+def agent_bg_stop(bid):
+    b = AGENT_BG.get(str(bid or ""))
+    if not b:
+        return 404, {"error": "沒有這個背景指令"}
+    if b["state"] == "running":
+        b["state"] = "stopped"
+    b["tree"].kill()
+    b["done"].wait(10)
+    _tree_drop(b["tree"])
+    return agent_bg_status(bid)
+
+
+# ---------------------------------------------------------------- 背景瀏覽器（Agent用）
+# 用這台已經有的Edge或Chrome，另開一份沒有視窗、獨立資料夾的，用管道控制（不開除錯埠），不碰使用者的滑鼠與瀏覽器資料。
+# 它的連線只能走代理自己開的過濾轉送：解析後逐一檢查位址、連的就是檢查過的那個位址，內網與本機預設擋。
+# 會改資料的請求（送出表單、程式送的POST）在網路層先擋下，人核准之後才放行。
+BROWSER_HOST = "workspace.invalid"       # 工作資料夾裡的網頁用的假網域（.invalid永遠不會真的存在）
+BROWSER_IDLE = 600
+BROWSER_MEM_GIB = 1.2
+BROWSER_TEXT_MAX = 12000
+BROWSER_ITEMS_MAX = 150
+BROWSER_DOWNLOAD_MAX = 100 << 20
+BROWSER_VIEW = (1280, 800)
+BROWSER_PHONE = (390, 844)
+BROWSER_KEYS = {"Enter": 13, "Tab": 9, "Escape": 27, "Backspace": 8, "Space": 32, "PageUp": 33, "PageDown": 34, "End": 35, "Home": 36,
+                "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40}
+BROWSER = {"cur": None}
+BROWSER_LOCK = threading.RLock()
+BROWSER_NONE = "這台找不到可以用的瀏覽器。請安裝Microsoft Edge或Google Chrome其中一個（Windows 10與11內建Edge），裝好不用重開，再試一次就會用它"
+
+
+class BrowserError(Exception):
+    def __init__(self, text, code=400, **extra):
+        super().__init__(text)
+        self.code, self.extra = code, extra
+
+
+def browser_path():
+    """(執行檔, 名稱)；先找Edge再找Chrome。不下載、不安裝。"""
+    if OS == "darwin":
+        rows = [(f"{root}/{n}.app/Contents/MacOS/{n}", n) for n in ("Microsoft Edge", "Google Chrome", "Chromium")
+                for root in ("/Applications", os.path.expanduser("~/Applications"))]
+    elif OS == "windows":
+        roots = [os.environ.get(k) for k in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
+        rows = [(os.path.join(r, *sub), n) for n, sub in (("Microsoft Edge", ("Microsoft", "Edge", "Application", "msedge.exe")),
+                                                         ("Google Chrome", ("Google", "Chrome", "Application", "chrome.exe"))) for r in roots if r]
+    else:
+        rows = [(shutil.which(x) or "", n) for x, n in (("microsoft-edge", "Microsoft Edge"), ("microsoft-edge-stable", "Microsoft Edge"),
+                                                       ("google-chrome", "Google Chrome"), ("google-chrome-stable", "Google Chrome"),
+                                                       ("chromium", "Chromium"), ("chromium-browser", "Chromium"))]
+    return next(((p, n) for p, n in rows if p and os.path.isfile(p)), (None, None))
+
+
+def browser_status():
+    p, name = browser_path()
+    why = None if p else BROWSER_NONE
+    if p and OS == "linux" and os.geteuid() == 0:
+        p, why = None, "代理以root執行時瀏覽器不能開隔離保護，為了安全不用。請改用一般帳號安裝代理"
+    cur = BROWSER["cur"]
+    return 200, {"available": bool(p), "name": name, "why": why, "running": bool(cur), "url": cur.url if cur else None}
+
+
+def browser_addr_ok(ips, host):
+    """解析出來的位址全部是公開網路才能連，回要連的那一個；混進一個內網位址就整個拒絕。"""
+    if not ips:
+        raise BrowserError(f"找不到{host}", 502)
+    for ip in ips:
+        try:
+            a = ipaddress.ip_address(ip)
+        except ValueError:
+            raise BrowserError(f"{host}的位址不對", 502) from None
+        if isinstance(a, ipaddress.IPv6Address) and a.ipv4_mapped:
+            a = a.ipv4_mapped
+        if not a.is_global or a.is_multicast:
+            raise BrowserError(f"{host}是內網或本機位址，為了安全不連", 403)
+    return ips[0]
+
+
+def browser_lookup(host, port):
+    try:
+        ips = [i[4][0] for i in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
+    except (OSError, UnicodeError):
+        ips = []
+    return browser_addr_ok(ips, host)
+
+
+def _is_local_host(host):
+    return host in ("localhost", "127.0.0.1", "::1")
+
+
+class BrowserProxy:
+    """瀏覽器唯一的出口。只聽127.0.0.1的隨機埠，每次一組隨機帳密；位址檢查過才連，工作資料夾的網頁也由這裡供應。"""
+
+    def __init__(self, folder, local):
+        self.folder, self.local, self.blocked = folder, local if local is not None else set(), []
+        self.user, self.password = secrets.token_hex(8), secrets.token_urlsafe(24)
+        want = "Basic " + base64.b64encode(f"{self.user}:{self.password}".encode()).decode()
+        px = self
+
+        class H(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            timeout = 120
+
+            def log_message(self, *a):
+                pass
+
+            def plain(self, code, text, **headers):
+                self.close_connection = True
+                b = text.encode()
+                self.send_response(code)
+                for k, v in {"Content-Type": "text/plain; charset=utf-8", "Content-Length": str(len(b)), "Connection": "close", **headers}.items():
+                    self.send_header(k.replace("_", "-"), v)
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(b)
+
+            def allowed(self):
+                if hmac.compare_digest(self.headers.get("Proxy-Authorization") or "", want):
+                    return True
+                self.plain(407, "需要帳密", Proxy_Authenticate='Basic realm="xconsole"')
+                return False
+
+            def upstream(self, host, port):
+                try:
+                    return px.connect(host, port)
+                except BrowserError as ex:
+                    px.note(host, str(ex))
+                    self.plain(ex.code, str(ex))
+                except OSError:
+                    self.plain(502, f"連不上{host}")
+                return None
+
+            def do_CONNECT(self):  # noqa: N802
+                host, _, port = self.path.rpartition(":")
+                if not self.allowed():
+                    return
+                if not host or not port.isdigit():
+                    return self.plain(400, "位址不對")
+                up = self.upstream(host.strip("[]").lower(), int(port))
+                if up is None:
+                    return
+                self.close_connection = True
+                with up:
+                    self.wfile.write(b"HTTP/1.1 200 OK\r\n\r\n")
+                    self.wfile.flush()
+                    _relay(self.connection, up)
+
+            def forward(self):
+                if not self.allowed():
+                    return
+                u = urllib.parse.urlsplit(self.path)
+                host = (u.hostname or "").lower()
+                if u.scheme != "http" or not host:
+                    return self.plain(400, "位址不對")
+                if host == BROWSER_HOST:
+                    return self.workspace(u.path)
+                try:
+                    port = u.port or 80
+                    size = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    return self.plain(400, "位址不對")
+                up = self.upstream(host, port)
+                if up is None:
+                    return
+                self.close_connection = True
+                with up:
+                    path = urllib.parse.urlunsplit(("", "", u.path or "/", u.query, ""))
+                    head = [f"{self.command} {path} HTTP/1.1"] + [f"{k}: {v}" for k, v in self.headers.items()
+                                                                if k.lower() not in ("proxy-authorization", "proxy-connection", "connection")]
+                    up.sendall(("\r\n".join([*head, "Connection: close"]) + "\r\n\r\n").encode("latin-1", "replace"))
+                    while size > 0:
+                        chunk = self.rfile.read(min(size, 65536))
+                        if not chunk:
+                            return
+                        size -= len(chunk)
+                        up.sendall(chunk)
+                    for chunk in iter(lambda: up.recv(65536), b""):
+                        self.wfile.write(chunk)
+            do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = forward
+
+            def workspace(self, path):
+                if self.command not in ("GET", "HEAD"):
+                    return self.plain(405, "工作資料夾的網頁只能看")
+                try:
+                    full, rel = px.file(urllib.parse.unquote(path))
+                    with open(full, "rb") as fh:
+                        st = os.fstat(fh.fileno())
+                        kind = mimetypes.types_map.get(os.path.splitext(rel)[1].lower(), "application/octet-stream")   # 類型只從固定的表裡挑
+                        self.close_connection = True
+                        self.send_response(200)
+                        self.send_header("Content-Type", kind + ("; charset=utf-8" if kind.startswith("text/") else ""))
+                        self.send_header("Content-Length", str(st.st_size))
+                        self.send_header("Cache-Control", "no-store")
+                        self.send_header("X-Content-Type-Options", "nosniff")
+                        self.send_header("Connection", "close")
+                        self.end_headers()
+                        if self.command == "GET":
+                            shutil.copyfileobj(fh, self.wfile)
+                except BrowserError as ex:
+                    self.plain(ex.code, str(ex))
+                except OSError:
+                    self.plain(404, "沒有這個檔案")
+
+        class Srv(ThreadingHTTPServer):
+            daemon_threads = True
+
+            def handle_error(self, request, client_address):
+                pass                       # 瀏覽器隨時會中斷連線，不是錯誤
+        self.server = Srv(("127.0.0.1", 0), H)
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def file(self, path):
+        """工作資料夾裡的一個檔：回 (真實路徑, 相對路徑)。隱藏檔不給，網頁拿不到.env這類東西。"""
+        rel = path.strip("/")
+        if not rel or path.endswith("/"):
+            rel = (rel + "/index.html").strip("/")
+        try:
+            base, full = agent_path(self.folder, rel)
+        except (ValueError, FileNotFoundError) as ex:
+            raise BrowserError(str(ex), 400) from None
+        # 看真正會打開的那個檔：反斜線與指到隱藏檔的連結，從網址上看不出來
+        if any(p.startswith(".") for p in os.path.relpath(full, base).split(os.sep)):
+            raise BrowserError("隱藏檔不給網頁讀", 403)
+        if not os.path.isfile(full):
+            raise BrowserError(f"工作資料夾裡沒有{rel}", 404)
+        return full, rel
+
+    def note(self, host, why):
+        line = f"{host}：{why}"
+        if line not in self.blocked and len(self.blocked) < 20:
+            self.blocked.append(line)
+
+    def connect(self, host, port):
+        if _is_local_host(host):
+            if port not in self.local:
+                raise BrowserError(f"{host}:{port}是這台電腦自己的服務，沒有核准不能看", 403)
+            try:
+                return socket.create_connection(("127.0.0.1", port), 15)
+            except OSError:
+                return socket.create_connection(("::1", port), 15)
+        return socket.create_connection((browser_lookup(host, port), port), 15)
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def _relay(a, b):
+    """兩邊對接（HTTPS的內容代理看不到，只轉送）。閒置兩分鐘或任一邊關掉就結束。"""
+    with selectors.DefaultSelector() as sel:
+        sel.register(a, selectors.EVENT_READ, b)
+        sel.register(b, selectors.EVENT_READ, a)
+        while True:
+            ready = sel.select(120)
+            if not ready:
+                return
+            for key, _ in ready:
+                try:
+                    data = key.fileobj.recv(65536)
+                    if not data:
+                        return
+                    key.data.sendall(data)
+                except OSError:
+                    return
+
+
+# 讀頁面：看得到的文字，與可以操作的東西（編號存在隔離的環境裡，網頁自己的程式看不到也改不了）
+BROWSER_READ_JS = r"""(() => {
+  const seen = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+  const label = (e) => (e.getAttribute("aria-label") || (e.labels && e.labels[0] && e.labels[0].innerText) || (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)
+    ? (e.placeholder || e.title || e.name || (/^(submit|button|reset)$/.test(e.type) ? e.value : "")) : e.innerText) || e.title || e.alt || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const q = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[contenteditable=""],[contenteditable=true]';
+  const all = [...document.querySelectorAll(q)].filter(seen);
+  globalThis.xcItems = all.slice(0, MAX_ITEMS);
+  const body = document.body ? document.body.innerText.replace(/\n{3,}/g, "\n\n") : "";
+  return { title: document.title, url: location.href, text: body.slice(0, MAX_TEXT), cut: body.length > MAX_TEXT, more: all.length - globalThis.xcItems.length,
+    scroll: Math.round(scrollY), height: Math.round(document.documentElement.scrollHeight), view: innerHeight,
+    items: globalThis.xcItems.map((e, i) => ({ n: i + 1, kind: e.tagName.toLowerCase() + (e.type && e.tagName === "INPUT" ? ":" + e.type : ""), text: label(e),
+      value: /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && e.type !== "password" ? String(e.type === "checkbox" || e.type === "radio" ? e.checked : e.value).slice(0, 200) : undefined,
+      href: e.tagName === "A" ? e.href.slice(0, 300) : undefined })) };
+})()""".replace("MAX_ITEMS", str(BROWSER_ITEMS_MAX)).replace("MAX_TEXT", str(BROWSER_TEXT_MAX))
+
+# 即時連線與共用的背景程式不會經過送出資料的檢查，所以在網頁的程式開始跑之前就換掉；做成「連不上」而不是拿掉，網頁才不會整個壞掉
+BROWSER_OFFLINE_JS = r"""(() => {
+  const off = class extends EventTarget {
+    constructor(url) { super(); this.url = String(url); this.readyState = 3;
+      setTimeout(() => ["error", "close"].forEach((k) => { const e = new Event(k); this.dispatchEvent(e); if (this["on" + k]) this["on" + k](e); })); }
+    send() {}
+    close() {}
+  };
+  Object.assign(off, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+  globalThis.WebSocket = off;
+  ["WebSocketStream", "WebTransport", "SharedWorker"].forEach((k) => delete globalThis[k]);
+  if (globalThis.Navigator) delete Navigator.prototype.serviceWorker;
+})()"""
+
+# 準備操作第n個：捲到看得到的地方、回位置，並說明按下去是不是送出表單（給人核准時要看的內容）
+BROWSER_AIM_JS = r"""((n, key) => {
+  const e = n ? (globalThis.xcItems || [])[n - 1] : document.activeElement;
+  if (!e || !e.isConnected) return { gone: true };
+  if (n) e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  const a = e.closest("a[target]"); if (a) a.removeAttribute("target");
+  const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const top = document.elementFromPoint(x, y);
+  const form = e.form || e.closest("form"), tag = e.tagName, type = (e.type || "").toLowerCase();
+  const button = (tag === "BUTTON" && type === "submit") || (tag === "INPUT" && (type === "submit" || type === "image"));
+  const submit = !!form && (button || (key === "Enter" && tag === "INPUT"));
+  const sub = submit ? (button ? e : form.querySelector("button:not([type]),[type=submit],[type=image]")) : null;
+  if (form && submit) form.removeAttribute("target");
+  const name = (f) => ((f.labels && f.labels[0] && f.labels[0].innerText) || f.getAttribute("aria-label") || f.placeholder || f.name || f.type || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const fields = (root) => [...root.querySelectorAll("input,select,textarea")].filter((f) => !/^(submit|button|image|reset)$/.test(f.type) && f.type !== "hidden")
+    .slice(0, 60).map((f) => [name(f), f.type === "password" ? (f.value ? "（不顯示）" : "") : f.type === "checkbox" || f.type === "radio" ? (f.checked ? "勾選" : "沒勾") : String(f.value).slice(0, 300)]);
+  return { x, y, hit: !top || top === e || e.contains(top) || top.contains(e) || !!(e.labels && [...e.labels].some((l) => l.contains(top))),
+    label: (e.innerText || e.value || e.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 120), url: location.href,
+    submit, action: sub && sub.hasAttribute("formaction") ? sub.formAction : form ? (form.getAttribute("action") ? new URL(form.getAttribute("action"), location.href).href : location.href) : "",
+    method: form ? ((form.getAttribute("method") || "get").toUpperCase()) : "", fields: fields(submit ? form : document) };
+})"""
+
+BROWSER_FILL_JS = r"""((n, text) => {
+  const e = (globalThis.xcItems || [])[n - 1];
+  if (!e || !e.isConnected) return { gone: true };
+  const type = (e.type || "").toLowerCase(), hint = [e.name, e.id, e.placeholder, e.getAttribute("aria-label"), e.labels && e.labels[0] && e.labels[0].innerText].join(" ");
+  if (type === "file") return { no: "file" };
+  if (type === "password" || /\b(cc-|one-time-code|current-password|new-password)/.test(e.autocomplete || "") ||
+      /passw(or)?d|密碼|卡號|信用卡|安全碼|驗證碼|card.?(number|no)\b|\bcvv\b|\bcvc\b|\botp\b/i.test(hint)) return { no: "secret" };
+  if (e.disabled || e.readOnly) return { no: "readonly" };
+  const fire = () => ["input", "change"].forEach((k) => e.dispatchEvent(new Event(k, { bubbles: true })));
+  if (e.tagName === "SELECT") {
+    const o = [...e.options].find((x) => x.text.trim() === text.trim() || x.value === text) || [...e.options].find((x) => x.text.includes(text.trim()));
+    if (!o) return { no: "option", options: [...e.options].slice(0, 40).map((x) => x.text.trim()) };
+    e.value = o.value; fire(); return { done: true };
+  }
+  if (e.tagName === "INPUT" && /^(date|time|month|week|datetime-local|color|range)$/.test(type)) {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, text); fire(); return { done: e.value !== "", no: e.value ? undefined : "format" };
+  }
+  if (!e.isContentEditable && e.tagName !== "TEXTAREA" && !(e.tagName === "INPUT" && !/^(checkbox|radio|submit|button|image|reset)$/.test(type))) return { no: "kind" };
+  e.scrollIntoView({ block: "center", behavior: "instant" }); e.focus();
+  if (e.isContentEditable) document.getSelection().selectAllChildren(e); else if (e.select) e.select();
+  return { typing: true };
+})"""
+
+
+class BrowserPipe:
+    """跟瀏覽器講話的管道（DevTools協定，每則訊息以\\0結尾）。"""
+
+    def __init__(self, rfd, wfd, on_event):
+        self.r, self.w = os.fdopen(rfd, "rb", buffering=0), os.fdopen(wfd, "wb", buffering=0)
+        self.on_event, self.lock, self.wait, self.seq, self.dead = on_event, threading.Lock(), {}, 0, False
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        buf = bytearray()
+        try:
+            for chunk in iter(lambda: self.r.read(1 << 16), b""):
+                start = len(buf)
+                buf += chunk
+                while True:
+                    i = buf.find(b"\0", start)
+                    if i < 0:
+                        break
+                    msg = json.loads(bytes(buf[:i]))
+                    del buf[:i + 1]
+                    start = 0
+                    if "id" in msg:
+                        slot = self.wait.pop(msg["id"], None)
+                        if slot:
+                            slot[1] = msg
+                            slot[0].set()
+                    else:
+                        self.on_event(msg.get("method"), msg.get("params") or {}, msg.get("sessionId"))
+        except (OSError, ValueError):
+            pass
+        self.dead = True
+        for slot in list(self.wait.values()):
+            slot[0].set()
+
+    def send(self, method, params=None, session=None, timeout=None):
+        """timeout＝None時送出就走（在事件處理裡只能這樣用，不然會等到自己）。"""
+        slot = [threading.Event(), None]
+        with self.lock:
+            self.seq += 1
+            n = self.seq
+            if timeout is not None:
+                self.wait[n] = slot
+            msg = {"id": n, "method": method, "params": params or {}, **({"sessionId": session} if session else {})}
+            data = json.dumps(msg).encode() + b"\0"
+            try:
+                while data:
+                    data = data[self.w.write(data):]
+            except (OSError, ValueError):
+                self.dead = True
+        if timeout is None:
+            return None
+        if self.dead or not slot[0].wait(timeout) or slot[1] is None:
+            self.wait.pop(n, None)
+            raise BrowserError("瀏覽器沒有回應", 502, lost=True)
+        if "error" in slot[1]:
+            raise BrowserError(f"瀏覽器做不到：{slot[1]['error'].get('message', '')[:200]}", 502)
+        return slot[1].get("result") or {}
+
+    def close(self):
+        for f in (self.w, self.r):
+            try:
+                f.close()
+            except OSError:
+                pass
+
+
+def _browser_spawn(argv, sid, env):
+    """開瀏覽器並接好兩條管道。POSIX照規定接在3、4號；Windows把把手編號寫在參數裡。回 (行程樹, 讀, 寫)。"""
+    c_in, a_out = os.pipe()
+    a_in, c_out = os.pipe()
+    try:
+        if OS == "windows":
+            import msvcrt
+            hs = [msvcrt.get_osfhandle(c_in), msvcrt.get_osfhandle(c_out)]
+            for h in hs:
+                os.set_handle_inheritable(h, True)
+            si = subprocess.STARTUPINFO(lpAttributeList={"handle_list": list(hs)})
+            tree = AgentTree([*argv[:1], f"--remote-debugging-io-pipes={hs[0]},{hs[1]}", *argv[1:]], sid, env=env, startupinfo=si)
+        else:
+            import fcntl
+            hi = [fcntl.fcntl(x, fcntl.F_DUPFD, 10) for x in (c_in, c_out)]
+            code = "import os,sys;a=sys.argv;os.dup2(int(a[1]),3);os.dup2(int(a[2]),4);os.execv(a[3],a[3:])"
+            try:
+                tree = AgentTree([sys.executable, "-I", "-c", code, str(hi[0]), str(hi[1]), *argv], sid, env=env, pass_fds=hi,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            finally:
+                for x in hi:
+                    os.close(x)
+    except OSError as ex:
+        os.close(a_out)
+        os.close(a_in)
+        raise BrowserError(f"瀏覽器開不起來：{ex}", 500) from None
+    finally:
+        os.close(c_in)
+        os.close(c_out)
+    return tree, a_in, a_out
+
+
+class Browser:
+    def __init__(self, sid, folder):
+        exe, name = browser_path()
+        st = browser_status()[1]
+        if not st["available"]:
+            raise BrowserError(st["why"], 409, unavailable=True)
+        avail = (mem_stats() or {}).get("avail")
+        if avail is not None and avail < BROWSER_MEM_GIB:
+            raise BrowserError(f"這台可用的記憶體只剩{avail:.1f} GiB，開瀏覽器會影響正在跑的模型，先不開", 409)
+        self.sid, self.folder, self.name, self.url, self.title = sid, folder, name, "", ""
+        self.local, self.grants, self.used = set(), {}, time.time()
+        self.writes, self.dialogs, self.download = [], [], None
+        self.write_hosts, self.loading, self.active, self.ctx = None, False, 0.0, None
+        self.session = self.target = self.pipe = self.tree = None
+        self.view = BROWSER_VIEW
+        base = None
+        if exe.startswith("/snap/"):                # snap版只寫得進自己的資料夾
+            base = os.path.expanduser("~/snap/chromium/common")
+            os.makedirs(base, exist_ok=True)
+        self.profile = tempfile.mkdtemp(prefix="xc-web-", dir=base)
+        self.proxy = BrowserProxy(folder, self.local)
+        self.argv = [exe, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={self.profile}", "--no-first-run",
+                     "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking",
+                     "--disable-component-update", "--disable-default-apps", "--disable-quic", "--disable-smooth-scrolling",
+                     "--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,msImplicitSignin,Translate,OptimizationHints",
+                     "--password-store=basic", "--use-mock-keychain", "--mute-audio", "--metrics-recording-only", "--no-service-autorun",
+                     f"--proxy-server=http://127.0.0.1:{self.proxy.port}", "--proxy-bypass-list=<-loopback>",
+                     "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--lang=zh-TW",
+                     f"--window-size={BROWSER_VIEW[0]},{BROWSER_VIEW[1]}", "about:blank"]
+        try:
+            self.tree, r, w = _browser_spawn(self.argv, sid, agent_env())
+            self.pipe = BrowserPipe(r, w, self.on_event)
+            self._start()
+        except BaseException:
+            self.close()
+            raise
+
+    def _start(self):
+        send = self.pipe.send
+        send("Browser.getVersion", timeout=30)
+        send("Browser.setDownloadBehavior", {"behavior": "deny", "eventsEnabled": True}, timeout=10)
+        send("Target.setDiscoverTargets", {"discover": True}, timeout=10)
+        pages = [t for t in send("Target.getTargets", timeout=10)["targetInfos"] if t["type"] == "page"]
+        self.target = pages[0]["targetId"] if pages else send("Target.createTarget", {"url": "about:blank"}, timeout=10)["targetId"]
+        self.session = send("Target.attachToTarget", {"targetId": self.target, "flatten": True}, timeout=10)["sessionId"]
+        self._guard(self.session)
+        for method, params in (("Page.enable", None), ("Runtime.enable", None),
+                               ("Page.addScriptToEvaluateOnNewDocument", {"source": "window.open = (u) => { if (u) location.href = u; return window; };"})):
+            self.call(method, params)
+        self._size(BROWSER_VIEW)
+
+    def _guard(self, session):
+        """每個分頁、內嵌框架、背景程式的請求都要先經過這裡；設好才准它開始跑。"""
+        self.pipe.send("Fetch.enable", {"handleAuthRequests": True, "patterns": [{"urlPattern": "*"}]}, session)
+        self.pipe.send("Page.addScriptToEvaluateOnNewDocument", {"source": BROWSER_OFFLINE_JS}, session)
+        self.pipe.send("Runtime.evaluate", {"expression": BROWSER_OFFLINE_JS}, session)     # 背景程式（Worker）沒有上面那一招
+        self.pipe.send("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": True, "flatten": True}, session)
+        self.pipe.send("Runtime.runIfWaitingForDebugger", None, session)
+
+    def _size(self, view):
+        self.view = view
+        self.call("Emulation.setDeviceMetricsOverride", {"width": view[0], "height": view[1], "deviceScaleFactor": 1, "mobile": view is BROWSER_PHONE})
+
+    def call(self, method, params=None, timeout=30):
+        return self.pipe.send(method, params, self.session, timeout)
+
+    def on_event(self, name, p, session):
+        send = self.pipe.send
+        if name == "Fetch.requestPaused":
+            req = p["request"]
+            self.active = time.time()
+            if req["method"] in ("GET", "HEAD", "OPTIONS") or self._write_ok(req["url"]):
+                return send("Fetch.continueRequest", {"requestId": p["requestId"]}, session)
+            if p.get("resourceType") not in ("Ping", "CSPViolationReport"):
+                self.writes.append({"method": req["method"], "url": req["url"][:500], "body": str(req.get("postData") or "")[:2000],
+                                    "document": p.get("resourceType") == "Document"})
+            return send("Fetch.failRequest", {"requestId": p["requestId"], "errorReason": "BlockedByClient"}, session)
+        if name == "Fetch.authRequired":
+            ours = p.get("authChallenge", {}).get("source") == "Proxy"
+            return send("Fetch.continueWithAuth", {"requestId": p["requestId"], "authChallengeResponse":
+                        {"response": "ProvideCredentials", "username": self.proxy.user, "password": self.proxy.password} if ours
+                        else {"response": "CancelAuth"}}, session)
+        if name == "Target.attachedToTarget":
+            return self._guard(p["sessionId"])
+        if name == "Target.targetCreated":
+            t = p["targetInfo"]
+            if t["type"] == "page" and self.target and t["targetId"] != self.target:
+                send("Target.closeTarget", {"targetId": t["targetId"]})
+        elif name == "Page.javascriptDialogOpening":
+            self.dialogs = (self.dialogs + [str(p.get("message") or "")[:300]])[-5:]
+            send("Page.handleJavaScriptDialog", {"accept": p.get("type") in ("alert", "beforeunload")}, session)
+        elif name in ("Page.downloadWillBegin", "Browser.downloadWillBegin"):
+            self.download = str(p.get("url") or "")[:1000]
+        elif name == "Page.frameStartedLoading" and p.get("frameId") == self.target:
+            self.loading, self.active = True, time.time()
+        elif name == "Page.frameStoppedLoading" and p.get("frameId") == self.target:
+            self.loading, self.active = False, time.time()
+        elif name == "Page.frameNavigated" and not p["frame"].get("parentId"):
+            self.ctx = None
+        return None
+
+    def _write_ok(self, url):
+        hosts = self.write_hosts
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        return bool(hosts) and any(host == h or host.endswith("." + h) for h in hosts)
+
+    def settle(self, first=0.4, limit=15):
+        """等頁面安靜下來：沒有在載入、也有一小段時間沒有新的請求。"""
+        t0 = self.active = time.time()
+        while time.time() - t0 < limit and not self.pipe.dead:
+            time.sleep(0.05)
+            if not self.loading and time.time() - self.active > first:
+                break
+
+    def js(self, code):
+        """在隔離環境裡執行：網頁自己的程式看不到這裡的變數，也改不了這裡用的函式。"""
+        for again in (True, False):
+            if self.ctx is None:
+                self.ctx = self.call("Page.createIsolatedWorld", {"frameId": self.target, "worldName": "xconsole"})["executionContextId"]
+            try:
+                r = self.call("Runtime.evaluate", {"expression": code, "contextId": self.ctx, "returnByValue": True})
+            except BrowserError as ex:
+                self.ctx = None
+                if not again or ex.extra.get("lost"):
+                    raise
+                continue
+            if r.get("exceptionDetails"):
+                raise BrowserError("讀不了這個頁面", 502)
+            return (r.get("result") or {}).get("value")
+        return None
+
+    def brief(self, **more):
+        """每個動作做完回的現況：在哪一頁、被擋了什麼、跳過什麼提示。"""
+        got = self.js("({title: document.title, url: location.href})") or {}
+        self.title, self.url = str(got.get("title") or "")[:300], str(got.get("url") or "")[:1000]
+        out = {"title": self.title, "url": self.url, **more}
+        if self.proxy.blocked:
+            out["blocked"], self.proxy.blocked = self.proxy.blocked, []
+        if self.dialogs:
+            out["dialogs"], self.dialogs = self.dialogs, []
+        if self.download:
+            out["download"], self.download = self.download, None
+            out["note"] = "這是一個要下載的檔案，這裡不會自己下載；要的話用下載工具，由人核准"
+        return out
+
+    def grant(self, token, mark):
+        """核准碼對得上「當時給人看的那一份」才算數，用過就作廢。"""
+        if token and self.grants.get(token) == mark:
+            del self.grants[token]
+            return True
+        return False
+
+    def ask(self, need, mark, ask):
+        if len(self.grants) > 20:
+            self.grants.clear()
+        token = secrets.token_hex(16)
+        self.grants[token] = mark
+        return {"need": need, "token": token, "ask": ask}
+
+    def close(self):
+        if self.pipe and not self.pipe.dead:
+            self.pipe.send("Browser.close")
+            try:
+                self.tree.p.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                pass
+        if self.tree:
+            if self.tree.pids():
+                self.tree.kill()
+            self.tree.done()
+        if self.pipe:
+            self.pipe.close()
+        self.proxy.close()
+        for _ in range(10):                   # Windows上檔案鎖會晚一點才放開
+            shutil.rmtree(self.profile, ignore_errors=True)
+            if not os.path.exists(self.profile):
+                break
+            time.sleep(0.3)
+
+
+def _browser_end():
+    cur, BROWSER["cur"] = BROWSER["cur"], None
+    if cur:
+        cur.close()
+
+
+def browser_cancel(tag=None):
+    cur = BROWSER["cur"]
+    if cur and cur.tree and (tag is None or cur.sid == str(tag)):
+        cur.tree.kill()                   # 先關掉再等鎖：正在等網頁載入的動作會馬上結束，停止才不會卡住
+    with BROWSER_LOCK:
+        if BROWSER["cur"] and (tag is None or BROWSER["cur"].sid == str(tag)):
+            _browser_end()
+
+
+def _browser_idle(b):
+    while BROWSER["cur"] is b:
+        time.sleep(15)
+        if b.pipe.dead or time.time() - b.used > BROWSER_IDLE:
+            with BROWSER_LOCK:
+                if BROWSER["cur"] is b and (b.pipe.dead or time.time() - b.used > BROWSER_IDLE):
+                    _browser_end()
+
+
+def _browser_for(body, start=False):
+    """這件任務的瀏覽器；start＝沒有就開一個。一次只有一件任務能用。"""
+    sid, cur = str(body.get("sid") or ""), BROWSER["cur"]
+    if not re.fullmatch(r"[\w-]{1,64}", sid):
+        raise BrowserError("缺少任務編號")
+    if cur and cur.pipe.dead:
+        _browser_end()
+        cur = None
+    if cur and cur.sid != sid and start:
+        if time.time() - cur.used < 60:
+            raise BrowserError("另一件任務正在用瀏覽器，等它做完再試", 409)
+        _browser_end()
+        cur = None
+    if cur and cur.sid == sid:
+        cur.used = time.time()
+        if start and body.get("folder") and cur.folder != body["folder"]:
+            cur.folder = cur.proxy.folder = body["folder"]
+        return cur
+    if not start:
+        raise BrowserError("還沒有開網頁，先用開網頁的工具", 409)
+    b = BROWSER["cur"] = Browser(sid, body.get("folder"))
+    threading.Thread(target=_browser_idle, args=(b,), daemon=True).start()
+    return b
+
+
+def _browser_op(fn):
+    @functools.wraps(fn)
+    def run(body):
+        if not agent_enabled():
+            return _agent_off()
+        try:
+            with BROWSER_LOCK:
+                return 200, fn(body)
+        except BrowserError as ex:
+            return ex.code, {"error": str(ex), **ex.extra}
+        except (TypeError, ValueError):
+            return 400, {"error": "參數不對"}
+    return run
+
+
+def _browser_url(body):
+    """檢查要開的網址。回 (網址, 本機埠或None)。只收http與https，不收帳密寫在網址裡的。"""
+    url = str(body.get("url") or "").strip()
+    try:
+        u = urllib.parse.urlsplit(url)
+        host, port = (u.hostname or "").lower(), u.port
+    except ValueError:
+        raise BrowserError("網址格式不對") from None
+    if u.scheme not in ("http", "https") or not host or len(url) > 2000 or re.search(r"[\s\x00-\x1f]", url):
+        raise BrowserError("只能開http或https的網址")
+    if u.username or u.password:
+        raise BrowserError("網址裡不能帶帳號密碼")
+    port = port or (443 if u.scheme == "https" else 80)
+    if _is_local_host(host):
+        if port in (PORT, PEER_PORT):
+            raise BrowserError("這個埠是xConsole自己的服務，不給網頁連", 403)
+        if body.get("allow_local") is not True:
+            raise BrowserError("這是這台電腦自己的服務；只有能執行指令的帳號經人核准後才看得到", 403)
+        return url, port
+    browser_lookup(host, port)
+    return url, None
+
+
+@_browser_op
+def browser_open(body):
+    """開一個網址，或工作資料夾裡的網頁（file）。"""
+    rel = str(body.get("file") or "").strip()
+    if rel:
+        probe = BrowserProxy.__new__(BrowserProxy)
+        probe.folder = body.get("folder")
+        if rel.startswith("/"):
+            raise BrowserError("路徑要是工作資料夾裡的相對路徑")
+        probe.file(rel)
+        url, local = f"http://{BROWSER_HOST}/" + urllib.parse.quote(rel), None
+    else:
+        url, local = _browser_url(body)
+    b = _browser_for(body, start=True)
+    if local and local not in b.local:
+        if not b.grant(body.get("token"), ("local", local)):
+            return b.ask("local", ("local", local), {"url": url, "port": local})
+        b.local.add(local)
+    b.writes.clear()
+    b.loading = True
+    r = b.call("Page.navigate", {"url": url}, timeout=45)
+    if r.get("errorText"):
+        b.loading = False
+        b.settle(0.2, 2)
+        out = b.brief()
+        if out.get("download") or out.get("blocked"):
+            return out
+        raise BrowserError(f"開不了這個網頁（{r['errorText'].replace('net::', '')[:80]}）", 502)
+    b.settle(limit=20)
+    return b.brief()
+
+
+@_browser_op
+def browser_read(body):
+    b = _browser_for(body)
+    got = b.js(BROWSER_READ_JS) or {}
+    b.title, b.url = got.get("title", ""), got.get("url", "")
+    return {**got, **{k: v for k, v in b.brief().items() if k in ("blocked", "dialogs", "download", "note")}}
+
+
+def _browser_press(b, body, aim, act):
+    """按下去（滑鼠或鍵盤）：會送出資料的先問人；沒看出來、結果在網路層被擋下的，也改成問人。"""
+    mark = ("press", hashlib.sha256(json.dumps([aim["url"], aim["label"], aim["action"], aim["method"], aim["fields"]]).encode()).hexdigest())
+    hosts = {(urllib.parse.urlsplit(u).hostname or "").lower() for u in (aim["url"], aim["action"]) if u}
+    saved = next((g for g in (b.grants.get(body.get("token")),) if g and g[:2] == mark), None)
+    ok = bool(saved) and b.grant(body.get("token"), saved)
+    fields = [f for f in aim["fields"] if f[1]]
+    if aim["submit"] and not ok:
+        return b.ask("submit", (*mark, ()), {"label": aim["label"], "page": aim["url"], "to": aim["action"], "method": aim["method"], "fields": fields})
+    b.writes.clear()
+    b.write_hosts = {h.removeprefix("www.") for h in hosts | set(saved[2])} if ok else None
+    try:
+        act()
+        b.settle()
+    finally:
+        b.write_hosts = None
+    out = b.brief()
+    if b.writes and ok:
+        out["note"] = "送出時網頁還想把資料傳到沒有核准的地方，已經擋下：" + "、".join(sorted({urllib.parse.urlsplit(w["url"]).hostname or "" for w in b.writes}))
+    elif b.writes and (out["url"] == aim["url"] or any(w["document"] for w in b.writes)):
+        last = b.writes[-1]
+        more = tuple(sorted({(urllib.parse.urlsplit(w["url"]).hostname or "").lower() for w in b.writes}))
+        now = b.js(f"{BROWSER_AIM_JS}({int(body.get('n') or 0)}, null)") or {}
+        if now.get("gone"):
+            now = aim
+        mark = ("press", hashlib.sha256(json.dumps([now["url"], now["label"], now["action"], now["method"], now["fields"]]).encode()).hexdigest(), more)
+        out = b.ask("submit", mark, {"label": aim["label"], "page": aim["url"], "to": last["url"], "method": last["method"], "fields": fields, "body": last["body"]})
+    return out
+
+
+def _browser_aim(b, n, key=None):
+    aim = b.js(f"{BROWSER_AIM_JS}({int(n or 0)}, {json.dumps(key)})") or {"gone": True}
+    if aim.get("gone"):
+        raise BrowserError("這個編號已經不在頁面上了，先重新讀一次頁面再用新的編號", 409)
+    return aim
+
+
+@_browser_op
+def browser_click(body):
+    b, n = _browser_for(body), int(body.get("n") or 0)
+    if n < 1:
+        raise BrowserError("要按哪一個：給讀頁面時看到的編號")
+    aim = _browser_aim(b, n)
+    if not aim["hit"]:
+        raise BrowserError("它被別的東西蓋住（可能是彈出視窗或同意Cookie的橫幅），先處理那個，或重新讀一次頁面", 409)
+
+    def act():
+        for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
+            b.call("Input.dispatchMouseEvent", {"type": kind, "x": aim["x"], "y": aim["y"], "button": "none" if kind == "mouseMoved" else "left",
+                                                "clickCount": 0 if kind == "mouseMoved" else 1})
+    return _browser_press(b, body, aim, act)
+
+
+@_browser_op
+def browser_type(body):
+    b, n, text = _browser_for(body), int(body.get("n") or 0), body.get("text")
+    if not isinstance(text, str) or len(text) > 5000:
+        raise BrowserError("要填的字要是文字，最多5000字")
+    r = b.js(f"{BROWSER_FILL_JS}({n}, {json.dumps(text)})") or {"gone": True}
+    if r.get("gone"):
+        raise BrowserError("這個編號已經不在頁面上了，先重新讀一次頁面再用新的編號", 409)
+    why = {"secret": "密碼、驗證碼、信用卡這類欄位不代填，請使用者自己在自己的瀏覽器處理", "file": "不代為選檔案上傳，請使用者自己來",
+           "readonly": "這一格不能改", "kind": "這不是可以打字的欄位", "format": "格式不對，日期寫2026-12-31、時間寫09:30",
+           "option": "沒有這個選項，可以選的有：" + "、".join(r.get("options") or [])}.get(r.get("no"))
+    if why:
+        raise BrowserError(why, 403 if r["no"] in ("secret", "file") else 400)
+    if r.get("typing"):
+        if text:
+            b.call("Input.insertText", {"text": text})
+        else:
+            _browser_key(b, "Backspace")
+    b.settle(0.2, 5)
+    return b.brief()
+
+
+def _browser_key(b, key):
+    p = {"key": " " if key == "Space" else key, "code": key, "windowsVirtualKeyCode": BROWSER_KEYS[key], "nativeVirtualKeyCode": BROWSER_KEYS[key]}
+    text = {"Enter": "\r", "Space": " "}.get(key)
+    b.call("Input.dispatchKeyEvent", {"type": "keyDown" if text else "rawKeyDown", **p, **({"text": text} if text else {})})
+    b.call("Input.dispatchKeyEvent", {"type": "keyUp", **p})
+
+
+@_browser_op
+def browser_key(body):
+    b, key = _browser_for(body), str(body.get("key") or "")
+    if key not in BROWSER_KEYS:
+        raise BrowserError("可以按的鍵：" + "、".join(BROWSER_KEYS))
+    return _browser_press(b, body, _browser_aim(b, 0, key), lambda: _browser_key(b, key))
+
+
+@_browser_op
+def browser_scroll(body):
+    b, dy = _browser_for(body), max(-20, min(20, int(body.get("dy") or 3)))
+    b.call("Input.dispatchMouseEvent", {"type": "mouseWheel", "x": b.view[0] / 2, "y": b.view[1] / 2, "deltaX": 0, "deltaY": dy * 250})
+    b.settle(0.3, 5)
+    return b.brief(**(b.js("({scroll: Math.round(scrollY), height: document.documentElement.scrollHeight, view: innerHeight})") or {}))
+
+
+@_browser_op
+def browser_back(body):
+    b = _browser_for(body)
+    h = b.call("Page.getNavigationHistory")
+    if h["currentIndex"] < 1:
+        raise BrowserError("沒有上一頁", 409)
+    b.loading = True
+    b.call("Page.navigateToHistoryEntry", {"entryId": h["entries"][h["currentIndex"] - 1]["id"]})
+    b.settle(0.6)
+    b.loading = False
+    return b.brief()
+
+
+@_browser_op
+def browser_shot(body):
+    b = _browser_for(body)
+    view = BROWSER_PHONE if body.get("phone") is True else BROWSER_VIEW
+    if b.view is not view:
+        b._size(view)
+        b.settle(0.4, 5)
+    r = b.call("Page.captureScreenshot", {"format": "jpeg", "quality": 72})
+    return b.brief(b64=r["data"], width=view[0], height=view[1])
+
+
+def _download_name(headers, url):
+    """從標頭或網址取檔名，只留安全的字；路徑、隱藏檔、Windows保留名都去掉。"""
+    name = headers.get_filename() or urllib.parse.unquote(os.path.basename(urllib.parse.urlsplit(url).path))
+    name = re.sub(r"[^\w .()-]", "_", re.split(r"[/\\]", str(name))[-1]).strip(" .")[-100:]
+    return name if name and not re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?", name) else "download"
+
+
+@_browser_op
+def browser_download(body):
+    """下載一個檔案到工作資料夾的downloads/。走同一個過濾轉送，所以轉址到內網一樣連不到；只存檔，不打開。"""
+    url, local = _browser_url(body)
+    b = _browser_for(body, start=True)
+    if local and local not in b.local:
+        raise BrowserError("這台的服務要先用開網頁的工具核准過", 403)
+    if not b.grant(body.get("token"), ("download", url)):
+        return b.ask("download", ("download", url), {"url": url})
+    folder = body.get("folder")
+    try:
+        agent_folder(folder)
+    except (ValueError, FileNotFoundError) as ex:
+        raise BrowserError(str(ex)) from None
+    px = f"http://{b.proxy.user}:{b.proxy.password}@127.0.0.1:{b.proxy.port}"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": px, "https": px}))
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    cookies = b.call("Network.getCookies", {"urls": [url]}).get("cookies") or []
+    if cookies:
+        req.add_unredirected_header("Cookie", "; ".join(f"{c['name']}={c['value']}" for c in cookies))
+    tmp = tempfile.TemporaryFile()
+    try:
+        with opener.open(req, timeout=60) as r:
+            size = 0
+            for chunk in iter(lambda: r.read(1 << 16), b""):
+                size += len(chunk)
+                if b.pipe.dead:
+                    raise BrowserError("任務已停止，沒有下載完", 409)
+                if size > BROWSER_DOWNLOAD_MAX:
+                    raise BrowserError(f"檔案超過{BROWSER_DOWNLOAD_MAX >> 20} MB，不下載", 413)
+                tmp.write(chunk)
+            name = _download_name(r.headers, r.geturl())
+    except (OSError, http.client.HTTPException) as ex:
+        tmp.close()
+        raise BrowserError(f"下載不了：{getattr(ex, 'reason', None) or ex}"[:200], 502) from None
+    except BrowserError:
+        tmp.close()
+        raise
+    with tmp:
+        tmp.seek(0)
+        stem, ext = os.path.splitext(name)
+        for i in range(1, 100):
+            rel = "downloads/" + (name if i == 1 else f"{stem} ({i}){ext}")
+            try:
+                base, full = agent_path(folder, rel)
+            except ValueError as ex:
+                raise BrowserError(str(ex)) from None
+            if not os.path.lexists(full):
+                break
+        bad = _agent_put(base, full, rel, tmp.read())
+        if bad:
+            raise BrowserError(bad[1]["error"], bad[0])
+    return {"path": rel, "size": size, "url": url}
+
+
+@_browser_op
+def browser_close(body):
+    browser_cancel(body.get("sid"))
+    return {"ok": True}
+
+
+BROWSER_POST = {"open": browser_open, "read": browser_read, "click": browser_click, "type": browser_type, "key": browser_key,
+                "scroll": browser_scroll, "back": browser_back, "shot": browser_shot, "download": browser_download, "close": browser_close}
 
 
 COUNTERS = os.path.join(STATE_DIR, "counters.json")
@@ -19537,6 +20710,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*slot_progress(m.group(1)))
         if path == "/agent/folders":
             return self._send(*agent_folders())
+        if path == "/agent/browser/status":
+            return self._send(*browser_status())
         if path == "/self":
             return self._send(200, {"sha256": file_sha(AGENT_FILE), "os": OS, "python": sys.version.split()[0],
                                     "bak": file_sha(AGENT_FILE + ".bak"), "app": app_installed()})
@@ -19844,9 +21019,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*agent_search(body.get("folder"), body.get("pattern"), body.get("path") or "",
                                             body.get("ext") or "", body.get("case") is True))
         if path == "/agent/exec":
-            return self._send(*agent_exec(body.get("folder"), body.get("cmd"), body.get("timeout")))
+            return self._send(*agent_exec(body.get("folder"), body.get("cmd"), body.get("timeout"), body.get("tag")))
         if path == "/agent/exec/cancel":
-            return self._send(*agent_exec_cancel())
+            return self._send(*agent_exec_cancel(body.get("tag")))
+        if path == "/agent/exec/start":
+            return self._send(*agent_bg_start(body.get("folder"), body.get("cmd"), body.get("tag")))
+        if path == "/agent/exec/status":
+            return self._send(*agent_bg_status(body.get("id"), body.get("wait")))
+        if path == "/agent/exec/stop":
+            return self._send(*agent_bg_stop(body.get("id")))
+        if path.startswith("/agent/browser/") and path[15:] in BROWSER_POST:
+            return self._send(*BROWSER_POST[path[15:]](body))
         if path == "/slots/add":
             return self._send(*add_slot(body))
         m = re.fullmatch(r"/(llama|sd)/build(/cancel)?", path)
@@ -19965,7 +21148,11 @@ class Handler(BaseHTTPRequestHandler):
 # 只聽 127.0.0.1、權杖放在使用者自己的 %LOCALAPPDATA%\xConsole）代為截圖與操作，代理只轉送。
 DESKTOP_MAX_W = 1280
 DESKTOP_TEXT_MAX = 500
-DESKTOP_ACTIONS = ("click", "double_click", "right_click", "move", "drag", "type", "key", "scroll", "wait")
+DESKTOP_ACTIONS = ("click", "double_click", "right_click", "move", "drag", "type", "key", "scroll", "wait", "open_app")
+DESKTOP_QUIET = 3.0              # 使用者停手滿幾秒才繼續
+DESK_OWN = {"at": float("-inf")}  # 自己最後一次送滑鼠鍵盤事件的時間，用來跟真人的輸入分開
+DESK_APPS = {"at": float("-inf"), "rows": []}
+DESK_SIG_W = 64
 DESKTOP_KEY_RX = re.compile(r"(?:(?:ctrl|control|shift|alt|option|cmd|command|win|super|meta)\+){0,3}"
                             r"(?:[a-z0-9]|f[1-9]|f1[0-2]|enter|return|tab|esc|escape|backspace|delete|del|space|up|down|left|right|"
                             r"home|end|pageup|pagedown|insert|[-=\[\];',./`\\]|win|super|meta|cmd|command|ctrl|control|alt|option|shift)", re.I)
@@ -19991,6 +21178,30 @@ def _bgra_to_rgb(buf, w, h):
     rgb = bytearray(w * h * 3)
     rgb[0::3], rgb[1::3], rgb[2::3] = buf[2::4], buf[1::4], buf[0::4]
     return rgb
+
+
+def _gray(rgb):
+    return bytes((a * 3 + b * 6 + c) // 10 for a, b, c in zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+
+
+def _bmp_gray(data):
+    """24或32位元的BMP → 由上到下的灰階位元組（縮得很小，只用來比對畫面有沒有變）。"""
+    off, w, h, bits = struct.unpack_from("<I", data, 10)[0], *struct.unpack_from("<ii", data, 18), struct.unpack_from("<H", data, 28)[0]
+    n = bits // 8
+    if n not in (3, 4) or not 0 < w <= 4096 or not 0 < abs(h) <= 4096:
+        return b""
+    stride, out = (w * n + 3) // 4 * 4, bytearray()
+    for y in (range(h - 1, -1, -1) if h > 0 else range(-h)):
+        row = data[off + y * stride:off + y * stride + w * n]
+        rgb = bytearray(len(row) // n * 3)
+        rgb[0::3], rgb[1::3], rgb[2::3] = row[2::n], row[1::n], row[0::n]
+        out += _gray(rgb)
+    return bytes(out)
+
+
+def desktop_to_screen(v, shot, screen):
+    """截圖上的一格 → 螢幕座標。取那一格的中心再換算，並夾在螢幕裡：高解析度螢幕的最右、最下一格才不會點到外面。"""
+    return None if v is None else max(0, min(screen - 1, int((v + 0.5) * screen / shot)))
 
 
 def desktop_user_dir(user=None):
@@ -20074,10 +21285,16 @@ def _win_api():
 
 
 def _win_capture(max_w):
-    ctypes, u32, g32 = _win_api()
+    _, u32, _ = _win_api()
     sw, sh = u32.GetSystemMetrics(0), u32.GetSystemMetrics(1)
     k = min(1.0, max_w / sw) if sw else 1.0
     w, h = max(1, int(sw * k)), max(1, int(sh * k))
+    small = (DESK_SIG_W, max(1, int(DESK_SIG_W * sh / sw)))
+    return _png(_win_grab(sw, sh, w, h), w, h), w, h, sw, sh, _gray(_win_grab(sw, sh, *small))
+
+
+def _win_grab(sw, sh, w, h):
+    ctypes, u32, g32 = _win_api()
     hdc = u32.GetDC(None)
     mdc = g32.CreateCompatibleDC(hdc)
     bmp = g32.CreateCompatibleBitmap(hdc, w, h)
@@ -20100,7 +21317,7 @@ def _win_capture(max_w):
         g32.DeleteObject(bmp)
         g32.DeleteDC(mdc)
         u32.ReleaseDC(None, hdc)
-    return _png(_bgra_to_rgb(buf.raw[:w * h * 4], w, h), w, h), w, h, sw, sh
+    return _bgra_to_rgb(buf.raw[:w * h * 4], w, h)
 
 
 WIN_VK = {"enter": 0x0D, "return": 0x0D, "tab": 0x09, "esc": 0x1B, "escape": 0x1B, "backspace": 0x08, "delete": 0x2E, "del": 0x2E,
@@ -20203,6 +21420,9 @@ def _mac_cg():
 
     class P(ctypes.Structure):
         _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double)]
+
+    class Rect(ctypes.Structure):
+        _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double), ("w", ctypes.c_double), ("h", ctypes.c_double)]
     cg.CGEventCreateMouseEvent.restype = ctypes.c_void_p
     cg.CGEventCreateMouseEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint32, P, ctypes.c_uint32]
     cg.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
@@ -20215,15 +21435,17 @@ def _mac_cg():
     cg.CGEventSetIntegerValueField.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int64]
     cg.CFRelease.argtypes = [ctypes.c_void_p]
     cg.CGMainDisplayID.restype = ctypes.c_uint32
-    cg.CGDisplayPixelsWide.argtypes = cg.CGDisplayPixelsHigh.argtypes = [ctypes.c_uint32]
-    cg.CGDisplayPixelsWide.restype = cg.CGDisplayPixelsHigh.restype = ctypes.c_size_t
+    cg.CGDisplayBounds.argtypes, cg.CGDisplayBounds.restype = [ctypes.c_uint32], Rect
+    cg.CGEventSourceSecondsSinceLastEventType.argtypes = [ctypes.c_int32, ctypes.c_uint32]
+    cg.CGEventSourceSecondsSinceLastEventType.restype = ctypes.c_double
     return ctypes, cg, P
 
 
 def _mac_capture(max_w):
     _, cg, _ = _mac_cg()
-    did = cg.CGMainDisplayID()
-    lw, lh = cg.CGDisplayPixelsWide(did), cg.CGDisplayPixelsHigh(did)       # 邏輯座標（滑鼠事件用這個）
+    # 滑鼠事件用的是邏輯點數，不是像素：高解析度螢幕兩者差一倍以上，一律照這個換算
+    b = cg.CGDisplayBounds(cg.CGMainDisplayID())
+    lw, lh = int(b.w), int(b.h)
     d = tempfile.mkdtemp(prefix="xc-shot-")
     try:
         p = os.path.join(d, "s.png")
@@ -20234,8 +21456,13 @@ def _mac_capture(max_w):
         _, info, _ = sh(["sips", "-g", "pixelWidth", "-g", "pixelHeight", p], timeout=20)
         w = int(re.search(r"pixelWidth:\s*(\d+)", info).group(1))
         h = int(re.search(r"pixelHeight:\s*(\d+)", info).group(1))
+        small, sig = os.path.join(d, "s.bmp"), b""
+        sh(["sips", "--resampleWidth", str(DESK_SIG_W), "-s", "format", "bmp", p, "--out", small], timeout=20)
+        if os.path.exists(small):
+            with open(small, "rb") as fh:
+                sig = _bmp_gray(fh.read())
         with open(p, "rb") as fh:
-            return fh.read(), w, h, lw, lh
+            return fh.read(), w, h, lw, lh, sig
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -20318,8 +21545,12 @@ def _linux_capture(max_w):
         if sw > max_w and shutil.which("convert"):
             subprocess.run(["convert", p, "-resize", f"{max_w}x", p], capture_output=True, timeout=30)
         w, h = _png_size(p)
+        sig = b""
+        if shutil.which("convert"):
+            sig = subprocess.run(["convert", p, "-resize", f"{DESK_SIG_W}x", "-colorspace", "Gray", "-depth", "8", "gray:-"],
+                                 capture_output=True, timeout=30).stdout
         with open(p, "rb") as fh:
-            return fh.read(), w, h, sw, sh_
+            return fh.read(), w, h, sw, sh_, sig
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -20356,8 +21587,128 @@ def _linux_act(a, x, y, x2, y2, text, keys, dy):
 
 def desktop_capture_direct(max_w=DESKTOP_MAX_W):
     fn = {"windows": _win_capture, "darwin": _mac_capture}.get(OS, _linux_capture)
-    png, w, h, pw, ph = fn(max_w)
-    return {"png": base64.b64encode(png).decode(), "width": w, "height": h, "screen_w": pw, "screen_h": ph}
+    png, w, h, pw, ph, sig = fn(max_w)
+    return {"png": base64.b64encode(png).decode(), "width": w, "height": h, "screen_w": pw, "screen_h": ph,
+            "sig": base64.b64encode(sig).decode()}
+
+
+def desktop_input_age():
+    """這台最後一次收到滑鼠或鍵盤輸入是幾秒前（真人的與自己送的都算）；讀不到回None。"""
+    try:
+        import ctypes
+        if OS == "darwin":
+            _, cg, _ = _mac_cg()
+            return float(cg.CGEventSourceSecondsSinceLastEventType(0, 0xFFFFFFFF))
+        if OS == "windows":
+            class Last(ctypes.Structure):
+                _fields_ = [("size", ctypes.c_uint), ("tick", ctypes.c_uint)]
+            li = Last(ctypes.sizeof(Last), 0)
+            if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(li)):
+                return None
+            return ((ctypes.windll.kernel32.GetTickCount() - li.tick) & 0xFFFFFFFF) / 1000.0
+        return _linux_input_age(ctypes)
+    except (AttributeError, OSError):
+        return None
+
+
+def _linux_input_age(ctypes):
+    class Info(ctypes.Structure):
+        _fields_ = [("window", ctypes.c_ulong), ("state", ctypes.c_int), ("kind", ctypes.c_int), ("since", ctypes.c_ulong),
+                    ("idle", ctypes.c_ulong), ("mask", ctypes.c_ulong)]
+    env = _linux_env()
+    if not env.get("DISPLAY"):
+        return None
+    if env.get("XAUTHORITY"):
+        os.environ.setdefault("XAUTHORITY", env["XAUTHORITY"])
+    x, xss = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXss.so.1")
+    x.XOpenDisplay.restype, x.XOpenDisplay.argtypes = ctypes.c_void_p, [ctypes.c_char_p]
+    x.XDefaultRootWindow.restype, x.XDefaultRootWindow.argtypes = ctypes.c_ulong, [ctypes.c_void_p]
+    x.XCloseDisplay.argtypes = [ctypes.c_void_p]
+    xss.XScreenSaverQueryInfo.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(Info)]
+    d = x.XOpenDisplay(env["DISPLAY"].encode())
+    if not d:
+        return None
+    try:
+        info = Info()
+        return info.idle / 1000.0 if xss.XScreenSaverQueryInfo(d, x.XDefaultRootWindow(d), ctypes.byref(info)) else None
+    finally:
+        x.XCloseDisplay(d)
+
+
+def desktop_quiet_left():
+    """使用者正在用滑鼠鍵盤時，還要等幾秒才能動手；0＝可以。最後那次輸入是自己送的不算。"""
+    age = desktop_input_age()
+    if age is None or time.monotonic() - DESK_OWN["at"] <= age + 0.3:
+        return 0.0
+    return max(0.0, DESKTOP_QUIET - age)
+
+
+# 模型常用的中文說法 → 程式真正的名稱（依序試）
+DESK_APP_ALIAS = {"計算機": ("calculator", "計算機"), "小算盤": ("calculator", "小算盤"), "記事本": ("notepad", "textedit", "text editor", "gedit"),
+                  "瀏覽器": ("microsoft edge", "google chrome", "safari", "firefox"), "檔案總管": ("file explorer", "finder", "files", "檔案總管"),
+                  "終端機": ("terminal", "windows powershell", "終端機"), "設定": ("settings", "system settings", "設定"),
+                  "小畫家": ("paint", "小畫家"), "行事曆": ("calendar", "行事曆"), "郵件": ("mail", "outlook", "thunderbird")}
+
+
+def desktop_match_app(query, apps):
+    """從已安裝的清單挑一個：名稱完全一樣優先，其次是只有一個名稱含這段字。挑不出來回 (None, 相近的名稱)。"""
+    q = re.sub(r"\s+", " ", str(query or "")).strip().lower()
+    if not q:
+        return None, []
+    near = []
+    for want in dict.fromkeys((q, *DESK_APP_ALIAS.get(q, ()))):
+        same = [a for a in apps if a[0].lower() == want]
+        part = [a for a in apps if want in a[0].lower()]
+        if same or len(part) == 1:
+            return (same or part)[0], []
+        near += [a[0] for a in part]
+    words = [w for w in re.split(r"\W+", q) if len(w) > 2]
+    near += [a[0] for a in apps if any(w in a[0].lower() for w in words)]
+    return None, list(dict.fromkeys(near))[:12]
+
+
+def desktop_apps():
+    """這台已安裝、可以直接打開的程式：[(名稱, 打開它的指令)]。"""
+    if time.monotonic() - DESK_APPS["at"] < 120:
+        return DESK_APPS["rows"]
+    rows = []
+    if OS == "darwin":
+        for pat in ("/Applications/*.app", "/Applications/*/*.app", "/System/Applications/*.app", "/System/Applications/Utilities/*.app",
+                    os.path.expanduser("~/Applications/*.app"), "/System/Library/CoreServices/Finder.app"):
+            rows += [(os.path.basename(p)[:-4], ["open", p]) for p in sorted(glob.glob(pat))]
+    elif OS == "windows":
+        code, out, _ = sh(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                           "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress"], timeout=40)
+        try:
+            got = json.loads(out) if code == 0 else []
+        except ValueError:
+            got = []
+        rows = [(str(a["Name"]), ["explorer.exe", "shell:AppsFolder\\" + str(a["AppID"])])
+                for a in (got if isinstance(got, list) else [got]) if a.get("Name") and a.get("AppID")]
+    else:
+        for root in ("/usr/share/applications", "/usr/local/share/applications", "/var/lib/snapd/desktop/applications",
+                     "/var/lib/flatpak/exports/share/applications", os.path.expanduser("~/.local/share/applications")):
+            for p in sorted(glob.glob(os.path.join(root, "*.desktop"))):
+                text = load_text(p) or ""
+                if re.search(r"(?m)^(NoDisplay|Hidden)=true", text):
+                    continue
+                names = re.findall(r"(?m)^Name(?:\[zh_TW\])?=(.+)$", text.split("\n[Desktop Action", 1)[0])
+                rows += [(n.strip(), ["gtk-launch", os.path.basename(p)]) for n in dict.fromkeys(names)]
+    DESK_APPS.update(at=time.monotonic(), rows=rows)
+    return rows
+
+
+def desktop_open_app(name):
+    """用名稱開一個已安裝的程式。名稱只拿來比對清單，不會變成指令。"""
+    got, near = desktop_match_app(name, desktop_apps())
+    if not got:
+        tail = "，相近的有：" + "、".join(near) if near else ""
+        raise ValueError(f"這台找不到叫「{name}」的程式{tail}")
+    if OS == "linux" and not shutil.which("gtk-launch"):
+        raise RuntimeError("這台沒有gtk-launch，不能用名稱開程式，請改成點畫面上的圖示")
+    subprocess.Popen(got[1], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     env=_linux_env() if OS == "linux" else None)
+    return got[0]
 
 
 def desktop_check_action(body, w, h):
@@ -20391,6 +21742,11 @@ def desktop_check_action(body, w, h):
             out["dy"] = max(-20, min(20, int(body.get("dy") or 3)))
         except (TypeError, ValueError):
             return None, "捲動量要是整數"
+    if a == "open_app":
+        name = str(body.get("app") or "").strip()
+        if not 1 <= len(name) <= 60 or any(ord(c) < 32 or ord(c) == 127 for c in name):
+            return None, "要開哪個程式：給程式名稱，最多60字"
+        out["app"] = name
     if a == "wait":
         try:
             out["seconds"] = max(0.5, min(10.0, float(body.get("seconds") or 2)))
@@ -20412,14 +21768,21 @@ def desktop_act_direct(body):
     if a == "wait":
         time.sleep(act["seconds"])
         return 200, {"ok": True}
-    sc = lambda v, a_, b_: None if v is None else int(round(v * b_ / a_))  # noqa: E731
-    x, y = sc(act.get("x"), w, sw), sc(act.get("y"), h, sh_)
-    x2, y2 = sc(act.get("x2"), w, sw), sc(act.get("y2"), h, sh_)
+    left = desktop_quiet_left()
+    if left > 0:
+        return 409, {"error": "使用者正在用這台電腦，先讓給他", "user_active": True, "wait": round(left, 1)}
+    x, y = desktop_to_screen(act.get("x"), w, sw), desktop_to_screen(act.get("y"), h, sh_)
+    x2, y2 = desktop_to_screen(act.get("x2"), w, sw), desktop_to_screen(act.get("y2"), h, sh_)
     fn = {"windows": _win_act, "darwin": _mac_act}.get(OS, _linux_act)
     try:
+        if a == "open_app":
+            return 200, {"ok": True, "app": desktop_open_app(act["app"])}
         fn(a, x, y, x2, y2, act.get("text", ""), act.get("keys", ""), act.get("dy", 0))
     except (RuntimeError, ValueError, OSError) as ex:
         return 400, {"error": str(ex)}
+    finally:
+        if a != "open_app":
+            DESK_OWN["at"] = time.monotonic()
     return 200, {"ok": True}
 
 
@@ -20536,7 +21899,10 @@ def _swap_in(tmp):
 
     def bye():
         time.sleep(1.5)
-        os._exit(3)                       # 不是 0：Windows 排程要「失敗」才會重新啟動；systemd／launchd 一律重啟
+        try:
+            agent_exec_cancel()           # 換新版之前把Agent開的程式收乾淨，新版認不得它們
+        finally:
+            os._exit(3)                   # 不是 0：Windows 排程要「失敗」才會重新啟動；systemd／launchd 一律重啟
     threading.Thread(target=bye, daemon=True).start()
 
 
@@ -21729,6 +23095,7 @@ def _watch_parent(pid):
         time.sleep(3)
         if not pid_alive(pid):
             try:
+                agent_exec_cancel()
                 if not SYSTEMD:
                     SUP.stop_all()
             finally:
@@ -21750,7 +23117,7 @@ DISABLED = {"error": "這台已被管理者停用，請洽IT", "disabled_by_admi
 DISABLED_OK = re.compile(r"/safety|/chats/clear/[0-9a-f]{24}|/group/sync|/slot/[\w.-]+/stop|/all/stop|/admit/[\w.-]+|/self/(update|rollback|app)|/machine"
                          r"|/library/(hf|hf/profile|hf/search|hf/tree|upload/status|upload/cancel|delete|dirs|trash/(restore|purge|days))|/comfy/scan"
                          r"|/library/download/[0-9a-f]{8}/(cancel|remove)|/(llama|sd)/(build|import)/(cancel|status)|/sd/delete"
-                         r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/lipsync/(setup/cancel|delete)|/voice/(setup/cancel|delete|cancel|remove|ref/delete)|/sd/upload/(status|cancel)|/agent/(exec/cancel|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
+                         r"|/sd/jobs/[0-9a-f]{8}/(cancel|delete)|/sd/lora/delete|/lipsync/(setup/cancel|delete)|/voice/(setup/cancel|delete|cancel|remove|ref/delete)|/sd/upload/(status|cancel)|/agent/(exec/(cancel|status|stop)|browser/close|folders/unlink)|/profiles/[a-z][a-z0-9_-]{0,31}/delete")
 
 
 def safety_state():
@@ -23025,6 +24392,7 @@ def main():
     if DESKTOP_AGENT:
         desktop_first_run()
     threading.Thread(target=_warm_caches, daemon=True).start()
+    agent_sweep_orphans()
     if not SYSTEMD and not safety_disabled():      # 管理者停用了：開機也不帶起模型服務
         SUP.boot()
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

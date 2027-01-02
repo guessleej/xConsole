@@ -2,6 +2,8 @@
 
 迴圈：截圖 → 問模型下一步（只回一個 JSON 動作）→ 等人按允許（或這次都允許）→ 經代理執行 → 再截圖。
 預設每一步都要人按允許；最多 30 步、15 分鐘；隨時可以停。模型回不出合格的動作連續 3 次就停。
+使用者自己動了滑鼠或鍵盤就先停，停手3秒後重新截圖：要操作的地方沒變才接著做，變了就重新問模型。
+做完一步畫面卻沒變，會告訴模型，免得它一直點同一個沒反應的地方。
 截圖只放在記憶體（最新一張給畫面看），不落地；每個動作寫稽核（打字只記字數，不記內容）。
 """
 import base64
@@ -16,16 +18,18 @@ import cmdfloor
 MAX_STEPS = 30
 MAX_SEC = 900
 APPROVE_WAIT = 600
+YIELD_MAX = 900                  # 使用者一直在用電腦時最多讓幾秒，再久就先停下來
+SIG_W = 64                       # 代理附的縮圖寬度（灰階，一格一個位元組）
 TASKS = {}
 LOCK = threading.Lock()
 
 SYSTEM = (
     "你在操作一台電腦的桌面，替使用者完成一件事。每一輪會給你目前的螢幕截圖（寬 {w}、高 {h} 像素，左上角是 (0,0)）。"
     "一次只做一個動作，只輸出一個 JSON 物件，不要任何其他文字。格式：\n"
-    '{{"thought": "看到什麼、打算做什麼（一句話）", "action": "click|double_click|right_click|move|drag|type|key|scroll|wait|done", '
-    '"x": 數字, "y": 數字, "x2": 數字, "y2": 數字, "text": "要打的字", "keys": "ctrl+c 這種按鍵組合", "dy": 捲動格數（正數往下）, '
+    '{{"thought": "看到什麼、打算做什麼（一句話）", "action": "click|double_click|right_click|move|drag|type|key|scroll|open_app|wait|done", '
+    '"x": 數字, "y": 數字, "x2": 數字, "y2": 數字, "text": "要打的字", "keys": "ctrl+c 這種按鍵組合", "dy": 捲動格數（正數往下）, "app": "要開的程式名稱", '
     '"result": "完成或做不到時，給使用者的說明"}}\n'
-    "規則：座標用截圖上的像素；要打字前先點輸入框；系統是 {os}（{mod} 是主要的組合鍵）。"
+    "規則：座標用截圖上的像素；要打字前先點輸入框；要開程式就用 open_app 給程式名稱，不用找圖示；上一步寫著「畫面沒有變」就換個位置或做法，不要重複；系統是 {os}（{mod} 是主要的組合鍵）。"
     "螢幕上如果看到 xConsole 主控台的網頁，那是控制你的介面，不要點它、不要關掉它。"
     "事情完成、或發現做不到，就用 done 並在 result 說明。不要做付款、轉帳、刪除檔案、輸入或讀取密碼、關機；遇到這些就用 done 說明需要使用者自己來。"
 )
@@ -39,6 +43,7 @@ class ComputerTask:
         self.log, self.steps = [], 0
         self.shot, self.shot_id, self.size = None, 0, None
         self.pending, self.decision, self.always, self.stop = None, None, False, False
+        self.paused = False
         self.created = self.updated = time.time()
         self.deadline = self.created + MAX_SEC
         self.event = threading.Event()
@@ -50,11 +55,18 @@ class ComputerTask:
             del self.log[:-200]
             self.updated = time.time()
 
+    def event_stop(self, sec):
+        """等sec秒；中途按了停止就回True。"""
+        end = time.time() + sec
+        while time.time() < end and not self.stop:
+            time.sleep(0.1)
+        return self.stop
+
     def public(self, shot_after=None):
         with self.lock:
             out = {"id": self.id, "node": self.node, "model": self.label, "goal": self.goal, "state": self.state,
                    "error": self.error, "result": self.result, "steps": self.steps, "max_steps": MAX_STEPS,
-                   "always": self.always, "pending": self.pending, "log": list(self.log), "created": self.created,
+                   "always": self.always, "paused": self.paused, "pending": self.pending, "log": list(self.log), "created": self.created,
                    "updated": self.updated, "deadline": self.deadline, "shot_id": self.shot_id, "size": self.size}
             # 截圖很大：畫面帶上一次拿到的編號來問，沒變就不重送
             if self.shot and (shot_after is None or self.shot_id > shot_after):
@@ -102,9 +114,62 @@ def describe(a):
         return f"按鍵：{a.get('keys', '')}"
     if k == "scroll":
         return f"捲動 {a.get('dy')} 格" + (f"（在 {a.get('x')}, {a.get('y')}）" if a.get("x") is not None else "")
+    if k == "open_app":
+        return f"開啟程式：{a.get('app', '')}"
     if k == "wait":
         return "等一下"
     return k or "（沒有動作）"
+
+
+def sig_of(shot):
+    try:
+        return base64.b64decode(shot.get("sig") or "")
+    except (TypeError, ValueError):
+        return b""
+
+
+def same_view(a, b, spot=None):
+    """兩張縮圖看起來一樣嗎。spot＝只看這個位置附近（截圖座標, 截圖寬）；沒有縮圖可比時回None。
+    游標閃爍、時鐘跳一分鐘這種小變化不算。"""
+    if not a or len(a) != len(b):
+        return None
+    cells = range(len(a))
+    if spot:
+        (x, y), w = spot
+        cx, cy = int(x * SIG_W / w), int(y * SIG_W / w)
+        cells = [r * SIG_W + c for r in range(max(0, cy - 2), cy + 3) for c in range(max(0, cx - 2), min(SIG_W, cx + 3)) if r * SIG_W + c < len(a)]
+    diff = [abs(a[i] - b[i]) for i in cells]
+    return not diff or (max(diff) <= 14 and sum(d > 4 for d in diff) <= 4)
+
+
+def _act(t, call_node, act, shot):
+    """請代理動手。使用者正在用電腦就等他停手，再看一次畫面：要操作的地方沒變才接著做。
+    回 (狀態碼, 回應)；畫面變了回 (None, None)，由迴圈重新問模型。"""
+    yielded = 0.0
+    try:
+        while True:
+            code, res = call_node(t.node, "/desktop/act", "POST", {**act, "width": shot["width"], "height": shot["height"],
+                                                                "screen_w": shot["screen_w"], "screen_h": shot["screen_h"]}, 60)
+            if code != 409 or not res.get("user_active"):
+                return code, res
+            if not t.paused:
+                t.paused = True
+                t.add("note", text="你正在用滑鼠或鍵盤，先讓給你；停手3秒後再繼續")
+            nap = max(0.2, min(5.0, float(res.get("wait") or 3)))
+            yielded += nap
+            t.deadline += nap
+            if yielded > YIELD_MAX:
+                raise RuntimeError("你一直在用這台電腦，先停下來；有空時再交代一次")
+            if t.event_stop(nap):
+                return None, None
+            code, now = call_node(t.node, "/desktop/screenshot", "GET", None, 60)
+            if code != 200:
+                raise RuntimeError(now.get("error") or f"截不到螢幕（代理回 {code}）")
+            spot = ((float(act["x"]), float(act["y"])), shot["width"]) if "x" in act and "y" in act else None
+            if same_view(sig_of(shot), sig_of(now), spot) is not True:
+                return None, None
+    finally:
+        t.paused = False
 
 
 def _wait(t, action, floor=""):
@@ -132,7 +197,7 @@ def _wait(t, action, floor=""):
 
 def run(t, call_node, model_call, audit):
     """在背景執行緒跑。call_node(node, path, method, body, timeout)；model_call(t, req) → (碼, 回應)；audit(動作, 目標, 成敗, 細節)。"""
-    os_name, fails, hist = None, 0, []
+    os_name, fails, hist, last, still = None, 0, [], None, 0
     try:
         code, st = call_node(t.node, "/desktop/status", "GET", None, 20)
         if code != 200:
@@ -155,6 +220,14 @@ def run(t, call_node, model_call, audit):
             with t.lock:
                 t.shot, t.shot_id, t.size = shot["png"], t.shot_id + 1, {"width": w, "height": h}
                 t.updated = time.time()
+            if last and same_view(last, sig_of(shot)):
+                still += 1
+                hist[-1] += "（做完之後畫面沒有變，可能沒點到或沒有反應，換個位置或做法）"
+                if still == 3:
+                    t.add("note", text="連續三步畫面都沒有變，已經提醒模型換個做法")
+            elif last:
+                still = 0
+            last = None
             recent = "\n".join(f"{i + 1}. {x}" for i, x in enumerate(hist[-8:])) or "（還沒有做任何動作）"
             req = {"stream": False, "temperature": 0.1, "max_tokens": 600, "messages": [
                 {"role": "system", "content": SYSTEM.format(w=w, h=h, os={"windows": "Windows", "darwin": "macOS"}.get(os_name, "Linux"), mod=mod)},
@@ -182,7 +255,7 @@ def run(t, call_node, model_call, audit):
                 t.add("done", text=t.result)
                 audit("computer.done", t.node, True, {"steps": t.steps})
                 return
-            act = {k: act[k] for k in ("action", "x", "y", "x2", "y2", "text", "keys", "dy", "seconds") if k in act}
+            act = {k: act[k] for k in ("action", "x", "y", "x2", "y2", "text", "keys", "dy", "seconds", "app") if k in act}
             bad = check_action(act, w, h)
             if bad:
                 # 問人之前先擋：座標超出畫面、缺座標這種，告訴模型哪裡錯、讓它重來（算一次沒給出能用的動作）
@@ -206,14 +279,20 @@ def run(t, call_node, model_call, audit):
                     t.add("denied", text=describe(act))
                     hist.append(f"{describe(act)}（使用者拒絕了，換個做法）")
                     continue
-            code, res = call_node(t.node, "/desktop/act", "POST", {**act, "width": w, "height": h,
-                                                                    "screen_w": shot["screen_w"], "screen_h": shot["screen_h"]}, 60)
+            code, res = _act(t, call_node, act, shot)
+            if code is None:
+                if t.stop:
+                    break
+                t.add("note", text="你動過之後畫面不一樣了，重新看一次再決定下一步")
+                hist.append(f"（本來要{describe(act)}，但使用者剛剛動過電腦、畫面變了，所以沒有做；照現在的畫面重新決定）")
+                continue
             ok = code == 200
             audit("computer.act", t.node, ok, {"action": act["action"], "chars": len(str(act.get("text") or "")) or None,
                                                 "message": None if ok else res.get("error"), "approval": via, "floor": floor or None})
             t.steps += 1
             t.add("act" if ok else "error", text=describe(act) if ok else f"{describe(act)}：{res.get('error')}")
             hist.append(describe(act) + ("" if ok else f"（失敗：{res.get('error')}）"))
+            last = sig_of(shot) if ok and act["action"] not in ("wait", "move") else None
             time.sleep(0.8)                       # 等畫面反應再截下一張
         with t.lock:
             if t.state not in ("done", "failed"):
@@ -234,7 +313,7 @@ def run(t, call_node, model_call, audit):
 def check_action(a, w, h):
     """動作在問人之前先檢查一次（代理執行時還會再檢查）：種類、座標範圍、文字長度、按鍵格式。回錯誤訊息或 None。"""
     k = a.get("action")
-    if k not in ("click", "double_click", "right_click", "move", "drag", "type", "key", "scroll", "wait"):
+    if k not in ("click", "double_click", "right_click", "move", "drag", "type", "key", "scroll", "wait", "open_app"):
         return f"不支援的動作 {k}"
     need = ("x", "y", "x2", "y2") if k == "drag" else ("x", "y") if k in ("click", "double_click", "right_click", "move") else ()
     for c in need:
@@ -247,6 +326,8 @@ def check_action(a, w, h):
             return f"{c}={int(v)} 超出畫面（0～{lim - 1}）"
     if k == "type" and not str(a.get("text") or "").strip():
         return "沒有要打的字"
+    if k == "open_app" and not 1 <= len(str(a.get("app") or "").strip()) <= 60:
+        return "沒有說要開哪個程式"
     if k == "key" and not re.fullmatch(r"[\w+\-=\[\];',./`\\]{1,40}", str(a.get("keys") or "")):
         return "按鍵格式不對"
     return None

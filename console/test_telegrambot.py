@@ -208,6 +208,18 @@ def main():
     k = tell("/stop")
     check("沒有在做的工作時/stop：講清楚", heard(k, "現在沒有"))
 
+    # ---- 背景瀏覽器與背景指令：問的內容要跟電腦上看到的一樣完整
+    web = {"id": "1", "tool": "browser", "need": "submit", "by": "主持人", "ask": {"to": "https://a.test/send", "page": "https://a.test/", "label": "送出登記",
+           "fields": [["姓名", "王小明"], ["", "其他"]], "body": "k=v"}}
+    box = type("T", (), {"folder": "web"})()
+    head, body, _ = B.ask_text(box, web)
+    check("在網頁上送出：講清楚送到哪裡、送什麼", "在網頁上送出資料" in head and all(w in body for w in ("https://a.test/send", "送出登記", "姓名：王小明", "沒有名稱的欄位", "k=v")), (head, body))
+    check("  下載與看本機網頁也認得", "下載" in B.ask_text(box, {**web, "need": "download", "ask": {"url": "https://a.test/f.zip"}})[0]
+          and "https://a.test/f.zip" in B.ask_text(box, {**web, "need": "download", "ask": {"url": "https://a.test/f.zip"}})[1])
+    check("  背景指令有註明", "在背景執行" in B.ask_text(box, {"tool": "run_command", "command": "npm run dev", "bg": True})[0])
+    shown = B.remote.pending_view(web)
+    check("  手機頁拿到同一份內容", shown["text"] == body and shown["head"] and "text" not in web)
+
     # ---- 過期、內容換過
     SCRIPT[:] = [say("", call("write_file", path="d.txt", content="D"))]
     k = tell("再一件")

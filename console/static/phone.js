@@ -345,7 +345,7 @@ const nodeName = (id) => HOME?.nodes?.[id] || id;
 function askCard(t, after) {
   const p = t.pending, c = el("section", "card ph-ask"), pre = el("pre", "mono");
   let head, note = "";
-  if (p.tool === "run_command") { head = "要執行這條指令"; pre.textContent = p.command; } else if (p.tool === "write_file") {
+  if (p.tool === "run_command") { head = p.bg ? "要在背景執行這條指令" : "要執行這條指令"; pre.textContent = p.command; } else if (p.tool === "browser") { head = p.head; pre.textContent = p.text; } else if (p.tool === "write_file") {
     head = "要寫入這個檔案";
     pre.textContent = p.preview || "";
     if ((p.preview || "").length < p.chars) note = `檔案共${p.chars}字，這裡只有前面${p.preview.length}字。要看完整內容請到電腦上看。`;
@@ -353,6 +353,7 @@ function askCard(t, after) {
   c.append(el("h2", null, head), el("p", "small muted", `工作資料夾「${t.folder}」・${nodeName(t.node)}`));
   if (p.path) c.appendChild(el("p", "mono", p.path));
   c.appendChild(pre);
+  if (p.by) c.appendChild(el("p", "small muted", `提出的成員：${p.by}`));
   if (p.floor) c.appendChild(el("p", "note bad", `這是有風險的動作：${p.floor}`));
   if (note) c.appendChild(el("p", "note warn", note));
   const row = el("div", "ph-row");
@@ -457,8 +458,11 @@ const DRAFT = {};
 
 const TOOL = { list_files: "列出檔案", read_file: "讀檔", write_file: "寫檔", edit_file: "修改檔案", run_command: "執行指令", update_plan: "更新計畫", finish: "完成",
   generate_image: "產生圖片", generate_video: "產生影片", search_knowledge: "查知識庫", search_files: "搜尋檔案", web_fetch: "讀網頁", web_search: "聯網搜尋",
-  use_skill: "使用技能", read_skill_file: "讀技能檔案" };
-const toolName = (e) => e.label || TOOL[e.tool] || e.tool || "工具";
+  use_skill: "使用技能", read_skill_file: "讀技能檔案",
+  start_command: "背景執行", check_command: "看背景進度", stop_command: "停掉背景指令", browser_open: "打開網頁", browser_read: "讀網頁內容", browser_click: "按網頁上的東西",
+  browser_type: "在網頁填字", browser_key: "按鍵", browser_scroll: "捲動網頁", browser_back: "回上一頁", browser_screenshot: "看網頁截圖", browser_download: "下載檔案", browser_close: "關掉瀏覽器" };
+const toolName = (e) => (e.by ? `${e.by}：` : "") + toolLabel(e);
+const toolLabel = (e) => e.label || TOOL[e.tool] || e.tool || "工具";
 function liveText(t) {
   const l = t.live || {};
   if (t.state === "waiting_approval") return "等你決定";

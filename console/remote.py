@@ -110,7 +110,7 @@ def log_line(e):
     """一筆工作紀錄給小螢幕看的樣子：圖片不帶，長文截短並標明。"""
     text = str(e.get("text") or "")
     out = {"type": e.get("type"), "ts": e.get("ts"), "text": text[:LOG_TEXT], **({"cut": True} if len(text) > LOG_TEXT else {})}
-    for k in ("tool", "label", "ok", "inserted", "files"):
+    for k in ("tool", "label", "ok", "inserted", "files", "by"):
         if e.get(k) is not None:
             out[k] = e[k]
     a = e.get("args")
@@ -119,13 +119,33 @@ def log_line(e):
     return out
 
 
+BROWSER_HEAD = {"submit": "要在網頁上送出資料", "download": "要下載一個檔案", "local": "要看這台電腦上的網頁服務"}
+
+
+def browser_ask(pend):
+    """背景瀏覽器要核准的動作：(標題, 給人看的內容)。手機頁與Telegram共用，內容跟電腦上看到的一樣。"""
+    a = pend.get("ask") or {}
+    rows = [(k, a.get(x)) for k, x in (("送到哪裡", "to"), ("目前的網頁", "page"), ("按的是", "label"), ("網址", "url"))]
+    rows += [tuple(f) for f in a.get("fields") or []] + [("送出的內容", a.get("body"))]
+    return BROWSER_HEAD.get(pend.get("need"), "要操作瀏覽器"), "\n".join(f"{k or '（沒有名稱的欄位）'}：{v}" for k, v in rows if v)
+
+
+def pending_view(pend):
+    if not pend or pend.get("tool") != "browser":
+        return pend
+    head, text = browser_ask(pend)
+    return {**pend, "head": head, "text": text}
+
+
 def task_brief(t):
     d = t.public(full=False)
+    d["pending"] = pending_view(d.get("pending"))
     return {k: d.get(k) for k in ("id", "node", "folder", "model", "state", "prompt", "created", "updated", "error", "summary", "pending", "turns")}
 
 
 def task_view(t, since=None):
     d = t.public(full=True, since=since, tree_rev=t.tree_rev)
+    d["pending"] = pending_view(d.get("pending"))
     keep = ("id", "node", "folder", "model", "state", "prompt", "created", "updated", "now", "error", "summary", "pending", "turns", "live",
             "plan", "log_from", "log_next", "inserts", "leftover", "mode", "steps", "turn_started", "tokens")
     return {**{k: d.get(k) for k in keep}, "files": [f for f in d["files"] if f["action"] != "mkdir"],

@@ -1850,6 +1850,27 @@ function agentModels(n) {
   return out;
 }
 
+// 選單的值（slot:機器:欄位 或 prov:服務）→ 送給伺服器的模型
+function modelOf(v) {
+  const [kind, a, b] = v.split(":");
+  return kind === "slot" ? { kind: "local", node: a, slot: b } : { kind: "provider", id: a };
+}
+async function needProviders() {
+  if (!S.providers) { try { S.providers = usableProviders(await api("/api/providers")); } catch (_) { S.providers = []; } }
+}
+
+function confirmTaskDelete() {
+  modal({
+    title: "刪除這個任務", danger: true, confirmText: "刪除", hasInput: false,
+    bodyNode: el("p", "small", "任務的計畫、步驟紀錄與改動清單會一起刪除，刪了就找不回來；工作資料夾裡的檔案不會動。"),
+    onConfirm: async () => {
+      try { await api(`/api/agent/tasks/${S.agentTask}/delete`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); return; }
+      toast("已刪除任務", "ok");
+      S.agentTask = "";
+      viewAgent();
+    },
+  });
+}
 async function viewAgent() {
   const main = $("#main");
   const v = S.view;
@@ -1858,7 +1879,7 @@ async function viewAgent() {
   const wrap = el("div", "wrap");
   main.appendChild(wrap);
   if (!n || !n.online) { wrap.appendChild(el("p", "note warn", n ? `${n.name} 連不上。` : "還沒有機器。")); return; }
-  if (!S.providers) { try { S.providers = usableProviders(await api("/api/providers")); } catch (_) { S.providers = []; } }
+  await needProviders();
   let folders;
   try { folders = await api(`/api/node/${n.id}/agent/folders`); } catch (ex) {
     if (S.view !== v) return;
@@ -1878,8 +1899,9 @@ async function viewAgent() {
     return;
   }
   if (S.view !== v) return;
-  let tasks = [];
+  let tasks = [], lib = null;
   try { tasks = (await api("/api/agent/tasks")).items || []; } catch (_) { /* 沒有就從頭開始 */ }
+  try { lib = await agentLib(); } catch (_) { /* 拿不到範本與專家，照樣能自己交代 */ }
   if (S.view !== v) return;
 
   let models = agentModels(n);
@@ -1903,21 +1925,42 @@ async function viewAgent() {
   linkF.title = "選這台上已經有的資料夾（例：專案原始碼）給 Agent 用；系統資料夾、家目錄本身、.ssh 這類設定夾不能選";
   linkF.onclick = () => openFolderBrowser(n, (name) => { S.agentFolder = name; viewAgent(); });
   const taskLabel = (t) => `${(t.prompt || t.id).slice(0, 20)}（${TASK_STATE[t.state] || t.state}${t.turns > 1 ? `・${t.turns}輪` : ""}）`;
-  const taskSel = selectInput([["", "新任務"], ...tasks.map((t) => [t.id, taskLabel(t)])], S.agentTask || "");
+  // 做過的任務照工作資料夾分組，最近做的資料夾在前
+  const taskSel = el("select");
+  taskSel.setAttribute("aria-label", "做過的任務");
+  const folderLabel = (t) => (multiNode() ? `${S.fleet.nodes.find((x) => x.id === t.node)?.name || t.node}・${t.folder}` : t.folder);
+  const addTask = (t, first) => {
+    const key = `${t.node}/${t.folder}`, o = new Option(taskLabel(t), t.id);
+    let g = [...taskSel.querySelectorAll("optgroup")].find((x) => x.dataset.key === key);
+    o.dataset.i18nSkip = "";
+    if (!g) {
+      g = el("optgroup");
+      g.dataset.key = key;
+      g.dataset.i18nSkip = "";
+      g.label = folderLabel(t);
+      taskSel.insertBefore(g, first ? taskSel.children[1] || null : null);
+    }
+    g.insertBefore(o, first ? g.firstChild : null);
+  };
+  taskSel.appendChild(new Option("新任務", ""));
+  tasks.forEach((t) => addTask(t));
+  taskSel.value = cur ? cur.id : "";
+  const expT = el("button", "btn sm", "匯出");
+  expT.title = "把這件任務的交代、過程與結論存成一個Markdown檔（金鑰這類機密會遮掉）";
+  expT.onclick = (_e) => exportText(`/api/agent/tasks/${cur.id}/export`, `Agent紀錄-${cur.folder}-${(cur.prompt || "").slice(0, 20)}`);
+  const whoSel = el("select");
+  whoSel.setAttribute("aria-label", "交給誰做");
+  whoSel.title = "專家照自己的做事方式、用自己那幾樣工具；團隊是幾位輪流做，再合成一份";
+  if (cur) S.agentWho = cur.who ? whoKey(cur.who.kind, cur.who.id) : "";
+  fillWho(whoSel, lib, S.agentWho, cur?.who?.name);
+  whoSel.onchange = (e) => { S.agentWho = e.target.value; controls(); };
   const delT = el("button", "btn sm danger", "刪除任務");
   delT.title = "刪除這個任務的計畫與步驟紀錄；工作資料夾裡的檔案不會動";
-  delT.onclick = () => modal({
-    title: "刪除這個任務", danger: true, confirmText: "刪除", hasInput: false,
-    bodyNode: el("p", "small", "任務的計畫、步驟紀錄與改動清單會一起刪除，刪了就找不回來；工作資料夾裡的檔案不會動。"),
-    onConfirm: async () => {
-      try { await api(`/api/agent/tasks/${S.agentTask}/delete`, { method: "POST", body: {} }); } catch (ex) { toast(ex.message, "bad"); return; }
-      toast("已刪除任務", "ok");
-      S.agentTask = "";
-      viewAgent();
-    },
-  });
-  bar.append(mSel, fSel, newF, ...(isAdmin() ? [linkF] : []), el("span", "spacer"), taskSel, delT);
-  mainC.appendChild(bar);
+  delT.onclick = (_e) => confirmTaskDelete();
+  const opts = el("div", "agent-opts");
+  opts.append(mSel, fSel, whoSel);
+  bar.append(newF, ...(isAdmin() ? [linkF] : []), el("span", "spacer"), taskSel, expT, delT);
+  mainC.append(opts, bar);
   const noModel = el("div", "note warn agent-nomodel");
   noModel.appendChild(el("span", null, "還沒有模型可以用：到「模型 › 執行模型」啟動一顆，或請管理者在「設定 › 第三方 API」加一個服務。模型啟動好之後這裡會自動出現。"));
   const goRun = el("button", "btn sm primary", "去執行");
@@ -1982,11 +2025,18 @@ async function viewAgent() {
   streamBox.hidden = true;
   const inputRow = el("div", "chat-input");
   const ta = el("textarea");
-  ta.rows = 2;
+  // 打到一半的字與選好的附件跟著這個分頁走：切去別頁再回來還在，送出才清掉
+  if (S.agentDraft?.user !== S.me?.user) S.agentDraft = { user: S.me?.user, text: "", att: [] };
+  const draft = S.agentDraft;
+  // 範本有好幾行，輸入框跟著長高，最多九行
+  const fit = () => { ta.rows = Math.max(2, Math.min(9, draft.text.split("\n").reduce((a, line) => a + Math.ceil((line.length + 1) / 44), 0))); };
+  const setInput = (text) => { ta.value = draft.text = text; fit(); };
+  setInput(draft.text);
+  ta.addEventListener("input", (_e) => { draft.text = ta.value; fit(); });
   // 權限模式、技能、專案記憶與斜線指令（agentkit.js）
   const kit = agentKit(n, { folder: () => fSel.value, live: () => isLive(cur), input: ta, onMode: () => controls(),
-    run: (cmd) => { ta.value = cmd; send.click(); } });
-  bar.insertBefore(kit.modeSel, newF);
+    run: (cmd) => { setInput(cmd); send.click(); } });
+  opts.appendChild(kit.modeSel);
   bar.insertBefore(kit.skillsBtn, bar.querySelector(".spacer"));
   kit.loadSkills();
   const stopB = el("button", "btn sm danger", "停止");
@@ -1996,7 +2046,8 @@ async function viewAgent() {
   newT.onclick = () => { S.agentTask = ""; viewAgent(); };
   const send = el("button", "btn primary", "交給Agent");
   const hint = el("span", "small muted");
-  const tools = el("div", "chat-tools");
+  const tools = el("div", "chat-tools"), sendRow = el("span", "agent-send");
+  sendRow.append(stopB, newT, send);
   // 附件：按鈕、拖檔進輸入區、在輸入框貼上截圖都走同一條路；送出時才上傳到工作資料夾的uploads/
   const attach = el("input");
   attach.type = "file";
@@ -2039,11 +2090,11 @@ async function viewAgent() {
   const insRow = el("div", "chat-docs agent-inserts");
   insRow.hidden = true;
   const mic = voiceButton(ta);
-  tools.append(attach, attBtn, kbB, mediaB, thinkS, ...(mic ? [mic] : []), hint, el("span", "spacer"), stopB, newT, send);
+  tools.append(attach, attBtn, kbB, mediaB, thinkS, ...(mic ? [mic] : []), hint, sendRow);
   inputRow.append(kit.slashMenu, insRow, attRow, ta, tools);
   mainC.appendChild(inputRow);
 
-  let att = [];
+  let att = draft.att;
   const drawAtt = () => {
     attRow.textContent = "";
     att.forEach((a, i) => {
@@ -2066,6 +2117,7 @@ async function viewAgent() {
     }
     drawAtt();
   };
+  drawAtt();
   dropTarget("附到這個Agent任務", (files) => addFiles(files));
   inputRow.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); inputRow.classList.add("drop"); } });
   inputRow.addEventListener("dragleave", (e) => { if (!inputRow.contains(e.relatedTarget)) inputRow.classList.remove("drop"); });
@@ -2112,7 +2164,7 @@ async function viewAgent() {
       b.onclick = async () => {
         let r;
         try { r = await api(`/api/agent/tasks/${t.id}/withdraw`, { method: "POST", body: { id: x.id } }); } catch (ex) { toast(ex.message, "bad"); return; }
-        if (!ta.value.trim()) ta.value = r.text;
+        if (!ta.value.trim()) setInput(r.text);
         if (cur) cur.inserts = (cur.inserts || []).filter((y) => y.id !== x.id);
         drawInserts(cur);
       };
@@ -2127,7 +2179,7 @@ async function viewAgent() {
     if (!left?.length || restored === key) return;
     restored = key;
     if (ta.value.trim()) return;
-    ta.value = left.join("\n");
+    setInput(left.join("\n"));
     toast("還沒交給Agent的補充已放回輸入框", "ok");
   };
 
@@ -2142,16 +2194,18 @@ async function viewAgent() {
     const mine = !!cur && cur.user === S.me?.user;
     stopB.hidden = !live;
     send.disabled = live && !mine;
-    kit.modeSel.disabled = live;
+    kit.modeSel.disabled = whoSel.disabled = live;
     attBtn.disabled = live;
     mediaB.disabled = live || kit.modeSel.value === "read";
     kbB.disabled = thinkS.disabled = live;
     newT.hidden = !cur || live;
     delT.hidden = !cur || live || !mine;
+    expT.hidden = !cur || !mine;
     setText(send, live ? "補充" : fu ? "接著交代" : "交給Agent");
     const sys = typeof chatDefaults === "function" ? (chatDefaults().system || "").trim() : "";
+    const who = whoOf(lib, whoSel.value);
     setText(hint, live ? "任務進行中：送出的話排在下一步之前交給Agent，交出去之前可以撤回"
-      : (fu ? "會接在這件任務後面：Agent看得到前面的交代、做過的操作與結論"
+      : (who ? whoNote(lib, who) : fu ? "會接在這件任務後面：Agent看得到前面的交代、做過的操作與結論"
         : kit.modeSel.value === "read" ? AGENT_MODE_NOTE.read : baseHint) + (sys ? "；會一起帶上對話設定的系統提示詞" : ""));
     ta.placeholder = live ? "補充要求：例「標題改成藍色」「先不要動資料庫」（Enter送出）"
       : fu ? "接著交代：要改哪裡、再加什麼（Enter送出，Shift+Enter換行，打/看指令）"
@@ -2164,7 +2218,8 @@ async function viewAgent() {
   const planCount = el("span", "plan-count");
   const planH = el("h4", "pick-h", "計畫");
   planH.appendChild(planCount);
-  side.append(planH, planBox, el("h4", "pick-h", "改動的檔案"), filesBox, kit.memHead, kit.memBox, el("h4", "pick-h", "工作資料夾"), treeBox);
+  const bg = bgBox();
+  side.append(planH, planBox, bg.head, bg.box, el("h4", "pick-h", "改動的檔案"), filesBox, kit.memHead, kit.memBox, el("h4", "pick-h", "工作資料夾"), treeBox);
   // 輪詢每秒來一次：只換有變的那幾列，進行中那一項的轉圈動畫不重播；檔案樹沒變伺服器就不再送
   const seen = { files: null, tree: null, treeData: [], treeRev: null };
   const drawPlan = (plan) => {
@@ -2188,6 +2243,7 @@ async function viewAgent() {
   };
   const drawSide = (t) => {
     drawPlan(t?.plan || []);
+    bg.paint(t);
     kit.loadMem();
     const files = t?.files || [];
     if (t && "tree" in t) { seen.treeData = t.tree || []; seen.treeRev = t.tree_rev; }
@@ -2260,7 +2316,10 @@ async function viewAgent() {
       const rf = el("button", "link-btn", "重新整理");
       rf.title = "重新列出資料夾裡的檔案（自己放了檔案進去時）";
       rf.onclick = refreshTree;
-      row.append(p, cp, rf);
+      const ex = el("button", "link-btn", "匯出紀錄");
+      ex.title = "把這個資料夾做過的每一件任務存成一個Markdown檔";
+      ex.onclick = (_e) => exportText(`/api/agent/export?node=${encodeURIComponent(n.id)}&folder=${encodeURIComponent(fSel.value)}`, `Agent紀錄-${fSel.value}`);
+      row.append(p, cp, rf, ex);
       treeBox.appendChild(row);
     }
     if (fi?.linked) {
@@ -2282,13 +2341,17 @@ async function viewAgent() {
 
   const empty = () => {
     logBox.textContent = "";
-    const e = el("div", "chat-empty");
+    const e = el("div", "chat-empty" + (lib ? " agent-empty" : ""));
     e.append(el("h3", null, "交給 Agent 一個任務"),
-      el("p", "small muted", "它會在工作資料夾裡自己規劃、建檔、寫程式、跑測試，直到完成；做完還可以接著交代要改的地方。"));
-    const ex = el("div", "chips chat-ex");
-    ["做一個番茄鐘網頁，打開 index.html 就能用", "寫一個 Python 腳本，把資料夾裡的圖片批次縮到 1080p", "讀一下這個專案，寫一份 README 說明怎麼執行", "整理這個資料夾：照檔案類型分到不同子資料夾"]
-      .forEach((x) => { const b = el("button", "chip-btn", x); b.onclick = () => { ta.value = x; ta.focus(); }; ex.appendChild(b); });
-    e.appendChild(ex);
+      el("p", "small muted", lib ? "挑一個範本，把【】裡的字換成你的，再按「交給Agent」；也可以直接在下面自己寫。"
+        : "它會在工作資料夾裡自己規劃、建檔、寫程式、跑測試，直到完成；做完還可以接著交代要改的地方。"));
+    if (lib) e.appendChild(templateBoard(lib, (t) => {
+      setInput(t.prompt);
+      whoSel.value = S.agentWho = whoOf(lib, t.who) ? t.who : "";
+      kit.showMode(t.mode);
+      controls();
+      selectBlank(ta);
+    }));
     logBox.appendChild(e);
   };
 
@@ -2301,6 +2364,7 @@ async function viewAgent() {
     if (lv.phase === "writing") return `${lv.tool === "edit_file" ? "正在準備修改" : "正在寫"}${p}（已產生${fmtBytes(lv.bytes || 0)}）`;
     if (lv.phase === "calling") return lv.tool === "run_command" ? "正在準備要執行的指令" : lv.tool === "update_plan" ? "正在更新計畫"
       : lv.tool === "finish" ? "正在寫總結" : `正在準備${TOOL_ZH[lv.tool] || lv.tool || "下一步"}`;
+    if (lv.who && lv.phase === "thinking") return `輪到「${lv.who}」，正在想`;
     if (lv.phase === "running") return `正在執行指令：${(lv.command || "").slice(0, 80)}`;
     if (lv.phase === "tool") return lv.label ? `正在呼叫${lv.label}` : `正在${TOOL_ZH[lv.tool] || lv.tool}${p}`;
     if (lv.phase === "media") return `${lv.tool === "generate_video" ? "正在產生影片" : "正在產生圖片"}：${lv.label || ""}`;
@@ -2397,6 +2461,7 @@ async function viewAgent() {
 
   const askApprove = (t) => {
     if (t.pending.tool === "mcp") { askMcp(t); return; }
+    if (t.pending.tool === "browser") { askBrowser(t); return; }
     const p = t.pending;
     const write = p.tool === "write_file" || p.tool === "edit_file";
     const d = write ? writeAskBody(t.folder, p) : el("div");
@@ -2406,6 +2471,8 @@ async function viewAgent() {
       pre.textContent = p.command;
       d.appendChild(pre);
     }
+    if (p.bg) d.appendChild(el("p", "small muted", "這條會在背景執行：Agent接著做別的事，任務結束時會一起停掉。"));
+    if (p.by) d.appendChild(askedBy(p.by));
     if (t.pending.why) d.appendChild(el("p", "small muted", t.pending.why));
     const floor = t.pending.floor;
     const cb = el("input");
@@ -2417,7 +2484,7 @@ async function viewAgent() {
       d.appendChild(r);
     }
     const title = floor ? "Agent 想執行一條危險指令" : p.tool === "write_file" ? "Agent 想寫入一個檔案"
-      : p.tool === "edit_file" ? "Agent 想修改一個檔案" : "Agent 想執行一條指令";
+      : p.tool === "edit_file" ? "Agent 想修改一個檔案" : p.bg ? "Agent 想在背景執行一條指令" : "Agent 想執行一條指令";
     const ov = modal({ title, bodyNode: d, hasInput: true });
     const answer = async (allow) => {
       ov.remove();
@@ -2431,6 +2498,20 @@ async function viewAgent() {
     const yes = el("button", "btn primary", "允許");
     yes.onclick = () => answer(true);
     actions.append(no, yes);
+  };
+
+  const askBrowser = (t) => {
+    const p = t.pending, d = browserAskBody(p);
+    if (p.by) d.appendChild(askedBy(p.by));
+    const ov = modal({ title: BROWSER_ASK[p.need]?.[0] || "Agent想操作瀏覽器", bodyNode: d, hasInput: true });
+    const answer = async (allow) => {
+      ov.remove();
+      try { await api(`/api/agent/tasks/${t.id}/approve`, { method: "POST", body: { allow } }); } catch (ex) { toast(ex.message, "bad"); }
+    };
+    const no = el("button", "btn", "拒絕"), yes = el("button", "btn primary", "允許這一次");
+    no.onclick = (_e) => answer(false);
+    yes.onclick = (_e) => answer(true);
+    ov.querySelector(".actions").replaceChildren(no, yes);
   };
 
   // MCP工具：服務沒設「呼叫前不詢問」就問；「不再詢問」只記這個服務，不影響指令的詢問
@@ -2463,18 +2544,18 @@ async function viewAgent() {
       if (!text) return;
       let r;
       try { r = await api(`/api/agent/tasks/${cur.id}/insert`, { method: "POST", body: { text } }); } catch (ex) { toast(ex.message, "bad"); return; }
-      ta.value = "";
+      setInput("");
       cur.inserts = [...(cur.inserts || []), r.item];
       drawInserts(cur);
       return;
     }
     if (!text && !att.length) return;
     const sl = text ? kit.slash(text) : null;
-    if (sl === "handled") { ta.value = ""; kit.hideSlash(); return; }
+    if (sl === "handled") { setInput(""); kit.hideSlash(); return; }
     if (!mSel.value) { toast("先到「模型 › 執行模型」啟動一顆，或在設定加第三方 API", "bad"); return; }
     if (!fSel.value) { toast("先選一個工作資料夾（沒有就按「新增資料夾」）", "bad"); return; }
-    const [kind, a, b] = mSel.value.split(":");
-    const model = kind === "slot" ? { kind: "local", node: a, slot: b } : { kind: "provider", id: a, model: decodeURIComponent(b) };
+    const model = modelOf(mSel.value);
+    const [whoKind, whoId] = whoSel.value.split(":");
     const follow = canFollow();
     let files = [];
     if (att.length) {
@@ -2483,22 +2564,22 @@ async function viewAgent() {
       send.disabled = false;
     }
     const sys = typeof chatDefaults === "function" ? (chatDefaults().system || "").trim() : "";
-    const body = { model, mode: kit.modeSel.value, media: !!S.agentMedia && kit.modeSel.value !== "read", kbs: S.agentKbs || [], think: thinkS.value,
+    const body = { model, role: whoKind === "role" ? whoId : "", team: whoKind === "team" ? whoId : "", mode: kit.modeSel.value, media: !!S.agentMedia && kit.modeSel.value !== "read", kbs: S.agentKbs || [], think: thinkS.value,
       ...(files.length ? { attach: files } : {}), ...(sys ? { system: sys } : {}), ...(sl || { prompt: text || "請看我附上的檔案" }) };
     let r;
     try {
       r = follow ? await api(`/api/agent/tasks/${cur.id}/continue`, { method: "POST", body })
         : await api("/api/agent/tasks", { method: "POST", body: { node: n.id, folder: fSel.value, ...body } });
     } catch (ex) { toast(ex.message, "bad"); return; }
-    ta.value = "";
-    att = [];
+    setInput("");
+    att = draft.att = [];
     drawAtt();
     kit.hideSlash();
     // /continue沒選任務時接的是這個資料夾最近的那件：換成那件、整段重畫
     const fresh = !follow && r.id !== cur?.id;
     cur = r;
     S.agentTask = r.id;
-    if (![...taskSel.options].some((o) => o.value === r.id)) taskSel.insertBefore(new Option(taskLabel(r), r.id), taskSel.options[1] || null);
+    if (![...taskSel.options].some((o) => o.value === r.id)) addTask(r, true);
     taskSel.value = r.id;
     controls();
     watch(r.id, fresh);
@@ -2538,7 +2619,10 @@ function writeAskBody(folder, p) {
 const TASK_STATE = { running: "進行中", waiting_approval: "等你允許", done: "完成", failed: "失敗", stopped: "已停止", interrupted: "已中斷" };
 const fmtBytes = (b) => b >= 1048576 ? `${fmt(b / 1048576)} MB` : b >= 1024 ? `${fmt(b / 1024, 0)} KB` : `${b} B`;
 const TOOL_ZH = { list_files: "列出檔案", read_file: "讀檔", write_file: "寫檔", edit_file: "修改檔案", run_command: "執行指令", update_plan: "更新計畫", finish: "完成",
-  generate_image: "產生圖片", generate_video: "產生影片", search_knowledge: "查知識庫" };
+  generate_image: "產生圖片", generate_video: "產生影片", search_knowledge: "查知識庫",
+  start_command: "背景執行", check_command: "看背景進度", stop_command: "停止背景指令",
+  browser_open: "打開網頁", browser_read: "讀目前的網頁", browser_click: "按網頁上的東西", browser_type: "在網頁上填字", browser_key: "按鍵",
+  browser_scroll: "捲動網頁", browser_back: "回上一頁", browser_screenshot: "看網頁截圖", browser_download: "下載檔案" };
 const FILE_ACTION = { created: ["新建", "ok"], overwritten: ["覆蓋", "warn"], modified: ["修改", "warn"], deleted: ["刪除", "bad"], mkdir: ["新建資料夾", "ok"] };
 const AGENT_ATTACH_MAX = 6;
 const AGENT_ATTACH_MB = 15;
@@ -2596,6 +2680,10 @@ async function checkAgentNotices() {
   } catch (_) { /* 下一輪再問 */ } finally { S.agentNoticeBusy = false; }
 }
 
+const askedBy = (name) => { const p = el("p", "small", "提出的成員："); p.appendChild(byLine(name)); return p; };
+// 團隊裡是誰做的這一筆
+const byLine = (name) => libText("span", "agent-by", name, "");
+
 function agentEntry(x) {
   if (x.type === "user") {
     const d = el("div", "msg user" + (x.inserted ? " agent-insert-msg" : ""), x.inserted ? `補充：${x.text}` : x.text);
@@ -2610,6 +2698,7 @@ function agentEntry(x) {
   if (x.type === "note") return el("p", "note", x.text || "");
   if (x.type === "text" || x.type === "summary") {
     const b = el("div", "msg assistant" + (x.type === "summary" ? " agent-summary" : ""));
+    if (x.by) b.appendChild(byLine(x.by));
     renderRich(b, x.text || "", false, x.cites);
     if (x.cites?.length) b.appendChild(citeList(x.cites));
     return b;
@@ -2623,12 +2712,13 @@ function agentEntry(x) {
   }
   if (x.type === "error") return el("p", "note bad", x.text || x.error || "錯誤");
   const r = el("div", "agent-step" + (x.type === "result" ? " result" : ""));
+  if (x.by && x.type === "tool") r.appendChild(byLine(x.by));
   if (x.type === "tool") {
     const a = x.args || {};
     const at = a.start_line > 1 ? `（第${a.start_line}行起）` : "";
     r.append(el("span", "chip idle", x.label || TOOL_ZH[x.tool] || x.tool),
       el("span", "mono small", a.command || a.url || a.query || a.pattern || a.prompt || (a.name ? a.name + (a.path ? "/" + a.path : "") : "")
-        || (a.path ? a.path + at : "") || (x.tool === "update_plan" ? "" : x.tool === "finish" ? "" : JSON.stringify(a).slice(0, 160))));
+        || (a.path ? a.path + at : "") || a.file || a.text || a.key || (["update_plan", "finish"].includes(x.tool) || /^(browser|check|stop)_/.test(x.tool) || !Object.keys(a).length ? "" : JSON.stringify(a).slice(0, 160))));
   } else {
     r.append(el("span", "chip " + (x.ok === false ? "bad" : "ok"), x.ok === false ? "失敗" : "完成"), el("span", "small muted", x.label || TOOL_ZH[x.tool] || x.tool || ""));
     if (x.text) {

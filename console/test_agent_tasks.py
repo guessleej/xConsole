@@ -211,9 +211,10 @@ def main():
     check("  log 有 text、tool、result 三種", {e["type"] for e in t["log"]} >= {"text", "tool", "result"}, {e["type"] for e in t["log"]})
     check("  tree 是資料夾的檔案清單", {r["path"] for r in t["tree"]} >= {"index.html", "out.txt"}, t["tree"])
     check("  總結取自 finish", t["summary"] == "首頁做好了，也產生了 out.txt")
-    check("  送給模型的是OpenAI tools格式（基本七個加上搜尋檔案、讀網頁；沒設搜尋服務、沒有技能就不給那幾個）",
+    check("  送給模型的是OpenAI tools格式（基本七個加上背景指令、搜尋檔案、讀網頁；沒設搜尋服務、沒有技能、沒有瀏覽器就不給那幾個）",
           sorted(f["function"]["name"] for f in REQS[0]["tools"])
-          == sorted(["list_files", "read_file", "edit_file", "write_file", "run_command", "update_plan", "finish", "search_files", "web_fetch"]))
+          == sorted(["list_files", "read_file", "edit_file", "write_file", "run_command", "update_plan", "finish", "search_files", "web_fetch",
+                     "start_command", "check_command", "stop_command"]))
     check("  預設串流（第三方API也帶stream）", REQS[0].get("stream") is True)
     tool_msgs = [m for m in REQS[-1]["messages"] if m["role"] == "tool"]
     check("  指令結果（結束碼、輸出）回給模型", any('"exit_code": 0' in m["content"] for m in tool_msgs), tool_msgs[-1:])
@@ -348,17 +349,17 @@ def main():
         wait(tid, ("waiting_approval",))
         req("POST", f"/api/agent/tasks/{tid}/approve", {"allow": True})
         for _ in range(50):
-            if A.AGENT_PROCS:
+            if A.AGENT_TREES:
                 break
             time.sleep(0.1)
         t0 = time.time()
         st, out = req("POST", f"/api/agent/tasks/{tid}/stop", {})
         check("指令跑到一半按停止：立刻回 stopped", st == 200 and out["state"] == "stopped" and time.time() - t0 < 3, out)
         for _ in range(80):
-            if not A.AGENT_PROCS:
+            if not A.AGENT_TREES:
                 break
             time.sleep(0.1)
-        check("  執行中的指令被砍掉", not A.AGENT_PROCS)
+        check("  執行中的指令被砍掉", not A.AGENT_TREES)
         SCRIPT[:] = [say("", call("finish", summary="好"))]
         st, t2 = req("POST", "/api/agent/tasks", {"node": "n1", "folder": "網頁", "model": model, "prompt": "下一件"})
         check("  馬上可以交代下一件事（不被舊任務卡住）", st == 200, t2)

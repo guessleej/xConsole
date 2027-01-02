@@ -119,7 +119,7 @@
 - **模型**：1 裝推理引擎 → 2 下載模型 → 3 啟動模型 → 4 給其他程式用；進階有角色欄位與存放區。每顆都標等級（流暢、勉強、要用硬碟、跑不動；頻寬沒填時標「放得下」）、預估 tok/s 與三色分層條（藍色＝放顯示卡、綠色＝放系統記憶體、灰色＝放硬碟）。
 - **執行模型**：選一顆已安裝的模型 → 自動分層規劃 → 上下文（自動／8K～1M）、看圖、思考模式、區網存取 → 預估速度與第一次載入時間 → 「啟動模型」→ 載入進度 → 執行中狀態。**使用者不必先懂欄位**：這台還沒有語言模型欄位時，按啟動會自動建一格「主模型」。
 - **對話**：對話與知識庫兩頁。本機模型、第三方 API、主控台助理三種來源；提問前可以先查自己的知識庫，回答附出處；程式碼區塊可複製、下載，HTML 可「執行預覽」（沙盒網址，拿不到登入）。
-- **Agent**：選工作資料夾、交代一件事；寫檔、改檔與每條指令都要人按允許。每台預設關閉，在「設定 › 機器 › 這台的設定」打開。離開座位時可以用手機或 Telegram 看進度、按允許、接著交代。
+- **Agent**：選工作資料夾、挑一個範本或自己寫要做什麼；可以交給一位專家，或讓一個團隊分工再合成一份。寫檔、改檔、指令、在網頁上送出與下載都要人按允許。每台預設關閉，在「設定 › 機器 › 這台的設定」打開。離開座位時可以用手機或Telegram看進度、按允許、接著交代。
 - **創作**：1 準備模型 → 2 畫圖（畫圖、畫布）→ 3 做語音（語音轉文字、文字轉語音、複製聲音、分離與去雜音）→ 4 做影片（生成影片、對口型影片）。
 - **設定**：1 加入機器 → 2 設好安全 → 3 開帳號 → 4 接外部服務 → 5 日常維護；進階有內部鏡像、品牌與外觀、企業版模組。
 
@@ -508,6 +508,8 @@ LTX-2.3 蒸餾 Q2_K 512×320、17 格、八步 48 秒（webm，含聲音），�
 | `POST /api/agent/tasks` `{node, folder, model, prompt}` | `model` 是 `{kind: "local", slot, node?}` 或 `{kind: "provider", id, model?}`（也收字串 `local:<欄位>`、`provider:<id>[:<模型>]`）；同時只能一個進行中（409） |
 | `GET /api/agent/tasks`、`GET /api/agent/tasks/{id}` | 清單不含 log；單筆 `{id, state, plan, files:[{path, action: created\|modified}], log:[{type: text\|tool\|result\|error, ts, …}], pending:{id, command, timeout}, tree, steps, max_steps, summary, error, always}` |
 | `POST /api/agent/tasks/{id}/approve` `{allow, always}`、`/stop` | 沒有在等核准時 409 |
+| `GET /api/agent/library`、`POST /api/agent/roles/*`、`/teams/*`、`/skills/packs`、`/skills/write` | 專家、團隊、範本與技能包；欄位見`docs/WORKFLOW.md`第五節第23、27項 |
+| `POST /api/agent/tasks/{id}/bg` `{bg, act: show\|stop}`、`GET /api/agent/tasks/{id}/export`、`GET /api/agent/export` | 背景指令的輸出與停止、匯出紀錄（只有自己的，機密先遮掉）；見同一節第24、26項 |
 | 這台的設定 `POST /api/node/{n}/machine` | 多收 `agent_enabled`（布林；沒帶就不動），`GET` 的 `settings.agent_enabled` 與 `agent: {enabled, root}` |
 
 等級多一級 `disk`（要用硬碟）：放不進快速層、但 KV、計算緩衝與放 GPU 的層放得下，而且不是 BIOS 切兩塊的機器。
@@ -517,7 +519,7 @@ Apple 用 999，DGX Spark／Jetson 這類非 Apple 的統一記憶體一律 0（
 
 Agent 的工作資料夾固定在每台的 `~/xconsole-agent/`，路徑 realpath 後檢查（符號連結指出去也擋），讀 1 MB、寫 2 MB；
 指令逾時預設 120 秒、上限 600 秒，輸出各截 32 KB，環境變數拿掉代理權杖與 `*_KEY`／`*_TOKEN`／`*_SECRET`；
-每個任務最多 40 步、30 分鐘；`run_command` 一定先等人核准，每條實際執行的指令寫稽核（前 300 字、結束碼）。
+每個任務最多150步、2小時（交給團隊時照團隊自己的三種上限）；`run_command` 一定先等人核准，每條實際執行的指令寫稽核（前 300 字、結束碼）。
 
 ### 加一個情境
 
@@ -647,7 +649,13 @@ cd ~/xconsole && python3 xconsole_server.py --set-credentials
 | `console/test_providers.py` | 任何機器 | 40 | 第三方 API：金鑰加密落地（資料庫檔找不到明文）、GET 不回金鑰、編輯空白保留、cn_origin、http 只限私有位址、不跟轉址、錯誤遮罩、串流跟本機對話逐位元組相同 |
 | `console/test_preview.py` | 任何機器 | 21 | 執行預覽：sandbox 標頭、別人的登入拿不到、過期、2 MB、50 筆、其他頁仍是 DENY |
 | `console/test_agent_tasks.py` | 任何機器 | 57 | Agent 對話迴圈（假的 OpenAI 相容服務）：等待核准、拒絕、always、always 擋不住危險指令、步數上限、不支援 tools、單一任務、停止、本機欄位當模型、稽核 |
-| `console/test_agent_skills.py` | 任何機器 | 96 | Agent技能、專案記憶、權限模式、搜尋檔案與聯網：zip路徑跳脫、符號連結與炸彈檔、GitHub網址只收github.com且指到內網被擋、use_skill與read_skill_file讀得到也跳不出技能資料夾、停用的不出現、一般使用者只能看；AGENTS.md帶進系統提示並截斷、/init寫得出來、/continue接最近的任務、網頁上看與改；「僅限查看」不給也不執行寫檔、改檔與指令；search_files找得到、跳過二進位、跳不出工作資料夾；web_fetch擋內網 |
+| `console/test_agent_library.py` | 任何機器 | 102 | 30位專家、6個團隊、36個範本、15個技能包的內容格式與彼此對得上；角色與團隊的新增、修改、刪除，別人的一律404，共用的只有管理員能改，落地加密 |
+| `console/test_agent_team.py` | 任何機器 | 97 | 專家團隊（假模型）：工具隔離到每一位、開場先查、沒查就重寫、出處與共識由程式核對、定稿挑選、三種上限與主持人保留額度、停止、角色工具只會比本人少、背景指令輸出、匯出與跨帳號 |
+| `console/test_agent_work.py` | 任何機器 | 45 | 重複呼叫略過、30輪上限、背景指令核准與收掉、背景瀏覽器的核准、截圖給看得懂圖的模型、看不懂圖時不硬送、匯出遮蔽機密 |
+| `agent/test_agent_bg.py` | Linux／macOS／Windows | 24 | 背景指令：狀態、輸出、同時最多4個、逾時、停止時整棵程式收掉（含脫離行程群組的與原本的指令先結束的）、代理重開後清掉殘留 |
+| `agent/test_agent_browser.py` | Linux／macOS／Windows（沒有Edge或Chrome時只跑不需要瀏覽器的部分） | 71 | 真的開一次背景瀏覽器：內網與轉址擋下、未核准的送出在網路層擋下、核准後頁面變了要重問、密碼欄不填、下載核准、只讀工作資料夾、用完刪掉資料夾、滑鼠沒有被動到 |
+| `agent/test_desktop_input.py` | 任何機器 | 30 | 高解析度螢幕的座標換算、使用者一動就讓開、畫面沒變的比對、用名稱挑程式不經過shell |
+| `console/test_agent_skills.py` | 任何機器 | 127 | Agent技能、專案記憶、權限模式、搜尋檔案與聯網：zip路徑跳脫、符號連結與炸彈檔、GitHub網址只收github.com且指到內網被擋、use_skill與read_skill_file讀得到也跳不出技能資料夾、停用的不出現、一般使用者只能看；AGENTS.md帶進系統提示並截斷、/init寫得出來、/continue接最近的任務、網頁上看與改；「僅限查看」不給也不執行寫檔、改檔與指令；search_files找得到、跳過二進位、跳不出工作資料夾；web_fetch擋內網 |
 | `console/test_cmdfloor.py` | 任何機器 | 125 | 危險指令的硬底線：遞迴刪除工作資料夾以外、格式化與改寫磁碟、關機與停服務、提權、改帳號、刪排程、下載即執行、強制推送、防火牆、登錄檔，Windows 指令與 PowerShell；`;`／`&&`／`\|`／反引號／`$( )`／`sh -c`／`eval` 拆段與包裝繞過；一般指令不誤判 |
 | `console/test_mcp.py` | 任何 Linux 或 macOS（要 cryptography） | 116 | MCP服務：假的stdio與HTTP服務走握手、分頁列工具、呼叫、逾時後同一個行程還能用、行程掛掉自動重啟與掛太多次停手、Streamable HTTP（JSON與SSE回應、工作階段過期重新握手）、舊版SSE與退回、HTTPS自簽沒匯入CA驗不過、不跟轉址；Claude Desktop設定直接貼上、機密只回「（已設定）」且資料庫找不到明文、子行程拿不到主控台的環境變數；工具名稱轉換；一般使用者只看得到開放給他的服務、設定只有管理員能改；對話與Agent先問、這次不再詢問以服務為單位、拒絕不執行、工具面板逐項關掉的不給模型、圖交給看得懂圖的模型；定時任務只拿得到不詢問的服務；稽核不記參數 |
 | `console/test_e2e_features.py` | 任何機器（要 cryptography） | 18 | 另起隔離的代理與主控台走 HTTPS：HF 等級（假 Hugging Face）、已安裝等級、進度、預覽、第三方 API、打開 Agent 模式、任務核准到完成 |
