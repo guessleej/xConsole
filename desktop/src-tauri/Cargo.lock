@@ -4850,7 +4850,7 @@ dependencies = [
 
 [[package]]
 name = "xconsole-desktop"
-version = "2027.1.5"
+version = "2027.1.6"
 dependencies = [
  "getrandom 0.2.17",
  "tauri",
